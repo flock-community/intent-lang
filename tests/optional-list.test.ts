@@ -1,6 +1,5 @@
 // An optional list: `Maybe(List(T))` is a list that may be absent; `List(Maybe(T))` is a list whose
-// items may be nothing. `intent check` does not suggest rewriting either, and `intent fix` leaves
-// them as they are.
+// items may be nothing. `intent check` does not suggest rewriting either.
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -62,10 +61,7 @@ const file = join(dir, "notes.intent.dsl");
 writeFileSync(file, src);
 const loaded = load(file, { ignoreLock: true });
 assert.deepEqual(loaded.diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code} ${d.message}`), []);
-// TODO(dsl): the old syntax had two spellings of an optional value (`Maybe Text` and `Text or nothing`), and
-// this test checked that SPELLING (line of `one`) and `intent fix` rewrite `Maybe Text` to `Text or nothing`
-// but leave `Maybe List Text` / `Maybe Map Int` alone. dsl-lang has one spelling, `Maybe(T)`, so there is
-// nothing to suggest or rewrite: what is left to check is that no optional type gets a SPELLING suggestion
+// An optional value has one spelling, `Maybe(T)`: no optional type gets a SPELLING suggestion
 const spelling = loaded.diagnostics.filter((d) => d.code === "SPELLING").map((d) => `${d.line}: ${d.message}`);
 assert.deepEqual(spelling, [], "`Maybe(List(T))` / `Maybe(Map(T))` / `Maybe(T)` get no SPELLING suggestion");
 
@@ -87,4 +83,4 @@ const note = typeDescOf(app, { k: "Named", name: "Note" });
 assert.deepEqual(toWire({ id: 1 }, note), { id: 1, tags: null }, "an absent optional list is written as null");
 assert.deepEqual(toWire({ id: 2, tags: ["x"] }, note), { id: 2, tags: ["x"] });
 
-console.log("ok optional list: `Maybe(List(T))` / `Maybe(Map(T))` are optional, `List(Maybe(T))` is a list of optional items, no SPELLING rewrite, fix leaves them, absent → null, a null item refused");
+console.log("ok optional list: `Maybe(List(T))` / `Maybe(Map(T))` are optional, `List(Maybe(T))` is a list of optional items, no SPELLING rewrite, absent → null, a null item refused");

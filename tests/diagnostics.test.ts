@@ -245,9 +245,7 @@ try {
   let ds = check(dir, "uses.intent.dsl");
   assert.ok(has(ds, "LOCK", 4), `an unlocked bundle is a LOCK error at its import (got ${codes(ds)})`);
   assert.ok(ds.some((d) => d.code === "LOCK" && d.level === "error"), "LOCK on a bundle is an error");
-  // TODO(dsl): the `LANGUAGE` warning (a pre-1 line, `language v1`, reads as `language 1`) cannot be written in
-  // dsl-lang: a spec says `language(2)` and nothing else. What there is to check is that any other version
-  // is refused on that line.
+  // A spec says `language(2)` and nothing else: any other version is refused on that line.
   const withLanguage = (version: string) => readFileSync(join(dir, "uses.intent.dsl"), "utf8").replace(/language\([^)]*\)/, `language(${version})`);
   writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("v1"));
   ds = check(dir, "uses.intent.dsl");
@@ -273,8 +271,6 @@ try {
   assert.equal(current, "2", "the reference is language 2");
   ds = check(dir, "uses.intent.dsl");
   assert.ok(!has(ds, "LANGUAGE") && !has(ds, "LOCK"), `the current language and a fresh lock: neither LANGUAGE nor LOCK (got ${codes(ds)})`);
-  // TODO(dsl): `NEWER_LANGUAGE` (a spec that says `language 1.2` needs a newer compiler than one that reads 1.1)
-  // cannot be written in dsl-lang either: a version other than 2 is refused on the `language` line.
   writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("1.2"));
   ds = check(dir, "uses.intent.dsl");
   assert.ok(ds.some((d) => d.code === "SYNTAX" && d.level === "error" && d.line === 3 && /`language\(2\)`, not `language\(1\.2\)`/.test(d.message)), `a spec that says another version is refused on that line (got ${codes(ds)})`);
@@ -307,8 +303,6 @@ try {
   assert.match(String(g.title), /Mid/, `the middle's override (${JSON.stringify(g)})`);
   assert.match(String(g.footer), /Closed/, "and the grandchild's");
   assert.ok(readFileSync(join(dir, "intent.lock"), "utf8").includes("shop.base"), "the base's base is pinned too");
-  // TODO(dsl): `NEEDS_LANGUAGE` (two levels deep under `language 1` needs `language 1.1`) cannot be written in
-  // dsl-lang: `language(2)` has every form of the language, so no form is newer than the spec's line.
   lock(dir, "loop.intent.dsl");
   assert.ok(check(dir, "loop.intent.dsl").some((d) => d.code === "BAD_BINDING" && /makes a cycle/.test(d.message)), "a cycle of bases is refused");
   assert.ok(!has(check(dir, "child.intent.dsl"), "NOT_YET"), "one level deep is fine");

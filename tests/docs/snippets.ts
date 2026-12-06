@@ -1,6 +1,5 @@
 // The docs an LLM copies must check. A fenced block tagged ```intent is a complete spec: it must
-// pass the checker (through load, so imports and contracts resolve) and already be in canonical
-// layout (`intent fmt --check`). Excerpts stay untagged.
+// pass the checker (through load, so imports and contracts resolve). Excerpts stay untagged.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

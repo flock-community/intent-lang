@@ -267,8 +267,7 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     } else if (t.startsWith("endpoint")) {
       err(node.line, "SYNTAX", 'expected `endpoint(name, METHOD, "/path/{id}")` (the method one of GET, POST, PUT, PATCH, DELETE), or `endpoint(name)` when the app implements a contract');
     } else if ((m = t.match(/^language\s+(\d+(?:\.\d+)?|v\d+)$/))) {
-      // The lowest language version the spec needs (`language 1`, `language 1.2`). A pre-1 line
-      // (`language v73`) reads as `language 1`; the checker warns and `intent fix` rewrites it.
+      // The version line the lowering writes for `language(2)`.
       language = m[1];
       languageLine = node.line;
       app.language = m[1].startsWith("v") ? "1" : m[1];

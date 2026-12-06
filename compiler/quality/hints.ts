@@ -7,7 +7,6 @@ import { bareWords, CLOCK_NAMES, declaredNames, refsIn, sentences, usedByAlias }
 import { parseString } from "../parse.ts";
 import { parseChange } from "../changes.ts";
 import { drawSites } from "../draws.ts";
-import { refusalsOf } from "../access.ts";
 
 /** A hint: the line, the rule's code, and what to do. */
 export type Warn = (line: number, code: string, message: string) => void;
@@ -631,29 +630,6 @@ export function languageSpelling(app: App, warn: Warn) {
       else if (p && records(app).has(rec)) warn(c.line, "SPELLING", `\`${m[1]}\`: declare the param as a reference, \`${p.in}(${param}, ref(${rec}))\` (in the contract, when there is one), then write \`if("that ${word} does not exist") { answer("404 '…'") }\`: "that ${word}" is the row after it`);
     }
   }
-  // An endpoint says what it answers with `answers <status> <Type>`, one line per status (`returns` is the older word).
-  const src = app.sources?.[0]?.text.split("\n") ?? [];
-  for (const ep of app.endpoints ?? []) {
-    if (ep.line >= LINE_BASE || !ep.returns) continue;
-    let at = -1;
-    for (let i = ep.line; i < src.length && !/^\S/.test(src[i]); i++) if (/^\s+returns\s+/.test(src[i])) (at = i + 1);
-    if (at < 0) continue;
-    const type = src[at - 1].trim().replace(/^returns\s+/, "").replace(/\s*#.*$/, "");
-    const statuses = new Map<number, string | undefined>();
-    for (const [i, st] of ep.steps.entries()) {
-      void i;
-      for (const m of st.matchAll(/\banswer\s+([1-5]\d\d)\b(\s+with\b)?/g)) {
-        const n = Number(m[1]);
-        if (!statuses.has(n)) statuses.set(n, n >= 200 && n < 300 ? (m[2] ? type : undefined) : m[2] ? "?" : "Problem");
-      }
-    }
-    for (const n of refusalsOf(app, ep.name)) if (!statuses.has(n)) statuses.set(n, "Problem");
-    for (const a of ep.answers ?? []) statuses.delete(a.status);
-    const lines = [...statuses].sort((a, b) => a[0] - b[0]).map(([n, t]) => `answers ${n}${t ? ` ${t}` : ""}`);
-    const success = lines.find((l) => /^answers 2\d\d /.test(l));
-    if (!success || lines.some((l) => l.endsWith(" ?"))) warn(at, "SPELLING", `\`returns ${type}\` is written \`answers <status> ${type}\`, one \`answers\` line for each status the endpoint answers (with a \`Problem\` for a refusal): say which status answers with ${type}`);
-    else says(at, `returns ${type}`, success, `an endpoint lists what it answers, one line per status${lines.length > 1 ? `; the others it answers: ${lines.filter((l) => l !== success).map((l) => `\`${l}\``).join(", ")}` : ""}`);
-  }
   // Loops: `for each @x in @xs whose @f …`, and the row's field is `@x's @f`.
   const loopsIn = (b: Stmt[] | undefined, rows: string[]) => {
     for (const s of b ?? []) {
@@ -680,8 +656,6 @@ export function languageSpelling(app: App, warn: Warn) {
   for (const ep of app.endpoints ?? []) loopsIn(ep.body, []);
   for (const j of app.jobs ?? []) loopsIn(j.body, []);
   for (const b of [app.before, app.after, app.beforeCall]) loopsIn(b?.body, []);
-  // A server's layers: `layer auth = std.http.apiKey { … }` (`use` is for components and `intent.project`).
-  for (const l of app.layers ?? []) if (l.spelledUse && l.line < LINE_BASE) says(l.line, `use ${l.alias} =`, `layer ${l.alias} =`, "an api runs behind a layer, declared with `layer`; `use` places a component");
   // `select x from list.f` edits a `Text or nothing`: nothing is "none chosen" (never a "" stand-in).
   const picks: { name: string; rec?: string }[] = [];
   const walkEls = (els: Element[], rec?: string) => {
@@ -695,10 +669,8 @@ export function languageSpelling(app: App, warn: Warn) {
     const f = p.rec ? app.records.find((r) => r.name === p.rec)?.fields.find((x) => x.name === p.name) : app.state.find((x) => x.name === p.name);
     // A select that always has a choice (a text default of its own, never un-picked) is a plain `Text`.
     if (!f || f.line >= LINE_BASE || f.type.k !== "Text" || (f.default?.k === "text" && f.default.v !== "")) continue;
-    const decl = own[f.line - 1] ?? "";
-    const m = decl.match(new RegExp(String.raw`\b${p.name}\s*:\s*Text(?:\s*=\s*"")?`));
-    const keeps = m && /^\s*=/.test(decl.slice((m.index ?? 0) + m[0].length)); // a default of its own: kept
-    if (m) says(f.line, m[0], `${p.name}: Text or nothing${!keeps && (/=/.test(m[0]) || !p.rec) ? " = nothing" : ""}`, `\`select ${p.name} from …\` holds what is chosen, or nothing when none is (never a "" stand-in)`);
+    const d = f.default ? ', ""' : "";
+    says(f.line, `has(${p.name}, Text${d})`, `has(${p.name}, Maybe(Text)${d || !p.rec ? ", nothing" : ""})`, `\`select(${p.name}, from = …)\` holds what is chosen, or nothing when none is (never a "" stand-in)`);
   }
   for (const s of sentences(app)) {
     if (s.line >= LINE_BASE) continue;
@@ -706,16 +678,4 @@ export function languageSpelling(app: App, warn: Warn) {
       for (const m of s.text.matchAll(new RegExp(String.raw`\bset\s+((?:its\s+|(?:that|this)\s+[a-z]\w*['’]s\s+|the\s+)?@${p.name})\s+to\s+""`, "g")))
         says(s.line, m[0].replace(/""$/, "''"), `set ${m[1]} to nothing`, `nothing chosen is nothing (\`clear @${p.name}\` says the same)`);
   }
-  // Lines of the file itself: types, sizes.
-  own.forEach((raw, i) => {
-    const line = i + 1;
-    const t = codeOf(raw).replace(/\/\/.*$/, ""); // a comment is not the spec's words
-    // `Maybe List T` / `Maybe Map T` stay: they are the spelling of a list (map) that may be absent;
-    // `List T or nothing` is a list of `T or nothing` (`or nothing` binds to the word before it).
-    for (const m of t.matchAll(/\bMaybe\s+(?!(?:List|Map)\b)([A-Z]\w*)/g)) says(line, m[0], `${m[1]} or nothing`, "a value that may be absent is `T or nothing`");
-    const sz = t.match(/^sizes\s+(.+)$/);
-    if (sz && /\b[a-z]/.test(sz[1])) says(line, sz[0].trim(), `sizes ${sz[1].split("|").map((x) => x.trim()).map((x) => x[0].toUpperCase() + x.slice(1)).join(" | ")}`, "sizes are choice values, written in UpperCamel like every choice value");
-    const step = t.match(/^\s*size\s+([a-z]\w*)\s*$/);
-    if (step && app.sizes) says(line, `size ${step[1]}`, `size ${step[1][0].toUpperCase() + step[1].slice(1)}`, "a size is a choice value (`size Standard`)");
-  });
 }
