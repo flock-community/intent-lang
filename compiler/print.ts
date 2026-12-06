@@ -4,6 +4,7 @@ import type { App, Binding, Element, Literal, Step, Stmt } from "./ast.ts";
 import { LINE_BASE } from "./ast.ts";
 import { EXPANDED_LINE, typeToString } from "./parse.ts";
 import { toBraces } from "./braces.ts";
+import { raise } from "./dsl/raise.ts";
 import { codeSize } from "./alphabets.ts";
 import { ruleText } from "./access.ts";
 
@@ -165,7 +166,13 @@ function binding(b: Binding, ind: string): string[] {
   return (`${ind}${b.name} = ${text}`).split("\n");
 }
 
+/** The canonical spec: what `intent expand` prints, the model reads and a build is keyed by. */
 export function printApp(app: App): string {
+  return raise(printCore(app));
+}
+
+/** The canonical spec in the form the parser reads line by line. */
+export function printCore(app: App): string {
   const out: string[] = [];
   const block = (lines: string[]) => lines.length && out.push(...lines, "");
   // Qualified names (a component's, `pager.next`) read back only in a spec that says it is expanded.

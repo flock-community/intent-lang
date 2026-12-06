@@ -889,6 +889,8 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
   for (const c of file.comments) {
     const i = c.range.start.line - 1;
     if (!c.block && out[i] !== undefined && c.text) out[i] += `  # ${c.text}`;
+    // What `intent expand` printed says so on a line of its own: only there do a component's own names stand.
+    else if (!c.block && out[i] === undefined && /^expanded by intent expand\b/.test(c.text)) out[i] = `# ${c.text}`;
   }
   const lines = src.split(/\r?\n/).length;
   let text = "";

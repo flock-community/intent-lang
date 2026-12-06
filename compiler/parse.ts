@@ -80,13 +80,13 @@ export const emptyApp = (): App => ({ name: "", components: [], purpose: [], rec
  * Syntax only: the file's own declarations, imports and components, without resolving imports
  * and without semantic checks. `load.ts` resolves imports and expands components, then checks.
  */
-export function parseSyntax(src: string): { app: App; diagnostics: Diagnostic[]; clockLine: number; language?: string; languageLine: number } {
+export function parseSyntax(src: string, opts: { core?: true } = {}): { app: App; diagnostics: Diagnostic[]; clockLine: number; language?: string; languageLine: number } {
   // Language 2: a spec written in dsl-lang is lowered to the core form first, statement for line,
   // so everything below (and every line number) is the same for both.
   if (isDsl(src)) {
     const low = lower(src);
     if (low.fatal) return { app: { ...emptyApp(), imports: [] }, diagnostics: low.diagnostics, clockLine: 0, languageLine: 1 };
-    const core = parseSyntax(low.text);
+    const core = parseCore(low.text);
     core.app.edition = "2";
     needsLanguage(core.app);
     for (const d of core.diagnostics) d.col = low.columns.get(d.line) ?? d.col;
@@ -94,6 +94,13 @@ export function parseSyntax(src: string): { app: App; diagnostics: Diagnostic[];
     const twice = low.diagnostics.filter((d) => !(/ only once$/.test(d.message) && core.diagnostics.some((c) => c.line === d.line && c.level === "error")));
     return { ...core, diagnostics: [...twice, ...core.diagnostics].sort((a, b) => a.line - b.line), language: core.language === undefined ? undefined : "2" };
   }
+  // The form a spec is lowered to is the compiler's own: nobody writes a spec in it.
+  if (opts.core || process.env.INTENT_CORE_FORM === "1") return parseCore(src);
+  return { app: { ...emptyApp(), imports: [] }, diagnostics: [{ level: "error", code: "LANGUAGE", line: 1, col: 1, message: "this is not an Intent spec: a spec is one statement, `app(Name) { … }` (or `bundle`, `contract`, `layer`, `platform`), written in dsl-lang" }], clockLine: 0, languageLine: 1 };
+}
+
+/** The spec in the compiler's own form, one statement a line: what a spec is lowered to. */
+function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLine: number; language?: string; languageLine: number } {
   const diags: Diagnostic[] = [];
   const err: Err = (line, code, message, col = 1) => diags.push({ level: "error", code, line, col, message });
   const warn: Err = (line, code, message, col = 1) => diags.push({ level: "warning", code, line, col, message });

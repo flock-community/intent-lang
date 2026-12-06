@@ -136,7 +136,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   const err = push("error");
   const warn = push("warning");
 
-  const main = parseSyntax(sources[0].text);
+  const main = parseSyntax(sources[0].text, opts.core ? { core: true } : {});
   diagnostics.push(...main.diagnostics);
   let app = main.app;
   // What this file names itself (for the direct-imports rule): its own imports, before anything is merged in.

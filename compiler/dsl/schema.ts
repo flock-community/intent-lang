@@ -38,7 +38,7 @@ const KEYWORDS: Record<string, Entry> = {
     arguments: [A], block: [...HEADER, ...TYPES, "design", "component"], required: ["language"], single: ["language", "design"],
   }),
   contract: k("contract(area.name) { … }", "What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples.", {
-    arguments: [A], block: [...HEADER, ...TYPES, "endpoint", "event", "everyEndpoint", "examplesStartAt", "example"], required: ["language"], single: ["language", "examplesStartAt"],
+    arguments: [A], block: [...HEADER, "profile", ...TYPES, "endpoint", "event", "everyEndpoint", "examplesStartAt", "example"], required: ["language"], single: ["language", "profile", "examplesStartAt"],
   }),
   layer: k("layer(area.name) { … }", "What wraps every request of an api, or every call of a client.", {
     arguments: [A],
