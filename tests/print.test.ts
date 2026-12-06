@@ -1,5 +1,5 @@
 // The expanded spec (what the compiler reads, printed by compiler/print.ts) says what the spec says:
-// every example's steps, printed and read back, are the same steps. (`choose … on row 1` once lost
+// every example's steps, printed and read back, are the same steps. (`choose(…, row = 1)` once lost
 // its row in print, and two compilers rightly called the examples a conflict.)
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -50,10 +50,28 @@ for (const spec of all) {
 }
 assert.ok(printed >= 80, `only ${printed} specs were printed`);
 
-// An empty label is printed as it was given: `button add ""` (a button without one is an error).
+// An empty label is printed as it was given: `button(add, "")` (a button without one is an error).
 const empty = join(dir, "empty.intent.dsl");
-writeFileSync(empty, 'app EmptyLabel {\n  "A button with an empty label."\n}\nstate {\n  count: Int = 0\n}\nscreen {\n  text shown = @count\n  button add ""\n}\non click add {\n  - increase @count by 1\n}\nexample "e" {\n  click add\n  see shown = "1"\n}\n');
+writeFileSync(empty, `app(EmptyLabel) {
+    purpose("A button with an empty label.")
+    language(2)
+    state {
+        has(count, Int, 0)
+    }
+    screen {
+        text(shown, is = "@count")
+        button(add, "")
+    }
+    on(click, add) {
+        step("increase @count by 1")
+    }
+    example("e") {
+        click(add)
+        see(shown, "1")
+    }
+}
+`);
 const e = load(empty, { ignoreLock: true }).app!;
-assert.match(printApp(e), /button add ""/, "an empty label survives print");
+assert.match(printApp(e), /^        button\(add, ""\)$/m, "an empty label survives print");
 
 console.log(`ok print: ${steps} example steps in ${specs.length} specs read back the same; ${printed} expanded specs (apps/, lib/) check clean again`);

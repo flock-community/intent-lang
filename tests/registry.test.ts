@@ -15,71 +15,82 @@ const entry = (src: string) => ({ sha: "x", file: "x", requires: {}, published: 
 /** The version after 1.0.0 of `before`, when `after` is published. */
 const bump = (before: string, after: string) => nextVersion(entry(before), "1.0.0", api(after), []);
 
-const bundle = (body: string) => `bundle shop.items {\n  "Items for sale."\n}\nlanguage 1\n\n${body}\n`;
-const items = `choice Size: Small = "s" | Large = "l"
+// A bundle's state, screen and rules live in a component: its rules are on the surface under its name.
+const bundle = (body: string) => `bundle(shop.items) {\n    purpose("Items for sale.")\n    language(2)\n\n${body}\n}\n`;
+const items = `    choice(Size, Small(wire = "s"), Large(wire = "l"))
 
-record Item {
-  id: Int
-  name: Text
-  size: Size
-}
+    record(Item) {
+        has(id, Int)
+        has(name, Text)
+        has(size, Size)
+    }
 
-state {
-  items: List Item = []
-}
+    component(Items) {
+        state {
+            has(items, List(Item), listOf())
+        }
 
-always {
-  - an @Item is never removed
-  - an @Item's @name never changes
-}`;
+        screen {
+            list(shown, of = Item) {
+                text(name)
+            }
+        }
+
+        always {
+            rule("an @Item is never removed")
+            rule("an @Item's @name never changes")
+        }
+    }`;
+assert.deepEqual(parseSyntax(bundle(items)).diagnostics, [], "the bundle reads without a finding");
 
 // The surface holds what the promise names.
 const surface = api(bundle(items));
-for (const e of ["field Item.name: Text", "field Item.size: Size", "wire Size.Small = s", "wire Size.Large = l", "always an @Item is never removed", "always an @Item's @name never changes"])
+for (const e of ["field Item.name: Text", "field Item.size: Size", "wire Size.Small = s", "wire Size.Large = l", "always Items: an @Item is never removed", "always Items: an @Item's @name never changes"])
   assert.ok(surface.includes(e), `the surface has \`${e}\` (got ${surface.join("; ")})`);
 
 // Unchanged: a patch.
 assert.equal(bump(bundle(items), bundle(items)).version, "1.0.1");
 
 // A record field's type changed in a (non-contract) bundle: major.
-let r = bump(bundle(items), bundle(items.replace("name: Text", "name: Int")));
+let r = bump(bundle(items), bundle(items.replace("has(name, Text)", "has(name, Int)")));
 assert.equal(r.version, "2.0.0", `a field type change is major (${r.why})`);
 assert.ok(r.why.some((w) => w === "removed: field Item.name: Text"));
 
 // A choice value's wire name changed: major.
-r = bump(bundle(items), bundle(items.replace('Large = "l"', 'Large = "large"')));
+r = bump(bundle(items), bundle(items.replace('Large(wire = "l")', 'Large(wire = "large")')));
 assert.equal(r.version, "2.0.0", `a wire name change is major (${r.why})`);
 assert.ok(r.why.includes("removed: wire Size.Large = l"));
 // A wire name given where the value was its own: also major (the JSON changes).
-r = bump(bundle(items.replace('Small = "s"', "Small")), bundle(items));
+r = bump(bundle(items.replace('Small(wire = "s")', "Small")), bundle(items));
 assert.equal(r.version, "2.0.0");
 
 // An `always` rule removed, or a change rule changed: major.
-r = bump(bundle(items), bundle(items.replace("  - an @Item is never removed\n", "")));
+r = bump(bundle(items), bundle(items.replace('            rule("an @Item is never removed")\n', "")));
 assert.equal(r.version, "2.0.0", `a removed change rule is major (${r.why})`);
 r = bump(bundle(items), bundle(items.replace("an @Item's @name never changes", "an @Item's @size never changes")));
 assert.equal(r.version, "2.0.0", `a changed change rule is major (${r.why})`);
 // A `see` rule too.
-const seen = `${items}\n\nscreen {\n  list shown of Item {\n    text name\n  }\n}`.replace("always {\n", "always {\n  see shown has at most 5 rows\n");
-r = bump(bundle(seen), bundle(seen.replace("at most 5 rows", "at most 6 rows")));
+const seen = items.replace("        always {\n", "        always {\n            see(shown, rows = atMost(5))\n");
+assert.ok(api(bundle(seen)).includes("always Items: see shown has at most 5 rows"), api(bundle(seen)).join("; "));
+r = bump(bundle(seen), bundle(seen.replace("atMost(5)", "atMost(6)")));
 assert.equal(r.version, "2.0.0", `a changed \`see\` rule is major (${r.why})`);
 
 // Adding a field, a choice value or a rule: minor.
-r = bump(bundle(items), bundle(items.replace("  size: Size\n", "  size: Size\n  note: Text = \"\"\n")));
+r = bump(bundle(items), bundle(items.replace("        has(size, Size)\n", "        has(size, Size)\n        has(note, Text, \"\")\n")));
 assert.equal(r.version, "1.1.0", `an added field is minor (${r.why})`);
-r = bump(bundle(items), bundle(items.replace("  - an @Item is never removed\n", "  - an @Item is never removed\n  - an @Item's @size never changes\n")));
+r = bump(bundle(items), bundle(items.replace('            rule("an @Item is never removed")\n', '            rule("an @Item is never removed")\n            rule("an @Item\'s @size never changes")\n')));
 assert.equal(r.version, "1.1.0", `an added rule is minor (${r.why})`);
 
 // A contract's events: removing one, or changing its payload, is major; adding one is minor.
-const contract = (events: string) => `contract shop.itemsApi {\n  "Items over HTTP."\n}\nlanguage 1\n\nrecord Item {\n  id: Int\n  name: Text\n}\n\n${events}\n\nendpoint listItems GET "/items" {\n  answers 200 List Item\n}\n`;
-const two = "event itemAdded: Item\nevent itemGone: Item";
+const contract = (events: string) => `contract(shop.itemsApi) {\n    purpose("Items over HTTP.")\n    language(2)\n\n    record(Item) {\n        has(id, Int)\n        has(name, Text)\n    }\n\n${events}\n\n    endpoint(listItems, GET, "/items") {\n        answers(200, List(Item))\n    }\n}\n`;
+const two = "    event(itemAdded, Item)\n    event(itemGone, Item)";
 assert.ok(api(contract(two)).includes("event itemAdded: Item"));
-r = bump(contract(two), contract("event itemAdded: Item"));
+r = bump(contract(two), contract("    event(itemAdded, Item)"));
 assert.equal(r.version, "2.0.0", `a removed event is major (${r.why})`);
 assert.ok(r.why.includes("removed: event itemGone: Item"));
-r = bump(contract(two), contract("event itemAdded: Item\nevent itemGone: Int"));
+r = bump(contract(two), contract("    event(itemAdded, Item)\n    event(itemGone, Int)"));
 assert.equal(r.version, "2.0.0", `a changed event payload is major (${r.why})`);
-r = bump(contract("event itemAdded: Item"), contract(two));
+r = bump(contract("    event(itemAdded, Item)"), contract(two));
 assert.equal(r.version, "1.1.0", `an added event is minor (${r.why})`);
 
 // The bundles of lib/ compute a surface with every kind of entry they have.
@@ -88,11 +99,11 @@ assert.ok(alerts.includes("wire Level.Urgent = urgent") && alerts.includes("fiel
 const alertsApi = api(readFileSync(new URL("../lib/notify/alertsApi.intent.dsl", import.meta.url), "utf8"));
 assert.ok(alertsApi.includes("event alertRaised: Alert"), alertsApi.join("; "));
 
-// `intent publish` needs the `language` line.
+// `intent publish` needs the `language` line (`language(2)`; the schema asks for it too, publish says so itself).
 const dir = mkdtempSync(join(tmpdir(), "registry-test-"));
 const file = join(dir, "items.intent.dsl");
-writeFileSync(file, bundle(items).replace("language 1\n", ""));
-await assert.rejects(publish(file, join(dir, "registry"), () => "sha", []), /has no `language` line: a published spec says the language version it needs \(`intent fix` adds `language 1`\)/);
+writeFileSync(file, bundle(items).replace("    language(2)\n", ""));
+await assert.rejects(publish(file, join(dir, "registry"), () => "sha", []), /has no `language` line: a published spec says the language version it needs/);
 writeFileSync(file, bundle(items));
 const p = await publish(file, join(dir, "registry"), () => "sha", []);
 assert.equal(p.version, "1.0.0");
