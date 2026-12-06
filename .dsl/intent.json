@@ -530,6 +530,18 @@
         "string"
       ]
     },
+    "align": {
+      "description": "Where the element's content sits across its width: start, center or end; a section also between (the first element at the start, the others at the end). As in: align(end)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "width": {
+      "description": "The share of the width there is that the element takes: narrow (about a third), medium (about half), wide (about two thirds) or full. Never a fixed size. As in: width(narrow)",
+      "arguments": [
+        "any"
+      ]
+    },
     "color": {
       "description": "A palette for a role: brand, neutral, accent, success, warning, danger, info. As in: color(brand, indigo)",
       "arguments": [
@@ -632,7 +644,9 @@
         "visibleWhen",
         "enabledWhen",
         "tone",
-        "look"
+        "look",
+        "align",
+        "width"
       ]
     },
     "field": {
@@ -645,7 +659,9 @@
         "visibleWhen",
         "enabledWhen",
         "tone",
-        "look"
+        "look",
+        "align",
+        "width"
       ]
     },
     "button": {
@@ -658,7 +674,9 @@
         "visibleWhen",
         "enabledWhen",
         "tone",
-        "look"
+        "look",
+        "align",
+        "width"
       ]
     },
     "checkbox": {
@@ -671,7 +689,9 @@
         "visibleWhen",
         "enabledWhen",
         "tone",
-        "look"
+        "look",
+        "align",
+        "width"
       ]
     },
     "select": {
@@ -684,7 +704,9 @@
         "visibleWhen",
         "enabledWhen",
         "tone",
-        "look"
+        "look",
+        "align",
+        "width"
       ]
     },
     "progress": {
@@ -697,7 +719,9 @@
         "visibleWhen",
         "enabledWhen",
         "tone",
-        "look"
+        "look",
+        "align",
+        "width"
       ]
     },
     "list": {
@@ -710,6 +734,8 @@
         "enabledWhen",
         "tone",
         "look",
+        "align",
+        "width",
         "heading",
         "text",
         "field",
@@ -733,6 +759,8 @@
         "enabledWhen",
         "tone",
         "look",
+        "align",
+        "width",
         "heading",
         "text",
         "field",

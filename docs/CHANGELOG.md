@@ -34,8 +34,8 @@ written against. The others (written before language 2, in the syntax of their t
   (`choice Prize: Car 1 | Nothing 99`) and other distributions; `secret` types (constant-time
   comparison, kept out of logs); an attempt limit as a layer (`std.http.limit`), the honest answer to
   `GUESSABLE`; a draw in a loop inside a loop; `Int` ranges above 2^32 values;
-- explicit layout sizes (`look` is still words; a closed size vocabulary next to them is 1.x,
-  replacing them would be `language 2`);
+- more layout words (`align` and `width` are in; columns of a grid, a gap, what stays in view when
+  the screen scrolls are not), and a check of a styled build's boxes against them;
 - Kotlin as a second target for apis (a terminal renderer of the same screens is a host since 1.1:
   `intent run --terminal`) (a target is a module and must pass the same examples, STABILITY.md §7);
 - from held-out round 4 (runs/r1-held-out-4/report.md), each a 1.x addition: a rule for some roles
@@ -63,6 +63,40 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, an addition — **layout words: `align(…)` and `width(…)`.** Two closed sets of words, one per
+  line inside an element, each with one meaning: `align(start | center | end)` (a section also
+  `between`: its first element at the start, the others at the end) says where an element's content
+  sits across its width, and `width(narrow | medium | wide | full)` the share of the width there is
+  that it takes (about a third, half, two thirds, all): never a fixed size, so a spec says
+  proportions and a host fits them to its screen. They take the place of `look` sentences about
+  left, right, centred and wide ("explicit layout sizes" in the candidates). What says that a group
+  is a card or a modal was there already: `as = card`, `as = dialog` (§4c). An unknown word is
+  `UNKNOWN_NAME`, a second one `DUPLICATE`, `between` on anything but a section `SYNTAX`. Like
+  `look`, the words are for hosts that lay a screen out (a styled build reads them in the spec and
+  the reference; the wireframe draws them); the plain renderer does not use them, and no example
+  checks them. Not measured yet: no converge run of styled builds with these words was possible
+  where they were added (no model at hand), and the harness does not yet check a styled build's
+  boxes against them. The reference changed, so `intent.lock` pins its new hash and every prompt's
+  digest in the harness snapshot moved; no generated file did.
+- tools — **`intent wireframe` in two looks, with what lies over a screen.** The same boxes as a
+  rough `sketch` or in a `polished` look (a common UI kit's, in the spec's `design`), switched in
+  the page (`--look`). Presentations, layout words and the layout defaults of §9.5 are drawn
+  (one centred column without a sidebar, consecutive buttons as one action row at the end, a
+  header's first element left and the others right). A dialog, a drawer and a toast lie over the
+  screen while an example says they are there, and are windows of their own among all screens. An
+  example plays by itself (▶). All 54 screen specs, 1465 moments: every step taken on an element
+  finds it drawn, a dialog's too.
+- tools (no language change) — **`intent wireframe`: rough wireframes and a replay of the examples,
+  from the spec alone.** One HTML file per spec, without a build and without a model
+  (compiler/wireframe.ts, the viewer in runtime/wireframe). The screens are drawn as declared
+  (structure, presentations, labels, literal texts), with the state's defaults and seed rows; each
+  example is a row of moments (a step, then what its `see` lines promise), and the element of the
+  next step is the one to click. What the app computes is never guessed: a `derive`, a `{…}` in a
+  text and a condition are placeholders that carry their sentence, until a `see` says what is shown.
+  Every box keeps its spec name (`data-el`) and shows its spec lines and handlers when clicked. Run
+  over every screen spec of the repository (54 specs, 1465 moments): every step that is taken on an
+  element finds that element drawn. Next: the same skin on a real build (the logic compiled, drawn
+  as boxes), and navigation between screens outside the examples (it needs `go to` typed whole).
 - 2 — **the language is written in dsl-lang, and language 1 is gone.** A spec is
   `<name>.intent.dsl`: one statement (`app(Name) { … }`, `bundle`, `contract`, `layer`, `platform`)
   in which every statement is a keyword called with values and a block (`has(count, Int, 0)`,

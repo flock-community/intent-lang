@@ -11,7 +11,7 @@ import { load } from "../compiler/load.ts";
 const ROOT = new URL("..", import.meta.url).pathname;
 const intent = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, "compiler/cli.ts"), ...args], { cwd: ROOT, encoding: "utf8" });
 
-for (const cmd of ["check", "expand", "lock", "build", "review", "converge", "client", "publish", "mutate"]) {
+for (const cmd of ["check", "expand", "wireframe", "lock", "build", "review", "converge", "client", "publish", "mutate"]) {
   for (const [arg, says] of [["no/such/spec.intent.dsl", /^no\/such\/spec\.intent.dsl: no such file$/m], ["apps", /^apps: is a directory; name the \.intent.dsl files in it \(apps\/\*\.intent.dsl\)$/m]] as const) {
     const r = intent(cmd, arg);
     assert.notEqual(r.status, 0, `intent ${cmd} ${arg} exits with an error`);

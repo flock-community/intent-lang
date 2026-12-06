@@ -31,7 +31,12 @@ run with), written in its own names; build the bundle (`intent build lib/x/y.int
 them. A dialog says what Escape does (`on(dismiss, ask) { … }`) and proves it with
 `press(Escape)`. How an app looks is a theme's, never the app's: a theme is its own spec
 (`theme(stad) { look("…") }`), built into a skin any app can wear. If the
-changelog shows a newer version, read what it adds first.
+changelog shows a newer version, read what it adds first. Where something sits and how wide it is
+are layout words, never `look` sentences and never sizes: `align(start | center | end)` (a section
+also `between`) and `width(narrow | medium | wide | full)`, shares of the width there is. That a
+group is a card, a modal or a drawer is its presentation (`as = card`, `as = dialog`, `as =
+drawer`). Tools: `intent wireframe` (§4), the screens as a sketch or in a polished look and the
+examples to click through, from the spec alone.
 
 ## 1. Understand the intent (interview)
 
@@ -374,9 +379,25 @@ before is reused from the cache, at no cost.
 node compiler/cli.ts check <spec>      # fix every error; read every warning
 node compiler/cli.ts review <spec>     # what the defaults will decide for you (one LLM call)
 node compiler/cli.ts expand <spec>     # what the compiler will read
+node compiler/cli.ts wireframe <spec>  # rough screens and the examples to click through (no build, no LLM)
 node compiler/cli.ts build <spec> --styled --kit
 node compiler/cli.ts converge <spec> --styled --kit --builds 3   # does it build the same app every time?
 ```
+
+**Show the user a wireframe before you build.** `intent wireframe <spec>` writes one HTML file
+(`.intent/wireframes/<name>.html`) in a moment: every screen, and every example as steps the user
+clicks through (the highlighted element is the next step; ▶ plays it). It has two looks, switched
+at the top: **Sketch** for talking about structure (what is on the screen, in which groups), and
+**Polished** for an idea of the finished app, in the spec's `design`. A screen that looks flat in
+either has no structure in the spec: give its groups presentations (`section(…, as = card)`,
+`as = toolbar`, `as = dialog` with `visibleWhen`), its lists one (`as = table`, `as = cards`), its
+main button `as = primary`, and say where things sit with `align` and `width`. Use it during the
+interview and after each change: "is this the screen you meant, is this what should happen?" is
+answered before a build costs anything. It draws only what the spec states. A hatched box is a
+value the app computes, and it stays hatched until an example says what it shows: when the user
+asks "what would be here?", the answer is a `see` line. A screen that is mostly hatched while its
+examples play has too few examples. When the user points at a box, click it: the page shows its
+spec lines and the handlers on it, and that is where the change goes.
 
 `<spec>` is the `.intent.dsl` file (`intent check apps/x.intent.dsl`). What the checker's warnings
 usually mean:
@@ -419,6 +440,8 @@ Always change the spec in the smallest local way, then check, then build.
 - **Look change:** the element's `look`, its presentation, a component's look, or the
   `design`. Prefer the most general place that is right: a design token over a component
   over an element.
+- **The user points at something in the wireframe** (`intent wireframe`): clicking the box shows
+  its spec lines, conditions and handlers, with file and line.
 - **The user points at something in the app:** its `data-el` is its spec name. Look it up
   in the build's `sourcemap.json` (`"pager.next" → the bundle's file and line, component Pager,
   bundle std.list`). If it comes from a bundle, decide whether the change belongs in the
