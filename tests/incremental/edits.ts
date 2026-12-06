@@ -23,7 +23,7 @@ interface Edit {
 // valid and its examples passing.
 const CASES: { app: string; edits: Edit[] }[] = [
   {
-    app: "apps/01-counter.intent",
+    app: "apps/01-counter.intent.dsl",
     edits: [
       { what: "a new example (no code change)", apply: (s) => `${s}\nexample "counting to three" {\n  click up\n  click up\n  click up\n  see count = 3\n}\n` },
       { what: "a changed handler", apply: (s) => s.replace("- increase @count by 1", "- increase @count by 1, but never above 99") },
@@ -31,7 +31,7 @@ const CASES: { app: string; edits: Edit[] }[] = [
     ],
   },
   {
-    app: "apps/02-todo.intent",
+    app: "apps/02-todo.intent.dsl",
     edits: [
       { what: "a new example (no code change)", apply: (s) => `${s}\nexample "two items" {\n  type "Milk" into draft\n  click add\n  type "Bread" into draft\n  click add\n  see remaining = "2 left"\n}\n` },
       { what: "a changed handler", apply: (s) => s.replace("- remove that item from @items", "- remove that item from @items, and clear @draft") },
@@ -39,14 +39,14 @@ const CASES: { app: string; edits: Edit[] }[] = [
     ],
   },
   {
-    app: "apps/09-board.intent",
+    app: "apps/09-board.intent.dsl",
     edits: [
       { what: "a changed derived value", apply: (s) => s.replace("full = there are 3 @cards in @Doing", "full = exactly 3 @cards are in @Doing") },
       { what: "a changed element label", apply: (s) => s.replace('button start "Start"', 'button start "Begin"') },
     ],
   },
   {
-    app: "apps/21-tags.intent",
+    app: "apps/21-tags.intent.dsl",
     edits: [
       { what: "a new example (no code change)", apply: (s) => `${s}\nexample "a third tag" {\n  type "flow" into draft\n  click add\n  see tags has 1 row\n}\n` },
       { what: "a changed handler", apply: (s) => s.replace('- set @draft to ""', "- clear @draft") },
@@ -81,8 +81,8 @@ let regions = 0;
 let free = 0;
 for (const c of CASES) {
   const original = readFileSync(c.app, "utf8");
-  const name = c.app.split("/").pop()!.replace(".intent", "");
-  const seedFile = join(dir, `${name}-0.intent`);
+  const name = c.app.split("/").pop()!.replace(".intent.dsl", "");
+  const seedFile = join(dir, `${name}-0.intent.dsl`);
   writeFileSync(seedFile, original);
   // Start from nothing: forget any resume state a previous run left for this app.
   const seedApp = load(seedFile, { ignoreLock: true }).app;
@@ -96,7 +96,7 @@ for (const c of CASES) {
   let prev = original;
   for (const [i, e] of c.edits.entries()) {
     const text = e.apply(prev);
-    const file = join(dir, `${name}-${i + 1}.intent`);
+    const file = join(dir, `${name}-${i + 1}.intent.dsl`);
     writeFileSync(file, text);
     process.stderr.write(`\n${name}: edit ${i + 1} — ${e.what}\n`);
     const r = await build(file, text, join(dir, `${name}-out-${i + 1}`), false);

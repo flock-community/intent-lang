@@ -276,7 +276,7 @@ export function renderReport(reports: AppReport[], o: ConvergeOptions): string {
     const failed = r.builds.filter((b) => !b.ok || (b.failedAttempts ?? b.attempts - 1) > 0);
     for (const b of failed) out.push(`- ${b.id} first problem: ${b.firstFailure?.replace(/\n/g, " ").slice(0, 400)}`);
     for (const [id, f] of Object.entries(r.fidelity ?? {})) out.push(`- **${id}: the page differs from the logic in ${f.sessions} session(s):** ${f.first}`);
-    if (r.visual) out.push("", `Contact sheets: \`${join(basename(o.out), r.file.replace(/^.*\//, "").replace(".intent", ""), "sheets")}/\``, "");
+    if (r.visual) out.push("", `Contact sheets: \`${join(basename(o.out), r.file.replace(/^.*\//, "").replace(".intent.dsl", ""), "sheets")}/\``, "");
     for (const [id, v] of Object.entries(r.violations ?? {})) {
       const steps = v.first.actions.map((a) => ("endpoint" in a ? callText(a as never) : actionText(a)));
       out.push(`- **${id} breaks \`always\` (line ${v.first.line}) in ${v.sessions} session(s):** ${v.first.message}`, "", "```intent", asExample(`always, line ${v.first.line}`, steps, `(line ${v.first.line})`), "```");

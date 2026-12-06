@@ -47,7 +47,7 @@ try {
     return (globalThis as { PWNED?: number }).PWNED;
   };
   // An api: the endpoint's path, and a layer's note on what it provides.
-  const api = load("apps/api/desk-api.intent", { ignoreLock: true }).app!;
+  const api = load("apps/api/desk-api.intent.dsl", { ignoreLock: true }).app!;
   api.endpoints![0].path = "/x" + HOSTILE;
   const auth = api.layers!.find((l) => l.spec?.provides?.length)!;
   auth.spec!.provides![0].note = HOSTILE;
@@ -55,7 +55,7 @@ try {
   assert.ok(spec.includes("* /;globalThis.PWNED=1;/ *"), "the path is in its comment, escaped");
   assert.equal(await runs("api.ts", spec), undefined, "the api's spec module does not run spec text");
   // A contract's typed client.
-  const contract = load("lib/support/deskApi.intent", { ignoreLock: true }).app!;
+  const contract = load("lib/support/deskApi.intent.dsl", { ignoreLock: true }).app!;
   contract.endpoints![0].path = "/x" + HOSTILE + "`+(globalThis.PWNED=2)+`${globalThis.PWNED=3}";
   const client = genClient(contract);
   assert.equal(await runs("client.ts", client), undefined, "the client's comment is not broken");
@@ -66,7 +66,7 @@ try {
   assert.equal((globalThis as { PWNED?: number }).PWNED, undefined, "nor its path's template literal");
   assert.ok(asked.startsWith("http://h/x*/;globalThis.PWNED=1;/*"), `the path is sent as written: ${asked}`);
   // A screen's calls, in both targets.
-  const checkout = load("apps/18-checkout.intent", { ignoreLock: true }).app!;
+  const checkout = load("apps/18-checkout.intent.dsl", { ignoreLock: true }).app!;
   checkout.clients![0].contract.endpoints![0].path = "/x" + HOSTILE;
   assert.ok(!/\/\*\*[^\n]*\*\/;globalThis/.test(genTsCalls(checkout)) && genTsCalls(checkout).includes("* /;globalThis.PWNED=1;/ *"), "TypeScript calls: the comment is not broken");
   const elm = genElmCalls(checkout);

@@ -1,5 +1,5 @@
 // The host entry (screen.mjs, STABILITY.md §5, docs/design/screen-host.md), without an LLM: a build of
-// apps/29-sized.intent with a stand-in app.ts is bundled for no platform and run where every platform
+// apps/29-sized.intent.dsl with a stand-in app.ts is bundled for no platform and run where every platform
 // global throws (fetch, crypto, localStorage, document, location, timers, Math.random). It says what
 // it is (meta), needs a clock, takes the size at start and from the host, and touches no global.
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ import { load } from "../compiler/load.ts";
 import { tsTarget } from "../compiler/targets/ts.ts";
 import { elmTarget } from "../compiler/targets/elm.ts";
 
-const { app } = load(new URL("../apps/29-sized.intent", import.meta.url).pathname, { ignoreLock: true });
+const { app } = load(new URL("../apps/29-sized.intent.dsl", import.meta.url).pathname, { ignoreLock: true });
 const dir = mkdtempSync(join(tmpdir(), "screen-host-"));
 try {
   tsTarget.scaffold(app!, dir, {} as never);
@@ -74,7 +74,7 @@ console.log(JSON.stringify({ name: meta.name, at: a.c.map((n) => n.n), compact: 
 // The tree says what to draw by (1.1): an instance's component and each element's part in it, its
 // presentation and tone. A theme styles `Pager` / `next`; it never needs the app's names.
 {
-  const { app: demo } = load(new URL("../lib/std/list.demo.intent", import.meta.url).pathname, { ignoreLock: true });
+  const { app: demo } = load(new URL("../lib/std/list.demo.intent.dsl", import.meta.url).pathname, { ignoreLock: true });
   const d = mkdtempSync(join(tmpdir(), "screen-anatomy-"));
   try {
     tsTarget.scaffold(demo!, d, {} as never);

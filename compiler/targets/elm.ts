@@ -114,7 +114,7 @@ export function genElmSpec(app: App): string {
   const out: string[] = [];
   out.push(`module Spec exposing (..)
 
-{-| Generated from ${app.name}.intent — do not edit. The interface the app module must satisfy.
+{-| Generated from ${app.name}.intent.dsl — do not edit. The interface the app module must satisfy.
 -}
 
 ${hasClients(app) || hasData(app) || usesJson(app) ? "import Json.Decode as D\nimport Json.Encode as J\n" : ""}${app.platforms?.some((p) => p.name === "std.crypto") ? "import Crypto\n" : ""}${usesDraws(app) || hasCodes(app) ? "import Draw\n" : ""}import Ui${hasScreens(app) ? "\nimport Url" : ""}
@@ -1009,7 +1009,7 @@ export function genElmNav(app: App): string {
   const exposing = ["Model", "init", "update", "view", "settled", ...(hasData(app) ? ["data"] : []), ...(hasStored(app) ? ["restore"] : []), ...(hasThrough(app) ? ["through"] : [])];
   return `module AppNav exposing (${exposing.join(", ")})
 
-{-| Generated from ${app.name}.intent — do not edit. The screens around the app module: the route is
+{-| Generated from ${app.name}.intent.dsl — do not edit. The screens around the app module: the route is
 the harness's (the address after #); the app says where to go (\`Go\`), the harness goes there.
 -}
 

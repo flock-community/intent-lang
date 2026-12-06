@@ -1,8 +1,8 @@
 // A screen's examples against a provider that draws and reads the clock (held-out round 4, H1 and
 // G5): every request the driver sends the provider carries the example's clock and the provider's own
 // draws, and `steer random T` in the screen's example reaches the provider when only the provider draws
-// a T. The provider is the generated service around a stand-in app module (apps/api/raffle-api.intent),
-// the screen a stand-in TypeScript module (apps/38-raffle.intent): what is tested is the driver. No LLM.
+// a T. The provider is the generated service around a stand-in app module (apps/api/raffle-api.intent.dsl),
+// the screen a stand-in TypeScript module (apps/38-raffle.intent.dsl): what is tested is the driver. No LLM.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -80,8 +80,8 @@ const temp = (name: string) => {
 };
 try {
   // The provider, as a build writes it for the driver (compiler/build.ts): endpoints, stored fields, draws, clock.
-  const api = load("apps/api/raffle-api.intent", { ignoreLock: true }).app!;
-  assert.ok(api, "apps/api/raffle-api.intent loads");
+  const api = load("apps/api/raffle-api.intent.dsl", { ignoreLock: true }).app!;
+  assert.ok(api, "apps/api/raffle-api.intent.dsl loads");
   const adir = temp("api");
   scaffoldApi(api, adir, {});
   writeFileSync(join(adir, "app.ts"), API);
@@ -93,8 +93,8 @@ try {
   assert.equal(await targetModule("ts").service!.compileApi(adir), "", "the provider stand-in compiles");
 
   // The screen: it draws nothing and reads no clock itself.
-  const { app, diagnostics } = load("apps/38-raffle.intent", { ignoreLock: true });
-  assert.ok(app, `apps/38-raffle.intent loads: ${diagnostics.map((d) => d.message).join("; ")}`);
+  const { app, diagnostics } = load("apps/38-raffle.intent.dsl", { ignoreLock: true });
+  assert.ok(app, `apps/38-raffle.intent.dsl loads: ${diagnostics.map((d) => d.message).join("; ")}`);
   assert.ok(!usesClock(app!), "the screen reads no clock: only its provider does");
   const sdir = temp("screen");
   scaffold(app!, "ts", sdir);

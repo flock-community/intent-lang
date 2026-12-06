@@ -17,7 +17,7 @@ process.chdir(ROOT);
 const { load } = await import(join(ROOT, "compiler/load.ts"));
 const gen = await import(join(ROOT, "compiler/gen.ts"));
 
-const { app } = load("apps/18-checkout.intent", { ignoreLock: true });
+const { app } = load("apps/18-checkout.intent.dsl", { ignoreLock: true });
 assert.ok(app, "the checkout spec loads");
 const fake = mkdtempSync(join(tmpdir(), "answers-layer-"));
 for (const f of ["layer.ts", "spec.ts", "http.ts", "fmt.ts"]) writeFileSync(join(fake, f), "export {};\n"); // a layer's build: its code is the model's

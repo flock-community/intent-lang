@@ -234,7 +234,7 @@ on click cancel {
   assert.match(at(ds, "TYPE", l("2 hours after @today"))[0]?.message ?? "", /moves a moment/, "hours after a day");
   assert.equal(at(ds, "NOTHING", l("that booking's @ends is below 24")).length, 1, "a moment that may be nothing");
   // A day number of the app's own (held-out-2's library: `today: Int`) stays judgement, not an error.
-  const lib = load("apps/held-out-2/library.intent", { ignoreLock: true });
+  const lib = load("apps/held-out-2/library.intent.dsl", { ignoreLock: true });
   assert.equal(lib.diagnostics.filter((d) => d.level === "error").length, 0, "`14 days after @today` with an Int of the app's own is left alone");
 }
 
@@ -335,7 +335,7 @@ example "x" {
 
 // ---------------------------------------------------------------- K6: UNSTEERED only for a value this example drew; K5 GUESSABLE for a contract's param
 {
-  const clinic = load("apps/held-out-4/clinic-api.intent", { ignoreLock: true });
+  const clinic = load("apps/held-out-4/clinic-api.intent.dsl", { ignoreLock: true });
   assert.ok(!clinic.diagnostics.some((d) => d.code === "UNSTEERED"), "a seeded booking's code was never drawn: no UNSTEERED");
   const g = clinic.diagnostics.find((d) => d.code === "GUESSABLE");
   assert.ok(g && /in the contract of endpoint/.test(g.message), "a drawn code the contract takes back as input: GUESSABLE at the implementation's endpoint");
@@ -543,10 +543,10 @@ example "a caller with a role, and one without" {
   see me.status = 403
 }
 `;
-    const ok = load((writeFileSync(join(dir, "a.intent"), spec("any caller with a role may call @me")), join(dir, "a.intent")), { ignoreLock: true });
+    const ok = load((writeFileSync(join(dir, "a.intent.dsl"), spec("any caller with a role may call @me")), join(dir, "a.intent.dsl")), { ignoreLock: true });
     assert.deepEqual(ok.diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code} ${d.message}`), [], "`any caller with a role` is a permit");
     assert.deepEqual(ok.app!.access!.rules[0].who, { k: "roles", roles: ["Agent", "Lead"] }, "every role of the grants' choice");
-    const none = load((writeFileSync(join(dir, "b.intent"), spec("any caller with a role may call @me", false)), join(dir, "b.intent")), { ignoreLock: true });
+    const none = load((writeFileSync(join(dir, "b.intent.dsl"), spec("any caller with a role may call @me", false)), join(dir, "b.intent.dsl")), { ignoreLock: true });
     assert.match(none.diagnostics.find((d) => d.code === "ACCESS")?.message ?? "", /reads the grants: say where they are/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -560,18 +560,18 @@ mkdirSync(tmp, { recursive: true });
 try {
   const write = (name: string, text: string) => (writeFileSync(join(tmp, name), text), join(tmp, name));
   const synt = (text: string) => parse(text).diagnostics as D[];
-  const implFile = synt(`${head("A")}\nprofile api\nimplements "./chores-contract.intent"\n`);
-  assert.match(implFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`implements`"))?.message ?? "", /`implements` takes a contract's name, not a file: `implements <area>\.<name>`\. A contract lives in `lib\/<area>\/<name>\.intent`/);
-  const usesFile = synt(`${head("B")}\nuses "lib/raffle/raffleApi.intent" as raffle\n`);
+  const implFile = synt(`${head("A")}\nprofile api\nimplements "./chores-contract.intent.dsl"\n`);
+  assert.match(implFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`implements`"))?.message ?? "", /`implements` takes a contract's name, not a file: `implements <area>\.<name>`\. A contract lives in `lib\/<area>\/<name>\.intent.dsl`/);
+  const usesFile = synt(`${head("B")}\nuses "lib/raffle/raffleApi.intent.dsl" as raffle\n`);
   assert.match(usesFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /`uses raffle\.raffleApi as <alias>`/, "a path in lib/ names the contract it would be");
   assert.match(synt(`${head("B2")}\nuses raffle.raffleApi\n`).find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /uses raffle\.raffleApi as <alias>/);
-  const imported = load(write("imports-contract.intent", `${head("C")}\nimport raffle.raffleApi\nuses raffle.raffleApi as raffle\n\nstate {\n  rows: List Entry = []\n}\n\nscreen {\n  heading "x"\n}\n`), { ignoreLock: true }).diagnostics as D[];
+  const imported = load(write("imports-contract.intent.dsl", `${head("C")}\nimport raffle.raffleApi\nuses raffle.raffleApi as raffle\n\nstate {\n  rows: List Entry = []\n}\n\nscreen {\n  heading "x"\n}\n`), { ignoreLock: true }).diagnostics as D[];
   assert.match(imported.find((d) => d.code === "BAD_BINDING")?.message ?? "", /is a contract, not a bundle: .*`uses raffle\.raffleApi as <alias>`.*drop this `import`/);
-  const missing = load(write("missing.intent", `${head("D")}\nuses home.chores as chores\n\nscreen {\n  heading "x"\n}\n`), { ignoreLock: true }).diagnostics as D[];
-  assert.match(missing.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /a contract lives in `lib\/<area>\/<name>\.intent` and starts with `contract home\.chores`/);
+  const missing = load(write("missing.intent.dsl", `${head("D")}\nuses home.chores as chores\n\nscreen {\n  heading "x"\n}\n`), { ignoreLock: true }).diagnostics as D[];
+  assert.match(missing.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /a contract lives in `lib\/<area>\/<name>\.intent.dsl` and starts with `contract home\.chores`/);
   // K3: a provider with errors: PROVIDER, and no ACCESS about keys that cannot be known.
-  write("bad-provider.intent", `${head("BadProvider")}\nimplements raffle.raffleApi\n\nstate {\n  stored entries: List Entry = []\n}\n\nendpoint listEntries {\n  answer 200 with @nothingHere\n}\n`);
-  const screen = load(write("screen.intent", `${head("S")}\nuses raffle.raffleApi as raffle {\n  tested with "${tmp}/bad-provider.intent"\n}\n\nscreen {\n  heading "x"\n}\n\nexample "someone else enters" {\n  call raffle.enter as "Bob" with name = "Bob"\n}\n`), { ignoreLock: true }).diagnostics as D[];
+  write("bad-provider.intent.dsl", `${head("BadProvider")}\nimplements raffle.raffleApi\n\nstate {\n  stored entries: List Entry = []\n}\n\nendpoint listEntries {\n  answer 200 with @nothingHere\n}\n`);
+  const screen = load(write("screen.intent.dsl", `${head("S")}\nuses raffle.raffleApi as raffle {\n  tested with "${tmp}/bad-provider.intent.dsl"\n}\n\nscreen {\n  heading "x"\n}\n\nexample "someone else enters" {\n  call raffle.enter as "Bob" with name = "Bob"\n}\n`), { ignoreLock: true }).diagnostics as D[];
   assert.ok(screen.some((d) => d.code === "PROVIDER"), "the provider's errors are said");
   assert.ok(!screen.some((d) => d.code === "ACCESS"), "and nothing about who the provider's keys belong to (K3)");
 } finally {
@@ -580,15 +580,15 @@ try {
 
 // ---------------------------------------------------------------- converge: the cost column counts the builds an app is tested against
 {
-  const report = { app: "Raffle", file: "apps/38-raffle.intent", builds: [{ id: "ts-1", ok: true, attempts: 1, costUsd: 1.5, seconds: 1 }], agreement: {}, matchMajority: {}, codeSimilarity: {}, divergences: [], violations: {}, traces: 0, depsCostUsd: 2.25 };
+  const report = { app: "Raffle", file: "apps/38-raffle.intent.dsl", builds: [{ id: "ts-1", ok: true, attempts: 1, costUsd: 1.5, seconds: 1 }], agreement: {}, matchMajority: {}, codeSimilarity: {}, divergences: [], violations: {}, traces: 0, depsCostUsd: 2.25 };
   const md = renderReport([report as never], { builds: 1, targets: ["ts"], traces: 1, length: 1, tag: "t", out: "", styled: false, kit: false, concurrency: 1 } as never);
   assert.match(md, /\| \$3\.75 \|/, "a provider's and a layer's twin builds are in the app's cost");
 }
 
 // The held-out round 4 specs themselves: every file checks clean in this repository (their contracts live in lib/).
 for (const f of ["chores-api", "chores", "clinic-api", "clinic", "todo-api", "todo"]) {
-  const errs = load(`apps/held-out-4/${f}.intent`, { ignoreLock: false }).diagnostics.filter((d) => d.level === "error" || ["LANGUAGE", "SPELLING", "LOCK"].includes(d.code));
-  assert.deepEqual(errs.map((d) => `${d.line}:${d.code}`), [], `apps/held-out-4/${f}.intent checks clean`);
+  const errs = load(`apps/held-out-4/${f}.intent.dsl`, { ignoreLock: false }).diagnostics.filter((d) => d.level === "error" || ["LANGUAGE", "SPELLING", "LOCK"].includes(d.code));
+  assert.deepEqual(errs.map((d) => `${d.line}:${d.code}`), [], `apps/held-out-4/${f}.intent.dsl checks clean`);
 }
 void readFileSync;
 

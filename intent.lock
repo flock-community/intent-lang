@@ -2,43 +2,45 @@
 # A bundle, the language or the model changing must be reviewed and locked again; builds never pick up a change silently.
 @language 1.1 sha256:19146fa893ee3772  docs/LANGUAGE.md
 @model    claude-opus-5-5
-clinic.bookingsApi    sha256:3a25d560055abe47  lib/clinic/bookingsApi.intent
-expenses.expenses     sha256:ffbeb168013888cc  lib/expenses/expenses.intent
-expenses.expensesApi  sha256:a78c0c9047167a14  lib/expenses/expensesApi.intent
-home.choresApi        sha256:d9028ed4420641c5  lib/home/choresApi.intent
-intent.tools          sha256:f45a9168e0042d5e  lib/intent/tools.intent
-jobs.schedulesApi     sha256:24d94b9552a55596  lib/jobs/schedulesApi.intent
-kitchen.recipes       sha256:ea1fe5b62bcf0e48  lib/kitchen/recipes.intent
-kitchen.recipesApi    sha256:d59d7be421372856  lib/kitchen/recipesApi.intent
-lockers.lockers       sha256:1890a5e1813d6071  lib/lockers/lockers.intent
-lockers.lockersApi    sha256:16fac22bd61f404e  lib/lockers/lockersApi.intent
-notes.remindersApi    sha256:45489e82581dd7d5  lib/notes/remindersApi.intent
-notify.alerts         sha256:937d88372baf12e8  lib/notify/alerts.intent
-notify.alertsApi      sha256:e63b2a6f6d74b5b5  lib/notify/alertsApi.intent
-notify.noticesApi     sha256:288827bbe03acf84  lib/notify/noticesApi.intent
-pay.payments          sha256:1a93e79cb43b89ff  lib/pay/payments.intent
-pay.paymentsApi       sha256:db56c0782f13b7d1  lib/pay/paymentsApi.intent
-prefs.themeApi        sha256:2a18235a42718c55  lib/prefs/themeApi.intent
-raffle.raffleApi      sha256:ab9a3c69aceed940  lib/raffle/raffleApi.intent
-std.actions           sha256:d6e87d9a9e4715e6  lib/std/actions.intent
-std.crypto            sha256:3b2cbf81e5854a10  lib/std/crypto.intent
-std.feedback          sha256:daca346adabc588a  lib/std/feedback.intent
-std.http.apiKey       sha256:bccfbdf2f01c45b9  lib/std/http/apiKey.intent
-std.http.cors         sha256:dc24fd88c9d2ff66  lib/std/http/cors.intent
-std.http.secure       sha256:a7b4ed16155a3e32  lib/std/http/secure.intent
-std.http.sendKey      sha256:f73976e55ea2335f  lib/std/http/sendKey.intent
-std.list              sha256:e479d0fc20470c59  lib/std/list.intent
-std.text              sha256:3dd79d58424efa96  lib/std/text.intent
-support.deskApi       sha256:0a209fedf1527e59  lib/support/deskApi.intent
-support.helpdesk      sha256:317ebd44ec6d0416  lib/support/helpdesk.intent
-support.tickets       sha256:9317475c7d04b6dd  lib/support/tickets.intent
-support.ticketsApi    sha256:cb9296189101a10e  lib/support/ticketsApi.intent
-ui.admin              sha256:a36e4808d49a7f92  lib/ui/admin.intent
-weather.readings      sha256:18943a5d5ce9c312  lib/weather/readings.intent
-weather.updatesApi    sha256:8369e70f5a1083e9  lib/weather/updatesApi.intent
-@override apps/14-supportdesk.intent sha256:db67e345743e0924 element pageTitle
-@override apps/14-supportdesk.intent sha256:00416cfde0fa508f state sort
-@override apps/14-supportdesk.intent sha256:0a1806a4838a6101 add to header after pageTitle
-@override apps/14-supportdesk.intent sha256:2fbbf228c3122d56 example the inbox at a glance
-@override apps/14-supportdesk.intent sha256:5ce0b42d788f0368 example paging
-@override apps/14-supportdesk.intent sha256:e30db5fb46d816f5 example reading and replying
+clinic.bookingsApi    sha256:6cc84f01102b5cb1  lib/clinic/bookingsApi.intent.dsl
+expenses.expenses     sha256:548ab0929b90a8b7  lib/expenses/expenses.intent.dsl
+expenses.expensesApi  sha256:90416eb2e2ccf9a6  lib/expenses/expensesApi.intent.dsl
+home.choresApi        sha256:26ff43baa8cc62ba  lib/home/choresApi.intent.dsl
+intent.tools          sha256:6d99f88a9c354733  lib/intent/tools.intent.dsl
+jobs.schedulesApi     sha256:75fe21303e492df4  lib/jobs/schedulesApi.intent.dsl
+kitchen.recipes       sha256:d6b4cea8680a0d98  lib/kitchen/recipes.intent.dsl
+kitchen.recipesApi    sha256:33b104f0430e6619  lib/kitchen/recipesApi.intent.dsl
+lockers.lockers       sha256:358151e01eb63bd5  lib/lockers/lockers.intent.dsl
+lockers.lockersApi    sha256:3da40cd5e54f43ac  lib/lockers/lockersApi.intent.dsl
+notes.remindersApi    sha256:65e5815fb940666a  lib/notes/remindersApi.intent.dsl
+notify.alerts         sha256:8ec309b79efdd328  lib/notify/alerts.intent.dsl
+notify.alertsApi      sha256:7ef6ecd190cab0b9  lib/notify/alertsApi.intent.dsl
+notify.noticesApi     sha256:767c49cdda0a9769  lib/notify/noticesApi.intent.dsl
+pay.payments          sha256:5bcd2aeca7954a13  lib/pay/payments.intent.dsl
+pay.paymentsApi       sha256:0ef81bfe19b03b97  lib/pay/paymentsApi.intent.dsl
+prefs.themeApi        sha256:a8e79839203769a0  lib/prefs/themeApi.intent.dsl
+raffle.raffleApi      sha256:d0d0148928c54900  lib/raffle/raffleApi.intent.dsl
+std.actions           sha256:2411ee05bab3eac9  lib/std/actions.intent.dsl
+std.crypto            sha256:d389b7d9504e6158  lib/std/crypto.intent.dsl
+std.feedback          sha256:fdca6dab6ec53333  lib/std/feedback.intent.dsl
+std.http.apiKey       sha256:4c2bc76d3e4175cc  lib/std/http/apiKey.intent.dsl
+std.http.cors         sha256:deefe586beda4ae2  lib/std/http/cors.intent.dsl
+std.http.secure       sha256:fe3b9261150099a8  lib/std/http/secure.intent.dsl
+std.http.sendKey      sha256:f1e55b8653607d7c  lib/std/http/sendKey.intent.dsl
+std.list              sha256:22ac97bc8e8b6a06  lib/std/list.intent.dsl
+std.text              sha256:ddded475a58322f1  lib/std/text.intent.dsl
+support.deskApi       sha256:080abbe491efa17a  lib/support/deskApi.intent.dsl
+support.helpdesk      sha256:bf899ae29cec8618  lib/support/helpdesk.intent.dsl
+support.tickets       sha256:aebc88851b3b1070  lib/support/tickets.intent.dsl
+support.ticketsApi    sha256:50788c5e6f0cbce8  lib/support/ticketsApi.intent.dsl
+ui.admin              sha256:ea961e46a9e7a5ca  lib/ui/admin.intent.dsl
+weather.readings      sha256:f29d70143a1cd55f  lib/weather/readings.intent.dsl
+weather.updatesApi    sha256:f111437a05324fa9  lib/weather/updatesApi.intent.dsl
+@override apps/14-supportdesk.intent.dsl sha256:db67e345743e0924 element pageTitle
+@override apps/14-supportdesk.intent.dsl sha256:00416cfde0fa508f state sort
+@override apps/14-supportdesk.intent.dsl sha256:0a1806a4838a6101 add to header after pageTitle
+@override apps/14-supportdesk.intent.dsl sha256:2fbbf228c3122d56 example the inbox at a glance
+@override apps/14-supportdesk.intent.dsl sha256:5ce0b42d788f0368 example paging
+@override apps/14-supportdesk.intent.dsl sha256:e30db5fb46d816f5 example reading and replying
+@override examples/consumer/desk.intent.dsl sha256:db67e345743e0924 element pageTitle
+@override examples/consumer/desk.intent.dsl sha256:2fbbf228c3122d56 example the inbox at a glance

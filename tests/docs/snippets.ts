@@ -53,10 +53,10 @@ for (const f of sources) {
       const api = body.some((l) => /^(endpoint|access|layer)\s/.test(l)) && !body.some((l) => /^profile\s/.test(l));
       const wrap = own ? [] : ["app Excerpt {", '  "an excerpt of the reference"', "}", "", ...(api ? ["profile api", ""] : []), ...(elements ? ["screen {"] : [])];
       const code = [...wrap, ...(elements ? body.map((l) => (l ? "  " + l : l)) : body), ...(elements ? ["}"] : [])].join("\n") + "\n";
-      const file = join(tmp, `${f.replace(/[^\w]/g, "-")}-${start}.intent`);
+      const file = join(tmp, `${f.replace(/[^\w]/g, "-")}-${start}.intent.dsl`);
       writeFileSync(file, code);
       // What an excerpt leaves out (the screen, the profile) is not its mistake.
-      const bad = load(file, { ignoreLock: true }).diagnostics.filter((d) => EXCERPT_CODES.has(d.code) && (!d.file || d.file.endsWith(`-${start}.intent`)) && d.line > wrap.length && !/the app has no `screen`/.test(d.message));
+      const bad = load(file, { ignoreLock: true }).diagnostics.filter((d) => EXCERPT_CODES.has(d.code) && (!d.file || d.file.endsWith(`-${start}.intent.dsl`)) && d.line > wrap.length && !/the app has no `screen`/.test(d.message));
       for (const d of bad) (failures++, console.log(`${f}:${start + d.line - 1 - wrap.length}: ${d.code} ${d.message} (an excerpt)`));
       continue;
     }
@@ -64,7 +64,7 @@ for (const f of sources) {
       inFence = false;
       checked++;
       const code = buf.join("\n") + "\n";
-      const file = join(tmp, `${f.replace(/[^\w]/g, "-")}-${start}.intent`);
+      const file = join(tmp, `${f.replace(/[^\w]/g, "-")}-${start}.intent.dsl`);
       writeFileSync(file, code);
       const errors = load(file, { ignoreLock: true }).diagnostics.filter((d) => d.level === "error");
       for (const d of errors) (failures++, console.log(`${f}:${start + d.line - 1}: ${d.code} ${d.message}`));

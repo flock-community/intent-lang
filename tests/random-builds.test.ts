@@ -1,5 +1,5 @@
 // Draws through the harness (v69), without an LLM: stand-in app modules written for the test (a real
-// build's are the model's) for apps/36-table.intent on both targets and apps/api/invites-api.intent,
+// build's are the model's) for apps/36-table.intent.dsl on both targets and apps/api/invites-api.intent.dsl,
 // compiled with each target's toolchain and driven as builds are. Examples steer draws; a steered
 // value never drawn fails the example; an unsteered draw comes from the example's name, the same in
 // TypeScript and Elm; the same session (with its draws) gives the same screens on both targets; a
@@ -150,8 +150,8 @@ const temp = (name: string) => {
 };
 try {
   // ---------------------------------------------------------------- a screen, on both targets
-  const { app } = load("apps/36-table.intent", { ignoreLock: true });
-  assert.ok(app, "apps/36-table.intent loads");
+  const { app } = load("apps/36-table.intent.dsl", { ignoreLock: true });
+  assert.ok(app, "apps/36-table.intent.dsl loads");
   const built: Record<string, string> = {};
   for (const [target, file, code] of [["ts", "app.ts", TS_TABLE], ["elm", "src/App.elm", ELM_TABLE]] as const) {
     const dir = temp(target);
@@ -231,7 +231,7 @@ try {
   console.log(`ok planted bug: an off-by-one die breaks \`always\` in a random session (${paste.filter((l) => l.startsWith("steer")).slice(0, 2).join("; ")})`);
 
   // ---------------------------------------------------------------- an api: codes drawn not among the taken, read forgivingly
-  const api = load("apps/api/invites-api.intent", { ignoreLock: true }).app!;
+  const api = load("apps/api/invites-api.intent.dsl", { ignoreLock: true }).app!;
   const adir = temp("api");
   scaffoldApi(api, adir, {});
   writeFileSync(join(adir, "app.ts"), TS_INVITES);

@@ -79,7 +79,7 @@ language 1
 import support.tickets
 
 uses support.ticketsApi as tickets only listTickets {
-  tested with "apps/api/tickets-api.intent"
+  tested with "apps/api/tickets-api.intent.dsl"
 }
 
 examples start at 2026-01-05 09:00
@@ -294,7 +294,7 @@ const temp = (name: string) => {
   return d;
 };
 const loadSpec = (name: string, text: string): App => {
-  const file = join(specDir, `${name}.intent`);
+  const file = join(specDir, `${name}.intent.dsl`);
   writeFileSync(file, text);
   const { app, diagnostics } = load(file, { ignoreLock: true }) as { app?: App; diagnostics: { level: string; message: string }[] };
   assert.ok(app, `${name} loads: ${diagnostics.filter((d) => d.level === "error").map((d) => d.message).join("; ")}`);
@@ -320,13 +320,13 @@ try {
   const welcome = loadSpec("welcome", WELCOME);
   const recent = loadSpec("recent", RECENT);
   assert.ok(startsAfterRestore(welcome) && startsAfterRestore(recent));
-  assert.ok(!startsAfterRestore(load("apps/17-habits.intent", { ignoreLock: true }).app!), "stored fields without `on start`: nothing changes");
+  assert.ok(!startsAfterRestore(load("apps/17-habits.intent.dsl", { ignoreLock: true }).app!), "stored fields without `on start`: nothing changes");
 
   // The generated interface has `Started`; the prompt says `on start` is that message, not init.
   for (const target of ["ts", "elm"] as const) {
-    const p = buildPrompt(target, "welcome.intent", WELCOME, "", false, false, false, false, false, true, true, false, false, [], false, false, [], true);
+    const p = buildPrompt(target, "welcome.intent.dsl", WELCOME, "", false, false, false, false, false, true, true, false, false, [], false, false, [], true);
     assert.match(p, /`on start` is the message `(\{ tag: \\?"Started\\?" \}|Started)`/, `${target}: the prompt names Started`);
-    assert.doesNotMatch(buildPrompt(target, "welcome.intent", WELCOME, "", false, false, false, false, false, true, true), /is the message `.*Started/, `${target}: only when the spec has both`);
+    assert.doesNotMatch(buildPrompt(target, "welcome.intent.dsl", WELCOME, "", false, false, false, false, false, true, true), /is the message `.*Started/, `${target}: only when the spec has both`);
   }
 
   // Welcome: the example passes on both targets (the restart check reads the data before `on start` changed `opened`).

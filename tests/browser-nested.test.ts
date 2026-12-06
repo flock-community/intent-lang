@@ -11,8 +11,8 @@ import { build } from "esbuild";
 import { load } from "../compiler/load.ts";
 import { closeBrowser, fidelityDiff, openStyled } from "../compiler/browser.ts";
 
-const { app } = load("apps/32-checklists.intent");
-assert.ok(app, "apps/32-checklists.intent loads");
+const { app } = load("apps/32-checklists.intent.dsl");
+assert.ok(app, "apps/32-checklists.intent.dsl loads");
 
 const item = (key: string, label: string, done: boolean) => ({ key, c: [{ k: "checkbox", n: "done", label: "", checked: done }, { k: "text", n: "label", v: label }, { k: "button", n: "removeItem", label: "Remove", enabled: true }] });
 const task = (key: string, title: string, items: object[], left: string) => ({ key, c: [{ k: "text", n: "title", v: title }, { k: "list", n: "items", rows: items }, { k: "field", n: "newItem", label: "New item", v: "" }, { k: "button", n: "addItem", label: "Add", enabled: true }, { k: "text", n: "left", v: left }] });

@@ -83,14 +83,14 @@ r = bump(contract("event itemAdded: Item"), contract(two));
 assert.equal(r.version, "1.1.0", `an added event is minor (${r.why})`);
 
 // The bundles of lib/ compute a surface with every kind of entry they have.
-const alerts = api(readFileSync(new URL("../lib/notify/alerts.intent", import.meta.url), "utf8"));
+const alerts = api(readFileSync(new URL("../lib/notify/alerts.intent.dsl", import.meta.url), "utf8"));
 assert.ok(alerts.includes("wire Level.Urgent = urgent") && alerts.includes("field Alert.level: Level"), alerts.join("; "));
-const alertsApi = api(readFileSync(new URL("../lib/notify/alertsApi.intent", import.meta.url), "utf8"));
+const alertsApi = api(readFileSync(new URL("../lib/notify/alertsApi.intent.dsl", import.meta.url), "utf8"));
 assert.ok(alertsApi.includes("event alertRaised: Alert"), alertsApi.join("; "));
 
 // `intent publish` needs the `language` line.
 const dir = mkdtempSync(join(tmpdir(), "registry-test-"));
-const file = join(dir, "items.intent");
+const file = join(dir, "items.intent.dsl");
 writeFileSync(file, bundle(items).replace("language 1\n", ""));
 await assert.rejects(publish(file, join(dir, "registry"), () => "sha", []), /has no `language` line: a published spec says the language version it needs \(`intent fix` adds `language 1`\)/);
 writeFileSync(file, bundle(items));
@@ -99,10 +99,10 @@ assert.equal(p.version, "1.0.0");
 
 // A union (1.1): its variants and the tag's name on the wire are surface; a map's type is spelled out.
 {
-  const api = apiOf(parseSyntax(readFileSync("lib/jobs/schedulesApi.intent", "utf8")).app);
+  const api = apiOf(parseSyntax(readFileSync("lib/jobs/schedulesApi.intent.dsl", "utf8")).app);
   for (const line of ["union Trigger.Daily", "union Trigger.Weekly", "wire Trigger.kind = daily", "field Schedule.trigger: Trigger"]) assert.ok(api.includes(line), `${line} in ${api.join(" | ")}`);
-  const renamed = apiOf(parseSyntax(readFileSync("lib/jobs/schedulesApi.intent", "utf8").replace('Daily = "daily"', 'Daily = "day"')).app);
+  const renamed = apiOf(parseSyntax(readFileSync("lib/jobs/schedulesApi.intent.dsl", "utf8").replace('Daily(wire = "daily")', 'Daily(wire = "day")')).app);
   assert.match(nextVersion({ api, examples: [] } as never, "1.0.0", renamed, []).version, /^2\./, "a variant's wire name changed: major");
-  assert.ok(apiOf(parseSyntax(readFileSync("lib/prefs/themeApi.intent", "utf8")).app).some((l) => /Map Color/.test(l)), "Map Color is spelled out");
+  assert.ok(apiOf(parseSyntax(readFileSync("lib/prefs/themeApi.intent.dsl", "utf8")).app).some((l) => /Map Color/.test(l)), "Map Color is spelled out");
 }
 console.log("ok registry: field types, wire names, always and change rules, a contract's events, and a union's variants are part of a bundle's version; publish needs a `language` line");

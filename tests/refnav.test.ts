@@ -10,8 +10,8 @@ import { printApp } from "../compiler/print.ts";
 import { genElmSpec, tsDomain } from "../compiler/gen.ts";
 import { duplicateKey } from "../compiler/keys.ts";
 
-const { app } = load("apps/34-ref-navigation.intent");
-assert.ok(app, "apps/34-ref-navigation.intent loads");
+const { app } = load("apps/34-ref-navigation.intent.dsl");
+assert.ok(app, "apps/34-ref-navigation.intent.dsl loads");
 
 // TypeScript: the lookups run on data, and give null when the row is gone.
 const dir = mkdtempSync(join(tmpdir(), "refnav-"));
@@ -30,8 +30,8 @@ try {
 const optional = `app O {\n  "x"\n}\n\nrecord T {\n  id: Int\n}\n\nrecord C {\n  t: ref T or nothing\n}\n\nstate {\n  ts: List T = []\n}\n\nscreen {\n  text a = "a"\n}\n`;
 const odir = mkdtempSync(join(tmpdir(), "refnav-opt-"));
 try {
-  writeFileSync(join(odir, "o.intent"), optional);
-  const o = load(join(odir, "o.intent"), { ignoreLock: true });
+  writeFileSync(join(odir, "o.intent.dsl"), optional);
+  const o = load(join(odir, "o.intent.dsl"), { ignoreLock: true });
   assert.ok(o.app, o.diagnostics.map((x) => x.message).join("; "));
   writeFileSync(join(odir, "domain.ts"), tsDomain(o.app!));
   const d = await import(pathToFileURL(join(odir, "domain.ts")).href);

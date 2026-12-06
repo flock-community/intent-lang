@@ -169,7 +169,7 @@ export async function checkLook(dir: string, app: App, shotsDir?: string): Promi
 export async function buildLook(app: App, specFile: string, specText: string, target: Target, dir: string, specModule: string, log: (m: string) => void, useKit = false, maxAttempts = 4): Promise<LookResult> {
   const t0 = Date.now();
   const { lookFile } = scaffoldStyled(app, target, dir, useKit);
-  writeFileSync(join(dir, ".spec.intent"), specText);
+  writeFileSync(join(dir, ".spec.intent.dsl"), specText);
   mkdirSync(join(dir, "shots"), { recursive: true });
   const kitSource = useKit ? readFileSync(join(dir, target === "elm" ? "src/Kit.elm" : "kit.ts"), "utf8") : undefined;
   const base = buildLookPrompt(app, target, specFile, specText, specModule, kitSource);

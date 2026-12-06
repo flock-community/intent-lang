@@ -40,23 +40,23 @@ const codes = (ds: { code: string; level: string }[]) => ds.map((d) => `${d.code
 
 // std.quality by default: the checker's warnings stay, and its own rules add findings.
 const std = await loadRuleSets(DEFAULT_QUALITY);
-const base = applyQuality("shop.intent", app, diagnostics, std, DEFAULT_QUALITY);
+const base = applyQuality("shop.intent.dsl", app, diagnostics, std, DEFAULT_QUALITY);
 assert.ok(codes(base).includes("NEVER_UNCHECKED:warning"), "a promise in the purpose without an `always` is found");
 assert.ok(codes(base).includes("UNMARKED:warning"), "the checker's warnings are std.quality's rules");
 
 // A level per rule: off removes it, error raises it.
 const tuned = { use: ["std.quality"], levels: { UNMARKED: "off", NEVER_UNCHECKED: "error" } as Record<string, "off" | "error"> };
-const t = applyQuality("shop.intent", app, diagnostics, std, tuned);
+const t = applyQuality("shop.intent.dsl", app, diagnostics, std, tuned);
 assert.ok(!codes(t).some((c) => c.startsWith("UNMARKED")), "UNMARKED off");
 assert.ok(codes(t).includes("NEVER_UNCHECKED:error"), "NEVER_UNCHECKED an error");
 
 // The compiler's checks are not a rule set's to switch off.
-assert.throws(() => applyQuality("shop.intent", app, diagnostics, std, { use: ["std.quality"], levels: { TYPE: "off" } }), /no rule `TYPE`/);
+assert.throws(() => applyQuality("shop.intent.dsl", app, diagnostics, std, { use: ["std.quality"], levels: { TYPE: "off" } }), /no rule `TYPE`/);
 
 // A team's own rule set, next to std.quality.
 const withTeam = { use: ["std.quality", "examples/quality/team.ts"], levels: {} };
 const sets = await loadRuleSets(withTeam, new URL("..", import.meta.url).pathname);
-assert.ok(codes(applyQuality("shop.intent", app, diagnostics, sets, withTeam)).includes("MONEY_IN_CENTS:warning"), "the team's rule runs");
+assert.ok(codes(applyQuality("shop.intent.dsl", app, diagnostics, sets, withTeam)).includes("MONEY_IN_CENTS:warning"), "the team's rule runs");
 
 // intent.project's `quality` block.
 const dir = mkdtempSync(join(tmpdir(), "quality-"));
@@ -65,7 +65,7 @@ assert.deepEqual(readProject(join(dir, "intent.project"))?.quality, { use: ["std
 
 // The boundary: the compiler alone emits none of std.quality's codes; with it, the hints are back.
 const own = new Set(stdQuality.rules.map((r) => r.id));
-const specFile = new URL("../apps/06-expenses.intent", import.meta.url).pathname;
+const specFile = new URL("../apps/06-expenses.intent.dsl", import.meta.url).pathname;
 const bare = load(specFile, { quality: false }).diagnostics;
 assert.ok(!bare.some((d) => own.has(d.code)), `the compiler emits no quality codes (got ${bare.filter((d) => own.has(d.code)).map((d) => d.code).join(", ")})`);
 assert.ok(load(specFile).diagnostics.some((d) => d.code === "SHADOWED"), "a load applies std.quality by default");
@@ -166,29 +166,29 @@ example "solving" {
 // screen-only app that promises who may do what (UNENFORCED, on the held-out approvals app, unedited).
 {
   const at = (file: string, code: string) => load(file, { ignoreLock: true }).diagnostics.filter((d) => d.code === code);
-  const unenforced = at("apps/held-out-3/approvals.intent", "UNENFORCED");
+  const unenforced = at("apps/held-out-3/approvals.intent.dsl", "UNENFORCED");
   assert.equal(unenforced.length, 1, "the approvals screen promises that a manager approves, and nothing can keep it");
   assert.equal(unenforced[0].level, "warning");
   assert.match(unenforced[0].message, /a manager approves/);
-  assert.equal(at("apps/20-approval.intent", "UNENFORCED").length, 0, "a screen that calls a service is not UNENFORCED");
-  assert.equal(at("apps/02-todo.intent", "UNENFORCED").length, 0, "a screen that promises nothing about who is not UNENFORCED");
-  assert.equal(at("apps/api/members-api.intent", "NO_ACCESS").length + at("apps/api/members-api.intent", "ACCESS_UNPROVEN").length, 0, "members-api says what callers may do (keys in state count as callers)");
-  assert.equal(at("apps/api/desk-api.intent", "NO_ACCESS").length + at("apps/api/desk-api.intent", "ACCESS_UNPROVEN").length + at("apps/api/desk-api.intent", "HAND_ACCESS").length, 0, "the desk api says what callers may do, proves every rule, and checks nothing by hand");
+  assert.equal(at("apps/20-approval.intent.dsl", "UNENFORCED").length, 0, "a screen that calls a service is not UNENFORCED");
+  assert.equal(at("apps/02-todo.intent.dsl", "UNENFORCED").length, 0, "a screen that promises nothing about who is not UNENFORCED");
+  assert.equal(at("apps/api/members-api.intent.dsl", "NO_ACCESS").length + at("apps/api/members-api.intent.dsl", "ACCESS_UNPROVEN").length, 0, "members-api says what callers may do (keys in state count as callers)");
+  assert.equal(at("apps/api/desk-api.intent.dsl", "NO_ACCESS").length + at("apps/api/desk-api.intent.dsl", "ACCESS_UNPROVEN").length + at("apps/api/desk-api.intent.dsl", "HAND_ACCESS").length, 0, "the desk api says what callers may do, proves every rule, and checks nothing by hand");
   const dir = mkdtempSync(join(tmpdir(), "access-quality-"));
   const spec = (hand: string, extra = "", language = "") => `app Hand {\n  "Tickets behind keys."\n}\n${language}\nprofile api\n\nlayer auth = std.http.apiKey {\n  keys = table {\n    secret    | owner\n    "k-ann-1" | "Ann"\n    "k-sam-2" | "Sam"\n  }\n}\n\nrecord Ticket {\n  id: Int\n  assignee: Text\n}\n\nstate {\n  tickets: List Ticket = table {\n    id | assignee\n    1  | "Sam"\n  }\n}\n${extra}\nendpoint solve POST "/tickets/{id}/solve" {\n  path id: ref Ticket\n  if that ticket does not exist {\n    answer 404 "No such ticket"\n  }\n${hand}  answer 200 with the ticket\n}\n\nexample "solving" {\n  call solve as "Sam" with id = 1\n  see solve.status = 200\n  call solve as "Ann" with id = 1\n  see solve.status = 403\n}\n`;
   const block = "\naccess {\n  - any caller may call @solve\n}\n";
   const write = (name: string, text: string) => (writeFileSync(join(dir, name), text), join(dir, name));
-  const byHand = write("hand.intent", spec(`  if that ticket's @assignee is not the @caller {\n    answer 403 "Only the assignee"\n  }\n`, block));
+  const byHand = write("hand.intent.dsl", spec(`  if that ticket's @assignee is not the @caller {\n    answer 403 "Only the assignee"\n  }\n`, block));
   assert.equal(at(byHand, "HAND_ACCESS").length, 1, "a 403 on a condition about the caller, next to an access block");
-  const conflict = write("conflict.intent", spec(`  if that ticket's @assignee is not the @caller {\n    answer 404 "No such ticket"\n  }\n`, block));
+  const conflict = write("conflict.intent.dsl", spec(`  if that ticket's @assignee is not the @caller {\n    answer 404 "No such ticket"\n  }\n`, block));
   assert.equal(at(conflict, "HAND_ACCESS").length, 0, "near miss: a condition on the caller that answers something else is the endpoint's own business");
   // Without the block the same api gets NO_ACCESS: the compiler's error in language 1, with a
   // \`language 1\` line, without one (it means \`language 1\`), and with a pre-1 line (read as \`language 1\`).
-  const bare = write("bare.intent", spec(""));
+  const bare = write("bare.intent.dsl", spec(""));
   assert.deepEqual(at(bare, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 7]], "no language line: language 1, an error (once)");
-  const one = write("one.intent", spec("", "", "language 1\n"));
+  const one = write("one.intent.dsl", spec("", "", "language 1\n"));
   assert.deepEqual(at(one, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 8]], "language 1: an error at the key layer");
-  const old = write("old.intent", spec("", "", "language v60\n"));
+  const old = write("old.intent.dsl", spec("", "", "language v60\n"));
   assert.deepEqual(at(old, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 8]], "a pre-1 line reads as language 1: an error, never a hint");
   // ACCESS_UNPROVEN: \`any caller may call @solve\` is proven the permitted way only (Ann's 403 is the hand check's).
   const unproven = at(byHand, "ACCESS_UNPROVEN");

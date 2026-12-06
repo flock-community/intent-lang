@@ -58,7 +58,7 @@ const typeName = (e: { name: string }) => cap(e.name);
 
 /** \`file:line\` of a line of an app (lines of imported files are offset by their file index). */
 export function specLine(app: App, line: number): string {
-  const file = app.sources?.[Math.floor(line / LINE_BASE)]?.file ?? `${app.name}.intent`;
+  const file = app.sources?.[Math.floor(line / LINE_BASE)]?.file ?? `${app.name}.intent.dsl`;
   return `${file}:${line % LINE_BASE}`;
 }
 
@@ -77,7 +77,7 @@ export function genApiSpec(app: App): string {
     e.answers?.length
       ? e.answers.map((a) => `{ status: ${a.status}; body: ${a.type ? tsType(a.type) : "null"} }`).join(" | ")
       : "Response";
-  return `// Generated from ${app.name}.intent — do not edit. The interface the app module must satisfy.
+  return `// Generated from ${app.name}.intent.dsl — do not edit. The interface the app module must satisfy.
 import type { EndpointDesc, Response, TypeDesc } from "./api.ts";
 export type { Response } from "./api.ts";
 ${(app.platforms ?? []).map((p) => `/** Platform ${p.name}: ${p.functions.map((f) => f.name).join(", ")}. Exact, reviewed code from the Intent installation: use these, never write your own. */\nexport { ${p.functions.map((f) => f.name).join(", ")} } from "./platform/${p.name}.js";\n`).join("")}

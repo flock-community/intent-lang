@@ -94,10 +94,10 @@ export function checkHosts(file: string, text: string, bundle: App, load: (f: st
   const out: Diagnostic[] = [];
   for (const h of componentHosts(text, bundle)) {
     const dir = mkdtempSync(join(tmpdir(), "intent-host-"));
-    const f = join(dir, `${h.name}.intent`);
+    const f = join(dir, `${h.name}.intent.dsl`);
     writeFileSync(f, h.text);
     try {
-      for (const d of load(f).diagnostics) if (!d.file || d.file === f || d.file.endsWith(`${h.name}.intent`)) out.push({ ...d, file, line: h.origin(d.line), message: `(examples of ${h.component}) ${d.message}` });
+      for (const d of load(f).diagnostics) if (!d.file || d.file === f || d.file.endsWith(`${h.name}.intent.dsl`)) out.push({ ...d, file, line: h.origin(d.line), message: `(examples of ${h.component}) ${d.message}` });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

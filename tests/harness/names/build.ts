@@ -18,7 +18,7 @@ const { wireType } = await import(R + "calls.ts");
 
 const [spec, target] = process.argv.slice(2);
 const { app } = load(spec, { ignoreLock: true });
-const base = spec.replace(/^.*\//, "").replace(/\.intent$/, "");
+const base = spec.replace(/^.*\//, "").replace(/\.intent.dsl$/, "");
 const stub = join(ROOT, "tests/harness/names/stubs", `${base}.${target === "elm" ? "App.elm" : "app.ts.stub"}`);
 const dir = mkdtempSync(join(tmpdir(), "names-"));
 let result: { pass?: boolean; name?: string }[] | { error: string };

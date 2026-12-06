@@ -1,7 +1,7 @@
 // Access control (v70), without an LLM. The decision (runtime/ts/access.ts) on its own: default deny,
 // a forbid wins, a condition that cannot be decided refuses, a missing row has nothing to protect,
 // an anonymous caller is nobody, events per listener. Then the harness around a stand-in app module
-// for apps/api/desk-api.intent (a real build's module is the model's; the layers are stand-ins too):
+// for apps/api/desk-api.intent.dsl (a real build's module is the model's; the layers are stand-ins too):
 // every example passes, the audit has its fields and no secret, grants are read per request and
 // before a remembered answer is replayed, a planted pipeline that runs a refused request is caught by
 // the built-in "a refusal changes nothing", random sessions call as each caller, events reach only the
@@ -23,7 +23,7 @@ import { targetModule } from "../compiler/targets/index.ts";
 // ---------------------------------------------------------------- the decision
 {
   const plan: Plan = {
-    source: "t.intent:1",
+    source: "t.intent.dsl:1",
     auth: "auth",
     roles: { list: "grants", who: "who", role: "role" },
     rows: { solve: { Ticket: { param: "id", list: "tickets", key: "id" } }, note: { Ticket: { param: "id", list: "tickets", key: "id" } } },
@@ -101,7 +101,7 @@ import { targetModule } from "../compiler/targets/index.ts";
 {
   const assignee = (not: boolean) => [{ k: "caller" as const, from: "row" as const, record: "Ticket", path: [{ field: "assignee" }], in: false, not }];
   const plan: Plan = {
-    source: "t.intent:1",
+    source: "t.intent.dsl:1",
     auth: "auth",
     rows: { take: { Ticket: { param: "id", list: "tickets", key: "id" } }, solve: { Ticket: { param: "id", list: "tickets", key: "id" } }, drop: { Ticket: { param: "id", list: "tickets", key: "id" } }, tag: { Ticket: { param: "id", list: "tickets", key: "id" } } },
     rules: [
@@ -135,7 +135,7 @@ import { targetModule } from "../compiler/targets/index.ts";
   const dir = mkdtempSync(join(tmpdir(), "access-v73-"));
   const spec = (access: string, extra = "") => `app A {\n  "t"\n}\nprofile api\n\nrecord Ticket {\n  id: Int\n  assignee: Text or nothing = nothing\n  status: Status = Open\n}\nchoice Status: Open | Archived\n\nstate {\n  tickets: List Ticket = []\n  limit: Int or nothing = nothing\n}\n\nlayer auth = std.http.apiKey {\n  keys = table {\n    secret | owner\n    "k-ann" | "Ann"\n  }\n}\n${extra}\naccess {\n${access}\n}\n\nendpoint health GET "/health" {\n  answer 200 with "ok"\n}\n\nendpoint take POST "/tickets/{id}/take" {\n  path id: ref Ticket\n  query amount: Int or nothing\n  answer 200 with "ok"\n}\n`;
   const check = (access: string) => {
-    const f = join(dir, `a${Math.random().toString(36).slice(2)}.intent`);
+    const f = join(dir, `a${Math.random().toString(36).slice(2)}.intent.dsl`);
     writeFileSync(f, spec(access));
     return load(f, { ignoreLock: true }).diagnostics;
   };
@@ -166,7 +166,7 @@ import { targetModule } from "../compiler/targets/index.ts";
 
 // ---------------------------------------------------------------- the canonical print reads back the same block
 {
-  const app = load("apps/api/desk-api.intent", { ignoreLock: true }).app!;
+  const app = load("apps/api/desk-api.intent.dsl", { ignoreLock: true }).app!;
   const back = parseSyntax(printApp(app)).app;
   const strip = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === "line" || k === "record" ? undefined : v)));
   assert.deepEqual(strip(back.access), strip(app.access), "the access block prints and reads back the same");
@@ -182,24 +182,24 @@ import { targetModule } from "../compiler/targets/index.ts";
     writeFileSync(join(proj, "intent.project"), "");
     mkdirSync(join(proj, "lib/base"), { recursive: true });
     mkdirSync(join(proj, "lib/expenses"), { recursive: true });
-    copyFileSync("apps/api/expenses-api.intent", join(proj, "lib/base/expensesApp.intent"));
-    for (const f of ["expenses.intent", "expensesApi.intent"]) copyFileSync(join("lib/expenses", f), join(proj, "lib/expenses", f));
+    copyFileSync("apps/api/expenses-api.intent.dsl", join(proj, "lib/base/expensesApp.intent.dsl"));
+    for (const f of ["expenses.intent.dsl", "expensesApi.intent.dsl"]) copyFileSync(join("lib/expenses", f), join(proj, "lib/expenses", f));
     const child = (rules: string) => `app MyExpenses {\n  "Our expenses api."\n}\nlanguage 1\nextends base.expensesApp\n\naccess {\n${rules}\n}\n`;
-    writeFileSync(join(proj, "child.intent"), child('  - any caller may call @approveExpense when that expence\'s @submitter is the @caller\n  - an @Employee may call @rejectExpense when that expense\'s @submiter is the @caller'));
+    writeFileSync(join(proj, "child.intent.dsl"), child('  - any caller may call @approveExpense when that expence\'s @submitter is the @caller\n  - an @Employee may call @rejectExpense when that expense\'s @submiter is the @caller'));
     // The project root is where a process starts: load the child from there.
     const { execFileSync } = await import("node:child_process");
     const here = new URL("..", import.meta.url).pathname;
     const run = () => JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
       import { load } from ${JSON.stringify(here + "compiler/load.ts")};
       import { accessPlan } from ${JSON.stringify(here + "compiler/access.ts")};
-      const l = load("child.intent", { ignoreLock: true });
+      const l = load("child.intent.dsl", { ignoreLock: true });
       let plan, thrown;
       try { plan = l.app && accessPlan(l.app); } catch (e) { thrown = e.message; }
       console.log(JSON.stringify({ errs: l.diagnostics.filter((d) => d.level === "error" && d.file === l.sources[0].file).map((d) => d.line + ":" + d.code), all: l.diagnostics.filter((d) => d.level === "error").length, last: plan?.rules.at(-1), thrown }));
     `], { cwd: proj, encoding: "utf8" }));
     const bad = run();
     assert.deepEqual(bad.errs, ["8:UNKNOWN_NAME", "9:UNKNOWN_NAME"], "a refinement's misspelt conditions are errors on their own lines");
-    writeFileSync(join(proj, "child.intent"), child("  - an @Employee may call @rejectExpense when that expense's @submitter is the @caller"));
+    writeFileSync(join(proj, "child.intent.dsl"), child("  - an @Employee may call @rejectExpense when that expense's @submitter is the @caller"));
     const good = run();
     assert.equal(good.all, 0);
     assert.deepEqual(good.last.conds, [{ k: "caller", from: "row", record: "Expense", path: [{ field: "submitter" }], in: false, not: false }]);
@@ -207,7 +207,7 @@ import { targetModule } from "../compiler/targets/index.ts";
     rmSync(proj, { recursive: true, force: true });
   }
   // A `hear` rule reading the payload is compiled per event: each event its own payload record.
-  const desk = load("apps/api/desk-api.intent", { ignoreLock: true }).app!;
+  const desk = load("apps/api/desk-api.intent.dsl", { ignoreLock: true }).app!;
   const { compileRule } = await import("../compiler/access.ts");
   const hear = desk.access!.rules.find((r) => r.on === "hear" && r.conds.length)!;
   assert.deepEqual((compileRule(desk, hear) as { groups: unknown[] }).groups, [{ targets: ["ticketAssigned", "ticketSolved"], conds: [{ k: "caller", from: "body", path: [{ field: "assignee" }], in: false, not: false }] }]);
@@ -307,7 +307,7 @@ export const handlers: Handlers<Model> = {
 
 const root = mkdtempSync(join(tmpdir(), "access-"));
 try {
-  const desk = load("apps/api/desk-api.intent", { ignoreLock: true }).app!;
+  const desk = load("apps/api/desk-api.intent.dsl", { ignoreLock: true }).app!;
   const layerDirs: Record<string, string> = {};
   for (const l of desk.layers!) {
     const d = join(root, "layer-" + l.alias);
@@ -338,13 +338,13 @@ try {
   const as = (who: string) => ({ "x-api-key": { Ann: "k-ann-7f3a", Sam: "k-sam-91bc", Lin: "k-lin-44d0", Eve: "k-eve-0b1e" }[who]! });
   const r1 = c.send("POST", "/tickets/4/take", {}, undefined, { ...as("Sam"), "idempotency-key": "k1" });
   assert.equal(r1.status, 200);
-  assert.deepEqual(r1.access, { decision: "allowed", rules: ["apps/api/desk-api.intent:55"] });
+  assert.deepEqual(r1.access, { decision: "allowed", rules: ["apps/api/desk-api.intent.dsl:54"] });
   const r2 = c.send("POST", "/tickets/4/solve", {}, undefined, as("Ann"));
   assert.equal(r2.status, 403);
-  assert.equal(r2.source, "apps/api/desk-api.intent:56 (access)", "x-intent-source names the determining rule");
+  assert.equal(r2.source, "apps/api/desk-api.intent.dsl:55 (access)", "x-intent-source names the determining rule");
   const r3 = c.send("GET", "/tickets/mine", {}, undefined, as("Eve"));
   assert.equal(r3.status, 403);
-  assert.match(r3.source, /^no rule permits this: access block at apps\/api\/desk-api\.intent:52/);
+  assert.match(r3.source, /^no rule permits this: access block at apps\/api\/desk-api\.intent.dsl:51/);
   c.send("GET", "/tickets/mine", {}, undefined, as("Ann")); // a permitted read: not audited
   const audit = c.audit();
   assert.deepEqual(audit.map((e: any) => [e.caller, e.endpoint, e.decision, e.status]), [["Sam", "takeTicket", "allowed", 200], ["Ann", "solveTicket", "refused", 403], ["Eve", "myTickets", "refused", 403]]);
@@ -375,7 +375,7 @@ try {
   assert.equal(c.send("POST", "/tickets/4/take", {}, undefined, { "x-api-key": "k-guess-secret" }).status, 401);
   const refusedByKey = c.audit().slice(-2);
   assert.deepEqual(refusedByKey.map((e: any) => [e.caller, e.endpoint, e.decision, e.status]), [["", "myTickets", "refused", 401], ["", "takeTicket", "refused", 401]]);
-  assert.match(refusedByKey[1].rules[0], /desk-api\.intent:\d+$/, "the key layer's `use` line");
+  assert.match(refusedByKey[1].rules[0], /desk-api\.intent.dsl:\d+$/, "the key layer's `use` line");
   assert.ok(!JSON.stringify(c.audit()).includes("k-guess-secret"), "no key in the audit");
 
   // Random sessions act as each caller: the examples' callers, a key without a grant, and anonymously.

@@ -20,8 +20,8 @@ import { parseSyntax } from "../compiler/parse.ts";
 import { stepText } from "../compiler/print.ts";
 import { changePlan, checkStep } from "../compiler/changes.ts";
 
-const { app } = load("apps/32-checklists.intent");
-assert.ok(app, "apps/32-checklists.intent loads");
+const { app } = load("apps/32-checklists.intent.dsl");
+assert.ok(app, "apps/32-checklists.intent.dsl loads");
 
 // ---------------------------------------------------------------- the helpers, TypeScript
 const hdir = mkdtempSync(join(tmpdir(), "nested-helpers-"));
@@ -70,8 +70,8 @@ assert.match(duplicateKey(keys, { tasks: [{ id: 1, items: [{ id: 1 }, { id: 1 }]
 assert.match(duplicateKey(keys, { tasks: [{ id: 1, items: [] }, { id: 1, items: [] }] })?.message ?? "", /two rows of `tasks` have id 1/, "and the outer key stays unique");
 
 // ---------------------------------------------------------------- change rules over inner rows
-const { app: orders } = load("apps/33-order-lines.intent");
-assert.ok(orders, "apps/33-order-lines.intent loads");
+const { app: orders } = load("apps/33-order-lines.intent.dsl");
+assert.ok(orders, "apps/33-order-lines.intent.dsl loads");
 const price = changePlan(orders!).named.find((c) => c.form === "frozen")!;
 assert.deepEqual((price.subject as { inner?: unknown }).inner, { field: "lines", outerKey: "id", outer: "Order" }, "a rule about a Line reads the lines inside the orders");
 const before = { orders: [{ id: 1, lines: [{ id: 1, price: 3.5 }] }, { id: 2, lines: [{ id: 1, price: 6.25 }] }] };

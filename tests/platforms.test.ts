@@ -9,7 +9,7 @@ import { literalJson } from "../compiler/api.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const files: string[] = [];
-const walk = (d: string) => readdirSync(d).forEach((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : f.endsWith(".intent") && files.push(join(d, f))));
+const walk = (d: string) => readdirSync(d).forEach((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : f.endsWith(".intent.dsl") && files.push(join(d, f))));
 walk(join(ROOT, "lib"));
 let failures = 0;
 let checked = 0;

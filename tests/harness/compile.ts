@@ -16,7 +16,7 @@ const { scaffoldApi } = await import(R + "api.ts");
 const { NODE_TYPES } = await import(R + "tools.ts");
 
 const specs: string[] = [];
-const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".intent")) specs.push(p); } };
+const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".intent.dsl")) specs.push(p); } };
 walk("apps");
 // Layers are built apart (their code is the model's); a build that uses one gets a stand-in here.
 const fake = mkdtempSync(join(tmpdir(), "compile-layer-"));
@@ -72,7 +72,7 @@ rmSync(fake, { recursive: true, force: true });
 // target it has, and its examples must pass: the data (`data-el`, JSON) keeps the spec's names. Each
 // build runs in a process of its own (a build's test entry takes over the process's randomness).
 let named = 0;
-for (const spec of readdirSync("tests/harness/names").filter((f) => f.endsWith(".intent")).sort().map((f) => join("tests/harness/names", f))) {
+for (const spec of readdirSync("tests/harness/names").filter((f) => f.endsWith(".intent.dsl")).sort().map((f) => join("tests/harness/names", f))) {
   const { app, diagnostics } = load(spec, { ignoreLock: true });
   const errors = diagnostics.filter((d: { level: string }) => d.level === "error");
   if (errors.length) {

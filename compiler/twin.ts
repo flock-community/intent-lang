@@ -140,7 +140,7 @@ async function ensureLayers(app: App, o: TwinOptions): Promise<{ layers: Record<
     const dir = join(PROJECT_ROOT, ".intent/layers", `${l.layer}-${l.digest}`);
     if (!layerBuilds.has(dir)) {
       o.log(`building the layer ${l.layer} first`);
-      layerBuilds.set(dir, withLock(dir, () => compileApp(l.spec!, `${l.layer}.intent`, printApp(l.spec!), "ts", dir, { twin: o.twin, sessions: o.sessions, length: o.length, repairs: o.repairs, log: (m) => o.log(`layer ${l.alias}: ${m}`) })));
+      layerBuilds.set(dir, withLock(dir, () => compileApp(l.spec!, `${l.layer}.intent.dsl`, printApp(l.spec!), "ts", dir, { twin: o.twin, sessions: o.sessions, length: o.length, repairs: o.repairs, log: (m) => o.log(`layer ${l.alias}: ${m}`) })));
     }
     const r = await layerBuilds.get(dir)!;
     costUsd += costOnce(dir, r);

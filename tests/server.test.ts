@@ -96,8 +96,8 @@ try {
     mkdirSync(dir, { recursive: true });
     // Without an access block a spec behind keys is a NO_ACCESS error in language 1, so the harness's
     // path without one is tested on the checked spec with its block taken out after the check.
-    writeFileSync(join(dir, "Pings.intent"), SPEC(true));
-    const loaded = load(join(dir, "Pings.intent"), { ignoreLock: true });
+    writeFileSync(join(dir, "Pings.intent.dsl"), SPEC(true));
+    const loaded = load(join(dir, "Pings.intent.dsl"), { ignoreLock: true });
     assert.deepEqual(loaded.diagnostics.filter((d) => d.level === "error").map((d) => `${d.line} ${d.code} ${d.message}`), []);
     const app = loaded.app!;
     if (!access) delete app.access;

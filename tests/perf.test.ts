@@ -22,7 +22,7 @@ const shapes: [string, string][] = [
 const dir = mkdtempSync(join(tmpdir(), "perf-"));
 const times: string[] = [];
 for (const [what, src] of shapes) {
-  const file = join(dir, `${what.replace(/\W+/g, "-")}.intent`);
+  const file = join(dir, `${what.replace(/\W+/g, "-")}.intent.dsl`);
   writeFileSync(file, src);
   const t = performance.now();
   const r = load(file, { ignoreLock: true }); // a stack overflow throws here

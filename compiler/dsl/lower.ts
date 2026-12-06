@@ -12,7 +12,7 @@ import { FAULTS, ROOTS, SCHEMA, STATES, USAGE } from "./schema.ts";
  * every form of the language (the parser marks it, `edition`), so the core line is the plain `language 1`:
  * the canonical spec then names a newer version only when a form in it needs one, as its language 1 twin does.
  */
-export const CORE_LANGUAGE: Record<string, string> = { "2": "1" };
+export const CORE_LANGUAGE: Record<string, string> = { "2": "1.1" };
 
 /** Is this text a language 2 spec? Its first statement is a root keyword with its name in parentheses: `app(Counter) {`. */
 export function isDsl(src: string): boolean {
@@ -59,7 +59,8 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
   const diagnostics: Diagnostic[] = [];
   const err = (v: { range: { start: { line: number; column: number } } } | undefined, message: string, code = "SYNTAX") =>
     diagnostics.push({ level: "error", code, line: v?.range.start.line ?? 1, col: v?.range.start.column ?? 1, message });
-  for (const p of file.problems) err(p, p.message);
+  // The parser may say one thing twice of one place: say it once.
+  for (const p of file.problems.filter((p, i, all) => all.findIndex((o) => o.range.start.line === p.range.start.line && o.message === p.message) === i)) err(p, p.message);
   /** The column each line's statement starts at: where a diagnostic of the core form points. */
   const columns = new Map<number, number>();
   if (file.problems.length) return { text: "", diagnostics, fatal: true, columns };

@@ -60,7 +60,7 @@ assert.deepEqual(typeOf("one"), { k: "Maybe", of: { k: "Text" } });
 
 // 2. The checker: no errors; SPELLING only on `Maybe Text`, with a rewrite that keeps the meaning.
 const dir = mkdtempSync(join(tmpdir(), "optional-list-"));
-const file = join(dir, "notes.intent");
+const file = join(dir, "notes.intent.dsl");
 writeFileSync(file, src);
 const loaded = load(file, { ignoreLock: true });
 assert.deepEqual(loaded.diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code} ${d.message}`), []);

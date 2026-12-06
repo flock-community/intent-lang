@@ -470,7 +470,7 @@ function checkActing(app: App, err: Err) {
 
 // ---------------------------------------------------------------- the plan the harness runs
 
-const lineOf = (app: App, line: number) => `${app.sources?.[Math.floor(line / LINE_BASE)]?.file ?? `${app.name}.intent`}:${line % LINE_BASE}`;
+const lineOf = (app: App, line: number) => `${app.sources?.[Math.floor(line / LINE_BASE)]?.file ?? `${app.name}.intent.dsl`}:${line % LINE_BASE}`;
 
 type Problem = { code: string; message: string };
 

@@ -1,4 +1,4 @@
-// Parser + checker for .intent files. Deterministic: same text in, same IR and diagnostics out.
+// Parser + checker for .intent.dsl files. Deterministic: same text in, same IR and diagnostics out.
 import { checkDisabledClicks } from "./disabled.ts";
 import { parseDate, parseDateTime } from "../runtime/ts/fmt.ts";
 import { expandUses } from "./expand.ts";
@@ -90,7 +90,9 @@ export function parseSyntax(src: string): { app: App; diagnostics: Diagnostic[];
     core.app.edition = "2";
     needsLanguage(core.app);
     for (const d of core.diagnostics) d.col = low.columns.get(d.line) ?? d.col;
-    return { ...core, diagnostics: [...low.diagnostics, ...core.diagnostics].sort((a, b) => a.line - b.line), language: core.language === undefined ? undefined : "2" };
+    // One mistake, one error: what the schema says of a statement written twice, the checker says better.
+    const twice = low.diagnostics.filter((d) => !(/ only once$/.test(d.message) && core.diagnostics.some((c) => c.line === d.line && c.level === "error")));
+    return { ...core, diagnostics: [...twice, ...core.diagnostics].sort((a, b) => a.line - b.line), language: core.language === undefined ? undefined : "2" };
   }
   const diags: Diagnostic[] = [];
   const err: Err = (line, code, message, col = 1) => diags.push({ level: "error", code, line, col, message });
@@ -139,7 +141,7 @@ export function parseSyntax(src: string): { app: App; diagnostics: Diagnostic[];
           // A client's layer: every call (and the event stream) goes through it; params bind to state or literals.
           if (through) err(c.line, "DUPLICATE", "one `through` per `uses`");
           through = { alias: m[2], layer: lm[1], bindings: c.children.map((b) => parseBinding(b, err, true)).filter((b): b is Binding => !!b), line: c.line };
-        } else err(c.line, "SYNTAX", 'under `uses`: `tested with "path/to/provider.intent"` or `through <client layer>`', c.indent + 1);
+        } else err(c.line, "SYNTAX", 'under `uses`: `tested with "path/to/provider.intent.dsl"` or `through <client layer>`', c.indent + 1);
       }
       (app.uses ??= []).push({ contract: m[1], alias: m[2], testedWith, through, ...(only ? { only } : {}), line: node.line });
     } else if ((m = t.match(new RegExp(`^(use|layer)\\s+(${LOWER})\\s*=\\s*(${LOWER}(?:\\.${LOWER})+)$`)))) {
@@ -267,11 +269,11 @@ export function parseSyntax(src: string): { app: App; diagnostics: Diagnostic[];
       err(node.line, "SYNTAX", "expected `language 1` (or `language 1.2`: the lowest version the spec needs)");
     } else if ((m = t.match(/^(implements|uses|import|extends)\s+"([^"]*)"/))) {
       // A file where a name belongs (held-out round 4): say where the file lives and how it is named.
-      const file = m[2].replace(/^\.\//, "").replace(/\.intent$/, "");
+      const file = m[2].replace(/^\.\//, "").replace(/\.intent.dsl$/, "");
       const name = /^lib\/[a-z]\w*\/[a-z]\w*$/i.test(file) ? file.slice(4).replace("/", ".") : "<area>.<name>";
       const what = m[1] === "implements" || m[1] === "uses" ? "contract" : m[1] === "extends" ? "published app" : "bundle";
       const how = m[1] === "uses" ? `uses ${name} as <alias>` : `${m[1]} ${name}`;
-      err(node.line, "SYNTAX", `\`${m[1]}\` takes a ${what}'s name, not a file: \`${how}\`. A ${what} lives in \`lib/<area>/<name>.intent\` and starts with \`${what === "contract" ? "contract" : what === "bundle" ? "bundle" : "app"} <area>.<name>\` (a name is found only there); run \`intent lock\` after writing it`);
+      err(node.line, "SYNTAX", `\`${m[1]}\` takes a ${what}'s name, not a file: \`${how}\`. A ${what} lives in \`lib/<area>/<name>.intent.dsl\` and starts with \`${what === "contract" ? "contract" : what === "bundle" ? "bundle" : "app"} <area>.<name>\` (a name is found only there); run \`intent lock\` after writing it`);
     } else if ((m = t.match(new RegExp(`^uses\\s+(${BUNDLE_NAME})$`)))) {
       err(node.line, "SYNTAX", `\`uses\` names the contract and the name you call it by: \`uses ${m[1]} as <alias>\` (then \`call @<alias>.<endpoint>\`)`);
     } else if (t.startsWith("import")) {

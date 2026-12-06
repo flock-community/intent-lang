@@ -37,7 +37,7 @@ const BOOLEAN_FLAGS = new Set(["json", "typed", "styled", "kit", "check", "repla
 const flags: Record<string, string> = {};
 const args: string[] = [];
 for (let i = 0; i < rest.length; i++) {
-  // Yes/no flags take no value: `check --typed apps/a.intent` checks apps/a.intent too.
+  // Yes/no flags take no value: `check --typed apps/a.intent.dsl` checks apps/a.intent.dsl too.
   if (rest[i].startsWith("--")) flags[rest[i].slice(2)] = BOOLEAN_FLAGS.has(rest[i].slice(2)) || rest[i + 1]?.startsWith("--") || rest[i + 1] === undefined ? "true" : rest[++i];
   else args.push(rest[i]);
 }
@@ -54,7 +54,7 @@ try {
 // plainly (on stderr), never a stack trace.
 const FILE_COMMANDS = new Set(["check", "install", "lock", "publish", "client", "fmt", "fix", "expand", "review", "build", "converge", "reanalyse", "mutate"]);
 if (FILE_COMMANDS.has(cmd)) {
-  const bad = args.flatMap((f) => (!existsSync(resolve(f)) ? [`${f}: no such file`] : statSync(resolve(f)).isDirectory() ? [`${f}: is a directory; name the .intent files in it (${f.replace(/\/$/, "")}/*.intent)`] : []));
+  const bad = args.flatMap((f) => (!existsSync(resolve(f)) ? [`${f}: no such file`] : statSync(resolve(f)).isDirectory() ? [`${f}: is a directory; name the .intent.dsl files in it (${f.replace(/\/$/, "")}/*.intent.dsl)`] : []));
   if (bad.length) {
     for (const b of bad) console.error(b);
     process.exit(2);
@@ -171,7 +171,7 @@ switch (cmd) {
     }
     // A bundle is proven by its demo app; a published app or contract is its own proof.
     const isApp = /^(app|contract)[\s(]/m.test(readFileSync(file, "utf8").split("\n").find((l) => l.trim() && !/^(#|\/\/)/.test(l.trim())) ?? "");
-    const demo = isApp ? file : specFile(file.replace(/\.intent(\.dsl)?$/, ".demo"));
+    const demo = isApp ? file : specFile(file.replace(/\.intent\.dsl$/, ".demo"));
     // 1.1: a bundle's components may prove themselves (their examples); then a demo app is optional.
     const own = isApp ? undefined : loadSpec(resolve(file));
     const proven = (own?.app?.components ?? []).filter((c) => c.body?.examples.length && !c.from);
@@ -338,7 +338,7 @@ switch (cmd) {
   }
   case "expand": {
     // stdout is the spec (`intent expand x > y`); the check's report goes to stderr.
-    if (args.length !== 1) (console.error("usage: intent expand <file.intent>"), process.exit(2));
+    if (args.length !== 1) (console.error("usage: intent expand <file.intent.dsl>"), process.exit(2));
     const { app, src } = load(args[0], console.error);
     if (!app) process.exit(1);
     // Exit once the text is written: exiting at once cuts a long spec short when piped.
@@ -411,14 +411,14 @@ switch (cmd) {
       app.kind === "bundle"
         ? componentHosts(readFileSync(resolve(file), "utf8"), app).flatMap((h) => {
             mkdirSync(out, { recursive: true });
-            const hf = join(out, `${h.name}.intent`);
+            const hf = join(out, `${h.name}.intent.dsl`);
             writeFileSync(hf, h.text);
             const hosted = loadSpec(hf, { ignoreLock: true });
             if (!hosted.app) {
               say(formatDiagnostics(hf, h.text, hosted.diagnostics, hosted.sources));
               return [];
             }
-            return (["elm", "ts"] as Target[]).filter((t) => targets.includes(t)).map((t) => () => compileApp(hosted.app!, `${h.name}.intent`, printApp(hosted.app!), t, `${out}/${h.component}/${t}`, opts(t, `${h.component} ${t}`)));
+            return (["elm", "ts"] as Target[]).filter((t) => targets.includes(t)).map((t) => () => compileApp(hosted.app!, `${h.name}.intent.dsl`, printApp(hosted.app!), t, `${out}/${h.component}/${t}`, opts(t, `${h.component} ${t}`)));
           })
         : targets.map((t) => () => compileApp(app, basename(file), src, t, `${out}/${t}`, opts(t)));
     if (!jobs.length) say(`${file}: a bundle without component examples: nothing to build (its demo app proves it)`);
@@ -475,7 +475,7 @@ switch (cmd) {
     const file = args[0];
     const { app } = load(file);
     if (!app || !app.access || !flags.build) {
-      console.log(!app ? "" : !app.access ? `${file} has no \`access\` block: there are no rules to mutate` : "usage: intent mutate <api.intent> --build <dir> [--screen <screen.intent>=<dir>[,…]]");
+      console.log(!app ? "" : !app.access ? `${file} has no \`access\` block: there are no rules to mutate` : "usage: intent mutate <api.intent.dsl> --build <dir> [--screen <screen.intent.dsl>=<dir>[,…]]");
       process.exit(2);
     }
     const { mutateAccess } = await import("./mutate.ts");
@@ -530,24 +530,24 @@ switch (cmd) {
   }
   default:
     console.log(`usage:
-  intent check <file.intent>... [--json] [--typed]   syntax and consistency check; --typed: how much is typed
-  intent lock <file.intent>...             pin the bundles these specs import (intent.lock)
-  intent install [<file.intent>...]        download intent.project's requirements (minimal version selection)
-  intent publish <lib/x/y.intent> [--registry dir]   publish with a computed version (needs its demo app)
-  intent client <contract.intent> [--out file.ts]    a typed client for a contract
-  intent fmt <file.intent>... [--check]    rewrite specs in the canonical layout (braces)
-  intent fix <file.intent>... [--check]    apply the mechanical fixes the checker names
+  intent check <file.intent.dsl>... [--json] [--typed]   syntax and consistency check; --typed: how much is typed
+  intent lock <file.intent.dsl>...             pin the bundles these specs import (intent.lock)
+  intent install [<file.intent.dsl>...]        download intent.project's requirements (minimal version selection)
+  intent publish <lib/x/y.intent.dsl> [--registry dir]   publish with a computed version (needs its demo app)
+  intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
+  intent fmt <file.intent>... [--check]    language 1: rewrite a spec in its canonical layout
+  intent fix <file.intent>... [--check]    language 1: apply the mechanical fixes the checker names
   intent upgrade <file.intent>... [--check] [--replace] [--stdout]
                                            write a language 1 spec as language 2 (<name>.intent.dsl, dsl-lang)
   intent schema [--write]                  the schema of language 2 (.dsl/intent.json, for the dsl-lang language server)
-  intent expand <file.intent>              print the canonical, expanded spec the compiler reads
-  intent review <file.intent>              list what the spec leaves to defaults (one LLM call)
-  intent build <file.intent> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off]
+  intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
+  intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
+  intent build <file.intent.dsl> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off]
                                            auto: reuse a verified build, else compile twice and
                                            stop when the two compilers disagree
-  intent converge <file.intent>... [--builds N] [--targets elm,ts] [--traces N] [--length N] [--out dir] [--tag name]
-  intent reanalyse <file.intent>... --out <earlier run dir>   re-test existing builds
-  intent mutate <api.intent> --build <dir> [--screen <screen.intent>=<dir>,…]   do the examples prove each access rule? (no LLM)
+  intent converge <file.intent.dsl>... [--builds N] [--targets elm,ts] [--traces N] [--length N] [--out dir] [--tag name]
+  intent reanalyse <file.intent.dsl>... --out <earlier run dir>   re-test existing builds
+  intent mutate <api.intent.dsl> --build <dir> [--screen <screen.intent.dsl>=<dir>,…]   do the examples prove each access rule? (no LLM)
   intent doctor                            is this machine ready to build?
   intent run --terminal <build dir>        a screen build (screen.mjs) in this terminal
   intent config                            the compiler's options and where each comes from

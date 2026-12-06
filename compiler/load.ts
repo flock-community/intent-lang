@@ -14,6 +14,8 @@ import { readProject } from "./registry.ts";
 import { LINE_BASE, type App, type ChoiceDecl, type Component, type Diagnostic, type Design, type Element, type RecordDecl, type RefinedDecl, type Type } from "./ast.ts";
 import { expandUses } from "./expand.ts";
 import { PROJECT_ROOT, ROOT } from "./gen.ts";
+import { isDsl } from "./dsl/lower.ts";
+const EXPANDED_LINE_RE = /^# expanded by intent expand\b/m;
 import { needsLanguage, checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
 import { baseTarget, refine, targetOf } from "./refine.ts";
 import { checkHosts } from "./hosts.ts";
@@ -42,7 +44,7 @@ export const bundlePath = (name: string): string => {
   const local = specFile(join(LIB, ...name.split(".")));
   if (existsSync(local)) return local;
   const version = readLockVersions().get(name);
-  if (version) return join(PROJECT_ROOT, ".intent/deps", `${name}@${version}.intent`);
+  if (version) return join(PROJECT_ROOT, ".intent/deps", `${name}@${version}.intent.dsl`);
   const std = specFile(join(ROOT, "lib", ...name.split(".")));
   return name.startsWith("std.") && existsSync(std) ? std : local;
 };
@@ -126,7 +128,7 @@ function offsetLines(v: any, base: number) {
       else offsetLines(x, base);
 }
 
-export function load(file: string, opts: { ignoreLock?: boolean; quality?: false | { sets: RuleSet[]; config: QualityConfig }; hosts?: false } = {}): Loaded {
+export function load(file: string, opts: { ignoreLock?: boolean; quality?: false | { sets: RuleSet[]; config: QualityConfig }; hosts?: false; core?: true } = {}): Loaded {
   const sources = [{ file: shown(file), text: readFileSync(file, "utf8") }];
   const diagnostics: Diagnostic[] = [];
   const at = (line: number): { file: string; line: number } => ({ file: sources[Math.floor(line / LINE_BASE)]?.file ?? sources[0].file, line: line % LINE_BASE });
@@ -220,7 +222,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   if (app.implements) {
     const c = app.implements;
     const path = bundlePath(c.name);
-    if (!existsSync(path)) err(c.line, "UNKNOWN_NAME", `no contract \`${c.name}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent\` and starts with \`contract ${c.name}\`; run \`intent lock\` after writing it`);
+    if (!existsSync(path)) err(c.line, "UNKNOWN_NAME", `no contract \`${c.name}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent.dsl\` and starts with \`contract ${c.name}\`; run \`intent lock\` after writing it`);
     else {
       const text = readFileSync(path, "utf8");
       const idx = sources.push({ file: shown(path), text }) - 1;
@@ -290,7 +292,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   for (const u of app.uses ?? []) {
     const path = bundlePath(u.contract);
     if (!existsSync(path)) {
-      err(u.line, "UNKNOWN_NAME", `no contract \`${u.contract}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent\` and starts with \`contract ${u.contract}\`; run \`intent lock\` after writing it`);
+      err(u.line, "UNKNOWN_NAME", `no contract \`${u.contract}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent.dsl\` and starts with \`contract ${u.contract}\`; run \`intent lock\` after writing it`);
       continue;
     }
     const text = readFileSync(path, "utf8");
@@ -527,7 +529,18 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   });
   // A bundle's components with examples (1.1): each runs in a host app, checked here on the bundle's lines.
   if (app.kind === "bundle" && opts.hosts !== false)
-    out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false })).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
+    out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true })).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
+  // The language is language 2 (dsl-lang). The core form it is lowered to is the compiler's own: what
+  // `intent expand` prints and the compiler's tests are written in (INTENT_CORE_FORM=1), not a form to write a spec in.
+  if (!opts.core && process.env.INTENT_CORE_FORM !== "1") {
+    const old = sources.filter((s) => !isDsl(s.text) && !EXPANDED_LINE_RE.test(s.text));
+    if (old.length)
+      return {
+        app: undefined,
+        diagnostics: old.map((s) => ({ level: "error" as const, code: "LANGUAGE", line: 1, col: 1, file: s.file, message: `this spec is written in language 1, which is no longer read: \`intent upgrade\` writes it as language 2 (\`<name>.intent.dsl\`)` })),
+        sources, bundles, base: baseApp, read: app,
+      };
+  }
   out.sort((a, b) => (a.file === b.file ? a.line - b.line || a.col - b.col : a.file === sources[0].file ? -1 : 1));
   needsLanguage(app);
   return { app: out.some((d) => d.level === "error") ? undefined : app, diagnostics: out, sources, bundles, base: baseApp, read: app };

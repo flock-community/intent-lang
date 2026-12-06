@@ -143,8 +143,8 @@ assert.deepEqual(screens.filter((u) => u.kind === "element").map((u) => u.key), 
 // Held-out round 4 (H2): the store is the spec file's, not the app's name. Two specs that both say
 // \`app Todo\` never reuse each other's build, and a build says why it reuses nothing.
 {
-  const one = load("apps/02-todo.intent", { ignoreLock: true }).app!;
-  const two = load("apps/held-out-4/todo.intent", { ignoreLock: true }).app!;
+  const one = load("apps/02-todo.intent.dsl", { ignoreLock: true }).app!;
+  const two = load("apps/held-out-4/todo.intent.dsl", { ignoreLock: true }).app!;
   assert.equal(one.name, two.name, "both are app Todo");
   assert.notEqual(storeKey(one), storeKey(two), "one store per spec file");
   forgetIncremental(one, "ts", "probe");
