@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 // intent CLI: check | build | converge
+import { DSL_EXT, specFile } from "./dsl/files.ts";
+import { isDsl } from "./dsl/lower.ts";
+import { schemaJson } from "./dsl/schema.ts";
+import { upgradeText } from "./dsl/upgrade.ts";
+import { specName } from "./dsl/files.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -9,7 +14,7 @@ import { formatDiagnostics, parseSyntax } from "./parse.ts";
 import { compilerPins, load as loadSpec, modelPinProblem, readCompilerLock, sha, writeLock } from "./load.ts";
 import { install, publish, readProject } from "./registry.ts";
 import { stepText } from "./print.ts";
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { componentHosts } from "./hosts.ts";
 import { applySkins, buildTheme, parseTheme } from "./theme.ts";
 import { printApp } from "./print.ts";
@@ -28,7 +33,7 @@ import { TARGETS } from "./targets/index.ts";
 import { bin } from "./tools.ts";
 
 const [cmd, ...rest] = process.argv.slice(2);
-const BOOLEAN_FLAGS = new Set(["json", "typed", "styled", "kit", "check"]);
+const BOOLEAN_FLAGS = new Set(["json", "typed", "styled", "kit", "check", "replace", "stdout", "write"]);
 const flags: Record<string, string> = {};
 const args: string[] = [];
 for (let i = 0; i < rest.length; i++) {
@@ -165,8 +170,8 @@ switch (cmd) {
       process.exit(1);
     }
     // A bundle is proven by its demo app; a published app or contract is its own proof.
-    const isApp = /^(app|contract)\s/m.test(readFileSync(file, "utf8").split("\n").find((l) => l.trim() && !l.trim().startsWith("#")) ?? "");
-    const demo = isApp ? file : file.replace(/\.intent$/, ".demo.intent");
+    const isApp = /^(app|contract)[\s(]/m.test(readFileSync(file, "utf8").split("\n").find((l) => l.trim() && !/^(#|\/\/)/.test(l.trim())) ?? "");
+    const demo = isApp ? file : specFile(file.replace(/\.intent(\.dsl)?$/, ".demo"));
     // 1.1: a bundle's components may prove themselves (their examples); then a demo app is optional.
     const own = isApp ? undefined : loadSpec(resolve(file));
     const proven = (own?.app?.components ?? []).filter((c) => c.body?.examples.length && !c.from);
@@ -199,7 +204,7 @@ switch (cmd) {
     const { app } = load(args[0]);
     if (!app || app.kind !== "contract") (console.log("`intent client` takes a contract"), process.exit(1));
     const { genClient } = await import("./api.ts");
-    const out = resolve(flags.out ?? `${basename(args[0], ".intent")}.client.ts`);
+    const out = resolve(flags.out ?? `${specName(args[0])}.client.ts`);
     writeFileSync(out, genClient(app));
     console.log(`typed client for ${app.name} → ${out}`);
     process.exit(0);
@@ -209,6 +214,8 @@ switch (cmd) {
     let changed = 0;
     for (const f of args) {
       const text = readFileSync(f, "utf8");
+      // A language 2 spec is dsl-lang: its braces are its syntax, there is no other layout to rewrite it from.
+      if (isDsl(text)) continue;
       const out = toBraces(text).replace(/\n*$/, "\n");
       if (out === text) continue;
       changed++;
@@ -224,6 +231,10 @@ switch (cmd) {
     let changed = 0;
     for (const f of args) {
       if (!readable(f)) continue;
+      if (isDsl(readFileSync(resolve(f), "utf8"))) {
+        console.log(`${f}: a language 2 spec: \`intent fix\` rewrites language 1 only (\`intent check\` names what to change)`);
+        continue;
+      }
       const { out, fixes, refused, judgements, bundle } = fixFile(resolve(f));
       if (!fixes.length && !refused.length && !judgements.length) {
         console.log(`${f}: nothing to fix`);
@@ -247,6 +258,39 @@ switch (cmd) {
     // Exit once everything is written: a long report piped elsewhere is otherwise cut short.
     process.stdout.write("", () => process.exit(flags.check && changed ? 1 : 0));
     break;
+  }
+  case "upgrade": {
+    // Language 1 → language 2: the same spec in dsl-lang, written next to it as `<name>.intent.dsl`.
+    // A spec is rewritten only when the new one reads back as the app the old one was.
+    let failed = 0;
+    for (const f of args) {
+      if (!readable(f)) continue;
+      const r = upgradeText(readFileSync(resolve(f), "utf8"));
+      if ("error" in r) {
+        failed++;
+        console.log(`${f}${r.line ? `:${r.line}` : ""}: not upgraded — ${r.error}`);
+        continue;
+      }
+      const to = f.replace(/\.intent$/, "") + DSL_EXT;
+      if (flags.check) console.log(`${f}: would be written as ${to}`);
+      else if (flags.stdout) process.stdout.write(r.out);
+      else {
+        writeFileSync(resolve(to), r.out);
+        if (flags.replace && resolve(to) !== resolve(f)) rmSync(resolve(f));
+        console.log(`${f} → ${to}${flags.replace ? "" : ` (the two are the same spec: keep one; \`--replace\` removes ${f})`}`);
+      }
+    }
+    process.stdout.write("", () => process.exit(failed ? 1 : 0));
+    break;
+  }
+  case "schema": {
+    // The schema of language 2, as dsl-lang reads it: `.dsl/intent.json` of a project.
+    if (flags.write) {
+      mkdirSync(resolve(".dsl"), { recursive: true });
+      writeFileSync(resolve(".dsl/intent.json"), schemaJson());
+      console.log("wrote .dsl/intent.json");
+    } else process.stdout.write(schemaJson());
+    process.exit(0);
   }
   case "doctor": {
     // Is this machine and project ready to build? Nothing is guessed: each line says what was found.
@@ -312,7 +356,7 @@ switch (cmd) {
   case "build": {
     // A theme (1.1): its skin, written by the model and verified on the gallery (compiler/theme.ts).
     if (/^theme\s+[a-z]/m.test(readFileSync(resolve(args[0]), "utf8").split("\n").find((l) => l.trim() && !l.trim().startsWith("#")) ?? "")) {
-      const out = resolve(flags.out ?? `runs/themes/${basename(args[0], ".intent")}`);
+      const out = resolve(flags.out ?? `runs/themes/${specName(args[0])}`);
       const r = await buildTheme(resolve(args[0]), out, (m) => (flags.json ? console.error : console.log)(`[theme] ${m}`));
       await closeBrowser();
       if (flags.json) console.log(JSON.stringify({ file: args[0], ok: r.ok, theme: { dir: r.dir, attempts: r.attempts, costUsd: r.costUsd } }, null, 2));
@@ -360,7 +404,7 @@ switch (cmd) {
     const able = (t: Target) => (service ? !!TARGETS[t].service : !job || !!TARGETS[t].job);
     const wanted = (c.targets ?? (service || job ? ["ts"] : ["elm", "ts"])) as Target[];
     const targets = service || job ? (wanted.filter(able).length ? wanted.filter(able) : (["ts"] as Target[])) : wanted;
-    const out = resolve(flags.out ?? `runs/single/${basename(file, ".intent")}`);
+    const out = resolve(flags.out ?? `runs/single/${specName(file)}`);
     const opts = (t: Target, tag: string = t) => ({ styled: !!flags.styled, kit: !!flags.kit, twin: c.twin, incremental: c.incremental === "auto", cleanCheck: c.cleanCheck === "always", sessions: c.sessions, length: c.length, repairs: c.repairs, log: (m: string) => say(`[${tag}] ${m}`) });
     // A bundle (1.1): every component with examples is built in its host app, and its examples run there.
     const jobs =
@@ -440,7 +484,7 @@ switch (cmd) {
       const s = loadSpec(resolve(spec)).app;
       const client = s?.clients?.find((c) => c.testedWith && resolve(c.testedWith) === resolve(file));
       if (!s || !client) throw new Error(`${spec} does not load, or is not tested with ${file}`);
-      return { name: basename(spec, ".intent"), app: s, dir: resolve(dir), target: existsSync(join(resolve(dir), "elm.json")) ? "elm" : "ts", alias: client.alias };
+      return { name: specName(spec), app: s, dir: resolve(dir), target: existsSync(join(resolve(dir), "elm.json")) ? "elm" : "ts", alias: client.alias };
     });
     const results = await mutateAccess(app, resolve(flags.build), screens, (m) => console.log(m));
     const survivors = results.filter((r) => !r.caughtBy.length);
@@ -493,6 +537,9 @@ switch (cmd) {
   intent client <contract.intent> [--out file.ts]    a typed client for a contract
   intent fmt <file.intent>... [--check]    rewrite specs in the canonical layout (braces)
   intent fix <file.intent>... [--check]    apply the mechanical fixes the checker names
+  intent upgrade <file.intent>... [--check] [--replace] [--stdout]
+                                           write a language 1 spec as language 2 (<name>.intent.dsl, dsl-lang)
+  intent schema [--write]                  the schema of language 2 (.dsl/intent.json, for the dsl-lang language server)
   intent expand <file.intent>              print the canonical, expanded spec the compiler reads
   intent review <file.intent>              list what the spec leaves to defaults (one LLM call)
   intent build <file.intent> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off]

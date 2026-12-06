@@ -99,7 +99,11 @@ goes there first.
 ## Where things are
 
 `README.md` covers usage, architecture and results. `docs/LANGUAGE.md` is the reference;
-it is also the compiler's prompt, so keep it accurate. `apps/` holds the example specs.
+it is also the compiler's prompt, so keep it accurate. Language 2 (`docs/LANGUAGE2.md`) is the same
+language written in dsl-lang (`*.intent.dsl`): `compiler/dsl/` lowers it line for line to the
+language 1 form, and `compiler/dsl/schema.ts` is its grammar (`.dsl/intent.json`, `intent schema
+--write`). A new construct gets its keyword there, in `lower.ts` and in `raise.ts`;
+`tests/dsl.test.ts` writes every spec of the repository in language 2 and reads it back. `apps/` holds the example specs.
 `compiler/` holds the parser/checker (references and types in `fit.ts`), code generation, the LLM
 stages, the drivers and the pipeline; quality rule sets live apart from the compiler's checks
 (`compiler/quality.ts`, `std.quality` in `compiler/quality/std.ts`). Target languages are modules in `compiler/targets/` (one interface, `target.ts`) and

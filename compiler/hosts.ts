@@ -9,6 +9,8 @@ import { join } from "node:path";
 import type { App, Component, Diagnostic, RowRef, Step } from "./ast.ts";
 import { localNames } from "./expand.ts";
 import { stepText } from "./print.ts";
+import { isDsl, lower } from "./dsl/lower.ts";
+import { fromBraces } from "./braces.ts";
 
 export interface Host {
   component: string;
@@ -20,10 +22,14 @@ export interface Host {
 
 /** The host apps of a bundle's components that have examples. */
 export function componentHosts(bundleText: string, bundle: App): Host[] {
-  return bundle.components.filter((c) => c.body?.examples.length).map((c) => host(bundleText, c));
+  // A language 2 bundle is read in its core form: the same lines, so every diagnostic still points into the bundle.
+  const plain = isDsl(bundleText);
+  if (plain) bundleText = lower(bundleText).text;
+  return bundle.components.filter((c) => c.body?.examples.length).map((c) => host(bundleText, c, plain));
 }
 
-function host(bundleText: string, comp: Component): Host {
+/** `plain`: the bundle's text has no braces (the core form of a language 2 bundle), so the host's own lines have none either. */
+function host(bundleText: string, comp: Component, plain = false): Host {
   const name = `${comp.name}Examples`;
   // The instance is named after the component, unless that is a word of the language (`table`, `list`).
   const lower = comp.name[0].toLowerCase() + comp.name.slice(1);
@@ -79,7 +85,8 @@ function host(bundleText: string, comp: Component): Host {
     }
     out.push("}", "");
   }
-  return { component: comp.name, name, text: out.join("\n"), origin: (l) => from.get(l) ?? l };
+  const text = plain ? [...out.slice(0, lines.length), fromBraces(out.slice(lines.length).join("\n")).text].join("\n") : out.join("\n");
+  return { component: comp.name, name, text, origin: (l) => from.get(l) ?? l };
 }
 
 /** Check each host of a bundle (written next to nothing: a temporary file), its findings on the bundle's lines. */

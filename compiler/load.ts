@@ -1,6 +1,7 @@
 // Loading a spec with its imports: resolve bundles from lib/, verify them against intent.lock,
 // merge their declarations, expand `use` of behaviour components, then check the whole app.
 // Lines of imported files are encoded as fileIndex * LINE_BASE + line (see App.sources).
+import { specFile } from "./dsl/files.ts";
 import { parseChange } from "./changes.ts";
 import { accessSources, keyOwners, rulesByTarget } from "./access.ts";
 import { buildSites, drawMap, type Space } from "./draws.ts";
@@ -13,7 +14,7 @@ import { readProject } from "./registry.ts";
 import { LINE_BASE, type App, type ChoiceDecl, type Component, type Diagnostic, type Design, type Element, type RecordDecl, type RefinedDecl, type Type } from "./ast.ts";
 import { expandUses } from "./expand.ts";
 import { PROJECT_ROOT, ROOT } from "./gen.ts";
-import { checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
+import { needsLanguage, checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
 import { baseTarget, refine, targetOf } from "./refine.ts";
 import { checkHosts } from "./hosts.ts";
 import { model } from "./llm.ts";
@@ -38,11 +39,11 @@ export interface Loaded {
  * for the standard library (`std.*`), the one that comes with the Intent installation.
  */
 export const bundlePath = (name: string): string => {
-  const local = join(LIB, ...name.split(".")) + ".intent";
+  const local = specFile(join(LIB, ...name.split(".")));
   if (existsSync(local)) return local;
   const version = readLockVersions().get(name);
   if (version) return join(PROJECT_ROOT, ".intent/deps", `${name}@${version}.intent`);
-  const std = join(ROOT, "lib", ...name.split(".")) + ".intent";
+  const std = specFile(join(ROOT, "lib", ...name.split(".")));
   return name.startsWith("std.") && existsSync(std) ? std : local;
 };
 /** A file as the project shows it: relative to the project, or `intent:lib/std/…` for one from the Intent installation. */
@@ -509,6 +510,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   {
     // A form added after the spec's own line needs that version on the line (as Go's \`go\` line);
     // this file's own forms only (a bundle or base says its own line).
+    needsLanguage(app);
     const own = main.language ?? app.language; // this file's line (a refinement holds its base's)
     const says = own && !own.startsWith("v") ? own : "1";
     for (const f of app.since ?? []) if (f.line < LINE_BASE && versionAbove(f.version, says)) err(f.line, "NEEDS_LANGUAGE", `${f.what} is language ${f.version}; this spec says \`language ${says}\`: write \`language ${f.version}\` (\`intent fix\` raises it)`);
@@ -527,6 +529,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   if (app.kind === "bundle" && opts.hosts !== false)
     out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false })).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
   out.sort((a, b) => (a.file === b.file ? a.line - b.line || a.col - b.col : a.file === sources[0].file ? -1 : 1));
+  needsLanguage(app);
   return { app: out.some((d) => d.level === "error") ? undefined : app, diagnostics: out, sources, bundles, base: baseApp, read: app };
 }
 

@@ -77,6 +77,8 @@ The pre-1 versions v1–v73 are the development history in [`docs/CHANGELOG.md`]
 a pre-1 `language vNN` line still reads, as `language 1`, and `intent fix` rewrites it.
 
 - Language reference: [`docs/LANGUAGE.md`](docs/LANGUAGE.md) (also the compiler's prompt: one source of truth).
+- Language 2, the same language written in [dsl-lang](https://dsl-lang.io) with one schema
+  (`.dsl/intent.json`): [`docs/LANGUAGE2.md`](docs/LANGUAGE2.md); examples in `apps/dsl/`.
   The commands, locking, the registry and the checker's codes: [`docs/TOOLS.md`](docs/TOOLS.md).
 - Example specs of increasing difficulty: [`apps/`](apps) (37 screens and jobs) and [`apps/api/`](apps/api) (12 APIs).
 - `language.md` is the earlier, broader v0.1 design (in Dutch). This project is its app profile.
@@ -702,10 +704,13 @@ at v36 (`scores/`).
 
 ```
 docs/LANGUAGE.md      language reference (also sent to the LLM)
+docs/LANGUAGE2.md     language 2: the spec in dsl-lang (`*.intent.dsl`), keyword by keyword
+.dsl/intent.json      the schema of language 2 (dsl-lang's; made by `intent schema`)
 docs/TOOLS.md         commands, locking, the registry, the checker's codes
 docs/STABILITY.md     what language 1 promises
 docs/CHANGELOG.md     v1–v73 and the next candidates
 apps/*.intent         example specs, easy → hard
+apps/dsl/             the same specs in language 2
 compiler/
   parse.ts            parser + checker (syntax checker, lints)
   gen.ts              deterministic codegen: the door to the targets
@@ -727,6 +732,8 @@ compiler/
   look.ts             stage 2: the LLM writes the Look; checked in the browser
   browser.ts          Playwright driver: DOM contract, fidelity, screenshots, boxes
   visual.ts           pixel diff, box agreement, contact sheets
+  dsl/                language 2: dsl-lang's parser (syntax.ts), the schema (schema.ts), language 2 → 1
+                      line for line (lower.ts), 1 → 2 (raise.ts) and `intent upgrade` (upgrade.ts)
   load.ts             imports, bundles, intent.lock, source map
   expand.ts           instantiating behaviour components (`use x = Component`)
   print.ts            canonical printer (`intent expand`): what the LLM reads

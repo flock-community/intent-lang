@@ -13,6 +13,7 @@ import { checkAccess, parseRule } from "./access.ts";
 import { canonicalJson, literalJson, parseString, suggest, typeToString } from "./words.ts";
 export { parseString, suggest, typeToString };
 import { withStdQuality } from "./quality.ts";
+import { isDsl, lower } from "./dsl/lower.ts";
 import { declaredNames, refsIn, resolves, sentences, usedByAlias, usesClock } from "./refs.ts";
 import type { ScreenDecl, Stmt, App, Binding, LayerUse, Check, ChoiceDecl, Component, Diagnostic, Element, ElementKind, Endpoint, Example, Field, Handler, Literal, Param, RecordDecl, RefinedDecl, RowRef, Step, Type, Verb } from "./ast.ts";
 
@@ -80,6 +81,17 @@ export const emptyApp = (): App => ({ name: "", components: [], purpose: [], rec
  * and without semantic checks. `load.ts` resolves imports and expands components, then checks.
  */
 export function parseSyntax(src: string): { app: App; diagnostics: Diagnostic[]; clockLine: number; language?: string; languageLine: number } {
+  // Language 2: a spec written in dsl-lang is lowered to the core form first, statement for line,
+  // so everything below (and every line number) is the same for both.
+  if (isDsl(src)) {
+    const low = lower(src);
+    if (low.fatal) return { app: { ...emptyApp(), imports: [] }, diagnostics: low.diagnostics, clockLine: 0, languageLine: 1 };
+    const core = parseSyntax(low.text);
+    core.app.edition = "2";
+    needsLanguage(core.app);
+    for (const d of core.diagnostics) d.col = low.columns.get(d.line) ?? d.col;
+    return { ...core, diagnostics: [...low.diagnostics, ...core.diagnostics].sort((a, b) => a.line - b.line), language: core.language === undefined ? undefined : "2" };
+  }
   const diags: Diagnostic[] = [];
   const err: Err = (line, code, message, col = 1) => diags.push({ level: "error", code, line, col, message });
   const warn: Err = (line, code, message, col = 1) => diags.push({ level: "warning", code, line, col, message });
@@ -358,6 +370,15 @@ export function parseSyntax(src: string): { app: App; diagnostics: Diagnostic[];
   };
   walk({ records: app.records, state: app.state, derive: app.derive, endpoints: app.endpoints, events: app.events, screen: app.screen, components: app.components }, 1);
   return { app, diagnostics: diags, clockLine: ctx.clockLine, language, languageLine };
+}
+
+/**
+ * A language 2 spec may use every form of the language: its line in the core form is the lowest version
+ * its forms need, so the canonical spec is the same as that of a language 1 spec that says the same.
+ */
+export function needsLanguage(app: App) {
+  if (app.edition !== "2") return;
+  for (const f of app.since ?? []) if (Number(f.version) > Number(app.language ?? "1")) app.language = f.version;
 }
 
 /** One block (top level, or inside a component). Returns false when the line is not a block. */

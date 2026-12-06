@@ -15,6 +15,8 @@ intent publish <lib/x/y.intent> [--registry dir]   publish with a computed versi
 intent client <contract.intent> [--out file.ts]    a typed client for a contract
 intent fmt <file.intent>... [--check]    rewrite specs in the canonical layout (braces)
 intent fix <file.intent>... [--check]    apply the mechanical fixes the checker names
+intent upgrade <file.intent>... [--check] [--replace] [--stdout]   write the spec as language 2 (<name>.intent.dsl)
+intent schema [--write]                  the schema of language 2 (.dsl/intent.json)
 intent expand <file.intent>              print the canonical, expanded spec the compiler reads
 intent review <file.intent>              list what the spec leaves to defaults (one LLM call)
 intent build <file.intent> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off] [--skin skin.css] [--json]
@@ -24,6 +26,13 @@ intent config                            the compiler's options for this project
 
 - `intent fmt <file>` lays a file out in the canonical form: blocks with braces, two spaces per
   level. A file written by indentation alone is turned into braces.
+- `intent upgrade <file>` writes a language 1 spec as language 2 (`docs/LANGUAGE2.md`): the same
+  spec in dsl-lang, next to it as `<name>.intent.dsl`. It is written only when it reads back as the
+  same spec; otherwise the line that could not be written is named and nothing changes. `--replace`
+  removes the language 1 file, `--check` writes nothing and exits 1 when a file would change,
+  `--stdout` prints. Every command that takes a spec takes either form, except `fmt` and `fix`.
+- `intent schema` prints the schema of language 2 as dsl-lang reads it; `--write` puts it in
+  `.dsl/intent.json` of the project, where the dsl-lang language server looks for it.
 - `intent expand <app>` prints the app as the compiler reads it: imports resolved, components
   expanded, and each line marked with where it came from. Its first line says the spec is expanded
   (`# expanded by intent expand: …`): only such a spec may declare a component's qualified names

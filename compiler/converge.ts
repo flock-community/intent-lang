@@ -1,5 +1,6 @@
 // The stability pipeline: build every spec N times per target, then check that all builds
 // are the same app (examples + differential traces). Writes report.md / report.json.
+import { specName } from "./dsl/files.ts";
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import type { App } from "./ast.ts";
@@ -78,7 +79,7 @@ export async function converge(files: string[], o: ConvergeOptions): Promise<App
       const { app } = loadSpec(resolve(file));
       const src = app ? printApp(app) : "";
       if (!app) throw new Error(`${file} does not pass the checker`);
-      const name = basename(file, ".intent");
+      const name = specName(file);
       // The builds an app is tested against (its providers and layers), as `build` resolves them.
       const deps = await buildDeps(app, { styled: o.styled, kit: o.kit, twin: "auto", sessions: o.traces, length: o.length, repairs: 3, log: (m) => console.log(`${name}: ${m}`) });
       if ("problem" in deps) throw new Error(`${file}: ${deps.problem}`);
@@ -108,7 +109,7 @@ export async function reanalyse(files: string[], o: ConvergeOptions): Promise<Ap
   const reports: AppReport[] = [];
   for (const file of files) {
     const { app } = loadSpec(resolve(file));
-    const name = basename(file, ".intent");
+    const name = specName(file);
     const dir = join(o.out, name);
     const results = readdirSync(dir)
       .filter((id) => /^(elm|ts)-\d+$/.test(id))

@@ -273,6 +273,7 @@ export interface App {
   // An api app: the layers it runs behind, in order (`layer cors = std.http.cors`).
   layers?: LayerUse[];
   profile?: string; // "ui" (default) or "api": which vocabulary the app uses (lib/profile/*.intent)
+  edition?: string; // "2": the spec is written in dsl-lang (`*.intent.dsl`, compiler/dsl/) and may use every form of the language
   language?: string; // `language 1`, `language 1.2`: the lowest language version the spec needs (a pre-1 `language vNN` is "1")
   since?: { line: number; version: string; what: string }[]; // forms added after language 1, by the version that added them (NEEDS_LANGUAGE)
   endpoints?: Endpoint[];

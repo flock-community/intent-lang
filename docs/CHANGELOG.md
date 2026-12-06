@@ -61,6 +61,27 @@ Versions v1–v73 are the development history before the first stable version: s
 `language vNN`, and any version could change what a spec meant. From language 1 on, versions are
 `1`, `1.1`, `1.2`, … (additions only) and editions (`language 2`); docs/STABILITY.md is the promise.
 
+- 2 (in progress) — **an edition written in dsl-lang.** A spec may be written as
+  `<name>.intent.dsl`: one statement (`app(Name) { … }`, `bundle`, `contract`, `layer`, `platform`)
+  in which every statement is a keyword called with values and a block (`has(count, Int, 0)`,
+  `button(add, "Add") { enabledWhen("@draft is not blank") }`, `on(click, add) { step("…") }`,
+  `see(title, "Milk", row = 1)`). Names are bare, texts and sentences are strings, options have
+  names, types and values are calls (`List(T)`, `Maybe(T)`, `listOf()`, `recordOf(…)`, `minus(5)`),
+  tables are `columns`/`row`. One schema, `.dsl/intent.json` (110 keywords: what each block may
+  hold, what is required, what stands once), is the grammar: the dsl-lang language server uses it
+  in the editor and the compiler checks against it first (`intent schema [--write]`). The meaning
+  does not change: a language 2 spec is lowered line for line to the language 1 form and read by
+  the same parser and checker, so diagnostics keep their line, the canonical spec (`intent expand`,
+  the compiler's prompt) is the same, the reference `docs/LANGUAGE.md` and the harness snapshot are
+  unchanged, and editions compose (an import finds `x.intent` or `x.intent.dsl`). `intent upgrade
+  <file.intent>... [--check] [--replace] [--stdout]` writes the language 2 file and keeps it only
+  when it reads back as the same spec: all 198 specs of `apps/`, `lib/` and the fixtures that check
+  are upgraded and read back the same, 117 through the loader with the same canonical text
+  (`tests/dsl.test.ts`). Examples: `apps/dsl/`. Reference: `docs/LANGUAGE2.md`. Not yet: `intent
+  fmt` and `intent fix` on language 2, themes, checker messages that quote the language 2 spelling
+  (they name the construct in its language 1 form), and negative numbers other than `minus(n)`
+  (dsl-lang has no `-`). The parser of dsl-lang is carried in `compiler/dsl/syntax.ts` with the
+  shape of the `@flock/dsl-lang` package, to be replaced by it.
 - 1.1 (in progress) — from OurOS building on language 1 (its decision 0070: intentlang builds
   OurOS). **Forms:** a record without fields (`record Ping`, its value `{}`), a choice with one
   value (`choice Station: Main`), and an api or contract with only events (a source that announces

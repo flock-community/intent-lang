@@ -10,7 +10,7 @@ makes the code. You never edit generated code: every change is a spec change. Th
 reference is `docs/LANGUAGE.md` — read it before writing, it is also exactly what the
 compiler reads. This skill is about using the language *well*.
 
-Language version this skill matches: **1.1** (Intent 1 plus additions; `docs/STABILITY.md` says
+Language version this skill matches: **1.1**, and its edition **2** (below) (Intent 1 plus additions; `docs/STABILITY.md` says
 what stays the same across 1.x; `docs/CHANGELOG.md` holds the history). 1.1 adds a record without
 fields, a choice with one value, a contract with only events and `Map T` (values by text keys not
 known ahead, such as a theme's colour per role; prefer a record whenever the keys are known), and
@@ -28,6 +28,55 @@ build the bundle (`intent build lib/x/y.intent`) to run them. A dialog says what
 (`on dismiss ask { … }`) and proves it with `press Escape`. How an app looks is a theme's, never the
 app's: a theme is its own spec (`theme stad { "…" }`), built into a skin any app can wear. If the changelog shows a newer
 version, read what it adds first.
+
+**Language 2** is the same language written in dsl-lang, in `<name>.intent.dsl`
+(`docs/LANGUAGE2.md`; examples in `apps/dsl/`). Everything in this skill holds for it; only the
+spelling differs, and it has one rule: every statement is `keyword(values) { block }`.
+
+```
+app(Todo) {
+    purpose("A short list of things to do today.")
+    language(2)
+    record(Item) {
+        has(title, Text)
+        has(done, Bool, false)
+    }
+    state {
+        has(items, List(Item), listOf())
+        has(draft, Text, "")
+    }
+    screen {
+        field(draft, "New item")
+        button(add, "Add") {
+            enabledWhen("@draft is not blank")
+        }
+        list(items, of = Item) {
+            checkbox(done)
+            text(title)
+        }
+    }
+    on(click, add) {
+        step("add an @Item with @title = @draft trimmed to the end of @items")
+        step("clear @draft")
+    }
+    example("adding an item") {
+        type("Milk", into = draft)
+        click(add)
+        see(items, rows = 1)
+        see(title, "Milk", row = 1)
+    }
+}
+```
+
+Names are bare (`add`, `Item`, `std.list.Pager`); labels and sentences are strings, and a text
+inside a sentence stands in single quotes (`step("set @toast to 'Saved'")`); options have names
+(`into =`, `row =`, `of =`, `as =`, `is =`); types and values are calls (`List(T)`, `Maybe(T)`,
+`listOf()`, `recordOf(name = "Ann")`, `date("2026-03-01")`, `minus(5)`); one statement per line.
+Write new specs in the form the project already uses; when it has `.dsl/intent.json`, that is
+language 2. `intent upgrade app.intent` writes an existing spec as language 2 and refuses when it
+would not mean the same. The schema says which keyword may stand where: when the checker says
+`unknown-keyword` or `misplaced-keyword`, look the block up in `docs/LANGUAGE2.md` §3. Checker
+messages name a construct in its language 1 spelling (`docs/LANGUAGE.md`), on the right line.
 
 ## 1. Understand the intent (interview)
 

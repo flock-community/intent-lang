@@ -131,8 +131,11 @@ example the Decimal display in §9.2) needs an edition.
 4. **Editions compose.** A `language 2` app can import a `language 1` bundle and the other way
    round. Each file is checked under its own line, as Rust crates of different editions link
    together. The rule RFC 2052 sets for Rust holds here too: a spec with no deprecation warnings
-   under the last 1.x checks under `language 2` and behaves the same. Only the edition line
-   changes.
+   under the last 1.x checks under `language 2` and behaves the same.
+   Language 2 changes how a spec is written, not what it means (`docs/LANGUAGE2.md`): it is the
+   same spec in dsl-lang, in a file `<name>.intent.dsl`, and `intent upgrade` writes it, keeping
+   the rewrite only when it reads back as the same spec. It removes nothing: a language 1 spec
+   keeps working as it is, and nobody has to move.
 5. **Security and soundness are the exception.** A fix for a security hole in the harness or the
    access checks, or for a checker that accepted a spec with two meanings, may break specs in a
    1.x release without a deprecation period. Go and Rust make the same exception. As RFC 1122

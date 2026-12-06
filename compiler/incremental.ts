@@ -2,6 +2,7 @@
 // units the spec did not change (`incremental auto`, docs/design/incremental.md). The code and the
 // unit digests live in `.intent/incremental/<spec>/<target>/`, keyed by the spec's file (two specs
 // that both say `app Todo` never share a store): its name, and a digest of its path.
+import { specName } from "./dsl/files.ts";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -15,7 +16,7 @@ const STORE = join(ROOT, ".intent/incremental");
 export const storeKey = (app: App): string => {
   const file = app.sources?.[0]?.file;
   if (!file) return `${app.name}-nofile`;
-  return `${basename(file, ".intent").replace(/[^A-Za-z0-9._-]+/g, "_")}-${createHash("sha256").update(file).digest("hex").slice(0, 8)}`;
+  return `${specName(file).replace(/[^A-Za-z0-9._-]+/g, "_")}-${createHash("sha256").update(file).digest("hex").slice(0, 8)}`;
 };
 const dirFor = (app: App, target: Target, which: Which) => join(STORE, storeKey(app), target, which);
 
