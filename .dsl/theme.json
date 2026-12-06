@@ -1,0 +1,35 @@
+{
+  "root": [
+    "theme"
+  ],
+  "keywords": {
+    "theme": {
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "look",
+        "tokens"
+      ],
+      "required": [
+        "look"
+      ],
+      "single": [
+        "tokens"
+      ],
+      "description": "How apps look, in words: built into a skin any app can wear. As in: theme(stad) { look(\"\u2026\") }"
+    },
+    "look": {
+      "arguments": [
+        "string"
+      ],
+      "description": "The look, in words. As in: look(\"Dark and quiet.\")"
+    },
+    "tokens": {
+      "arguments": [
+        "string"
+      ],
+      "description": "A file of W3C design tokens the skin has to use. As in: tokens(\"stad.tokens.json\")"
+    }
+  }
+}

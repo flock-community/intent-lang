@@ -252,7 +252,7 @@
       ]
     },
     "set": {
-      "description": "The value of a param: one value or more, a state field, or the rows of a list. As in: set(name, value) or set(name) { columns(…) row(…) }",
+      "description": "The value of a param: one value or more, a state field, or the rows of a list. As in: set(name, value) or set(name) { … } with its rows",
       "arguments": [
         "any",
         "any"
@@ -388,7 +388,7 @@
       ]
     },
     "access": {
-      "description": "Who may call which endpoint and hear which event. As in: access { roles(grants) rule(\"an @Agent may call @myTickets\") }",
+      "description": "Who may call which endpoint and hear which event. As in: access { rule(\"an @Agent may call @myTickets\") }",
       "block": [
         "roles",
         "rule"
@@ -420,7 +420,7 @@
       ]
     },
     "record": {
-      "description": "A record and its fields. As in: record(Ticket) { key(id, Int) has(subject, Text) }",
+      "description": "A record and its fields. As in: record(Ticket) { … }",
       "arguments": [
         "any"
       ],
@@ -556,7 +556,7 @@
       ]
     },
     "component": {
-      "description": "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. As in: component(StatCard, \"A small label above a large number.\", as = card) or component(Pager) { param(…) state { } screen { } … }",
+      "description": "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. As in: component(StatCard, \"A small label above a large number.\", as = card) or component(Pager) { … }",
       "arguments": [
         "any",
         "string"
@@ -906,7 +906,7 @@
       "arguments": []
     },
     "always": {
-      "description": "What holds after every step: checks of the screen, and sentences over the data. As in: always { see(shown, rows = atMost(5)) rule(\"…\") }",
+      "description": "What holds after every step: checks of the screen, and sentences over the data. As in: always { see(shown, rows = atMost(5)) }",
       "block": [
         "see",
         "rule"

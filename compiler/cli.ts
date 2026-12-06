@@ -75,7 +75,7 @@ function load(file: string, say: (s: string) => void = console.log) {
 switch (cmd) {
   case "check": {
     // A profile spec (`profile ui { element … }`) is a checked kind of file too.
-    const isProfile = (text: string) => /^\s*profile\s+[a-z][\w.]*\s*\{/m.test(text);
+    const isProfile = (text: string) => /^\s*profile\(/m.test(text);
     const checkProfileFile = (f: string): number => {
       const text = readFileSync(resolve(f), "utf8");
       const diags = checkProfile(text, f);
@@ -130,7 +130,7 @@ switch (cmd) {
         if (checkProfileFile(f)) ok = false;
         continue;
       }
-      if (/^theme\s+[a-z]/m.test(readFileSync(resolve(f), "utf8"))) {
+      if (/^theme\(/m.test(readFileSync(resolve(f), "utf8"))) {
         const { errors } = parseTheme(resolve(f));
         for (const e of errors) console.log(`${f}: error: ${e}`);
         console.log(`${f}: ${errors.length ? "FAIL" : "ok"} — ${errors.length} error(s) (a theme)`);
@@ -355,7 +355,7 @@ switch (cmd) {
   }
   case "build": {
     // A theme (1.1): its skin, written by the model and verified on the gallery (compiler/theme.ts).
-    if (/^theme\s+[a-z]/m.test(readFileSync(resolve(args[0]), "utf8").split("\n").find((l) => l.trim() && !l.trim().startsWith("#")) ?? "")) {
+    if (/^theme\(/.test(readFileSync(resolve(args[0]), "utf8").split("\n").find((l) => l.trim() && !l.trim().startsWith("//")) ?? "")) {
       const out = resolve(flags.out ?? `runs/themes/${specName(args[0])}`);
       const r = await buildTheme(resolve(args[0]), out, (m) => (flags.json ? console.error : console.log)(`[theme] ${m}`));
       await closeBrowser();

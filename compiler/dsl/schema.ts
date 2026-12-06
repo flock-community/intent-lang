@@ -59,7 +59,7 @@ const KEYWORDS: Record<string, Entry> = {
   testedWith: k('testedWith("apps/api/tickets.intent")', "The spec of the provider the examples run against.", { arguments: [S] }),
   through: k("through(std.http.key) { set(key, apiKey) }", "The client's layer every call goes through.", { arguments: [A], block: ["set"] }),
   behind: k("behind(cors, std.http.cors) { set(origins, \"https://desk.example\") }", "A layer this api runs behind, by the name the spec gives it.", { arguments: [A, A], block: ["set"] }),
-  set: k('set(name, value) or set(name) { columns(…) row(…) }', "The value of a param: one value or more, a state field, or the rows of a list.", { arguments: [A, A], block: TABLE }),
+  set: k('set(name, value) or set(name) { … } with its rows', "The value of a param: one value or more, a state field, or the rows of a list.", { arguments: [A, A], block: TABLE }),
   sizes: k("sizes(Compact, Standard)", "The sizes a host shows the screen at, the default first.", { arguments: [A, A] }),
   examplesStartAt: k('examplesStartAt("2026-01-05 09:00")', "The clock at the start of every example.", { arguments: [S] }),
   clock: k("clock(1s)", "How often the app's clock ticks.", { arguments: [A] }),
@@ -76,13 +76,13 @@ const KEYWORDS: Record<string, Entry> = {
   returns: k("returns(List(Ticket))", "What the endpoint gives when all goes well.", { arguments: [A] }),
   effect: k("effect(external) or effect(external, of = amount)", "The endpoint reaches outside the system: money, mail, another company's service.", { arguments: [A] }),
   undoneBy: k('undoneBy(refund, payment = "@charge.body.id")', "The endpoint that takes this one's effect back.", { arguments: [A] }),
-  access: k('access { roles(grants) rule("an @Agent may call @myTickets") }', "Who may call which endpoint and hear which event.", { block: ["roles", "rule"], required: ["rule"], single: ["roles"] }),
+  access: k('access { rule("an @Agent may call @myTickets") }', "Who may call which endpoint and hear which event.", { block: ["roles", "rule"], required: ["rule"], single: ["roles"] }),
   roles: k("roles(grants)", "The state list that holds who has which role.", { arguments: [A] }),
   rule: k('rule("no two @tickets have the same @id")', "A sentence that always holds: over the data in `always`, for the reader in `rules`, of who may do what in `access`.", { arguments: [S] }),
 
   // ---- data
   refined: k('refined(Email, Text, matching = "^.+@.+$")', "A base type with a rule: `matching`, `minLength`/`maxLength`, `count` with `alphabet` or `chars`, `min`/`max`.", { arguments: [A, A] }),
-  record: k("record(Ticket) { key(id, Int) has(subject, Text) }", "A record and its fields.", { arguments: [A], block: ["key", "has"], single: ["key"] }),
+  record: k("record(Ticket) { … }", "A record and its fields.", { arguments: [A], block: ["key", "has"], single: ["key"] }),
   key: k("key(id, Int)", "The field another record's `ref` holds.", { arguments: [A, A] }),
   has: k("has(name, Type, default)", "A field of a record, or a value of the state (which needs its default); with a block, its rows.", { arguments: [A, A, A], block: TABLE }),
   stored: k("stored(theme, Theme, Light)", "A value of the state that is kept between visits.", { arguments: [A, A, A], block: TABLE }),
@@ -101,7 +101,7 @@ const KEYWORDS: Record<string, Entry> = {
   font: k("font(sans)", "sans, serif or mono.", { arguments: [A] }),
   radius: k("radius(large)", "none, small, medium, large, xl or full.", { arguments: [A] }),
   density: k("density(comfortable)", "compact, comfortable or spacious.", { arguments: [A] }),
-  component: k('component(StatCard, "A small label above a large number.", as = card) or component(Pager) { param(…) state { } screen { } … }', "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses.", {
+  component: k('component(StatCard, "A small label above a large number.", as = card) or component(Pager) { … }', "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses.", {
     arguments: [A, S], block: ["look", "param", "examplesWith", ...BLOCKS], single: ["examplesWith"],
   }),
   param: k('param(size, Int, default = 5, doc = "Rows per page")', "A param of a component or a layer.", { arguments: [A, A] }),
@@ -134,7 +134,7 @@ const KEYWORDS: Record<string, Entry> = {
   forEach: k('forEach(ticket, in = tickets, whose = "@status is @Open") { … }', "The steps in its block happen for every item of the list.", { arguments: [A], block: BODY }),
   answer: k('answer("201 with the new @Ticket")', "What an endpoint answers.", { arguments: [S] }),
   stop: k("stop", "Nothing more happens.", { arguments: [] }),
-  always: k('always { see(shown, rows = atMost(5)) rule("…") }', "What holds after every step: checks of the screen, and sentences over the data.", { block: ["see", "rule"] }),
+  always: k('always { see(shown, rows = atMost(5)) }', "What holds after every step: checks of the screen, and sentences over the data.", { block: ["see", "rule"] }),
   rules: k('rules { rule("…") }', "What the reader has to know. `rules(by = ai)` are an LLM's.", { block: ["rule"], required: ["rule"] }),
   beforeEveryRequest: k("beforeEveryRequest { … }", "What a layer does before the api sees a request.", { block: BODY }),
   afterEveryAnswer: k("afterEveryAnswer { … }", "What a layer does to every answer.", { block: BODY }),

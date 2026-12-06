@@ -13,14 +13,14 @@ import { STYLE } from "../runtime/ts/ui.ts";
 const dir = mkdtempSync(join(tmpdir(), "theme-test-"));
 try {
   writeFileSync(join(dir, "t.tokens.json"), JSON.stringify({ color: { ink: { $type: "color", $value: "#112233" }, text: { $value: "{color.ink}" } }, space: { md: { $value: "8px" } } }));
-  writeFileSync(join(dir, "night.intent.dsl"), 'theme night {\n  "Dark and quiet."\n}\nlanguage 1.1\ntokens "t.tokens.json"\n');
-  const { theme, errors } = parseTheme(join(dir, "night.intent.dsl"));
+  writeFileSync(join(dir, "night.theme.dsl"), 'theme(night) {\n    look("Dark and quiet.")\n    tokens("t.tokens.json")\n}\n');
+  const { theme, errors } = parseTheme(join(dir, "night.theme.dsl"));
   assert.deepEqual(errors, []);
   assert.deepEqual(theme!.look, ["Dark and quiet."]);
   assert.deepEqual(theme!.tokens!.flat, { "--color-ink": "#112233", "--color-text": "#112233", "--space-md": "8px" }, "tokens flattened, references resolved");
   assert.deepEqual(flattenTokens({ a: { $value: { colorSpace: "srgb", components: [0, 0, 0], hex: "#000000" } } }), { "--a": "#000000" }, "a DTCG 2025 colour object reads as its hex");
-  writeFileSync(join(dir, "bad.intent.dsl"), "theme bad {\n}\n");
-  assert.match(parseTheme(join(dir, "bad.intent.dsl")).errors.join(), /says its look in words/);
+  writeFileSync(join(dir, "bad.theme.dsl"), "theme(bad) {\n}\n");
+  assert.match(parseTheme(join(dir, "bad.theme.dsl")).errors.join(), /says its look in words/);
 
   assert.deepEqual(staticProblems(":root{--ink:#123}\n.button{color:var(--ink);border:1px solid var(--ink)}"), [], "colours in tokens only");
   assert.match(staticProblems(".button{color:#123}").join(), /a colour outside a token/);

@@ -734,7 +734,7 @@ async function compileApi(dir: string): Promise<string> {
   const platformDir = join(dir, "platform");
   for (const d of existsSync(platformDir) ? readdirSync(platformDir).filter((f) => f.endsWith(".d.ts")) : []) {
     const name = d.slice(0, -".d.ts".length);
-    const b = await run(bin("esbuild"), [join(ROOT, "runtime/ts/platform", `${name}.ts`), "--bundle", "--format=esm", "--platform=node", `--outfile=${join(platformDir, `${name}.js`)}`, `--define:INTENT_UI_PROFILE=${JSON.stringify(readFileSync(join(ROOT, "lib/profile/ui.intent"), "utf8"))}`, "--log-level=error"], dir);
+    const b = await run(bin("esbuild"), [join(ROOT, "runtime/ts/platform", `${name}.ts`), "--bundle", "--format=esm", "--platform=node", `--outfile=${join(platformDir, `${name}.js`)}`, `--define:INTENT_UI_PROFILE=${JSON.stringify(readFileSync(join(ROOT, "lib/profile/ui.profile.dsl"), "utf8"))}`, "--log-level=error"], dir);
     if (!b.ok) return clean(b.out);
   }
   // Node's types come from the installation, named on the command line: the build's own tsconfig.json

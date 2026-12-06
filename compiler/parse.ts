@@ -38,7 +38,7 @@ export const RESERVED = new Set([
   // the type words
   "Text", "Int", "Decimal", "Bool", "Date", "DateTime", "List", "Maybe",
 ]);
-// The element kinds and their presentations come from the UI profile (lib/profile/ui.intent),
+// The element kinds and their presentations come from the UI profile (lib/profile/ui.profile.dsl),
 // a spec in its own right: docs/design/profiles.md.
 const PROFILE = uiProfile();
 /** The tones an element may have (1.1): what its state means, the same words as OurOS's primitives. */

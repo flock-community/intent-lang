@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "./gen.ts";
-import { fromBraces } from "./braces.ts";
+import { parseDsl, type DslCall, type DslValue } from "./dsl/syntax.ts";
 import type { Diagnostic } from "./ast.ts";
 
 export interface ProfileElement {
@@ -26,40 +26,52 @@ export interface Profile {
   line: number;
 }
 
-const str = (s: string) => JSON.parse(s) as string;
-
+/** A profile, written in dsl-lang: `profile(ui) { purpose("…") element(button, "a button") { … } }`. */
 export function parseProfile(text: string, file = "profile"): Profile {
   const p: Profile = { name: "", purpose: "", elements: [], clockVerbs: [], line: 1 };
-  let el: ProfileElement | undefined;
-  let inClock = false;
-  fromBraces(text).text.split("\n").forEach((raw, i) => {
-    const line = raw.replace(/\s+#.*$/, "").trimEnd();
-    if (!line.trim() || line.trim().startsWith("#")) return;
-    const indented = /^\s/.test(line);
-    const t = line.trim();
-    let m: RegExpMatchArray | null;
-    const fail = () => {
-      throw new Error(`${file}:${i + 1}: not a profile line: ${t}`);
-    };
-    if (!indented) {
-      el = undefined;
-      inClock = false;
-      if ((m = t.match(/^profile\s+([a-z][\w.]*)$/))) (p.name = m[1]), (p.line = i + 1);
-      else if ((m = t.match(/^element\s+([a-z]+)\s+("(?:[^"\\]|\\.)*")$/))) {
-        el = { kind: m[1], meaning: str(m[2]), shows: [], verbs: [], modifiers: [], presentations: [], line: i + 1 };
+  const parsed = parseDsl(text);
+  const fail = (at: { range: { start: { line: number } } }, what: string): never => {
+    throw new Error(`${file}:${at.range.start.line}: ${what}`);
+  };
+  if (parsed.problems.length) fail(parsed.problems[0], parsed.problems[0].message);
+  const name = (v: DslValue | undefined): string => (v?.kind === "name" ? v.name : v?.kind === "qualified" && v.path ? v.path : v?.kind === "call" && !v.arguments.length && !v.block ? v.name : "");
+  const text_ = (v: DslValue | undefined): string | undefined => (v?.kind === "string" ? v.value : undefined);
+  // `List(Row)` is the type `List Row`
+  const type = (v: DslValue | undefined): string => (v?.kind === "call" && v.arguments.length ? `${v.name} ${v.arguments.map((a) => type(a.value)).join(" ")}` : name(v));
+  const named = (s: DslCall, what: string): { name: string; meaning: string } => {
+    const n = name(s.arguments[0]?.value);
+    const m = text_(s.arguments[1]?.value);
+    if (!n || m === undefined || s.arguments.length !== 2) fail(s, `not a profile line: a ${what} is \`${what}(name, "what it means")\``);
+    return { name: n, meaning: m! };
+  };
+  for (const top of parsed.statements) {
+    if (top.kind !== "call" || top.name !== "profile") fail(top, `not a profile line: ${top.source.split("\n")[0]}`);
+    const root = top as DslCall;
+    p.name = name(root.arguments[0]?.value);
+    p.line = root.range.start.line;
+    for (const s of root.block?.statements ?? []) {
+      if (s.kind !== "call") fail(s, `not a profile line: ${s.source.split("\n")[0]}`);
+      const c = s as DslCall;
+      if (c.name === "purpose") p.purpose = text_(c.arguments[0]?.value) ?? fail(c, 'not a profile line: `purpose("…")`');
+      else if (c.name === "element") {
+        const { name: kind, meaning } = named(c, "element");
+        const el: ProfileElement = { kind, meaning, shows: [], verbs: [], modifiers: [], presentations: [], line: c.range.start.line };
         p.elements.push(el);
-      } else if (t === "clock") inClock = true;
-      else fail();
-    } else if (!el && !inClock && /^"/.test(t)) p.purpose = str(t);
-    else if (inClock && (m = t.match(/^verb\s+([a-z]+)\s+("(?:[^"\\]|\\.)*")$/))) p.clockVerbs.push({ name: m[1], meaning: str(m[2]) });
-    else if (!el) fail();
-    else if ((m = t.match(/^shows\s+([a-z]\w*)\s*:\s*(.+)$/))) el.shows.push({ name: m[1], type: m[2] });
-    else if ((m = t.match(/^edits\s+(\w+)$/))) el.edits = m[1];
-    else if ((m = t.match(/^verb\s+([a-z]+)\s+("(?:[^"\\]|\\.)*")$/))) el.verbs.push({ name: m[1], meaning: str(m[2]) });
-    else if ((m = t.match(/^modifier\s+(.+)$/))) el.modifiers.push(m[1]);
-    else if ((m = t.match(/^presentation\s+([a-z]+)\s+("(?:[^"\\]|\\.)*")$/))) el.presentations.push({ name: m[1], meaning: str(m[2]) });
-    else fail();
-  });
+        for (const x of c.block?.statements ?? []) {
+          if (x.kind !== "call") fail(x, `not a profile line: ${x.source.split("\n")[0]}`);
+          const e = x as DslCall;
+          if (e.name === "shows" && e.arguments.length === 2 && name(e.arguments[0].value)) el.shows.push({ name: name(e.arguments[0].value), type: type(e.arguments[1].value) });
+          else if (e.name === "edits" && e.arguments.length === 1 && name(e.arguments[0].value)) el.edits = name(e.arguments[0].value);
+          else if (e.name === "verb") el.verbs.push(named(e, "verb"));
+          else if (e.name === "presentation") el.presentations.push(named(e, "presentation"));
+          else if (e.name === "modifier" && text_(e.arguments[0]?.value) !== undefined) el.modifiers.push(text_(e.arguments[0].value)!);
+          else fail(e, `not a profile line: ${e.source.split("\n")[0]}`);
+        }
+      } else if (c.name === "clock") {
+        for (const x of c.block?.statements ?? []) x.kind === "call" && x.name === "verb" ? p.clockVerbs.push(named(x, "verb")) : fail(x, `not a profile line: ${x.source.split("\n")[0]}`);
+      } else fail(c, `not a profile line: ${c.source.split("\n")[0]}`);
+    }
+  }
   return p;
 }
 
@@ -71,7 +83,7 @@ const bundled = typeof INTENT_UI_PROFILE === "string" ? INTENT_UI_PROFILE : unde
 
 /** The UI profile, from the Intent installation (or the text bundled in). */
 export function uiProfile(): Profile {
-  return (cached ??= parseProfile(bundled ?? readFileSync(join(ROOT, "lib/profile/ui.intent"), "utf8"), "lib/profile/ui.intent"));
+  return (cached ??= parseProfile(bundled ?? readFileSync(join(ROOT, "lib/profile/ui.profile.dsl"), "utf8"), "lib/profile/ui.profile.dsl"));
 }
 
 /** verb → element kind, for `on <verb> <element>` and example steps. */
@@ -89,7 +101,7 @@ export function checkProfile(text: string, file: string): Diagnostic[] {
     return [{ level: "error", code: "PROFILE", line: m ? Number(m[2]) : 1, col: 1, message: m ? m[3] : (e as Error).message }];
   }
   const diags: Diagnostic[] = [];
-  if (!p.name) diags.push({ level: "error", code: "PROFILE", line: p.line, col: 1, message: "a profile starts with `profile <name>`" });
+  if (!p.name) diags.push({ level: "error", code: "PROFILE", line: p.line, col: 1, message: "a profile is `profile(name) { … }`" });
   const kinds = new Set<string>();
   for (const el of p.elements) {
     if (kinds.has(el.kind)) diags.push({ level: "error", code: "DUPLICATE", line: el.line, col: 1, message: `element kind \`${el.kind}\` is declared twice` });
