@@ -56,7 +56,7 @@ const KEYWORDS: Record<string, Entry> = {
   extends: k("extends(support.helpdesk)", "The published app this spec refines.", { arguments: [A] }),
   implements: k("implements(support.ticketsApi)", "The contract this api implements.", { arguments: [A] }),
   uses: k("uses(support.ticketsApi, as = tickets, only = listOf(listTickets, ticketCreated)) { … }", "A contract this app calls, and the name it calls it by.", { arguments: [A], block: ["testedWith", "through"], single: ["testedWith", "through"] }),
-  testedWith: k('testedWith("apps/api/tickets.intent")', "The spec of the provider the examples run against.", { arguments: [S] }),
+  testedWith: k('testedWith("api/tickets.intent.dsl")', "The spec of the provider the examples run against.", { arguments: [S] }),
   through: k("through(std.http.key) { set(key, apiKey) }", "The client's layer every call goes through.", { arguments: [A], block: ["set"] }),
   behind: k("behind(cors, std.http.cors) { set(origins, \"https://desk.example\") }", "A layer this api runs behind, by the name the spec gives it.", { arguments: [A, A], block: ["set"] }),
   set: k('set(name, value) or set(name) { … } with its rows', "The value of a param: one value or more, a state field, or the rows of a list.", { arguments: [A, A], block: TABLE }),

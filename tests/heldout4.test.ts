@@ -282,11 +282,6 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
   assert.ok(ds.some((d) => d.level === "error" && d.line === l("let(g, ")), `a key that is no field of the rows: ${JSON.stringify(ds.map((d) => `${d.line}:${d.code}`))} ${l("let(g, ")}`);
   const sp = at(ds, "SPELLING", l("let(f, "))[0];
   assert.match(sp?.message ?? "", /is written ` sorted by @due, earliest first, then by @id, lowest first`/);
-  // TODO(dsl): `intent fix` (fixText) does not rewrite a spelling in a dsl-lang spec (it returns the text
-  // unchanged, with no fixes), and the command is going away; the SPELLING message above is what is left
-  // of "the other spelling rewritten". The check was:
-  // const fixed = fixText(src.replace(/        let\([beg], .*\n/g, ""));
-  // assert.match(fixed.out, /f = the @items sorted by @due, earliest first, then by @id, lowest first\n/, "`intent fix` rewrites it");
 }
 
 // ---------------------------------------------------------------- G4: `for each` at the top of an endpoint, over a row's inner list
@@ -573,20 +568,11 @@ mkdirSync(tmp, { recursive: true });
 try {
   const write = (name: string, text: string) => (writeFileSync(join(tmp, name), text), join(tmp, name));
   const synt = (text: string) => parse(text).diagnostics as D[];
-  // TODO(dsl): the three hints of K4 (a file where a contract's name belongs: "`implements` takes a contract's
-  // name, not a file: `implements <area>.<name>`. A contract lives in `lib/<area>/<name>.intent.dsl`"; "`uses
-  // raffle.raffleApi as <alias>`" for a path in lib/, and for a `uses` without its alias) are the checker's, on
-  // the compiler's own form. A dsl-lang spec never reaches them: the lowering refuses the statement first, with
-  // its own message, which names the form but not where a contract lives nor the contract a path would be.
-  // What it says now is asserted here; the old assertions are kept below for when the hint is back.
   const implFile = synt(`${head("A")}\n    profile(api)\n    implements("./chores-contract.intent.dsl")\n}\n`);
-  assert.match(at(implFile, "SYNTAX", 6)[0]?.message ?? "", /`"\.\/chores-contract\.intent\.dsl"` is not a name: expected `implements\(support\.ticketsApi\)`/);
-  // assert.match(implFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`implements`"))?.message ?? "", /`implements` takes a contract's name, not a file: `implements <area>\.<name>`\. A contract lives in `lib\/<area>\/<name>\.intent.dsl`/);
+  assert.match(implFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`implements`"))?.message ?? "", /`implements` takes a contract's name, not a file: `implements\(area\.name\)`\. A contract lives in `lib\/<area>\/<name>\.intent\.dsl`/);
   const usesFile = synt(`${head("B")}\n    uses("lib/raffle/raffleApi.intent.dsl", as = raffle)\n}\n`);
-  assert.match(at(usesFile, "SYNTAX", 5)[0]?.message ?? "", /`"lib\/raffle\/raffleApi\.intent\.dsl"` is not a name: expected `uses\(support\.ticketsApi, as = tickets/);
-  // assert.match(usesFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /`uses raffle\.raffleApi as <alias>`/, "a path in lib/ names the contract it would be");
-  assert.match(at(synt(`${head("B2")}\n    uses(raffle.raffleApi)\n}\n`), "SYNTAX", 5).find((d) => d.message.startsWith("`uses`"))?.message ?? "", /`uses` needs `as =`, the name you call it by/);
-  // assert.match(synt(…B2…).find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /uses raffle\.raffleApi as <alias>/);
+  assert.match(usesFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /`uses\(raffle\.raffleApi, as = alias\)`/, "a path in lib/ names the contract it would be");
+  assert.match(synt(`${head("B2")}\n    uses(raffle.raffleApi)\n}\n`).find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /`uses\(raffle\.raffleApi, as = alias\)`/);
   const imported = load(write("imports-contract.intent.dsl", `${head("C")}\n    import(raffle.raffleApi)\n    uses(raffle.raffleApi, as = raffle)\n\n    state {\n        has(rows, List(Entry), listOf())\n    }\n\n    screen {\n        heading("x")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
   assert.match(imported.find((d) => d.code === "BAD_BINDING")?.message ?? "", /is a contract, not a bundle: .*`uses raffle\.raffleApi as <alias>`.*drop this `import`/);
   const missing = load(write("missing.intent.dsl", `${head("D")}\n    uses(home.chores, as = chores)\n\n    screen {\n        heading("x")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];

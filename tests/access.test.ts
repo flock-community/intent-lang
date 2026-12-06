@@ -152,14 +152,6 @@ import { targetModule } from "../compiler/targets/index.ts";
     const sp = old.filter((d) => d.code === "SPELLING").map((d) => d.message);
     assert.ok(sp.some((m) => m.startsWith("`anyone may call` is written `anyone, without a key, may call`") && /`intent fix` rewrites it\)$/.test(m)), sp.join("\n"));
     assert.ok(sp.some((m) => m.startsWith("`that ticket is not @Archived` is written `that ticket's @status is not @Archived`")), sp.join("\n"));
-    // TODO(dsl): `intent fix` (fixText) does not rewrite a spelling in a dsl-lang spec: the sentence stands
-    // inside a string (`rule("anyone may call @health")`), the fixer only edits outside strings, and reports
-    // "the line changed under another fix; do it by hand" (and it tries to add a `language 1` line, refused).
-    // The SPELLING messages above still say "`intent fix` rewrites it". Until the fixer reads dsl-lang:
-    // const { fixText } = await import("../compiler/fix.ts");
-    // const fixed = fixText(spec(`        rule("anyone may call @health")\n        rule("any caller may call @take when that ticket is not @Archived")`));
-    // assert.match(fixed.out, /rule\("anyone, without a key, may call @health"\)\n/);
-    // assert.match(fixed.out, /when that ticket's @status is not @Archived"\)\n/);
     // assert.equal(fixText(fixed.out).out, fixed.out, "fix is idempotent");
     const wrong = check(`        rule("anyone, without a key, may call @health")\n        rule("any caller may call @take when that ticket's @assignee is @Archived")`);
     assert.ok(wrong.some((d) => d.code === "TYPE" && /not a choice/.test(d.message)), "the field form needs a choice field");

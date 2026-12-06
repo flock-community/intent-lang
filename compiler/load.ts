@@ -14,8 +14,6 @@ import { readProject } from "./registry.ts";
 import { LINE_BASE, type App, type ChoiceDecl, type Component, type Diagnostic, type Design, type Element, type RecordDecl, type RefinedDecl, type Type } from "./ast.ts";
 import { expandUses } from "./expand.ts";
 import { PROJECT_ROOT, ROOT } from "./gen.ts";
-import { isDsl } from "./dsl/lower.ts";
-const EXPANDED_LINE_RE = /^# expanded by intent expand\b/m;
 import { needsLanguage, checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
 import { baseTarget, refine, targetOf } from "./refine.ts";
 import { checkHosts } from "./hosts.ts";
@@ -150,14 +148,6 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     if (locked.language && locked.language !== pins.language)
       warn(1, "LOCK", `the language reference changed since intent.lock was written (now ${pins.languageVersion}); builds will read the new version. Review docs/CHANGELOG.md, then run \`intent lock\``);
     if (locked.model && locked.model !== pins.model) warn(1, "LOCK", `the compiler model is ${pins.model}, but intent.lock pins ${locked.model}: \`intent build\` and \`intent converge\` refuse until you run \`intent lock\``);
-  }
-  if (!opts.ignoreLock && main.language?.startsWith("v"))
-    warn(main.languageLine, "LANGUAGE", `\`language ${main.language}\` is a version from before language 1, and reads as \`language 1\`: write \`language 1\` (\`intent fix\` rewrites it)`);
-  {
-    // The `language` line is the lowest version the spec needs: a newer one needs a newer compiler.
-    const now = compilerPins().languageVersion;
-    if (app.language && versionAbove(app.language, now))
-      err(main.languageLine, "NEWER_LANGUAGE", `this spec needs language ${app.language}; this compiler reads language ${now}: install a newer \`intent\``);
   }
   const bundles: Loaded["bundles"] = [];
 
@@ -513,9 +503,6 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     // A form added after the spec's own line needs that version on the line (as Go's \`go\` line);
     // this file's own forms only (a bundle or base says its own line).
     needsLanguage(app);
-    const own = main.language ?? app.language; // this file's line (a refinement holds its base's)
-    const says = own && !own.startsWith("v") ? own : "1";
-    for (const f of app.since ?? []) if (f.line < LINE_BASE && versionAbove(f.version, says)) err(f.line, "NEEDS_LANGUAGE", `${f.what} is language ${f.version}; this spec says \`language ${says}\`: write \`language ${f.version}\` (\`intent fix\` raises it)`);
   }
   // The compiler's checks, then std.quality's hints at the project's levels (`intent check` adds the
   // project's own rule sets: it loads with `quality: false` and applies them all).
@@ -530,17 +517,6 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   // A bundle's components with examples (1.1): each runs in a host app, checked here on the bundle's lines.
   if (app.kind === "bundle" && opts.hosts !== false)
     out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true })).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
-  // The language is language 2 (dsl-lang). The core form it is lowered to is the compiler's own: what
-  // `intent expand` prints and the compiler's tests are written in (INTENT_CORE_FORM=1), not a form to write a spec in.
-  if (!opts.core && process.env.INTENT_CORE_FORM !== "1") {
-    const old = sources.filter((s) => !isDsl(s.text) && !EXPANDED_LINE_RE.test(s.text));
-    if (old.length)
-      return {
-        app: undefined,
-        diagnostics: old.map((s) => ({ level: "error" as const, code: "LANGUAGE", line: 1, col: 1, file: s.file, message: `this spec is written in language 1, which is no longer read: \`intent upgrade\` writes it as language 2 (\`<name>.intent.dsl\`)` })),
-        sources, bundles, base: baseApp, read: app,
-      };
-  }
   out.sort((a, b) => (a.file === b.file ? a.line - b.line || a.col - b.col : a.file === sources[0].file ? -1 : 1));
   needsLanguage(app);
   return { app: out.some((d) => d.level === "error") ? undefined : app, diagnostics: out, sources, bundles, base: baseApp, read: app };

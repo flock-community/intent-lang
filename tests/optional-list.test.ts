@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "../compiler/parse.ts";
 import { load } from "../compiler/load.ts";
-import { fixSource } from "../compiler/fix.ts";
 import { typeDescOf } from "../compiler/targets/ts-service.ts";
 import { route, toWire } from "../runtime/ts/api.ts";
 
@@ -67,18 +66,9 @@ assert.deepEqual(loaded.diagnostics.filter((d) => d.level === "error").map((d) =
 // this test checked that SPELLING (line of `one`) and `intent fix` rewrite `Maybe Text` to `Text or nothing`
 // but leave `Maybe List Text` / `Maybe Map Int` alone. dsl-lang has one spelling, `Maybe(T)`, so there is
 // nothing to suggest or rewrite: what is left to check is that no optional type gets a SPELLING suggestion
-// and that `intent fix` changes nothing.
 const spelling = loaded.diagnostics.filter((d) => d.code === "SPELLING").map((d) => `${d.line}: ${d.message}`);
 assert.deepEqual(spelling, [], "`Maybe(List(T))` / `Maybe(Map(T))` / `Maybe(T)` get no SPELLING suggestion");
 
-// 3. `intent fix` leaves every optional type as it is.
-const fixed = fixSource(src, "");
-assert.deepEqual(fixed.fixes.map((f) => `${f.line}: ${f.what}`), []);
-assert.match(fixed.out, /^        has\(tags, Maybe\(List\(Text\)\)\)$/m);
-assert.match(fixed.out, /^        has\(maybeTags, Maybe\(List\(Text\)\), nothing\)$/m);
-assert.match(fixed.out, /^        has\(maybeMap, Maybe\(Map\(Int\)\), nothing\)$/m);
-assert.match(fixed.out, /^        has\(one, Maybe\(Text\), nothing\)$/m);
-assert.match(fixed.out, /^        body\(tags, Maybe\(List\(Text\)\)\)$/m);
 
 // 4. On the wire: an absent optional list is nothing (`null`), its items are never nothing; a list of
 //    optional texts takes a `null` item.

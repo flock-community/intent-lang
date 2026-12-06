@@ -3,7 +3,6 @@
 import { DSL_EXT, specFile } from "./dsl/files.ts";
 import { isDsl } from "./dsl/lower.ts";
 import { schemaJson } from "./dsl/schema.ts";
-import { upgradeText } from "./dsl/upgrade.ts";
 import { specName } from "./dsl/files.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -18,8 +17,6 @@ import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { componentHosts } from "./hosts.ts";
 import { applySkins, buildTheme, parseTheme } from "./theme.ts";
 import { printApp } from "./print.ts";
-import { toBraces } from "./braces.ts";
-import { fixFile } from "./fix.ts";
 import { typedCoverage } from "./fit.ts";
 import { DEFAULT_QUALITY, loadRuleSets, type QualityConfig } from "./quality.ts";
 import { checkProfile } from "./profile.ts";
@@ -52,7 +49,7 @@ try {
 
 // The spec files a command reads must be there and be files: a missing file or a directory is said
 // plainly (on stderr), never a stack trace.
-const FILE_COMMANDS = new Set(["check", "install", "lock", "publish", "client", "fmt", "fix", "expand", "review", "build", "converge", "reanalyse", "mutate"]);
+const FILE_COMMANDS = new Set(["check", "install", "lock", "publish", "client", "expand", "review", "build", "converge", "reanalyse", "mutate"]);
 if (FILE_COMMANDS.has(cmd)) {
   const bad = args.flatMap((f) => (!existsSync(resolve(f)) ? [`${f}: no such file`] : statSync(resolve(f)).isDirectory() ? [`${f}: is a directory; name the .intent.dsl files in it (${f.replace(/\/$/, "")}/*.intent.dsl)`] : []));
   if (bad.length) {
@@ -167,7 +164,7 @@ switch (cmd) {
     const file = resolve(args[0]);
     // A published spec says the language it needs (checked before its demo is loaded).
     if (!parseSyntax(readFileSync(file, "utf8")).language) {
-      console.log(`${args[0]} has no \`language\` line: a published spec says the language version it needs (\`intent fix\` adds \`language 1\`)`);
+      console.log(`${args[0]} has no \`language\` line: a published spec says the language version it needs`);
       process.exit(1);
     }
     // A bundle is proven by its demo app; a published app or contract is its own proof.
@@ -210,82 +207,8 @@ switch (cmd) {
     console.log(`typed client for ${app.name} → ${out}`);
     process.exit(0);
   }
-  case "fmt": {
-    // Rewrite specs in the canonical layout: blocks with braces. `--check` only reports.
-    let changed = 0;
-    for (const f of args) {
-      const text = readFileSync(f, "utf8");
-      // A language 2 spec is dsl-lang: its braces are its syntax, there is no other layout to rewrite it from.
-      if (isDsl(text)) continue;
-      const out = toBraces(text).replace(/\n*$/, "\n");
-      if (out === text) continue;
-      changed++;
-      if (flags.check) console.log(`${f}: not formatted`);
-      else (writeFileSync(f, out), console.log(`formatted ${f}`));
-    }
-    process.exit(flags.check && changed ? 1 : 0);
-  }
-  case "fix": {
-    // Apply the mechanical fixes the checker names: `Maybe T` → `T or nothing`, `UNMARKED`
-    // (`@name`), a lookup's other spelling, a missing `import`, and the `language 1` line.
-    // `--check` only reports. Nothing is refused silently: what was not fixed says why.
-    let changed = 0;
-    for (const f of args) {
-      if (!readable(f)) continue;
-      if (isDsl(readFileSync(resolve(f), "utf8"))) {
-        console.log(`${f}: a language 2 spec: \`intent fix\` rewrites language 1 only (\`intent check\` names what to change)`);
-        continue;
-      }
-      const { out, fixes, refused, judgements, bundle } = fixFile(resolve(f));
-      if (!fixes.length && !refused.length && !judgements.length) {
-        console.log(`${f}: nothing to fix`);
-        continue;
-      }
-      if (fixes.length) changed++;
-      for (const x of fixes) console.log(`${f}:${x.line}: ${x.what}`);
-      for (const x of refused) console.log(`${f}:${x.line || 1}: not fixed — ${x.what}: it would add ${x.why.length === 1 ? "an error" : `${x.why.length} errors`} (${x.why.join("; ")})`);
-      for (const x of judgements) console.log(`${f}:${x.line || 1}: needs you — ${x.what}`);
-      if (flags.check) continue;
-      if (fixes.length) writeFileSync(f, out);
-      // What is left, as `intent check` sees the file where it is (with intent.lock): every error, each on its line.
-      const now = loadSpec(resolve(f)).diagnostics.filter((d) => d.level === "error");
-      if (now.length) {
-        console.log(`${f}: ${now.length} error(s) left${fixes.length ? " after fixing" : ""}:`);
-        for (const d of now) console.log(`  ${d.file ?? f}:${d.line}: ${d.code}: ${d.message}`);
-      }
-      if (bundle && fixes.length) console.log(`${f} is a bundle and it changed: run \`intent lock\` on the specs that import it`);
-      else if (now.some((d) => d.code === "LOCK")) console.log(`${f}: a pinned bundle or base changed: review it, then run \`intent lock ${f}\``);
-    }
-    // Exit once everything is written: a long report piped elsewhere is otherwise cut short.
-    process.stdout.write("", () => process.exit(flags.check && changed ? 1 : 0));
-    break;
-  }
-  case "upgrade": {
-    // Language 1 → language 2: the same spec in dsl-lang, written next to it as `<name>.intent.dsl`.
-    // A spec is rewritten only when the new one reads back as the app the old one was.
-    let failed = 0;
-    for (const f of args) {
-      if (!readable(f)) continue;
-      const r = upgradeText(readFileSync(resolve(f), "utf8"));
-      if ("error" in r) {
-        failed++;
-        console.log(`${f}${r.line ? `:${r.line}` : ""}: not upgraded — ${r.error}`);
-        continue;
-      }
-      const to = f.replace(/\.intent$/, "") + DSL_EXT;
-      if (flags.check) console.log(`${f}: would be written as ${to}`);
-      else if (flags.stdout) process.stdout.write(r.out);
-      else {
-        writeFileSync(resolve(to), r.out);
-        if (flags.replace && resolve(to) !== resolve(f)) rmSync(resolve(f));
-        console.log(`${f} → ${to}${flags.replace ? "" : ` (the two are the same spec: keep one; \`--replace\` removes ${f})`}`);
-      }
-    }
-    process.stdout.write("", () => process.exit(failed ? 1 : 0));
-    break;
-  }
   case "schema": {
-    // The schema of language 2, as dsl-lang reads it: `.dsl/intent.json` of a project.
+    // The schema of the language, as dsl-lang reads it: `.dsl/intent.json` of a project.
     if (flags.write) {
       mkdirSync(resolve(".dsl"), { recursive: true });
       writeFileSync(resolve(".dsl/intent.json"), schemaJson());
@@ -536,11 +459,7 @@ switch (cmd) {
   intent install [<file.intent.dsl>...]        download intent.project's requirements (minimal version selection)
   intent publish <lib/x/y.intent.dsl> [--registry dir]   publish with a computed version (needs its demo app)
   intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
-  intent fmt <file.intent>... [--check]    language 1: rewrite a spec in its canonical layout
-  intent fix <file.intent>... [--check]    language 1: apply the mechanical fixes the checker names
-  intent upgrade <file.intent>... [--check] [--replace] [--stdout]
-                                           write a language 1 spec as language 2 (<name>.intent.dsl, dsl-lang)
-  intent schema [--write]                  the schema of language 2 (.dsl/intent.json, for the dsl-lang language server)
+  intent schema [--write]                  the schema of the language (.dsl/intent.json, for the dsl-lang language server)
   intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
   intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
   intent build <file.intent.dsl> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off]

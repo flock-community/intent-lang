@@ -227,7 +227,7 @@
       ]
     },
     "testedWith": {
-      "description": "The spec of the provider the examples run against. As in: testedWith(\"apps/api/tickets.intent\")",
+      "description": "The spec of the provider the examples run against. As in: testedWith(\"api/tickets.intent.dsl\")",
       "arguments": [
         "string"
       ]

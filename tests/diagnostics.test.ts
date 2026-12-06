@@ -270,7 +270,7 @@ try {
   lock(dir, "uses.intent.dsl");
   // LANGUAGE is silent for the current version.
   const current = readFileSync(join(ROOT, "docs/LANGUAGE.md"), "utf8").match(/language reference \((\d+(?:\.\d+)?)\)/)![1];
-  assert.equal(current, "1.1", "the reference is language 1.1");
+  assert.equal(current, "2", "the reference is language 2");
   ds = check(dir, "uses.intent.dsl");
   assert.ok(!has(ds, "LANGUAGE") && !has(ds, "LOCK"), `the current language and a fresh lock: neither LANGUAGE nor LOCK (got ${codes(ds)})`);
   // TODO(dsl): `NEWER_LANGUAGE` (a spec that says `language 1.2` needs a newer compiler than one that reads 1.1)

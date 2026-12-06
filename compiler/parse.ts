@@ -95,7 +95,7 @@ export function parseSyntax(src: string, opts: { core?: true } = {}): { app: App
     return { ...core, diagnostics: [...twice, ...core.diagnostics].sort((a, b) => a.line - b.line), language: core.language === undefined ? undefined : "2" };
   }
   // The form a spec is lowered to is the compiler's own: nobody writes a spec in it.
-  if (opts.core || process.env.INTENT_CORE_FORM === "1") return parseCore(src);
+  if (opts.core) return parseCore(src);
   return { app: { ...emptyApp(), imports: [] }, diagnostics: [{ level: "error", code: "LANGUAGE", line: 1, col: 1, message: "this is not an Intent spec: a spec is one statement, `app(Name) { … }` (or `bundle`, `contract`, `layer`, `platform`), written in dsl-lang" }], clockLine: 0, languageLine: 1 };
 }
 

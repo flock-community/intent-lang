@@ -641,6 +641,12 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         return say(core !== undefined ? `language ${core}` : undefined);
       }
       case "profile": case "extends": case "implements": {
+        const first = s.arguments[0]?.value;
+        // A file where a contract's name belongs: say where a contract lives.
+        if (s.name === "implements" && first?.kind === "string") {
+          a.fail(s, "`implements` takes a contract's name, not a file: `implements(area.name)`. A contract lives in `lib/<area>/<name>.intent.dsl` and starts with `contract(area.name)`");
+          return;
+        }
         const n = name(a.need("a name"), a);
         return say(n !== undefined ? `${s.name} ${n}` : undefined);
       }
@@ -651,8 +657,15 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         return say(n !== undefined ? `import ${n}${as !== undefined ? ` as ${as}` : ""}` : undefined);
       }
       case "uses": {
+        const first = s.arguments[0]?.value;
+        if (first?.kind === "string") {
+          // A path in lib/ names the contract it would be.
+          const m = /(?:^|\/)lib\/(.+?)\.intent\.dsl$/.exec(first.value);
+          a.fail(s, `\`uses\` takes a contract's name, not a file: \`uses(${m ? m[1].split("/").join(".") : "area.name"}, as = alias)\`. A contract lives in \`lib/<area>/<name>.intent.dsl\``);
+          return;
+        }
         const contract = name(a.need("a contract"), a);
-        const alias = name(a.opt("as") ?? a.fail(s, "`uses` needs `as =`, the name you call it by"), a);
+        const alias = name(a.opt("as") ?? a.fail(s, `\`uses\` needs the name you call the contract by: \`uses(${first?.source ?? "area.name"}, as = alias)\``), a);
         const ov = a.opt("only");
         const only = !ov ? undefined : ov.kind === "call" && ov.name === "listOf" ? ov.arguments.map((x) => name(x.value, a)).join(", ") : name(ov, a);
         say(contract !== undefined && alias !== undefined ? `uses ${contract} as ${alias}${only !== undefined ? ` only ${only}` : ""}` : undefined);

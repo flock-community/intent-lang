@@ -4,13 +4,12 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { toBraces } from "../../compiler/braces.ts";
 import { isDsl } from "../../compiler/dsl/lower.ts";
 import { load } from "../../compiler/load.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 process.chdir(ROOT);
-const sources = ["docs/LANGUAGE.md", "docs/LANGUAGE2.md", "docs/TOOLS.md", "docs/GUIDE.md", "skills/intent-spec/SKILL.md"];
+const sources = ["docs/LANGUAGE.md", "docs/TOOLS.md", "docs/GUIDE.md", "skills/intent-spec/SKILL.md"];
 // A block tagged ```intent-excerpt is part of a spec: it is read inside an app (or as a file of its
 // own when it starts with a header) and must use the language's one spelling (no `SPELLING`) and
 // its syntax (no `SYNTAX`, `INDENT`); names it uses from elsewhere may be missing.
@@ -57,7 +56,7 @@ for (const f of sources) {
       const dsl = body.some((l) => /^\s*[A-Za-z]\w*\(/.test(l)) && !body.some((l) => /^\s*- /.test(l));
       const dslElements = dsl && new RegExp(`^(${["heading", "text", "field", "button", "checkbox", "select", "list", "section", "progress", "use", "slot"].join("|")})\\(`).test(first.trimStart());
       const dslOwn = dsl && /^(app|bundle|contract|layer|platform)\(/.test(first);
-      const dslApi = dsl && body.some((l) => /^(endpoint\(|access\b|behind\(|everyEndpoint\b)/.test(l));
+      const dslApi = dsl && !body.some((l) => /^profile\(/.test(l)) && body.some((l) => /^(endpoint\(|access\b|behind\(|everyEndpoint\b)/.test(l));
       const wrap = dsl
         ? dslOwn ? [] : ["app(Excerpt) {", '    purpose("an excerpt")', "    language(2)", ...(dslApi ? ["    profile(api)"] : []), ...(dslElements ? ["    screen {"] : [])]
         : own ? [] : ["app Excerpt {", '  "an excerpt of the reference"', "}", "", ...(api ? ["profile api", ""] : []), ...(elements ? ["screen {"] : [])];
@@ -79,7 +78,6 @@ for (const f of sources) {
       writeFileSync(file, code);
       const errors = load(file, { ignoreLock: true }).diagnostics.filter((d) => d.level === "error");
       for (const d of errors) (failures++, console.log(`${f}:${start + d.line - 1}: ${d.code} ${d.message}`));
-      if (!isDsl(code) && toBraces(code).replace(/\n*$/, "\n") !== code) (failures++, console.log(`${f}:${start}: snippet is not in canonical layout (run intent fmt)`));
       continue;
     }
     buf.push(lines[i]);

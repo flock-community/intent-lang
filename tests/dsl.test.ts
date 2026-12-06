@@ -1,8 +1,8 @@
 // The language (language 2): an Intent spec is written in dsl-lang (`*.intent.dsl`, compiler/dsl/). What is promised:
 // 1. `.dsl/intent.json` is the schema the compiler checks against, and it is a schema dsl-lang can use.
 // 2. The parser reads dsl-lang as dsl-lang does.
-// 3. Every spec of this repository is language 2, reads line for line, and written again means the same;
-//    a language 1 spec is refused and `intent upgrade` moves it.
+// 3. Every spec of this repository is dsl-lang, reads line for line, and printed again means the same;
+//    nothing is left of the form before it.
 // 4. A wrong spec is told so on the line that is wrong.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -14,10 +14,17 @@ import { load } from "../compiler/load.ts";
 import { parseSyntax } from "../compiler/parse.ts";
 import { printApp } from "../compiler/print.ts";
 import { isDsl, lower, sentenceToCore } from "../compiler/dsl/lower.ts";
-import { sentenceToDsl } from "../compiler/dsl/raise.ts";
+import { raise, sentenceToDsl } from "../compiler/dsl/raise.ts";
 import { SCHEMA, schemaJson } from "../compiler/dsl/schema.ts";
 import { checkSchema, parseDsl } from "../compiler/dsl/syntax.ts";
-import { meaning, upgradeText } from "../compiler/dsl/upgrade.ts";
+import type { App } from "../compiler/ast.ts";
+
+/** What a spec means: the app as it is read, without where each thing stands. */
+const meaning = (app: App): string => {
+  const skip = new Set(["line", "stepLines", "ruleLines", "language", "edition", "spelledUse", "since"]);
+  const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).filter((k) => !skip.has(k)).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])])) : v);
+  return JSON.stringify(sorted(app));
+};
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(ROOT);
@@ -88,42 +95,19 @@ for (const f of ["apps", "lib", "examples", "registry", "tests/checker", "tests/
   // Line for line: what the core form says on a line, the spec says on that line.
   assert.equal(low.text.split("\n").length, src.split("\n").length, `${f}: the core form has other lines`);
   if (parseSyntax(src).diagnostics.some((d) => d.level === "error")) continue; // a fixture that is wrong on purpose
-  // The core form, written as language 2 again (`intent upgrade`), is the same spec.
-  const r = upgradeText(low.text);
-  assert.ok("out" in r, `${f}: ${"error" in r ? r.error : ""}`);
-  assert.equal(meaning(parseSyntax(r.out).app), meaning(parseSyntax(src).app), `${f}: written again, it is another spec`);
+  // Printed again from what the compiler read (the printer of `intent expand`), it is the same spec.
+  const again = raise(low.text);
+  assert.equal(meaning(parseSyntax(again).app), meaning(parseSyntax(src).app), `${f}: written again, it is another spec`);
   upgraded++;
 }
 assert.ok(upgraded >= 175, `only ${upgraded} specs were written again`);
-// What is left of language 1: the vocabulary (profiles), and fixtures of the compiler's own form.
-const old = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? old(join(d, f)) : f.endsWith(".intent") ? [join(d, f)] : []));
-for (const f of ["apps", "lib", "examples", "registry"].flatMap(old)) assert.ok(f.startsWith("lib/profile/"), `${f} is a language 1 spec: \`intent upgrade --replace ${f}\``);
-
-// The loader reads language 2 only: a language 1 spec is refused, and told how to move.
+// Nothing is left of the form before dsl-lang: no spec file, and a text in it is not a spec.
+const old = (d: string): string[] => readdirSync(d).flatMap((f) => (f === "node_modules" || f === "runs" || f.startsWith(".") ? [] : statSync(join(d, f)).isDirectory() ? old(join(d, f)) : f.endsWith(".intent") ? [join(d, f)] : []));
+assert.deepEqual(old("."), [], "a spec is a `.intent.dsl` file");
 {
-  const dir = mkdtempSync(join(tmpdir(), "intent-old-"));
-  try {
-    writeFileSync(join(dir, "old.intent"), 'app Old {\n  "A language 1 app."\n}\nlanguage 1\nstate {\n  n: Int = 0\n}\nscreen {\n  text n\n}\nexample "it shows" {\n  see n = 0\n}\n');
-    const env = { ...process.env };
-    delete env.INTENT_CORE_FORM;
-    const cli = join(ROOT, "compiler/cli.ts");
-    let out = "";
-    try {
-      execFileSync(process.execPath, [cli, "check", "old.intent"], { cwd: dir, encoding: "utf8", env });
-      assert.fail("a language 1 spec was read");
-    } catch (e) {
-      out = String((e as { stdout?: string }).stdout);
-    }
-    assert.match(out, /error LANGUAGE: this spec is written in language 1, which is no longer read/);
-    assert.match(out, /1 error\(s\)/);
-    // `intent upgrade` writes it as language 2, and that checks.
-    execFileSync(process.execPath, [cli, "upgrade", "--replace", "old.intent"], { cwd: dir, encoding: "utf8", env });
-    assert.match(execFileSync(process.execPath, [cli, "check", "old.intent.dsl"], { cwd: dir, encoding: "utf8", env }), /old\.intent\.dsl: ok — 0 error\(s\)/);
-    execFileSync(process.execPath, [cli, "schema", "--write"], { cwd: dir, encoding: "utf8", env });
-    assert.equal(readFileSync(join(dir, ".dsl/intent.json"), "utf8"), schemaJson());
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const d = parseSyntax('app Old {\n  "An app in the line form."\n}\nstate {\n  n: Int = 0\n}\nscreen {\n  text n\n}\n').diagnostics;
+  assert.deepEqual(d.map((x) => `${x.line}:${x.code}`), ["1:LANGUAGE"]);
+  assert.match(d[0].message, /a spec is one statement, `app\(Name\) \{ … \}`/);
 }
 
 // ---- 4. a wrong spec is told so, on the line that is wrong
@@ -138,6 +122,6 @@ assert.ok(parseSyntax("app(A) {\n    language(1)\n}\n").diagnostics.some((d) => 
 assert.ok(parseSyntax("app(A) {\n    purpose(\"x\")\n}\n").diagnostics.some((d) => /requires `language`/.test(d.message)));
 assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(Counter) {\n}\n") && !isDsl("# app(Counter)\napp Counter\n"));
 
-const reference = readFileSync("docs/LANGUAGE2.md", "utf8");
-for (const name of Object.keys(SCHEMA.keywords)) assert.ok(reference.includes(`| \`${name}\` |`), `docs/LANGUAGE2.md does not list the keyword ${name}`);
-console.log(`ok dsl: the schema (${Object.keys(SCHEMA.keywords).length} keywords), ${upgraded} specs read line for line and written again the same, language 1 refused, and the errors on their lines`);
+const reference = readFileSync("docs/LANGUAGE.md", "utf8");
+for (const name of Object.keys(SCHEMA.keywords)) assert.ok(reference.includes(`| \`${name}\` |`), `docs/LANGUAGE.md does not list the keyword ${name}`);
+console.log(`ok dsl: the schema (${Object.keys(SCHEMA.keywords).length} keywords), ${upgraded} specs read line for line and printed again the same, nothing left of the line form, and the errors on their lines`);
