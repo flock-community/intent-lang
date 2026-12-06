@@ -28,7 +28,7 @@ import { greenOf, newlyRed } from "../compiler/mutate.ts";
   assert.match(sessionsBroke({ error: "timed out" })!.problem, /could not run: timed out/, "a batch that did not run is a failure");
   const crashed = sessionsBroke([{ actions: [] }, { actions: [{ on: "click", target: "add" }], error: "TypeError: x is undefined" }])!;
   assert.match(crashed.problem, /1 of 2 random sessions crashed: TypeError/);
-  assert.match(crashed.problem, /click add/, "with the session that crashed");
+  assert.match(crashed.problem, /click\(add\)/, "with the session that crashed");
   assert.equal(sessionsBroke([{ actions: [], error: "boom" }, { actions: [], violation: { line: 3 } }]), undefined, "a broken rule is reported as the rule it breaks");
 }
 

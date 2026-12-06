@@ -121,7 +121,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
   };
   const step = (ex: string, k: number) => clicks(`example("${ex}")`)[k].n;
   assert.equal(at(ds, "STEP", step("nothing typed", 0)).length, 1, "clicking Add with nothing typed: the button is disabled");
-  assert.match(at(ds, "STEP", step("nothing typed", 0))[0].message, /see add is disabled/, "and the message says how to prove it");
+  assert.match(at(ds, "STEP", step("nothing typed", 0))[0].message, /see\(add, disabled\)/, "and the message says how to prove it");
   assert.equal(at(ds, "STEP", step("typed, then again", 0)).length, 0, "typed: enabled");
   assert.equal(at(ds, "STEP", step("typed, then again", 1)).length, 0, "after the handler cleared it: not decided here, left to the harness");
   assert.equal(at(ds, "STEP", step("a done row", 0)).length, 1, "a seeded done row");
@@ -574,9 +574,9 @@ try {
   assert.match(usesFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /`uses\(raffle\.raffleApi, as = alias\)`/, "a path in lib/ names the contract it would be");
   assert.match(synt(`${head("B2")}\n    uses(raffle.raffleApi)\n}\n`).find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /`uses\(raffle\.raffleApi, as = alias\)`/);
   const imported = load(write("imports-contract.intent.dsl", `${head("C")}\n    import(raffle.raffleApi)\n    uses(raffle.raffleApi, as = raffle)\n\n    state {\n        has(rows, List(Entry), listOf())\n    }\n\n    screen {\n        heading("x")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
-  assert.match(imported.find((d) => d.code === "BAD_BINDING")?.message ?? "", /is a contract, not a bundle: .*`uses raffle\.raffleApi as <alias>`.*drop this `import`/);
+  assert.match(imported.find((d) => d.code === "BAD_BINDING")?.message ?? "", /is a contract, not a bundle: .*`uses\(raffle\.raffleApi, as = <alias>\)`.*drop this `import`/);
   const missing = load(write("missing.intent.dsl", `${head("D")}\n    uses(home.chores, as = chores)\n\n    screen {\n        heading("x")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
-  assert.match(missing.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /a contract lives in `lib\/<area>\/<name>\.intent.dsl` and starts with `contract home\.chores`/);
+  assert.match(missing.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /a contract lives in `lib\/<area>\/<name>\.intent.dsl` and starts with `contract\(home\.chores\)`/);
   // K3: a provider with errors: PROVIDER, and no ACCESS about keys that cannot be known.
   write("bad-provider.intent.dsl", `${head("BadProvider")}\n    implements(raffle.raffleApi)\n\n    state {\n        stored(entries, List(Entry), listOf())\n    }\n\n    endpoint(listEntries) {\n        answer("200 with @nothingHere")\n    }\n}\n`);
   const screen = load(write("screen.intent.dsl", `${head("S")}\n    uses(raffle.raffleApi, as = raffle) {\n        testedWith("${tmp}/bad-provider.intent.dsl")\n    }\n\n    screen {\n        heading("x")\n    }\n\n    example("someone else enters") {\n        call(raffle.enter, as("Bob"), name = "Bob")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];

@@ -79,7 +79,7 @@ export function parseRule(raw: string, line: number): { rule: AccessRule } | { c
     message = parseString(mm[2]);
   }
   const m = text.match(/^(.+?)\s+may\s+(call|hear)\s+(.+?)(?:\s+when\s+(.+))?$/);
-  if (!m) return { code: "SYNTAX", message: "an access rule is `<who> may call <endpoints> [when <condition>][: \"message\"]` (or `may hear <events>`): `- an @Agent may call @takeTicket`, `- no one may call @reopen when that ticket's @status is @Archived: \"Archived tickets stay closed\"`" };
+  if (!m) return { code: "SYNTAX", message: "an access rule is `rule(\"<who> may call <endpoints> [when <condition>][: '<message>']\")` (or `may hear <events>`): `rule(\"an @Agent may call @takeTicket\")`, `rule(\"no one may call @reopen when that ticket's @status is @Archived: 'Archived tickets stay closed'\")`" };
   const [, whoText, verb, targetText, condText] = m;
   let who: AccessRule["who"];
   let effect: AccessRule["effect"] = "permit";
@@ -170,7 +170,7 @@ export function keyOwners(app: App): { owners?: string[]; problem?: string } {
   const l = authLayer(app);
   if (!l) return { problem: "no layer provides `caller` (use `std.http.apiKey`)" };
   const acts = l.spec?.actsAs;
-  if (!acts) return { problem: `the layer ${l.layer} does not say how a test acts as a caller (\`acts as …\`)` };
+  if (!acts) return { problem: `the layer ${l.layer} does not say how a test acts as a caller (\`actsAs(…)\`)` };
   const b = bound(app, l.alias, acts.list);
   let rows: unknown = b.value;
   if (b.state) {
@@ -225,7 +225,7 @@ function walkPath(app: App, rec: string, path: string[], asList: boolean): { hop
     }
     if (t.k === "Ref") {
       const home = homeOf(app, t.name, t.in);
-      if (!home.list) return { problem: { code: "HOME", message: `\`@${f}\` refers to a ${t.name}, and the rule follows it: ${home.problem}; name it on the field (\`${f}: ref ${t.name} in <list>\`)` } };
+      if (!home.list) return { problem: { code: "HOME", message: `\`@${f}\` refers to a ${t.name}, and the rule follows it: ${home.problem}; name it on the field (\`has(${f}, ref(${t.name}, in = <list>))\`)` } };
       const target = app.records.find((x) => x.name === t.name);
       out.push({ field: f, ref: { list: dataField(home.list), key: target?.key ?? "id" } });
       cur = t.name;
@@ -249,7 +249,7 @@ export function checkAccess(app: App, err: Err, warn: Err) {
   // holder may call every endpoint.
   if (!a && app.profile === "api" && app.kind !== "contract" && app.kind !== "layer") {
     const auth = authLayer(app);
-    if (auth && own(auth.line)) err(auth.line, "NO_ACCESS", `\`${auth.alias}\` says who is calling, but nothing says what they may do: every key holder may call every endpoint. Say it in an \`access\` block (default deny): \`access { - any caller may call @… }\``);
+    if (auth && own(auth.line)) err(auth.line, "NO_ACCESS", `\`${auth.alias}\` says who is calling, but nothing says what they may do: every key holder may call every endpoint. Say it in an \`access\` block (default deny): \`access { rule("any caller may call @…") }\``);
   }
   if (!a) return;
   // A refinement (`extends`) adds its rules to the base's block, which keeps the base's line: the
@@ -261,12 +261,12 @@ export function checkAccess(app: App, err: Err, warn: Err) {
   if (app.kind === "contract" || app.kind === "layer" || app.kind === "bundle") return err(blockLine, "ACCESS", `a ${app.kind} cannot hold an \`access\` block: access is decided by the app that serves the endpoints`);
   if (app.profile !== "api") return err(blockLine, "ACCESS", "a screen cannot enforce access (whoever controls the browser controls the screen): put the rule on the service it calls, in that api's `access` block");
   const auths = (app.layers ?? []).filter((l) => l.spec?.provides?.some((p) => p.name === "caller"));
-  if (!auths.length) err(blockLine, "ACCESS", "an `access` block needs a layer that says who is calling (`provides caller`): `layer auth = std.http.apiKey { … }`");
+  if (!auths.length) err(blockLine, "ACCESS", "an `access` block needs a layer that says who is calling (`provides(caller, Text)`): `behind(auth, std.http.apiKey) { … }`");
   if (auths.length > 1) err(auths[1].line, "ACCESS", `two layers provide \`caller\` (${auths.map((l) => l.alias).join(", ")}): an \`access\` block decides on one caller`);
   const auth = auths[0];
   // One spelling for "public": the harness binds the key layer's `public` from the `anyone` rules.
   const pub = auth?.bindings.find((b) => b.name === "public");
-  if (pub) err(pub.line, "ACCESS", "in an app with an `access` block, what needs no key is said once, as `- anyone, without a key, may call @…` in the block (the harness binds `public` from it): drop `public` here");
+  if (pub) err(pub.line, "ACCESS", "in an app with an `access` block, what needs no key is said once, as `rule(\"anyone, without a key, may call @…\")` in the block (the harness binds `public` from it): drop `public` here");
   const anyone = a.rules.some((r) => r.who.k === "anyone");
   if (anyone && auth && !auth.spec?.params?.some((p) => p.name === "public")) err(blockLine, "ACCESS", `\`anyone, without a key, may …\` lets a request through without a key, but the layer ${auth.layer} has no \`public\` param to let it through`);
 
@@ -276,12 +276,12 @@ export function checkAccess(app: App, err: Err, warn: Err) {
     const st = app.state.find((f) => f.name === a.roles!.list);
     const rec = st && st.type.k === "List" && st.type.of.k === "Named" ? app.records.find((r) => r.name === (st.type as { of: { name: string } }).of.name) : undefined;
     if (!st) err(a.roles.line, "UNKNOWN_NAME", `no state \`${a.roles.list}\` to read the grants from${suggest(a.roles.list, app.state.map((f) => f.name))}`);
-    else if (!rec) err(a.roles.line, "ACCESS", `\`roles = ${a.roles.list}\`: the grants are a state list of records with \`who: Text\` and a role (a choice); \`${a.roles.list}\` is ${typeToString(st.type)}`);
+    else if (!rec) err(a.roles.line, "ACCESS", `\`roles(${a.roles.list})\`: the grants are a state list of records with \`has(who, Text)\` and a role (a choice); \`${a.roles.list}\` is ${typeToString(st.type)}`);
     else {
       const who = rec.fields.find((f) => f.name === "who");
       const choices = rec.fields.filter((f) => strip(f.type).k === "Named" && app.choices.some((c) => c.name === (strip(f.type) as { name: string }).name));
-      if (!who || !isTextish(app, who.type) || who.type.k === "Maybe") err(a.roles.line, "ACCESS", `\`roles = ${a.roles.list}\`: a grant says who holds it, so ${rec.name} needs \`who: Text\` (a caller, as the key layer names them)`);
-      if (choices.length !== 1) err(a.roles.line, "ACCESS", `\`roles = ${a.roles.list}\`: ${rec.name} needs exactly one field whose type is a choice (the roles)${choices.length ? `; it has ${choices.map((f) => f.name).join(", ")}` : ""}`);
+      if (!who || !isTextish(app, who.type) || who.type.k === "Maybe") err(a.roles.line, "ACCESS", `\`roles(${a.roles.list})\`: a grant says who holds it, so ${rec.name} needs \`has(who, Text)\` (a caller, as the key layer names them)`);
+      if (choices.length !== 1) err(a.roles.line, "ACCESS", `\`roles(${a.roles.list})\`: ${rec.name} needs exactly one field whose type is a choice (the roles)${choices.length ? `; it has ${choices.map((f) => f.name).join(", ")}` : ""}`);
       else roleChoice = (strip(choices[0].type) as { name: string }).name;
     }
   }
@@ -290,7 +290,7 @@ export function checkAccess(app: App, err: Err, warn: Err) {
   for (const r of a.rules)
     if (r.who.k === "roles" && r.who.roles.includes(ANY_ROLE)) {
       if (!roleChoice) {
-        if (own(r.line)) err(r.line, "ACCESS", "`any caller with a role` reads the grants: say where they are, `roles = <a state list of grants>` in the block");
+        if (own(r.line)) err(r.line, "ACCESS", "`any caller with a role` reads the grants: say where they are, `roles(<a state list of grants>)` in the block");
       } else r.who = { k: "roles", roles: app.choices.find((c) => c.name === roleChoice)!.values };
     }
 
@@ -308,13 +308,13 @@ export function checkAccess(app: App, err: Err, warn: Err) {
       for (const role of r.who.roles.filter((x) => x !== ANY_ROLE)) {
         const owner = (roleChoice ? app.choices.find((c) => c.name === roleChoice && c.values.includes(role)) : undefined) ?? app.choices.find((c) => c.values.includes(role));
         if (!owner) say("UNKNOWN_NAME", `no role \`${role}\`${suggest(role, roleChoice ? app.choices.find((c) => c.name === roleChoice)!.values : app.choices.flatMap((c) => c.values))}`);
-        else if (!a.roles) say("ACCESS", `\`@${role}\` is a role: say where the grants are, \`roles = <a state list of grants>\` in the block`);
+        else if (!a.roles) say("ACCESS", `\`@${role}\` is a role: say where the grants are, \`roles(<a state list of grants>)\` in the block`);
         else if (roleChoice && owner.name !== roleChoice) say("TYPE", `\`@${role}\` is a ${owner.name}, not a role (${roleChoice}: ${app.choices.find((c) => c.name === roleChoice)!.values.join(", ")})`);
       }
     }
     if (r.effect === "forbid" && !r.conds.length) say("ACCESS", `a forbid always has a condition (\`no one may ${r.on} … when …\`): ${r.on === "call" ? "an endpoint no one may ever call is an endpoint to drop" : "an event no one may ever hear is an event to drop"}`);
     const oldAnyone = r.text.match(/^anyone\s+may\s+(call|hear)\b/);
-    if (r.who.k === "anyone" && oldAnyone) warn(r.line, "SPELLING", `\`${oldAnyone[0]}\` is written \`anyone, without a key, may ${oldAnyone[1]}\`: it is the one permit that needs no key, and \`any caller\` is any key holder (\`intent fix\` rewrites it)`);
+    if (r.who.k === "anyone" && oldAnyone) warn(r.line, "SPELLING", `\`${oldAnyone[0]}\` is written \`anyone, without a key, may ${oldAnyone[1]}\`: it is the one permit that needs no key, and \`any caller\` is any key holder`);
     if (r.who.k === "anyone" && r.conds.length) say("ACCESS", "`anyone, without a key, may …` needs no key, so it is decided before the caller is known: give it no condition (for a condition, write `any caller may … when …`)");
     const targets = covered(app, r);
     for (const c of r.conds) {
@@ -386,11 +386,11 @@ export function checkAccess(app: App, err: Err, warn: Err) {
         const ep = eps.get(t);
         if (!ep) continue;
         const refs = refParams(ep).filter((p) => p.record === rec);
-        if (!refs.length) say("NO_ROW", `\`that ${c.word}\` in a rule for ${t}: the endpoint has no \`ref ${rec}\` param to name it (\`path id: ref ${rec}\`)`);
+        if (!refs.length) say("NO_ROW", `\`that ${c.word}\` in a rule for ${t}: the endpoint has no \`ref(${rec})\` param to name it (\`path(id, ref(${rec}))\`)`);
         else if (refs.length > 1) say("NO_ROW", `\`that ${c.word}\` in a rule for ${t}: ${refs.map((p) => p.param).join(" and ")} both refer to a ${rec}; which one is \`that ${c.word}\`?`);
         else {
           const home = homeOf(app, rec, refs[0].in);
-          if (!home.list) say("HOME", `\`that ${c.word}\` (endpoint ${t}): ${home.problem}; name it on the param (\`ref ${rec} in <list>\`)`);
+          if (!home.list) say("HOME", `\`that ${c.word}\` (endpoint ${t}): ${home.problem}; name it on the param (\`ref(${rec}, in = <list>)\`)`);
         }
       }
       if (c.k === "value" && c.field) {
@@ -411,7 +411,7 @@ export function checkAccess(app: App, err: Err, warn: Err) {
         else if (fields.length > 1) say("ACCESS", `\`${c.text}\`: ${fields.map((f) => f.name).join(" and ")} can both be @${c.value}; say which: \`that ${c.word}'s @${fields[0].name} is ${c.not ? "not " : ""}@${c.value}\``);
         else {
           const to = `that ${c.word}'s @${fields[0].name} is ${c.not ? "not " : ""}@${c.value}`;
-          warn(r.line, "SPELLING", `\`${c.text}\` is written \`${to}\`: a condition names the field it reads (\`intent fix\` rewrites it)`);
+          warn(r.line, "SPELLING", `\`${c.text}\` is written \`${to}\`: a condition names the field it reads`);
         }
       } else {
         const w = walkPath(app, rec, c.path, c.in);
@@ -429,16 +429,16 @@ export function checkAccess(app: App, err: Err, warn: Err) {
   // UNGRANTED: with an `access` block, what no rule permits is refused to everyone.
   const permits = a.rules.filter((r) => r.effect === "permit");
   for (const ep of app.endpoints ?? [])
-    if (!permits.some((r) => r.on === "call" && covered(app, r).includes(ep.name))) warn(own(ep.line) ? ep.line : blockLine, "UNGRANTED", `no rule permits \`${ep.name}\`: with an \`access\` block, nobody can call it (add \`- a @Role may call @${ep.name}\`, or drop the endpoint)`);
+    if (!permits.some((r) => r.on === "call" && covered(app, r).includes(ep.name))) warn(own(ep.line) ? ep.line : blockLine, "UNGRANTED", `no rule permits \`${ep.name}\`: with an \`access\` block, nobody can call it (add \`rule("a @Role may call @${ep.name}")\`, or drop the endpoint)`);
   for (const ev of app.events ?? [])
-    if (!permits.some((r) => r.on === "hear" && covered(app, r).includes(ev.name))) warn(own(ev.line) ? ev.line : blockLine, "UNGRANTED", `no rule permits hearing \`${ev.name}\`: with an \`access\` block, no event stream gets it (add \`- a @Role may hear @${ev.name}\`)`);
+    if (!permits.some((r) => r.on === "hear" && covered(app, r).includes(ev.name))) warn(own(ev.line) ? ev.line : blockLine, "UNGRANTED", `no rule permits hearing \`${ev.name}\`: with an \`access\` block, no event stream gets it (add \`rule("a @Role may hear @${ev.name}")\`)`);
 
   // CONTRACT: a restricted endpoint declares the refusals it can give.
   for (const ep of app.endpoints ?? []) {
     if (!ep.answers?.length) continue;
     const has = (s: number) => ep.answers!.some((x) => x.status === s);
     const missing = refusalsOf(app, ep.name).filter((s) => !has(s));
-    if (missing.length) err(own(ep.line) ? ep.line : blockLine, "CONTRACT", `endpoint ${ep.name} can be refused (${missing.map((s) => (s === 403 ? "403: a caller the rules do not permit" : "401: without a key")).join("; ")}), but its contract does not declare ${missing.join(" and ")}: add \`answers ${missing[0]} Problem\` (or \`every endpoint answers ${missing[0]} Problem\`)`);
+    if (missing.length) err(own(ep.line) ? ep.line : blockLine, "CONTRACT", `endpoint ${ep.name} can be refused (${missing.map((s) => (s === 403 ? "403: a caller the rules do not permit" : "401: without a key")).join("; ")}), but its contract does not declare ${missing.join(" and ")}: add \`answers(${missing[0]}, Problem)\` (or \`everyEndpoint { answers(${missing[0]}, Problem) }\`)`);
   }
 }
 
@@ -449,19 +449,19 @@ function checkActing(app: App, err: Err) {
     for (const s of ex.steps as Step[]) {
       if (s.line >= LINE_BASE) continue;
       if (s.do === "call" && s.as !== undefined) {
-        if (s.headers?.some((h) => /key|authorization/i.test(h.name))) err(s.line, "STEP", `\`as ${JSON.stringify(s.as)}\` already sends ${s.as}'s key: give the call one caller (\`as …\`, or a key header to test a wrong key)`);
+        if (s.headers?.some((h) => /key|authorization/i.test(h.name))) err(s.line, "STEP", `\`as(${JSON.stringify(s.as)})\` already sends ${s.as}'s key: give the call one caller (\`as(…)\`, or a key header to test a wrong key)`);
         const other = s.endpoint.includes(".") ? app.clients?.find((c) => c.alias === s.endpoint.split(".")[0]) : undefined;
         // Another client's call whose api or provider did not load: that error is said already (UNKNOWN_NAME,
         // PROVIDER, LOCK, STEP); who the provider's keys belong to cannot be known, so nothing more is said here.
         if (s.endpoint.includes(".") && (!other || !other.testedWith || !other.providerDigest)) continue;
         const owners = other ? { owners: other.providerCallers, problem: other.providerCallers ? undefined : `the provider of \`${other.alias}\` has no key layer that says how a test acts as a caller` } : keyOwners(app);
-        if (owners.problem) err(s.line, "ACCESS", `\`as ${JSON.stringify(s.as)}\`: ${owners.problem}`);
-        else if (!owners.owners!.includes(s.as)) err(s.line, "ACCESS", `\`as ${JSON.stringify(s.as)}\`: no key belongs to ${s.as} (${owners.owners!.length ? `the keys are ${owners.owners!.join(", ")}'s` : "there are no keys"})${suggest(s.as, owners.owners!)}`);
+        if (owners.problem) err(s.line, "ACCESS", `\`as(${JSON.stringify(s.as)})\`: ${owners.problem}`);
+        else if (!owners.owners!.includes(s.as)) err(s.line, "ACCESS", `\`as(${JSON.stringify(s.as)})\`: no key belongs to ${s.as} (${owners.owners!.length ? `the keys are ${owners.owners!.join(", ")}'s` : "there are no keys"})${suggest(s.as, owners.owners!)}`);
       }
       if (s.do === "see" && /^audit\b/.test(s.target) && app.profile === "api") {
-        if (!app.access) err(s.line, "STEP", "`see audit…` reads the access audit, and this api has no `access` block");
+        if (!app.access) err(s.line, "STEP", "`see(audit…)` reads the access audit, and this api has no `access` block");
         const m = s.target.match(/^audit(?:\[(\d+)\])?(?:\.([a-z]\w*))?$/);
-        if (!m || (m[2] && !m[1])) err(s.line, "STEP", "the audit is a list: `see audit has 3 rows`, `see audit[1].caller = \"Ann\"` (entries count from 1)");
+        if (!m || (m[2] && !m[1])) err(s.line, "STEP", "the audit is a list: `see(audit, rows = 3)`, `see(\`audit[1]\`.caller, \"Ann\")` (entries count from 1)");
         else if (m[2] && !AUDIT_FIELDS.includes(m[2])) err(s.line, "UNKNOWN_NAME", `an audit entry has ${AUDIT_FIELDS.join(", ")}; not \`${m[2]}\`${suggest(m[2], AUDIT_FIELDS)}`);
         else if (m[2] === "decision" && s.check.is === "eq" && !["allowed", "refused"].includes(s.check.value)) err(s.line, "STEP", `an audit entry's decision is "allowed" or "refused", never ${JSON.stringify(s.check.value)}`);
       }
@@ -529,7 +529,7 @@ function compileCond(app: App, r: AccessRule, c: AccessCond, target: string): { 
   if (r.on !== "call") return fail("an event names no row", "NO_ROW");
   const ep = (app.endpoints ?? []).find((e) => e.name === target);
   const refs = ep ? refParams(ep).filter((p) => p.record === rec) : [];
-  if (refs.length !== 1) return fail(`endpoint ${target} needs exactly one \`ref ${rec}\` param to name that ${c.word}`, "NO_ROW");
+  if (refs.length !== 1) return fail(`endpoint ${target} needs exactly one \`ref(${rec})\` param to name that ${c.word}`, "NO_ROW");
   if (!homeOf(app, rec, refs[0].in).list) return fail(`no home list for ${rec}`, "HOME");
   if (c.k === "value" && c.field) {
     const f = app.records.find((x) => x.name === rec)?.fields.find((x) => x.name === c.field);
@@ -701,7 +701,7 @@ export function accessUnproven(app: App, warn: (line: number, code: string, mess
     }
     const refusedBy = calls.some((x) => refused(x) && (r.effect === "forbid" ? (r.message === undefined ? x.status === 403 : x.errors.includes(r.message)) : r.conds.length ? covers(r, x.caller) || x.errors.includes(r.message ?? "\u0000") : !covers(r, x.caller)));
     const missing = [...(permitted ? [] : [`a call it ${r.effect === "forbid" ? "lets through" : "permits"} (${r.effect === "forbid" ? "a covered endpoint" : "as a caller it covers"}, answered neither 401 nor 403)`]), ...(refusedBy ? [] : [`a call it refuses (answered ${r.effect === "forbid" ? `403${r.message !== undefined ? ` with ${JSON.stringify(r.message)}` : ""}` : "401 or 403"})`])];
-    if (missing.length) warn(r.line, "ACCESS_UNPROVEN", `no example proves \`${ruleText(r)}\` both ways: it lacks ${missing.join(", and ")}; add an example with \`call … as "…"\``);
+    if (missing.length) warn(r.line, "ACCESS_UNPROVEN", `no example proves \`${ruleText(r)}\` both ways: it lacks ${missing.join(", and ")}; add an example with \`call(…, as("…"))\``);
   }
 }
 

@@ -728,9 +728,9 @@ export function steerAction(api: string, rnd: () => number): Action {
 const rowOfStep = (at?: RowRef): Pick<Action, "list" | "row" | "rowWith" | "outer"> =>
   !at ? {} : { list: at.list, row: at.row, rowWith: at.with, ...(at.parent ? { outer: { list: at.parent.list!, row: at.parent.row, rowWith: at.parent.with } } : {}) };
 
-/** An action's rows as a step's (`on row …` innermost first). */
+/** An action's rows as a step's arguments (`row = 1, of = items`, then `inRow`, `inOf` for the row it is in). */
 export const rowsText = (a: { list?: string; row?: number; rowWith?: string; outer?: RowAt }) =>
-  [...rowsOf(a)].reverse().map((x) => ` on row ${x.rowWith !== undefined ? `with ${JSON.stringify(x.rowWith)}` : x.row} of ${x.list}`).join("");
+  [...rowsOf(a)].reverse().slice(0, 2).map((x, i) => `, ${i ? "inRow" : "row"} = ${x.rowWith !== undefined ? JSON.stringify(x.rowWith) : x.row}, ${i ? "inOf" : "of"} = ${x.list}`).join("");
 
 export function stepToAction(s: Step): Action | undefined {
   switch (s.do) {

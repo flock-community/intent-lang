@@ -240,7 +240,7 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   const { app, language } = parseSyntax(text);
   if (app.kind !== "bundle" && app.kind !== "app" && app.kind !== "contract") throw new Error(`${bundleFile} is not a bundle, app or contract`);
   // A published spec says the language it needs: its users check it under that line, whatever compiler they run.
-  if (!language) throw new Error(`${relative(process.cwd(), bundleFile)} has no \`language\` line: a published spec says the language version it needs (\`intent fix\` adds \`language 1\`)`);
+  if (!language) throw new Error(`${relative(process.cwd(), bundleFile)} does not say its language: a published spec says the language version it needs (\`language(2)\`)`);
   const name = app.name.includes(".") ? app.name : relative(join(PROJECT_ROOT, "lib"), bundleFile).replace(/\.intent.dsl$/, "").split("/").join(".");
   const index = await readIndex(registry);
   const versions = Object.keys(index.bundles[name]?.versions ?? {}).sort(cmpVersion);

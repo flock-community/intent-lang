@@ -34,7 +34,7 @@ List at most 8 findings, most important first. Only report things a user of the 
 ### <line numbers>: <a question the spec does not answer>
 - As written: <what the compiler will build, following the literal text and §9>
 - Probably meant: <what the purpose suggests the author wants, if different>
-- Add: <the exact sentence, \`always\` check or example steps to add to the spec>
+- Add: <the exact statement to add to the spec, written as the spec is: a sentence (\`step("…")\`, \`rule("…")\`), a check in \`always { … }\`, or the steps of an \`example("…") { … }\`>
 
 If the spec already answers everything that matters, reply "No findings."`;
   const r = await complete(SYSTEM, prompt);

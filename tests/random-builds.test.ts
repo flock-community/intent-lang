@@ -200,13 +200,9 @@ try {
   const withDraws = explored.find((e) => e.actions.some((a) => a.on === "random"));
   assert.ok(withDraws, "random sessions write their draws down");
   const lines = withDraws!.actions.map(actionText);
-  assert.ok(lines.some((l) => /^steer random Die = [1-6](, [1-6])*$/.test(l)), `paste-ready: ${lines.filter((l) => l.startsWith("steer")).join(" | ")}`);
-  // TODO(dsl): actionText writes a step in the compiler's own form (`steer random Die = 4, 6`), which is not
-  // what a spec holds now; until it writes dsl-lang, the step is spelled here as a spec spells it.
-  const asDsl = (l: string) => l.replace(/^steer random shuffle (keeps|reverses) order$/, "steerRandom(shuffle, $1)").replace(/^steer random pick (\d+)$/, "steerRandom(pick, $1)").replace(/^steer random ([A-Z]\w*) = (.+)$/, "steerRandom($1, $2)");
-  const steerSteps = lines.filter((l) => l.startsWith("steer random"));
-  assert.ok(steerSteps.every((l) => asDsl(l).startsWith("steerRandom(")), `every written steer step has a spelling in a spec: ${steerSteps.join(" | ")}`);
-  assert.ok(steerSteps.every((l) => parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${asDsl(l)}\n        click(roll)\n    }\n}\n`).diagnostics.every((d) => d.code !== "SYNTAX")), "every written steer step parses");
+  assert.ok(lines.some((l) => /^steerRandom\(Die, [1-6](, [1-6])*\)$/.test(l)), `paste-ready: ${lines.filter((l) => l.startsWith("steer")).join(" | ")}`);
+  const steerSteps = lines.filter((l) => l.startsWith("steerRandom("));
+  assert.ok(steerSteps.length > 0 && steerSteps.every((l) => parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${l}\n        click(roll)\n    }\n}\n`).diagnostics.every((d) => d.code !== "SYNTAX")), "every written steer step parses");
   const replays: Record<string, string[]> = {};
   for (const target of ["ts", "elm"]) replays[target] = ((await runJobs(built[target], target, [{ kind: "trace", actions: withDraws!.actions }])) as TraceResult[])[0].steps;
   assert.deepEqual(replays.elm, replays.ts, "the written session replays the same on both targets");
@@ -220,7 +216,7 @@ try {
 
   // Shrinking: every steered draw at its simplest.
   const simpler = simplerDraws<Action>([{ on: "random", target: "Die", value: "4, 6" }, { on: "click", target: "roll" }, { on: "random", target: "shuffle", value: "reverse" }, { on: "random", target: "pick", value: "3" }], drawTable(app!));
-  assert.deepEqual(simpler!.map(actionText), ["steer random Die = 1, 1", "click roll", "steer random shuffle keeps order", "steer random pick 1"]);
+  assert.deepEqual(simpler!.map(actionText), ["steerRandom(Die, 1, 1)", "click(roll)", "steerRandom(shuffle, keeps)", "steerRandom(pick, 1)"]);
 
   // A planted bug: dice from 0 to 5. The examples that steer 6s cannot see it; random sessions, with
   // edge values, break \`always\` (total at least 2), and the session to paste steers the dice.
@@ -232,7 +228,7 @@ try {
   const caught = ((await runJobs(bad, "ts", exploreJobs(app!, 20, 20, 11))) as ExploreResult[]).find((e) => e.violation);
   assert.ok(caught, "a random session breaks `always` on the off-by-one die");
   const paste = caught!.violation!.actions.map(actionText);
-  assert.ok(paste.some((l) => l.startsWith("steer random Die = ")), `the session steers its dice: ${paste.join(" | ")}`);
+  assert.ok(paste.some((l) => l.startsWith("steerRandom(Die, ")), `the session steers its dice: ${paste.join(" | ")}`);
   console.log(`ok planted bug: an off-by-one die breaks \`always\` in a random session (${paste.filter((l) => l.startsWith("steer")).slice(0, 2).join("; ")})`);
 
   // ---------------------------------------------------------------- an api: codes drawn not among the taken, read forgivingly
@@ -254,7 +250,7 @@ try {
   const runs = (await runApiJobs(adir, traces.map((calls) => ({ kind: "api-trace" as const, calls, always: api.always })))) as TraceResult[];
   assert.ok(runs.every((r) => !r.error), runs.find((r) => r.error)?.error ?? "");
   const text = traces.flat().filter((c: Call) => c.endpoint === "(random)").map(callText);
-  assert.ok(text.every((l) => /^steer random (InviteCode = "[0-9A-Z]{8}"(, "[0-9A-Z]{8}")?)$/.test(l)), text.join(" | "));
+  assert.ok(text.every((l) => /^steerRandom\(InviteCode, "[0-9A-Z]{8}"(, "[0-9A-Z]{8}")?\)$/.test(l)), text.join(" | "));
   // A draw never falls back to a fixed seed: a request without the driver's draws, and no CSPRNG seed, is refused.
   const bare = (await import(pathToFileURL(join(adir, "test.mjs")).href + `?bare=${Date.now()}`)).start();
   assert.throws(() => bare.send("POST", "/invites", {}, { email: "a@b.nl" }, { "idempotency-key": "0123456789abcdef0123456789abcdef" }), /32-byte seed/, "no seed: nothing is drawn");

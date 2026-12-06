@@ -156,7 +156,7 @@ try {
   const tasks = last.c.find((n: any) => n.n === "tasks");
   assert.equal(tasks.rows[0].c.find((n: any) => n.n === "items").rows.length, 2, "task 1 keeps both items");
   assert.equal(tasks.rows[1].c.find((n: any) => n.n === "items").rows.length, 0, "task 2's item is removed");
-  assert.equal(actionText(click("removeItem", 1, 2)), "click removeItem on row 1 of items on row 2 of tasks", "an action reads as a paste-ready step, innermost row first");
+  assert.equal(actionText(click("removeItem", 1, 2)), "click(removeItem, row = 1, of = items, inRow = 2, inOf = tasks)", "an action reads as a paste-ready step, innermost row first");
   // The planted bug: the examples catch it (one removes from the second task) …
   const exBad = (await runJobs(bad, "ts", app!.examples.map((example) => ({ kind: "example" as const, example, always: app!.always })))) as ExampleResult[];
   assert.ok(exBad.some((r) => !r.pass), "an example catches the item removed from the wrong task");

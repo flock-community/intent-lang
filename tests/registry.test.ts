@@ -103,7 +103,7 @@ assert.ok(alertsApi.includes("event alertRaised: Alert"), alertsApi.join("; "));
 const dir = mkdtempSync(join(tmpdir(), "registry-test-"));
 const file = join(dir, "items.intent.dsl");
 writeFileSync(file, bundle(items).replace("    language(2)\n", ""));
-await assert.rejects(publish(file, join(dir, "registry"), () => "sha", []), /has no `language` line: a published spec says the language version it needs/);
+await assert.rejects(publish(file, join(dir, "registry"), () => "sha", []), /does not say its language: a published spec says the language version it needs/);
 writeFileSync(file, bundle(items));
 const p = await publish(file, join(dir, "registry"), () => "sha", []);
 assert.equal(p.version, "1.0.0");

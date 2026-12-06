@@ -1420,7 +1420,7 @@ function parseDesign(node: Line, err: (l: number, c: string, m: string, col?: nu
         if (!DESIGN_KEYS[key].includes(value)) err(c.line, "UNKNOWN_NAME", `${key} is one of ${DESIGN_KEYS[key].join(", ")}`, c.indent + 1);
         (d as any)[key] = value;
       } else err(c.line, "UNKNOWN_NAME", `unknown design setting \`${key}\`${suggest(key, [...COLOR_ROLES, ...Object.keys(DESIGN_KEYS)])}`, c.indent + 1);
-    } else err(c.line, "SYNTAX", 'a design line is `look "…"`, `<role>: <palette>` (brand: indigo), `font: sans`, `radius: large` or `density: compact`', c.indent + 1);
+    } else err(c.line, "SYNTAX", 'a design line is `look("…")`, `color(<role>, <palette>)` (`color(brand, indigo)`), `font(sans)`, `radius(large)` or `density(compact)`', c.indent + 1);
   }
   return d;
 }
@@ -1451,7 +1451,7 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
     // `use pager = Pager` with indented `param = value` bindings.
     const um = t.match(new RegExp(`^use\\s+(${LOWER})\\s*=\\s*(${UPPER})$`));
     if (!um) {
-      err(c.line, "SYNTAX", "expected `use name = Component`", col);
+      err(c.line, "SYNTAX", "expected `use(name, Component)`", col);
       return;
     }
     el.name = um[1];
@@ -1470,7 +1470,7 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
           if (child) fill.push(child);
         }
         (el.fills ??= {})[vm[1]] = fill;
-      } else err(k.line, "SYNTAX", "under `use`: `param = value`, a slot's content (`body { … }`), `visible when …` or `look \"…\"`", k.indent + 1);
+      } else err(k.line, "SYNTAX", "in the block of `use`: `set(param, value)`, a slot's content (`fill(body) { … }`), `visibleWhen(\"…\")` or `look(\"…\")`", k.indent + 1);
     }
     return el;
   }
@@ -1485,12 +1485,12 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
   let m: RegExpMatchArray | null;
   if (kind === "heading") {
     const s = parseString(rest);
-    if (s === undefined) err(c.line, "SYNTAX", 'a heading looks like `heading "Text"`', col);
+    if (s === undefined) err(c.line, "SYNTAX", 'a heading looks like `heading("Text")`', col);
     el.label = s ?? "";
   } else if (kind === "list") {
     m = rest.match(new RegExp(`^(${DECL})\\s+of\\s+(${UPPER})(?:\\s*=\\s*(.+))?$`));
     if (!m) {
-      err(c.line, "SYNTAX", "a list looks like `list name of Type` or `list name of Type = sentence`", col);
+      err(c.line, "SYNTAX", 'a list looks like `list(name, of = Type) { … }` or `list(name, of = Type, is = "sentence") { … }`', col);
       return;
     }
     el.name = m[1];
@@ -1503,16 +1503,16 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
   } else {
     m = rest.match(new RegExp(`^(${DECL})(?:\\s+(${STR}))?(?:\\s*=\\s*(.+))?$`));
     if (!m) {
-      err(c.line, "SYNTAX", `expected \`${kind} name${kind === "text" ? " [= value]" : ' "Label"'}\``, col);
+      err(c.line, "SYNTAX", kind === "text" ? 'expected `text(name)`, `text(name, "template")` or `text(name, is = "sentence")`' : kind === "section" ? "expected `section(name) { … }`" : `expected \`${kind}(name, "Label")\``, col);
       return;
     }
     el.name = m[1];
     if (m[2] !== undefined) el.label = parseString(m[2]);
     if (m[3] !== undefined) el.expr = m[3].trim();
-    if (m[2] !== undefined && m[3] !== undefined && kind !== "progress") err(c.line, "SYNTAX", "give either a label or `= value`, not both", col);
-    if (m[3] !== undefined && !(kind === "text" || kind === "button" || kind === "progress")) err(c.line, "SYNTAX", `\`= …\` is not allowed on a ${kind}; it edits state \`${el.name}\``, col);
-    if (m[2] !== undefined && kind === "text") err(c.line, "SYNTAX", 'a text shows a value: `text name` or `text name = "template"`', col);
-    if (kind === "button" && m[2] === undefined && m[3] === undefined) err(c.line, "SYNTAX", 'a button needs a label: `button name "Label"`', col);
+    if (m[2] !== undefined && m[3] !== undefined && kind !== "progress") err(c.line, "SYNTAX", 'give either a label or `is = "…"`, not both', col);
+    if (m[3] !== undefined && !(kind === "text" || kind === "button" || kind === "progress")) err(c.line, "SYNTAX", `\`is = …\` is not allowed on a ${kind}; it edits state \`${el.name}\``, col);
+    if (m[2] !== undefined && kind === "text") err(c.line, "SYNTAX", 'a text shows a value: `text(name)` or `text(name, "template")`', col);
+    if (kind === "button" && m[2] === undefined && m[3] === undefined) err(c.line, "SYNTAX", 'a button needs a label: `button(name, "Label")`', col);
     if (kind === "field" && el.label === undefined) el.label = "";
   }
 
@@ -1523,12 +1523,12 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
       // 1.1: a tone says what the element's state means (a host draws it); never a colour.
       if (!TONES.includes(mm[1])) err(k.line, "UNKNOWN_NAME", `\`${mm[1]}\` is not a tone (${TONES.join(", ")})`, k.indent + 1);
       else if (kind === "heading" || kind === "list") err(k.line, "SYNTAX", `a ${kind} has no tone: give it to the elements in it`, k.indent + 1);
-      else if (!mm[2] && el.tones?.some((t) => !t.when)) err(k.line, "DUPLICATE", "an element has one default tone (a `tone` without `when`)", k.indent + 1);
+      else if (!mm[2] && el.tones?.some((t) => !t.when)) err(k.line, "DUPLICATE", "an element has one default tone (a `tone(…)` without `when =`)", k.indent + 1);
       else (el.tones ??= []).push({ tone: mm[1], ...(mm[2] ? { when: mm[2] + flattenChildren(k) } : {}), line: k.line });
     } else if ((mm = k.text.match(new RegExp(`^look\\s+(${STR})$`)))) el.look = [el.look, parseString(mm[1])].filter(Boolean).join(" ");
     else if ((mm = k.text.match(/^as\s+([A-Za-z][A-Za-z0-9]*)$/))) el.as = mm[1]; // for long `= …` lines
     else if ((mm = k.text.match(/^enabled\s+when\s+(.+)$/))) {
-      if (kind !== "button") err(k.line, "SYNTAX", "`enabled when` is only for buttons", k.indent + 1);
+      if (kind !== "button") err(k.line, "SYNTAX", "`enabledWhen` is only for buttons", k.indent + 1);
       el.enabledWhen = mm[1] + flattenChildren(k);
     } else if (kind === "list" || kind === "section") {
       const inner = rows + (kind === "list" ? 1 : 0);
@@ -1541,10 +1541,10 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
       const child = parseElement(k, err, inner);
       if (child) el.children.push(child);
     } else {
-      err(k.line, "SYNTAX", 'expected `visible when …`, `enabled when …`, `tone …` or `look "…"`', k.indent + 1);
+      err(k.line, "SYNTAX", 'expected `visibleWhen("…")`, `enabledWhen("…")`, `tone(…)` or `look("…")`', k.indent + 1);
     }
   }
-  if (kind === "list" && !["Text", "Int", "Decimal", "Bool", "Date", "DateTime"].includes(el.of ?? "") && !el.children.some((e) => e.kind !== "heading")) err(c.line, "SYNTAX", "a list needs row elements, indented under it", col);
+  if (kind === "list" && !["Text", "Int", "Decimal", "Bool", "Date", "DateTime"].includes(el.of ?? "") && !el.children.some((e) => e.kind !== "heading")) err(c.line, "SYNTAX", "a list needs row elements, in its block", col);
   return el;
 }
 
@@ -1552,7 +1552,7 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
   const t = c.text;
   const line = c.line;
   const col = c.indent + 1;
-  if (c.children.length) err(c.children[0].line, "INDENT", "example steps have no indented lines");
+  if (c.children.length) err(c.children[0].line, "INDENT", "an example step has no block");
   // `on row N [of list]`, once per level of rows, innermost first: `on row 2 on row 1` is row 2 of the
   // inner list, in row 1 of the outer one. One group captures them all; `at` reads it.
   const ONE_ROW = `\\s+on\\s+row\\s+(?:\\d+|with\\s+${STR})(?:\\s+of\\s+${QN})?`;
@@ -1591,7 +1591,7 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
       // `{createTicket.body.id}`: a value from an earlier answer (kept as a text literal holding the reference).
       const lit = am && (/^\{[a-z][\w.[\]]*\}$/i.test(am[2].trim()) ? ({ k: "text", v: am[2].trim() } as Literal) : parseArgValue(am[2]));
       if (!am || !lit) {
-        if (!badArgs.has(part.trim())) err(line, "SYNTAX", part.trim() ? `\`${part}\` is not \`name = value\` (a value is a literal, a list \`[a, b]\` or a record \`{ field = value, … }\`)` : "an empty argument (`, ,`): each argument is `name = value`", col);
+        if (!badArgs.has(part.trim())) err(line, "SYNTAX", part.trim() ? `\`${part}\` is not \`name = value\` (a value is a literal, a list \`listOf(a, b)\` or a record \`recordOf(field = value, …)\`)` : "an empty argument (`, ,`): each argument is `name = value`", col);
         badArgs.add(part.trim());
       }
       else args.push({ name: am[1], value: lit });
@@ -1611,13 +1611,13 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
     for (const part of m[3] ? splitArgs(m[3]) : []) {
       const am = part.match(new RegExp(`^(header|query|body)\\s+(${HEADER})\\s*=\\s*(.+)$`));
       const v = am && parseLiteral(am[3]);
-      if (!am || !v) err(line, "SYNTAX", `\`${part}\` is not \`header|query|body name = value\``, col);
+      if (!am || !v) err(line, "SYNTAX", `\`${part}\` is not \`header(name, value)\`, \`query(name, value)\` or \`body(name, value)\``, col);
       else args.push({ in: am[1] as "header", name: am[2], value: v });
     }
     return { step: { do: "request", method: m[1], path: parseString(m[2])!, args, line } };
   }
   if (t.startsWith("request")) {
-    err(line, "SYNTAX", 'expected `request GET|POST|…|OPTIONS "/path" [with header name = "value", query name = …, body name = …]`', col);
+    err(line, "SYNTAX", 'expected `request(METHOD, "/path", header(name, "value"), query(name, …), body(name, …))`, the method one of GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD', col);
     return;
   }
   // An answer without that value: \`see body.reached is absent\` (api and layers).
@@ -1632,7 +1632,7 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
   // 1.1: `press Escape [in ask]`: the user dismisses a dialog or drawer.
   if ((m = t.match(new RegExp(`^press\\s+Escape(?:\\s+in\\s+(${QN}))?$`)))) return { step: { do: "press", key: "Escape", ...(m[1] ? { target: m[1] } : {}), line } };
   if (/^press\s/.test(t)) {
-    err(line, "NOT_YET", "only `press Escape` is in the language yet (it dismisses a dialog or drawer); other keys come with focus steps", col);
+    err(line, "NOT_YET", "only `press(Escape)` is in the language yet (it dismisses a dialog or drawer); other keys come with focus steps", col);
     return;
   }
   if ((m = t.match(new RegExp(`^see\\s+screen\\s*=\\s*(${LOWER})$`)))) return { step: { do: "see", target: "screen", check: { is: "eq", value: m[1] }, line } };
@@ -1640,7 +1640,7 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
   // `steer random …`: the next draws take these values (a type's values, a shuffle's order, a pick).
   if ((m = t.match(/^steer\s+random\s+shuffle\s+(keeps|reverses)\s+order$/))) return { step: { do: "random", what: "shuffle", order: m[1] === "keeps" ? "keep" : "reverse", line } };
   if ((m = t.match(/^steer\s+random\s+pick\s+(\d+)$/))) {
-    if (Number(m[1]) < 1) err(line, "STEP", "`steer random pick <n>` counts from 1 (the first item)", col);
+    if (Number(m[1]) < 1) err(line, "STEP", "`steerRandom(pick, <n>)` counts from 1 (the first item)", col);
     return { step: { do: "random", what: "pick", pick: Number(m[1]), line } };
   }
   if ((m = t.match(new RegExp(`^steer\\s+random\\s+(${UPPER})\\s*=\\s*(.+)$`)))) {
@@ -1656,7 +1656,7 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
     return { step: { do: "random", what: m[1], values, line } };
   }
   if (/^steer\s+random\b/.test(t)) {
-    err(line, "SYNTAX", "expected `steer random <Type> = <value>, …`, `steer random shuffle keeps order` (or `reverses order`) or `steer random pick <n>`", col);
+    err(line, "SYNTAX", "expected `steerRandom(<Type>, <value>, …)`, `steerRandom(shuffle, keeps)` (or `reverses`) or `steerRandom(pick, <n>)`", col);
     return;
   }
   if ((m = t.match(/^steer\s+([a-z]\w*)\s+(lose\s+request|lose\s+answer|duplicate|slow|restart\s+after\s+effect|expire\s+keys|fail(?:\s+(\d+))?)$/))) {
@@ -1664,13 +1664,13 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
     return { step: { do: "steer", api: m[1], fault, times: fault === "fail" ? Number(m[3] ?? 1) : 1, line } };
   }
   if (/^steer\b/.test(t)) {
-    err(line, "SYNTAX", "expected `steer <api> lose request`, `lose answer`, `duplicate`, `slow`, `restart after effect`, `expire keys` or `fail <n>`", col);
+    err(line, "SYNTAX", "expected `steer(<api>, loseRequest)`, `loseAnswer`, `duplicate`, `slow`, `restartAfterEffect`, `expireKeys` or `steer(<api>, fail, <n>)`", col);
     return;
   }
   if ((m = t.match(/^tick(?:\s+(\d+)\s+times?)?$/))) return { step: { do: "tick", times: Number(m[1] ?? 1), line } };
   if ((m = t.match(/^size\s+([A-Za-z][a-zA-Z0-9]*)$/))) return { step: { do: "size", size: m[1][0].toUpperCase() + m[1].slice(1), line } };
   if ((m = t.match(/^wait\s+(\d+)\s+(seconds?|minutes?|hours?|days?)$/))) {
-    err(line, "SYNTAX", `write the time as \`wait ${m[1]}${m[2][0] === "s" ? "s" : m[2][0]}\` (s, m, h or d)`, col);
+    err(line, "SYNTAX", `write the time as \`wait(${m[1]}${m[2][0] === "s" ? "s" : m[2][0]})\` (s, m, h or d)`, col);
     return;
   }
   if ((m = t.match(/^wait\s+(\S+)$/))) {
@@ -1703,7 +1703,7 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
     if ((im = inner.match(new RegExp(`^(${QN})\\s+is\\s+(disabled|enabled|hidden|shown|checked|unchecked)$`)))) return { step: { do: "see", target: im[1], every: list, check: { is: im[2] as "shown" }, line } };
     if ((im = inner.match(new RegExp(`^(${QN})\\s+has\\s+(?:tone\\s+([a-z]+)|no\\s+tone)$`)))) return { step: { do: "see", target: im[1], every: list, check: { is: "tone", value: im[2] ?? "" }, line } };
     if ((im = inner.match(new RegExp(`^(${QN})\\s*=\\s*(${STR})$`)))) return { step: { do: "see", target: im[1], every: list, check: { is: "eq", value: parseString(im[2])! }, line } };
-    err(line, "SYNTAX", "after `see every row of <list>:` comes `<element> is at least|at most|above|below <number or element>`, `<element> is shown|hidden|…` or `<element> = \"text\"`", col);
+    err(line, "SYNTAX", "with `every = <list>`, `see` checks an element of every row: `see(<element>, atLeast(<number or element>), every = <list>)` (or `atMost`, `above`, `below`), `see(<element>, shown, every = <list>)` (or `hidden`, …) or `see(<element>, \"text\", every = <list>)`", col);
     return;
   }
   if ((m = t.match(new RegExp(`^see\\s+(${QN})${ROW}\\s+is\\s+${NUMCMP}$`))))
@@ -1724,14 +1724,14 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
     const json = /^[[{]/.test(m[3].trim()) && !m[2] ? parseArgValue(m[3]) : undefined;
     if (json && (json.k === "list" || json.k === "emptyList" || json.k === "record")) return { step: { do: "see", target: m[1], check: { is: "eq", value: JSON.stringify(canonicalJson(literalJson(json))), json: true }, line } };
     if (!lit || lit.k === "emptyList" || lit.k === "nothing" || lit.k === "table" || lit.k === "list" || lit.k === "record") {
-      err(line, "SYNTAX", `\`${m[3]}\` is not a value to compare with; use a "string", a number or a choice value${lit?.k === "nothing" ? " (`= nothing` is for a value in an answer or an event: `see x.body.f = nothing`)" : ""}`, col);
+      err(line, "SYNTAX", `\`${m[3]}\` is not a value to compare with; use a "string", a number or a choice value${lit?.k === "nothing" ? " (`nothing` is for a value in an answer or an event: `see(x.body.f, nothing)`)" : ""}`, col);
       return;
     }
     const value = lit.k === "text" ? lit.v : lit.k === "number" ? lit.raw : lit.k === "bool" ? String(lit.v) : lit.v;
     return { step: { do: "see", target: m[1], at: at(m[2]), check: { is: "eq", value }, line } };
   }
   const word = t.split(/\s+/)[0];
-  err(line, "SYNTAX", `not an example step: \`${t}\`${suggest(word, ["type", "click", "toggle", "choose", "press", "wait", "tick", "see", "snapshot", "restart", "steer", "open", "go back"])}`, col);
+  err(line, "SYNTAX", `not an example step: \`${t}\`${suggest(word, ["type", "click", "toggle", "choose", "press", "wait", "tick", "see", "snapshot", "restart", "steer", "open", "goBack"])}`, col);
 }
 
 // ---------------------------------------------------------------- semantic checks
@@ -1747,7 +1747,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       const r = records.get(v);
       if (!r) err(u.line, "UNKNOWN_NAME", `union ${u.name}: no record \`${v}\`${suggest(v, [...records.keys()].filter((x) => !records.get(x)!.union))}`);
       else if (r.union) err(u.line, "NOT_YET", `union ${u.name}: \`${v}\` is a union itself; a union of unions is not in the language yet`);
-      else if (r.fields.some((f) => f.name === u.union!.tag)) err(u.line, "DUPLICATE", `union ${u.name} is told apart by \`${u.union!.tag}\`, which is also a field of ${v}: name the tag otherwise (\`union ${u.name} by type: …\`)`);
+      else if (r.fields.some((f) => f.name === u.union!.tag)) err(u.line, "DUPLICATE", `union ${u.name} is told apart by \`${u.union!.tag}\`, which is also a field of ${v}: name the tag otherwise (\`union(${u.name}, …, by = type)\`)`);
     }
 
   const reservedSaid = new Set<string>(); // a job's state is also its screen: one name, one line, said once
@@ -1791,7 +1791,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
     if (typeNames.has(r.name)) err(r.line, "DUPLICATE", `type \`${r.name}\` is declared twice`);
     typeNames.add(r.name);
     checkReserved(r.name, r.line);
-    if (r.min !== undefined && r.max !== undefined && r.min > r.max) err(r.line, "BAD_BINDING", `${r.name}: from ${r.min} is above to ${r.max}`);
+    if (r.min !== undefined && r.max !== undefined && r.min > r.max) err(r.line, "BAD_BINDING", `${r.name}: \`min = ${r.min}\` is above \`max = ${r.max}\``);
   }
   const badKeys = new Set<string>();
   const checkType = (t: Type, line: number): boolean => {
@@ -1805,7 +1805,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       // The key is declared (`key code: Text`), or the field named `id`; never a field's position.
       const key = rec.fields.find((f) => f.name === (rec.key ?? "id"));
       if (!key) {
-        err(line, "NO_KEY", `${t.name} has no key, so \`ref ${t.name}\` holds nothing: name its key field \`id\`, or mark one \`key code: Text\``);
+        err(line, "NO_KEY", `${t.name} has no key, so \`ref(${t.name})\` holds nothing: name its key field \`id\`, or mark one \`key(code, Text)\``);
         return false;
       }
       const k = key.type.k === "Named" ? REFINED.get(key.type.name)?.base : key.type.k;
@@ -1837,7 +1837,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         if (!literalFits(item, inner.of, choices)) err(line, "TYPE", `${what}: item ${n + 1} must be ${typeToString(inner.of)}`);
         return;
       }
-      if (item.k !== "record") return err(line, "TYPE", `${what}: item ${n + 1} must be a ${rec.name}, written \`{ ${rec.fields.map((x) => `${x.name} = …`).slice(0, 2).join(", ")} }\``);
+      if (item.k !== "record") return err(line, "TYPE", `${what}: item ${n + 1} must be a ${rec.name}, written \`recordOf(${rec.fields.map((x) => `${x.name} = …`).slice(0, 2).join(", ")})\``);
       for (const fv of item.fields) {
         const field = rec.fields.find((x) => x.name === fv.name);
         if (!field) err(line, "UNKNOWN_NAME", `${what}, item ${n + 1}: ${rec.name} has no field \`${fv.name}\`${suggest(fv.name, rec.fields.map((x) => x.name))}`);
@@ -1860,10 +1860,10 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
     if (f.default.k === "table") {
       const table = f.default;
       const rec = f.type.k === "List" && f.type.of.k === "Named" ? records.get(f.type.of.name) : undefined;
-      if (!rec) return err(f.line, "BAD_BINDING", `a table fills a \`List <Record>\`; \`${f.name}\` is ${typeToString(f.type)}`);
+      if (!rec) return err(f.line, "BAD_BINDING", `rows (\`columns(…)\`, \`row(…)\`) fill a \`List(<Record>)\`; \`${f.name}\` is ${typeToString(f.type)}`);
       for (const col of new Set(table.columns)) if (!rec.fields.some((x) => x.name === col)) err(f.line + 1, "UNKNOWN_NAME", `${rec.name} has no field \`${col}\`${suggest(col, rec.fields.map((x) => x.name))}`);
       for (const rf of rec.fields)
-        if (!table.columns.includes(rf.name) && !rf.default && rf.type.k !== "Maybe") err(f.line + 1, "BAD_BINDING", `the table needs a \`${rf.name}\` column (${rec.name}.${rf.name} has no default)`);
+        if (!table.columns.includes(rf.name) && !rf.default && rf.type.k !== "Maybe") err(f.line + 1, "BAD_BINDING", `\`columns(…)\` needs \`${rf.name}\` (${rec.name}.${rf.name} has no default)`);
       table.rows.forEach((row, i) =>
         row.forEach((cell, j) => {
           const rf = rec.fields.find((x) => x.name === table.columns[j]);
@@ -1892,7 +1892,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       const inner = recordList(f.type);
       const deeper = inner ? records.get(inner)!.fields.find((x) => recordList(x.type)) : undefined;
       if (inner && deeper && f.line < LINE_BASE)
-        err(f.line, "NOT_YET", inner === r.name ? `\`${f.name}: ${typeToString(f.type)}\`: a record that holds a list of its own kind (a tree) is not in the language yet` : `\`${f.name}: ${typeToString(f.type)}\`: a ${inner} holds a list of records itself (\`${deeper.name}: ${typeToString(deeper.type)}\`), and lists three levels deep are not in the language yet; keep the deepest part in a list of its own with a \`ref\` back`);
+        err(f.line, "NOT_YET", inner === r.name ? `\`${f.name}\` (${typeToString(f.type)}): a record that holds a list of its own kind (a tree) is not in the language yet` : `\`${f.name}\` (${typeToString(f.type)}): a ${inner} holds a list of records itself (\`${deeper.name}\`, ${typeToString(deeper.type)}), and lists three levels deep are not in the language yet; keep the deepest part in a list of its own with a \`ref\` back`);
     }
   }
   const state = new Map<string, Field>();
@@ -1902,7 +1902,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
     checkReserved(f.name, f.line);
     checkRequestPart(f.name, f.line);
     checkDefault(f, checkType(f.type, f.line));
-    if (f.type.k === "Named" && records.has(f.type.name)) err(f.line, "BAD_BINDING", `state of record type needs a literal default; use \`${f.type.name} or nothing = nothing\``);
+    if (f.type.k === "Named" && records.has(f.type.name)) err(f.line, "BAD_BINDING", `state of record type needs a literal default; use \`has(${f.name}, Maybe(${f.type.name}), nothing)\``);
   }
   const derived = new Set<string>();
   for (const d of app.derive) {
@@ -1916,7 +1916,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
   // The api profile has endpoints instead of a screen.
   if (app.kind === "layer") return checkLayer(app, err, warn, checkType);
   if (app.profile === "api") return checkApi(app, err, warn, { records, choices, state, derived, checkType, checkReserved });
-  if (app.endpoints?.length) err(app.endpoints[0].line, "SYNTAX", "endpoints belong to the api profile: add `profile api`");
+  if (app.endpoints?.length) err(app.endpoints[0].line, "SYNTAX", "endpoints belong to the api profile: add `profile(api)`");
 
   // Screen: scopes and bindings. `path` is the lists an element is in, outermost first: a row
   // element of `tasks` has [tasks]; one of `items` inside a task's row has [tasks, items].
@@ -1931,7 +1931,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
     for (const el of els) {
       if (el.kind !== "heading") {
         const before = scope.get(el.name);
-        const shared = "a row and the rows of its inner lists share one scope, so a handler (`on click …`) names one element; give one of them another name";
+        const shared = "a row and the rows of its inner lists share one scope, so a handler (`on(click, …)`) names one element; give one of them another name";
         if (before) err(el.line, "DUPLICATE", before.inner ? `element \`${el.name}\` is already in the rows of list ${before.inner.name}, inside this row of list ${list!.name}: ${shared}` : before.list && list && before.list !== list ? `element \`${el.name}\` is already in this row of list ${before.list.name}, around list ${list.name}: ${shared}` : `element \`${el.name}\` is already on the screen${list ? ` in list ${list.name}` : ""}`);
         scope.set(el.name, { el, list });
         checkReserved(el.name, el.line);
@@ -1941,7 +1941,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         lists.push(el);
         // A list of plain values shows each value as a row: it has no row elements to declare.
         if (PLAIN.includes(el.of!)) {
-          if (el.children.length) err(el.line, "SYNTAX", `\`list ${el.name} of ${el.of}\` shows each value as a row; it has no row elements to declare`);
+          if (el.children.length) err(el.line, "SYNTAX", `\`list(${el.name}, of = ${el.of})\` shows each value as a row; it has no row elements to declare`);
         } else if (!path.length) walk(el.children, [el], new Map());
         else {
           const child = new Map([...scope].filter(([, v]) => !v.inner));
@@ -1978,12 +1978,12 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
     switch (el.kind) {
       case "text":
         if (!el.expr && !(list ? rowField : st || derived.has(el.name)))
-          err(el.line, "UNKNOWN_NAME", `\`text ${el.name}\` shows nothing: declare ${list ? `field \`${el.name}\` in ${list.of}` : `state or derive \`${el.name}\``}, or write \`text ${el.name} = …\``);
+          err(el.line, "UNKNOWN_NAME", `\`text(${el.name})\` shows nothing: declare ${list ? `field \`${el.name}\` in ${list.of}` : `state or derive \`${el.name}\``}, or write \`text(${el.name}, "…")\` or \`text(${el.name}, is = "…")\``);
         break;
       case "field": {
         const f = list ? rowField : st;
-        if (!f) err(el.line, "BAD_BINDING", `\`field ${el.name}\` edits \`${el.name}\` in ${where}, which is not declared${list ? ` (add \`${el.name}: Text\` to ${list.of})` : " (add `" + el.name + `: Text = ""\` to state)`}`);
-        else if (f.type.k !== "Text") err(el.line, "BAD_BINDING", `\`field ${el.name}\` needs \`${el.name}\` to be Text (is ${typeToString(f.type)})`);
+        if (!f) err(el.line, "BAD_BINDING", `\`field(${el.name})\` edits \`${el.name}\` in ${where}, which is not declared${list ? ` (add \`has(${el.name}, Text)\` to ${list.of})` : ` (add \`has(${el.name}, Text, "")\` to state)`}`);
+        else if (f.type.k !== "Text") err(el.line, "BAD_BINDING", `\`field(${el.name})\` needs \`${el.name}\` to be Text (is ${typeToString(f.type)})`);
         break;
       }
       case "select":
@@ -1991,7 +1991,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
           const f = list ? rowField : st;
           // What is chosen, or nothing: `Text or nothing` (a plain `Text` with "" for none is the older spelling).
           const ft = f && (f.type.k === "Maybe" ? f.type.of : f.type);
-          if (!f || ft?.k !== "Text") err(el.line, "BAD_BINDING", `\`select ${el.name} from …\` edits \`${el.name}\` in ${where}, which must be \`Text or nothing\` (nothing: none is chosen)${list ? ` (add \`${el.name}: Text or nothing = nothing\` to ${list.of})` : ` (\`${el.name}: Text or nothing = nothing\` in state)`}`);
+          if (!f || ft?.k !== "Text") err(el.line, "BAD_BINDING", `\`select(${el.name}, from = …)\` edits \`${el.name}\` in ${where}, which must be \`Maybe(Text)\` (nothing: none is chosen)${list ? ` (add \`has(${el.name}, Maybe(Text), nothing)\` to ${list.of})` : ` (\`has(${el.name}, Maybe(Text), nothing)\` in state)`}`);
           const src = state.get(el.from.list);
           // Inside an inner row the options may also come from a list field of a row it is in (the outer row's).
           const rowSrc = path.slice(0, -1).map((l) => records.get(l.of!)?.fields.find((x) => x.name === el.from!.list)).find((x) => !!x);
@@ -2002,33 +2002,33 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
           else if (srcRec && srcRec.fields.find((x) => x.name === el.from!.field)?.type.k !== "Text") err(el.line, "BAD_BINDING", `${srcRec.name} needs a Text field \`${el.from.field}\``);
         } else {
           const f = list ? rowField : st;
-          if (!f) err(el.line, "BAD_BINDING", `\`select ${el.name}\` edits \`${el.name}\` in ${where}, which is not declared${list ? ` (add \`${el.name}: <Choice>\` to ${list.of})` : ""}`);
-          else if (f.type.k !== "Named" || !choices.has(f.type.name)) err(el.line, "BAD_BINDING", `\`select ${el.name}\` needs \`${el.name}\` to be a choice (is ${typeToString(f.type)})`);
+          if (!f) err(el.line, "BAD_BINDING", `\`select(${el.name})\` edits \`${el.name}\` in ${where}, which is not declared${list ? ` (add \`has(${el.name}, <Choice>)\` to ${list.of})` : ""}`);
+          else if (f.type.k !== "Named" || !choices.has(f.type.name)) err(el.line, "BAD_BINDING", `\`select(${el.name})\` needs \`${el.name}\` to be a choice (is ${typeToString(f.type)})`);
         }
         break;
       case "checkbox": {
         const f = list ? rowField : st;
-        if (!f) err(el.line, "BAD_BINDING", `\`checkbox ${el.name}\` flips a Bool \`${el.name}\` in ${where}, which is not declared`);
-        else if (f.type.k !== "Bool") err(el.line, "BAD_BINDING", `\`checkbox ${el.name}\` needs \`${el.name}\` to be Bool (is ${typeToString(f.type)})`);
+        if (!f) err(el.line, "BAD_BINDING", `\`checkbox(${el.name})\` flips a Bool \`${el.name}\` in ${where}, which is not declared`);
+        else if (f.type.k !== "Bool") err(el.line, "BAD_BINDING", `\`checkbox(${el.name})\` needs \`${el.name}\` to be Bool (is ${typeToString(f.type)})`);
         break;
       }
       case "progress":
-        if (!el.expr && !(list ? rowField : st || derived.has(el.name))) err(el.line, "UNKNOWN_NAME", `\`progress ${el.name}\` shows nothing: declare state or derive \`${el.name}\` (0–100), or write \`progress ${el.name} = …\``);
+        if (!el.expr && !(list ? rowField : st || derived.has(el.name))) err(el.line, "UNKNOWN_NAME", `\`progress(${el.name})\` shows nothing: declare state or derive \`${el.name}\` (0–100), or write \`progress(${el.name}, is = "…")\``);
         break;
       case "list":
         if (!PLAIN.includes(el.of!) && !records.has(el.of!)) err(el.line, "UNKNOWN_NAME", `unknown record or value type \`${el.of}\`${suggest(el.of!, [...records.keys(), ...PLAIN])}`);
         // A table inside a table's row is an accessibility anti-pattern; a treegrid is its own presentation (later).
-        if (list && el.as === "table" && list.as === "table") err(el.line, "NOT_YET", `\`list ${el.name} … as table\` inside a row of the table ${list.name}: a table inside a table is not in the language yet; without \`as\` the inner list sits in a cell of its own`);
+        if (list && el.as === "table" && list.as === "table") err(el.line, "NOT_YET", `\`list(${el.name}, …, as = table)\` inside a row of the table ${list.name}: a table inside a table is not in the language yet; without \`as =\` the inner list sits in a cell of its own`);
         if (!el.expr && list) {
           // A list inside a row shows the row item's field (as `text x` shows the row's field `x`).
-          if (!rowField) err(el.line, "BAD_BINDING", `\`list ${el.name} of ${el.of}\` inside list ${list.name} shows the row's field \`${el.name}\`, which ${list.of} does not have (add \`${el.name}: List ${el.of} = []\` to ${list.of}), or write \`list ${el.name} of ${el.of} = …\``);
-          else if (rowField.type.k !== "List") err(el.line, "BAD_BINDING", `\`${list.of}.${el.name}\` must be \`List ${el.of}\` to be shown as a list (is ${typeToString(rowField.type)})`);
-          else if (typeToString(rowField.type.of) !== el.of) err(el.line, "TYPE", `\`list ${el.name} of ${el.of}\`: ${list.of}.${el.name} is ${typeToString(rowField.type)}, so its rows are ${typeToString(rowField.type.of)}s`);
+          if (!rowField) err(el.line, "BAD_BINDING", `\`list(${el.name}, of = ${el.of})\` inside list ${list.name} shows the row's field \`${el.name}\`, which ${list.of} does not have (add \`has(${el.name}, List(${el.of}), listOf())\` to ${list.of}), or write \`list(${el.name}, of = ${el.of}, is = "…")\``);
+          else if (rowField.type.k !== "List") err(el.line, "BAD_BINDING", `\`${list.of}.${el.name}\` must be \`List(${el.of})\` to be shown as a list (is ${typeToString(rowField.type)})`);
+          else if (typeToString(rowField.type.of) !== el.of) err(el.line, "TYPE", `\`list(${el.name}, of = ${el.of})\`: ${list.of}.${el.name} is ${typeToString(rowField.type)}, so its rows are ${typeToString(rowField.type.of)}s`);
         } else if (!el.expr) {
           const f = st;
-          if (!f && !derived.has(el.name)) err(el.line, "UNKNOWN_NAME", `\`list ${el.name}\` shows nothing: declare state or derive \`${el.name}\`, or write \`list ${el.name} of ${el.of} = …\``);
+          if (!f && !derived.has(el.name)) err(el.line, "UNKNOWN_NAME", `\`list(${el.name}, of = ${el.of})\` shows nothing: declare state or derive \`${el.name}\`, or write \`list(${el.name}, of = ${el.of}, is = "…")\``);
           else if (f && !(f.type.k === "List" && typeToString(f.type.of) === el.of))
-            err(el.line, "BAD_BINDING", `state \`${el.name}\` must be \`List ${el.of}\` (is ${typeToString(f.type)})`);
+            err(el.line, "BAD_BINDING", `state \`${el.name}\` must be \`List(${el.of})\` (is ${typeToString(f.type)})`);
         }
         break;
     }
@@ -2040,7 +2040,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
   for (const { el } of all) {
     if (!el.as) continue;
     if (/^[A-Z]/.test(el.as)) {
-      if (!components.has(el.as)) err(el.line, "UNKNOWN_NAME", `no component \`${el.as}\`${suggest(el.as, [...components])}; declare it with \`component ${el.as} "…"\``);
+      if (!components.has(el.as)) err(el.line, "UNKNOWN_NAME", `no component \`${el.as}\`${suggest(el.as, [...components])}; declare it with \`component(${el.as}, "…")\``);
       const base = app.components.find((c) => c.name === el.as)?.base;
       if (base && !PRESENTATIONS[el.kind].includes(base)) err(el.line, "BAD_BINDING", `component ${el.as} is a \`${base}\`, which a ${el.kind} cannot be`);
       usedComponents.add(el.as);
@@ -2066,19 +2066,19 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
     return lv.length === inner.length && lv.every((x, i) => !x.list || x.list === inner[i].name);
   };
   const inWords = (path: Element[]) => [...path].reverse().map((l, i) => `${i ? "inside " : ""}list ${l.name}`).join(", ");
-  const rowsWords = (path: Element[]) => path.map(() => "on row 1").join(" ");
+  const rowsWords = (path: Element[]) => path.map((_, i) => (i ? "inRow = 1" : "row = 1")).join(", ");
   const verbKind = VERB_KINDS as Record<string, ElementKind>;
   const handled = new Set<string>();
   for (const h of app.handlers) {
     if (h.verb === "tick") {
-      if (!app.clockMs) err(h.line, "BAD_BINDING", "`on tick` needs a `clock every …` block");
+      if (!app.clockMs) err(h.line, "BAD_BINDING", "`on(tick)` needs a clock: `clock(1s)`");
       continue;
     }
     if (h.verb === "start") continue;
     if (h.verb === "open") {
       const key = `open ${h.target}`;
-      if (!app.screens?.some((s) => s.name === h.target)) err(h.line, "UNKNOWN_NAME", `no screen \`${h.target}\`${app.screens?.length ? suggest(h.target, app.screens.map((s) => s.name)) : " (this app has one screen: use `on start`)"}`);
-      if (handled.has(key)) err(h.line, "DUPLICATE", `there is already an \`on ${key}\``);
+      if (!app.screens?.some((s) => s.name === h.target)) err(h.line, "UNKNOWN_NAME", `no screen \`${h.target}\`${app.screens?.length ? suggest(h.target, app.screens.map((s) => s.name)) : " (this app has one screen: use `on(start)`)"}`);
+      if (handled.has(key)) err(h.line, "DUPLICATE", `there is already an \`on(${h.verb}, ${h.target})\``);
       handled.add(key);
       continue;
     }
@@ -2086,11 +2086,11 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       // `on event tickets.ticketCreated`: a client alias and an event of its contract.
       const [alias, ev] = h.target.split(".");
       const client = app.clients?.find((c) => c.alias === alias);
-      if (ev === undefined) err(h.line, "SYNTAX", `\`on event\` names a client's event: \`on event ${alias}.<event>\``);
-      else if (!client) err(h.line, "UNKNOWN_NAME", `no client \`${alias}\`; declare it with \`uses <contract> as ${alias}\``);
+      if (ev === undefined) err(h.line, "SYNTAX", `\`on(event, …)\` names a client's event: \`on(event, ${alias}.<event>)\``);
+      else if (!client) err(h.line, "UNKNOWN_NAME", `no client \`${alias}\`; declare it with \`uses(<contract>, as = ${alias})\``);
       else if (!client.contract.events?.some((e) => e.name === ev)) err(h.line, "UNKNOWN_NAME", `contract ${client.contract.name} has no event \`${ev}\`${suggest(ev ?? "", client.contract.events?.map((e) => e.name) ?? [])}`);
       const key = `event ${h.target}`;
-      if (handled.has(key)) err(h.line, "DUPLICATE", `there is already an \`on ${key}\``);
+      if (handled.has(key)) err(h.line, "DUPLICATE", `there is already an \`on(${h.verb}, ${h.target})\``);
       handled.add(key);
       continue;
     }
@@ -2098,20 +2098,20 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       // `on answer tickets.listTickets`: a client alias and an endpoint of its contract.
       const [alias, ep] = h.target.split(".");
       const client = app.clients?.find((c) => c.alias === alias);
-      if (ep === undefined) err(h.line, "SYNTAX", `\`on answer\` names a client's endpoint: \`on answer ${alias}.<endpoint>\``);
-      else if (!client) err(h.line, "UNKNOWN_NAME", `no client \`${alias}\`; declare it with \`uses <contract> as ${alias}\``);
+      if (ep === undefined) err(h.line, "SYNTAX", `\`on(answer, …)\` names a client's endpoint: \`on(answer, ${alias}.<endpoint>)\``);
+      else if (!client) err(h.line, "UNKNOWN_NAME", `no client \`${alias}\`; declare it with \`uses(<contract>, as = ${alias})\``);
       else if (!client.contract.endpoints?.some((e) => e.name === ep)) err(h.line, "UNKNOWN_NAME", `contract ${client.contract.name} has no endpoint \`${ep}\`${suggest(ep ?? "", client.contract.endpoints?.map((e) => e.name) ?? [])}`);
       const key = `answer ${h.target}`;
-      if (handled.has(key)) err(h.line, "DUPLICATE", `there is already an \`on ${key}\``);
+      if (handled.has(key)) err(h.line, "DUPLICATE", `there is already an \`on(${h.verb}, ${h.target})\``);
       handled.add(key);
       continue;
     }
     const found = findEl(h.target);
     const want = verbKind[h.verb];
     if (!found.length) err(h.line, "UNKNOWN_NAME", `no element \`${h.target}\` on the screen${suggest(h.target, all.map((a) => a.el.name))}`);
-    else if (!found.some((f) => f.el.kind === want)) err(h.line, "BAD_BINDING", `\`on ${h.verb}\` needs a ${want}; \`${h.target}\` is a ${found[0].el.kind}`);
+    else if (!found.some((f) => f.el.kind === want)) err(h.line, "BAD_BINDING", `\`on(${h.verb}, …)\` needs a ${want}; \`${h.target}\` is a ${found[0].el.kind}`);
     const key = `${h.verb} ${h.target}`;
-    if (handled.has(key)) err(h.line, "DUPLICATE", `there is already an \`on ${key}\``);
+    if (handled.has(key)) err(h.line, "DUPLICATE", `there is already an \`on(${h.verb}, ${h.target})\``);
     handled.add(key);
   }
   // Calls: `call @tickets.createTicket …` must name an endpoint of a client, and its answer should be handled.
@@ -2121,7 +2121,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         for (const m of st.matchAll(/\bcall\s+@?([a-z]\w*)\.([a-z]\w*)/gi)) {
           const line = h.stepLines?.[i] ?? h.line;
           const client = app.clients.find((c) => c.alias === m[1]);
-          if (!client) err(line, "UNKNOWN_NAME", `no client \`${m[1]}\`; declare it with \`uses <contract> as ${m[1]}\``);
+          if (!client) err(line, "UNKNOWN_NAME", `no client \`${m[1]}\`; declare it with \`uses(<contract>, as = ${m[1]})\``);
           else if (!client.contract.endpoints?.some((e) => e.name === m[2])) err(line, "UNKNOWN_NAME", `contract ${client.contract.name} has no endpoint \`${m[2]}\`${suggest(m[2], client.contract.endpoints?.map((e) => e.name) ?? [])}`);
         }
   // Undo: `undo @pay.charge …` takes back an effect through the endpoint its contract names in `undone by`.
@@ -2132,7 +2132,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
           const line = h.stepLines?.[i] ?? h.line;
           const ep = app.clients.find((c) => c.alias === m[1])?.contract.endpoints?.find((e) => e.name === m[2]);
           if (!ep) err(line, "UNKNOWN_NAME", `no endpoint \`${m[1]}.${m[2]}\` to undo`);
-          else if (!ep.undoneBy) err(line, "EFFECT", `\`${m[1]}.${m[2]}\` cannot be undone: its contract names no \`undone by\``);
+          else if (!ep.undoneBy) err(line, "EFFECT", `\`${m[1]}.${m[2]}\` cannot be undone: its contract names no \`undoneBy\``);
         }
   // `its status is held` / `rejected` come only from the agreement: an `effect external` endpoint of an api used `through std.actions`.
   for (const h of app.handlers) {
@@ -2144,8 +2144,8 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
     for (const [i, st] of h.steps.entries())
       for (const m of st.matchAll(/\bits\s+status\s+is\s+(held|rejected)\b/g)) {
         const line = h.stepLines?.[i] ?? h.line;
-        if (client!.through?.layer !== "std.actions") err(line, "EFFECT", `\`its status is ${m[1]}\`: only a call that waits for approval is ${m[1]}, and \`${h.target}\` does not go \`through std.actions\` (add it under \`uses … as ${alias}\`)`);
-        else if (!ep.effect) err(line, "EFFECT", `\`its status is ${m[1]}\`: the agreement only holds calls that reach outside, and \`${h.target}\` has no \`effect external\` in its contract`);
+        if (client!.through?.layer !== "std.actions") err(line, "EFFECT", `\`its status is ${m[1]}\`: only a call that waits for approval is ${m[1]}, and \`${h.target}\` does not go through \`std.actions\` (add \`through(std.actions)\` in the block of \`uses(…, as = ${alias})\`)`);
+        else if (!ep.effect) err(line, "EFFECT", `\`its status is ${m[1]}\`: the agreement only holds calls that reach outside, and \`${h.target}\` has no \`effect(external)\` in its contract`);
       }
   }
   // The manifest: `uses … as notes only listNotes, noteCreated` names what this app may use of an
@@ -2154,9 +2154,9 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
   for (const c of app.clients ?? []) {
     if (!c.only || (c.line ?? 0) >= LINE_BASE) continue;
     const names = new Set([...(c.contract.endpoints ?? []).map((e) => e.name), ...(c.contract.events ?? []).map((e) => e.name)]);
-    for (const n of c.only) if (!names.has(n)) err(c.line ?? 1, "UNKNOWN_NAME", `\`only ${n}\`: contract ${c.contract.name} has no endpoint or event \`${n}\`${suggest(n, [...names])}`);
+    for (const n of c.only) if (!names.has(n)) err(c.line ?? 1, "UNKNOWN_NAME", `\`only = ${n}\`: contract ${c.contract.name} has no endpoint or event \`${n}\`${suggest(n, [...names])}`);
     const used = [...usedApi[c.alias].endpoints, ...usedApi[c.alias].events];
-    for (const n of used) if (!c.only.includes(n)) err(c.line ?? 1, "UNDECLARED", `the app uses \`${c.alias}.${n}\`, which \`only\` does not list: add it, or stop using it`);
+    for (const n of used) if (!c.only.includes(n)) err(c.line ?? 1, "UNDECLARED", `the app uses \`${c.alias}.${n}\`, which \`only =\` does not list: add it, or stop using it`);
   }
 
   // Examples.
@@ -2199,13 +2199,13 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       // `see last = [{ … }]` (1.1): a job's state field that is a `Json`, compared as JSON; a screen shows none.
       if (s.do === "see" && s.check.is === "eq" && s.check.json) {
         const f = app.profile === "job" ? app.state.find((x) => x.name === s.target) : undefined;
-        if (!f || strip1(f.type).k !== "Json") err(s.line, "TYPE", `\`see ${s.target} = …\` with a list or record compares a Json as JSON: a job's state field that is a Json${f ? `, but ${s.target} is ${typeToString(f.type)}` : ""}`);
+        if (!f || strip1(f.type).k !== "Json") err(s.line, "TYPE", `\`see(${s.target}, …)\` with a list or record compares a Json as JSON: a job's state field that is a Json${f ? `, but ${s.target} is ${typeToString(f.type)}` : ""}`);
         else seen.add(s.target);
         continue;
       }
       if (s.do === "tick") {
         // `tick` needs a clock tick; `wait` needs one, or an app that reads the clock (@now, @today).
-        if (!app.clockMs && !(s.ms && (usesClock(app) || app.clients?.some((c) => c.providerClock)))) err(s.line, "STEP", s.ms ? "`wait` moves the clock on: it needs `clock every …`, or sentences that read `@now` or `@today` (here or in a provider named in `tested with`)" : "`tick` needs a `clock every …` block");
+        if (!app.clockMs && !(s.ms && (usesClock(app) || app.clients?.some((c) => c.providerClock)))) err(s.line, "STEP", s.ms ? "`wait` moves the clock on: it needs `clock(…)`, or sentences that read `@now` or `@today` (here or in a provider named in `testedWith`)" : "`tick` needs a clock: `clock(1s)`");
         continue;
       }
       if (s.do === "call" && s.endpoint.includes(".")) {
@@ -2213,10 +2213,10 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         const [alias, epName] = s.endpoint.split(".");
         const client = app.clients?.find((c) => c.alias === alias);
         const ep = client?.contract.endpoints?.find((e) => e.name === epName);
-        if (!client) err(s.line, "UNKNOWN_NAME", `no client \`${alias}\`; declare it with \`uses <contract> as ${alias}\``);
+        if (!client) err(s.line, "UNKNOWN_NAME", `no client \`${alias}\`; declare it with \`uses(<contract>, as = ${alias})\``);
         else if (!ep) err(s.line, "UNKNOWN_NAME", `contract ${client.contract.name} has no endpoint \`${epName}\``);
         else {
-          if (!client.testedWith) err(s.line, "STEP", `another client's call needs a provider: add \`tested with "…"\` under \`uses ${client.contract.name} as ${alias}\``);
+          if (!client.testedWith) err(s.line, "STEP", `another client's call needs a provider: add \`testedWith("…")\` in the block of \`uses(${client.contract.name}, as = ${alias})\``);
           for (const a of s.args) if (!ep.params.some((p) => p.name === a.name)) err(s.line, "UNKNOWN_NAME", `endpoint ${epName} has no param \`${a.name}\` (${ep.params.map((p) => p.name).join(", ") || "none"})`);
         }
         if (ex.line === 0) err(s.line, "SYNTAX", "`always` holds only `see` checks");
@@ -2227,12 +2227,12 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         continue;
       }
       if (s.do === "call" || s.do === "request") {
-        err(s.line, "STEP", `\`${s.do}\` belongs to the api profile (add \`profile api\`); a screen is driven with click, type, toggle and choose`);
+        err(s.line, "STEP", `\`${s.do}\` belongs to the api profile (add \`profile(api)\`); a screen is driven with click, type, toggle and choose`);
         continue;
       }
       if (s.do === "open" || s.do === "back") {
         if (ex.line === 0) err(s.line, "SYNTAX", "`always` holds only `see` checks");
-        else if (!app.screens?.length) err(s.line, "STEP", `\`${s.do === "open" ? "open" : "go back"}\` moves between screens; this app has one screen`);
+        else if (!app.screens?.length) err(s.line, "STEP", `\`${s.do === "open" ? "open" : "goBack"}\` moves between screens; this app has one screen`);
         else if (s.do === "open" && !app.screens.some((sc) => screenMatch(sc.path, s.path))) err(s.line, "STEP", `\`${s.path}\` is no screen's address (${app.screens.map((sc) => sc.path).join(", ")}); an unknown address shows the first screen, which is rarely what an example means`);
         else if (s.do === "open") goTo(app.screens.find((sc) => screenMatch(sc.path, s.path))?.name);
         else goBack();
@@ -2246,12 +2246,12 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         const client = app.clients?.find((c) => c.alias === s.api);
         if (ex.line === 0) err(s.line, "SYNTAX", "`always` holds only `see` checks");
         else if (!client) err(s.line, "STEP", `\`steer\` goes wrong on the way to an api this screen uses; there is no \`${s.api}\`${app.clients?.length ? ` (${app.clients.map((c) => c.alias).join(", ")})` : ""}`);
-        else if (!client.testedWith) err(s.line, "STEP", `\`steer ${s.api}\` needs a real provider to go wrong with: add \`tested with "…"\` to its \`uses\``);
+        else if (!client.testedWith) err(s.line, "STEP", `\`steer(${s.api}, …)\` needs a real provider to go wrong with: add \`testedWith("…")\` to its \`uses\``);
         continue;
       }
       if (s.do === "size") {
         if (ex.line === 0) err(s.line, "SYNTAX", "`always` holds only `see` checks");
-        else if (!app.sizes) err(s.line, "STEP", "`size …` shows the app at another size: declare them first, `sizes Compact | Standard`");
+        else if (!app.sizes) err(s.line, "STEP", "`size(…)` shows the app at another size: declare them first, `sizes(Compact, Standard)`");
         else if (!app.sizes.includes(s.size)) err(s.line, "UNKNOWN_NAME", `no size \`${s.size}\` (${app.sizes.join(", ")})`);
         continue;
       }
@@ -2279,8 +2279,8 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       }
       // `see screen = ticket`, `see path = "/tickets/2"`: where an app with several screens is.
       if (s.do === "see" && (s.target === "screen" || s.target === "path") && !findEl(s.target).length) {
-        if (!app.screens?.length) err(s.line, "STEP", `\`see ${s.target}\` is for apps with several screens`);
-        else if (s.check.is !== "eq") err(s.line, "STEP", `write \`see ${s.target} = ${s.target === "screen" ? app.screens[0].name : '"/"'}\``);
+        if (!app.screens?.length) err(s.line, "STEP", `\`see(${s.target}, …)\` is for apps with several screens`);
+        else if (s.check.is !== "eq") err(s.line, "STEP", `write \`see(${s.target}, ${s.target === "screen" ? app.screens[0].name : '"/"'})\``);
         else if (s.target === "screen" && !app.screens.some((sc) => sc.name === (s.check as { value: string }).value)) err(s.line, "UNKNOWN_NAME", `no screen \`${(s.check as { value: string }).value}\`${suggest((s.check as { value: string }).value, app.screens.map((sc) => sc.name))}`);
         else if (s.target === "path") {
           const value = (s.check as { value: string }).value;
@@ -2302,8 +2302,8 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       // 1.1: `press Escape [in x]`: a dialog or drawer the app dismisses (`on dismiss x`).
       if (s.do === "press") {
         const handled = app.handlers.filter((h) => h.verb === "dismiss").map((h) => h.target);
-        if (s.target && !handled.includes(s.target)) err(s.line, "STEP", `\`press Escape in ${s.target}\` does nothing: there is no \`on dismiss ${s.target}\``);
-        else if (!s.target && !handled.length) err(s.line, "STEP", "`press Escape` does nothing: no dialog or drawer here has `on dismiss …`");
+        if (s.target && !handled.includes(s.target)) err(s.line, "STEP", `\`press(Escape, in = ${s.target})\` does nothing: there is no \`on(dismiss, ${s.target})\``);
+        else if (!s.target && !handled.length) err(s.line, "STEP", "`press(Escape)` does nothing: no dialog or drawer here has `on(dismiss, …)`");
         continue;
       }
       const cands = findEl(s.target).filter((c) => onScreen(c.el) && fitsRows(c, at));
@@ -2313,18 +2313,18 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         const levels = levelsOf(at);
         const deep = any.find((a) => a.path.length > 1);
         if (elsewhere) err(s.line, "STEP", `\`${s.target}\` is on screen \`${elsewhere.el.screen}\`, not \`${current}\`; \`open\` or \`go to\` it first`);
-        else if (any.length && at && any.every((a) => !a.list)) err(s.line, "STEP", `\`${s.target}\` is not inside a list; drop \`on row …\``);
-        else if (any.length && !at) err(s.line, "STEP", `\`${s.target}\` is inside ${inWords(any[0].path)}; say which row${any[0].path.length > 1 ? "s (one `on row` per level, the innermost first)" : ""}: \`… ${rowsWords(any[0].path)}\``);
+        else if (any.length && at && any.every((a) => !a.list)) err(s.line, "STEP", `\`${s.target}\` is not inside a list; drop \`row =\``);
+        else if (any.length && !at) err(s.line, "STEP", `\`${s.target}\` is inside ${inWords(any[0].path)}; say which row${any[0].path.length > 1 ? "s (`row =` for the innermost, `inRow =` for the row around it)" : ""}: \`${rowsWords(any[0].path)}\``);
         else if (any.length && any.every((a) => a.path.length !== levels.length)) {
           const a = any[0];
-          err(s.line, "STEP", `\`${s.target}\` is inside ${inWords(a.path)}: ${a.path.length > levels.length ? `say which rows, one \`on row\` per level, the innermost first: \`… ${rowsWords(a.path)}\`` : `that is ${a.path.length > 1 ? `${a.path.length} levels of rows, so one \`on row\` per level` : "one level of rows, so one `on row`"}: \`… ${rowsWords(a.path)}\``}`);
+          err(s.line, "STEP", `\`${s.target}\` is inside ${inWords(a.path)}: ${a.path.length > levels.length ? `say which rows, \`row =\` for the innermost and \`inRow =\` for the row around it: \`${rowsWords(a.path)}\`` : `that is ${a.path.length > 1 ? `${a.path.length} levels of rows, so \`row =\` and \`inRow =\`` : "one level of rows, so `row =` alone"}: \`${rowsWords(a.path)}\``}`);
         } else if (deep && levels.length === deep.path.length && levels.some((x, i) => x.list && [...deep.path].reverse().some((l, j) => j !== i && l.name === x.list)))
-          err(s.line, "STEP", `\`${s.target}\` is inside ${inWords(deep.path)}: rows are named innermost first: \`… ${[...deep.path].reverse().map((l) => `on row 1 of ${l.name}`).join(" ")}\``);
+          err(s.line, "STEP", `\`${s.target}\` is inside ${inWords(deep.path)}: \`row =\` and \`of =\` name the innermost row, \`inRow =\` and \`inOf =\` the row around it: \`${[...deep.path].reverse().map((l, i) => (i ? `inRow = 1, inOf = ${l.name}` : `row = 1, of = ${l.name}`)).join(", ")}\``);
         else err(s.line, "UNKNOWN_NAME", `no element \`${s.target}\`${at?.list ? ` in list ${at.list}` : ""}${suggest(s.target, all.map((a) => a.el.name))}`);
         continue;
       }
       if (cands.length > 1) {
-        if (at) err(s.line, "STEP", `\`${s.target}\` is in several lists; add \`of <list>\``);
+        if (at) err(s.line, "STEP", `\`${s.target}\` is in several lists; add \`of = <list>\``);
         else err(s.line, "STEP", `\`${s.target}\` is ambiguous: it is declared more than once`);
         continue;
       }
@@ -2348,10 +2348,10 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         case "choose": {
           need(["select"], "choose in");
           if (el.from) {
-            if (!s.quoted) err(s.line, "STEP", `options of \`${el.name}\` are texts: write \`choose "${s.value}" in ${el.name}\``);
+            if (!s.quoted) err(s.line, "STEP", `options of \`${el.name}\` are texts: write \`choose("${s.value}", in = ${el.name})\``);
             break;
           }
-          if (s.quoted) err(s.line, "STEP", `options of \`${el.name}\` are choice values: write \`choose ${s.value} in ${el.name}\` without quotes`);
+          if (s.quoted) err(s.line, "STEP", `options of \`${el.name}\` are choice values: write \`choose(${s.value}, in = ${el.name})\` without quotes`);
           // A select inside a list row sets the row item's field; a top-level one, the state field.
           const t = list ? app.records.find((r) => r.name === list.of)?.fields.find((f) => f.name === el.name)?.type : state.get(el.name)?.type;
           const ch = t?.k === "Named" ? choices.get(t.name) : undefined;
@@ -2364,8 +2364,8 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
           const c: Check = s.check;
           if (c.is === "rows") need(["list"], "count rows of");
           else if (c.is === "eq") need(["text", "field", "select", "button", "progress"], "compare the value of");
-          else if (c.is === "disabled" || c.is === "enabled") need(["button"], `check \`is ${c.is}\` on`);
-          else if (c.is === "checked" || c.is === "unchecked") need(["checkbox"], `check \`is ${c.is}\` on`);
+          else if (c.is === "disabled" || c.is === "enabled") need(["button"], `check \`${c.is}\` on`);
+          else if (c.is === "checked" || c.is === "unchecked") need(["checkbox"], `check \`${c.is}\` on`);
           else if (c.is === "tone") {
             if (c.value && !TONES.includes(c.value)) err(s.line, "UNKNOWN_NAME", `\`${c.value}\` is not a tone (${TONES.join(", ")})`);
             else if (!el.tones?.length) err(s.line, "STEP", `\`${el.name}\` has no \`tone\`: this check proves nothing`);
@@ -2391,6 +2391,8 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
 
 /** A see-target on a raw answer: \`status\`, \`header.x\`, \`body…\` (layers), or the same after \`request.\` (apps). */
 const RAW_TARGET = /^(?:request\.)?(status|header\.[a-z0-9-]+|body(?:[.[].*)?)$/;
+/** A step's keyword, where it is not the name the parser gives the step. */
+const STEP_WORD: Record<string, string> = { back: "goBack", random: "steerRandom" };
 
 function checkLayer(app: App, err: Err, warn: Err, checkType: (t: Type, line: number) => boolean) {
   const params = new Map((app.params ?? []).map((p) => [p.name, p]));
@@ -2403,7 +2405,7 @@ function checkLayer(app: App, err: Err, warn: Err, checkType: (t: Type, line: nu
     const header = params.get(acts.header);
     const list = params.get(acts.list);
     const rec = list?.type.k === "List" && list.type.of.k === "Named" ? app.records.find((r) => r.name === (list.type as { of: { name: string } }).of.name) : undefined;
-    if (!app.provides?.some((p) => p.name === "caller")) err(acts.line, "ACCESS", "`acts as @caller`: this layer does not provide `caller`");
+    if (!app.provides?.some((p) => p.name === "caller")) err(acts.line, "ACCESS", "`actsAs(…)`: this layer does not provide `caller`");
     if (!header) err(acts.line, "UNKNOWN_NAME", `the layer has no param \`${acts.header}\` (the header's name)${suggest(acts.header, [...params.keys()])}`);
     else if (header.type.k !== "Text") err(acts.line, "TYPE", `\`@${acts.header}\` names the header, so it is Text, not ${typeToString(header.type)}`);
     if (!list) err(acts.line, "UNKNOWN_NAME", `the layer has no param \`${acts.list}\` (the keys)${suggest(acts.list, [...params.keys()])}`);
@@ -2416,7 +2418,7 @@ function checkLayer(app: App, err: Err, warn: Err, checkType: (t: Type, line: nu
       }
   }
   const bound = new Set((app.exampleConfig ?? []).map((b) => b.name));
-  for (const p of app.params ?? []) if (!p.default && !bound.has(p.name)) err(p.line, "BAD_BINDING", `param \`${p.name}\` has no default: give its value for the examples under \`examples with\``);
+  for (const p of app.params ?? []) if (!p.default && !bound.has(p.name)) err(p.line, "BAD_BINDING", `param \`${p.name}\` has no default: give its value for the examples in \`examplesWith { set(${p.name}, …) }\``);
   for (const ex of [...app.examples, { name: "(always)", steps: app.always, line: 0 }])
     for (const s of ex.steps) {
       if (s.do === "request") continue;
@@ -2425,8 +2427,8 @@ function checkLayer(app: App, err: Err, warn: Err, checkType: (t: Type, line: nu
         continue;
       }
       if (s.do === "see" && RAW_TARGET.test(s.target)) continue;
-      if (s.do === "see") err(s.line, "UNKNOWN_NAME", `a layer's example sees the answer: \`see status = 200\`, \`see header vary = "origin"\`, \`see body.reached = true\``);
-      else err(s.line, "STEP", `a layer's example sends \`request METHOD "/path" with header name = "…"\` and checks with \`see\`, not \`${s.do}\``);
+      if (s.do === "see") err(s.line, "UNKNOWN_NAME", `a layer's example sees the answer: \`see(status, 200)\`, \`see(header.vary, "origin")\`, \`see(body.reached, true)\``);
+      else err(s.line, "STEP", `a layer's example sends \`request(METHOD, "/path", header(name, "…"))\` and checks with \`see\`, not \`${STEP_WORD[s.do] ?? s.do}\``);
     }
 }
 
@@ -2439,7 +2441,7 @@ function checkApi(
   const eps = new Map<string, Endpoint>();
   if (app.screen.length) err(app.screen[0].line, "SYNTAX", "an api has endpoints, not a screen");
   // An api starts from its state's defaults and what it stored; nothing runs when it starts (so far).
-  for (const h of app.handlers) if (h.verb === "start") err(h.line, "NOT_YET", "an api has no `on start` yet: it starts from its state's defaults and what it stored; write what it starts with as the state's default (seed data as a table)");
+  for (const h of app.handlers) if (h.verb === "start") err(h.line, "NOT_YET", "an api has no `on(start)` yet: it starts from its state's defaults and what it stored; write what it starts with as the state's default (seed data as its rows: `columns(…)`, `row(…)`)");
   // An api with only events (a contract a station publishes to, nothing to call) is an api too (1.1).
   if (!app.endpoints?.length && !app.events?.length) err(1, "SYNTAX", "an api needs at least one `endpoint` or `event`");
   else if (!app.endpoints?.length) (app.since ??= []).push({ line: 1, version: "1.1", what: "an api with only events" });
@@ -2452,10 +2454,10 @@ function checkApi(
     if (routes.has(route)) err(ep.line, "DUPLICATE", `another endpoint already answers ${ep.method} ${ep.path}`);
     routes.add(route);
     const holes = [...ep.path.matchAll(/\{([a-z]\w*)\}/g)].map((m) => m[1]);
-    for (const h of holes) if (!ep.params.some((p) => p.in === "path" && p.name === h)) err(ep.line, "UNKNOWN_NAME", `the path has {${h}}: declare \`path ${h}: Int\` (or Text)`);
+    for (const h of holes) if (!ep.params.some((p) => p.in === "path" && p.name === h)) err(ep.line, "UNKNOWN_NAME", `the path has {${h}}: declare \`path(${h}, Int)\` (or Text)`);
     for (const p of ep.params) {
       ctx.checkType(p.type, p.line);
-      if (p.in === "path" && !holes.includes(p.name)) err(p.line, "BAD_BINDING", `\`path ${p.name}\` is not in "${ep.path}"`);
+      if (p.in === "path" && !holes.includes(p.name)) err(p.line, "BAD_BINDING", `\`path(${p.name}, …)\` is not in "${ep.path}"`);
       if (p.in === "body" && ep.method === "GET") err(p.line, "BAD_BINDING", "a GET request has no body; use `query`");
     }
     if (ep.returns) ctx.checkType(ep.returns, ep.line);
@@ -2467,12 +2469,12 @@ function checkApi(
       const declared = new Set(ep.answers.map((a) => a.status));
       for (const [i, st] of ep.steps.entries())
         for (const m of st.matchAll(/\banswer\s+([1-5]\d\d)\b/g))
-          if (!declared.has(Number(m[1]))) err(ep.stepLines?.[i] ?? ep.line, "CONTRACT", `endpoint ${ep.name} answers ${m[1]}, which its contract does not declare (${[...declared].join(", ")}); add \`answers ${m[1]} …\` to the contract, or answer differently`);
+          if (!declared.has(Number(m[1]))) err(ep.stepLines?.[i] ?? ep.line, "CONTRACT", `endpoint ${ep.name} answers ${m[1]}, which its contract does not declare (${[...declared].join(", ")}); add \`answers(${m[1]}, …)\` to the contract, or answer differently`);
     }
     // A refusal says why: `answer 409` with nothing after it tells the caller nothing.
     for (const [i, st] of ep.steps.entries())
       for (const m of st.matchAll(/\banswer\s+([45]\d\d)\s*$/g))
-        err(ep.stepLines?.[i] ?? ep.line, "STEP", `\`answer ${m[1]}\` needs a message: write \`answer ${m[1]} "…"\``);
+        err(ep.stepLines?.[i] ?? ep.line, "STEP", `\`answer("${m[1]}")\` needs a message: write \`answer("${m[1]} '…'")\``);
   }
   // Events: declared once, with a payload type; \`publish x\` in steps names a declared event.
   const events = new Map<string, NonNullable<App["events"]>[number]>();
@@ -2485,7 +2487,7 @@ function checkApi(
   for (const ep of [...eps.values(), ...(app.jobs ?? [])])
     for (const [i, st] of ep.steps.entries())
       for (const m of st.matchAll(/\bpublish(?:es)?\s+@?([a-z]\w*)/gi))
-        if (!events.has(m[1])) err(ep.stepLines?.[i] ?? ep.line, "UNKNOWN_NAME", `${"every" in ep ? `every ${ep.name.slice(5)}` : `endpoint ${ep.name}`} publishes \`${m[1]}\`, which is not a declared event${suggest(m[1], [...events.keys()])}; declare it with \`event ${m[1]}: <Type>\``);
+        if (!events.has(m[1])) err(ep.stepLines?.[i] ?? ep.line, "UNKNOWN_NAME", `${"every" in ep ? `every ${ep.name.slice(5)}` : `endpoint ${ep.name}`} publishes \`${m[1]}\`, which is not a declared event${suggest(m[1], [...events.keys()])}; declare it with \`event(${m[1]}, <Type>)\``);
   // A path into an answer or event body: `body.items[1].id`. Returns the type it lands on, or what is wrong.
   const bodyWalk = (t: Type, ps: string[], listNeeded: boolean): string | Type => {
     let cur: Type = t;
@@ -2518,7 +2520,7 @@ function checkApi(
   // `see x.body.actions = [{ … }]` (1.1): a list or record literal compares a Json, and nothing else.
   const jsonEq = (target: string, s: Extract<Step, { do: "see" }>, found: Type[]): boolean => {
     if (s.check.is !== "eq" || !s.check.json) return false;
-    if (!found.some((t) => strip1(t).k === "Json")) err(s.line, "TYPE", `\`${target}\` is ${typeToString(found[0])}: a list or record literal in \`see\` compares a Json as JSON (${found[0].k === "Named" ? "a record compares with `{}` only" : "compare a value with its literal"})`);
+    if (!found.some((t) => strip1(t).k === "Json")) err(s.line, "TYPE", `\`${target}\` is ${typeToString(found[0])}: a list or record literal in \`see\` compares a Json as JSON (${found[0].k === "Named" ? "a record compares with `recordOf()` only" : "compare a value with its literal"})`);
     return true;
   };
   const checkBodyEq = (target: string, s: Extract<Step, { do: "see" }>, t: Type) => {
@@ -2532,13 +2534,13 @@ function checkApi(
   // paths outside the declared type.)
   const absentOnNothing = (target: string, s: Extract<Step, { do: "see" }>, found: Type[]): boolean => {
     if (s.check.is !== "hidden" || s.every || !found.some((t) => t.k === "Maybe")) return false;
-    err(s.line, "STEP", `\`is absent\` is written \`= nothing\` here: \`${target}\` is ${typeToString(found.find((t) => t.k === "Maybe")!)}, which is always in the answer (nothing is written as \`null\`, never left out); \`is absent\` is only for headers, events and paths outside the declared type (\`intent fix\` rewrites it)`);
+    err(s.line, "STEP", `\`absent\` is written \`nothing\` here: \`${target}\` is ${typeToString(found.find((t) => t.k === "Maybe")!)}, which is always in the answer (nothing is written as \`null\`, never left out); \`absent\` is only for headers, events and paths outside the declared type`);
     return true;
   };
   // `= nothing` on a value that is never nothing (a `T`): it can never hold.
   const nothingOnT = (target: string, s: Extract<Step, { do: "see" }>, found: Type[]): boolean => {
     if (s.check.is !== "eq" || !s.check.nothing || found.some((t) => t.k === "Maybe")) return false;
-    err(s.line, "STEP", `\`${target}\` is ${typeToString(found[0])}, never nothing: \`= nothing\` can never hold`);
+    err(s.line, "STEP", `\`${target}\` is ${typeToString(found[0])}, never nothing: \`see(…, nothing)\` can never hold`);
     return true;
   };
   // Examples: `call` an endpoint with its params; `see <endpoint>.status|body…`; `see <event>.body…` (what the latest call published).
@@ -2574,22 +2576,22 @@ function checkApi(
         const h = target.split(/[.[]/)[0];
         if (events.has(h)) {
           // `see ticketCreated.body.subject = "…"`: the event as the latest call published it; `see ticketCreated is absent`.
-          if (part !== undefined && part !== "body") err(s.line, "UNKNOWN_NAME", `an event has a \`body\`: \`see ${h}.body.<field>\``);
+          if (part !== undefined && part !== "body") err(s.line, "UNKNOWN_NAME", `an event has a \`body\`: \`see(${h}.body.<field>, …)\``);
           else {
             // The path into the body must exist in the event's payload type.
             const parts = (target.match(/[a-z]\w*|\[\d+\]/gi) ?? []).slice(1);
             if (parts[0] === "body") {
               const rest = [...parts.slice(1), ...(s.every ? [s.target] : [])];
               const r = bodyWalk(events.get(h)!.type, rest, s.check.is === "rows");
-              const shown = `${target}${s.every ? `: ${s.target}` : ""}`;
+              const shown = s.every ? `${s.target}\` in every row of \`${target}` : target;
               if (typeof r === "string") err(s.line, "UNKNOWN_NAME", `\`${shown}\`: ${r}`);
               else checkBodyEq(shown, s, r);
             }
           }
           continue;
         }
-        if (!eps.has(h)) err(s.line, "UNKNOWN_NAME", `\`${h}\` is not an endpoint or an event; check a response as \`see ${[...eps.keys()][0] ?? "endpoint"}.status = 200\` or \`….body.<field>\``);
-        else if (!s.every && !["status", "body"].includes(part)) err(s.line, "UNKNOWN_NAME", `a response has \`status\` and \`body\`: \`see ${head}.status = 200\``);
+        if (!eps.has(h)) err(s.line, "UNKNOWN_NAME", `\`${h}\` is not an endpoint or an event; check a response as \`see(${[...eps.keys()][0] ?? "endpoint"}.status, 200)\` or \`….body.<field>\``);
+        else if (!s.every && !["status", "body"].includes(part)) err(s.line, "UNKNOWN_NAME", `a response has \`status\` and \`body\`: \`see(${head}.status, 200)\``);
         else {
           // The path into the body must exist in a type the endpoint can answer with: \`returns\`, or any of its \`answers\`.
           const ep = eps.get(h)!;
@@ -2628,20 +2630,20 @@ function checkApi(
             };
             const results = types.map((t) => walk(t, rest, s.check.is === "rows"));
             const found = results.filter((r): r is Type => typeof r !== "string");
-            if (!found.length) err(s.line, "UNKNOWN_NAME", `\`${target}${s.every ? `: ${s.target}` : ""}\`: ${results[0]}`);
+            if (!found.length) err(s.line, "UNKNOWN_NAME", `\`${s.every ? `${s.target}\` in every row of \`${target}` : target}\`: ${results[0]}`);
             else if (jsonEq(target, s, found) || absentOnNothing(target, s, found) || nothingOnT(target, s, found)) continue;
             // The value compared with must be one the field can hold: `see x.body.id = "ten"` is a mistake.
             else if (s.check.is === "eq" && !found.some((t) => (t.k === "Named" && ctx.records.has(t.name) ? (s.check as { value: string }).value.startsWith("{") : valueFits(t, (s.check as { value: string }).value, ctx.choices))))
-              err(s.line, "STEP", `\`${target}${s.every ? `: ${s.target}` : ""}\` is ${typeToString(found[0])}; ${JSON.stringify((s.check as { value: string }).value)} can never be equal to it`);
+              err(s.line, "STEP", `\`${s.every ? `${s.target}\` in every row of \`${target}` : target}\` is ${typeToString(found[0])}; ${JSON.stringify((s.check as { value: string }).value)} can never be equal to it`);
           }
         }
       } else if (s.do === "tick" && s.ms) {
-        if (!usesClock(app)) err(s.line, "STEP", "`wait` moves the clock on: this api reads no `@now` or `@today`, and has no `every …` work");
+        if (!usesClock(app)) err(s.line, "STEP", "`wait` moves the clock on: this api reads no `@now` or `@today`, and has no `every(…)` work");
       } else if (s.do === "restart") {
         if (!app.state.some((f) => f.stored)) warn(s.line, "STEP", "`restart` starts the api again, but no state is `stored`: everything starts from its default");
       } else if (s.do === "random") {
         if (ex.line === 0) err(s.line, "SYNTAX", "`always` holds only `see` checks"); // steering is checked against the draws (compiler/draws.ts)
-      } else if (s.do !== "snapshot") err(s.line, "STEP", `an api example uses \`call\`, \`see\`, \`wait\`, \`restart\` and \`steer random\`, not \`${s.do}\``);
+      } else if (s.do !== "snapshot") err(s.line, "STEP", `an api example uses \`call\`, \`see\`, \`wait\`, \`restart\` and \`steerRandom\`, not \`${STEP_WORD[s.do] ?? s.do}\``);
     }
   }
 }

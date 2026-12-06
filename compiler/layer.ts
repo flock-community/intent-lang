@@ -10,6 +10,7 @@ import { ROOT, tsDomain, tsType } from "./gen.ts";
 import { checkSeeApi, literalJson, type Responses } from "./api.ts";
 import type { HttpRequest } from "../runtime/ts/http.ts";
 
+import { specName } from "./words.ts";
 const q = (s: string) => JSON.stringify(s);
 export { genLayerSpec, scaffoldLayer, LAYER_FILES, LAYER_RULES, LAYER_SKELETON, CLIENT_LAYER_RULES, CLIENT_LAYER_SKELETON } from "./targets/ts-service.ts";
 
@@ -49,7 +50,7 @@ export function requestOf(s: Extract<Step, { do: "request" }>): HttpRequest {
 }
 
 export const requestText = (r: HttpRequest) =>
-  `request ${r.method} ${q(r.path)}${Object.keys(r.headers).length ? ` with ${Object.entries(r.headers).map(([k, v]) => `header ${k} = ${q(v)}`).join(", ")}` : ""}`;
+  `request(${[r.method, q(r.path), ...Object.entries(r.headers).map(([k, v]) => `header(${specName(k)}, ${q(v)})`)].join(", ")})`;
 
 /** In a layer's examples, \`see status\` means the latest answer: \`request.status\`. */
 export const rawTarget = (s: Extract<Step, { do: "see" }>) => (/^(status|header\.|body)/.test(s.target) ? { ...s, target: `request.${s.target}` } : s);

@@ -18,6 +18,8 @@ import { raise, sentenceToDsl } from "../compiler/dsl/raise.ts";
 import { SCHEMA, schemaJson } from "../compiler/dsl/schema.ts";
 import { checkSchema, parseDsl } from "../compiler/dsl/syntax.ts";
 import type { App } from "../compiler/ast.ts";
+import { actionText, makeTraces } from "../compiler/fuzz.ts";
+import { apiTraces, callText } from "../compiler/api.ts";
 
 /** What a spec means: the app as it is read, without where each thing stands. */
 const meaning = (app: App): string => {
@@ -121,6 +123,32 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
 assert.ok(parseSyntax("app(A) {\n    language(1)\n}\n").diagnostics.some((d) => d.line === 2 && /language\(2\)/.test(d.message)));
 assert.ok(parseSyntax("app(A) {\n    purpose(\"x\")\n}\n").diagnostics.some((d) => /requires `language`/.test(d.message)));
 assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(Counter) {\n}\n") && !isDsl("# app(Counter)\napp Counter\n"));
+
+// What the harness writes down of a session (a rule broken, builds that differ) is a step to paste into a spec:
+// every step of random sessions of every app reads as one. (A choice by position has no spelling: its value is on the screen.)
+{
+  const shapes = new Set<string>();
+  for (const dir of ["apps", "apps/api"])
+    for (const f of readdirSync(dir).filter((x) => x.endsWith(".intent.dsl"))) {
+      const app = load(`${dir}/${f}`, { ignoreLock: true }).app;
+      if (!app || app.kind === "layer" || app.kind === "contract" || app.kind === "bundle") continue;
+      const texts = app.profile === "api" && app.endpoints?.length ? apiTraces(app, 6, 12, 3).flat().map(callText) : app.screen.length || app.screens?.length ? makeTraces(app, 6, 12, 3).flat().map(actionText) : [];
+      for (const t of texts) {
+        const shape = t.replace(/"[^"]*"/g, '""').replace(/\d+/g, "0");
+        if (shapes.has(shape) || t.startsWith("choose(…")) continue;
+        shapes.add(shape);
+        const problems = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${t}\n    }\n}\n`).diagnostics.filter((d) => d.code === "SYNTAX");
+        assert.deepEqual(problems.map((d) => d.message), [], `${f}: the written step \`${t}\` is not a step of a spec`);
+      }
+    }
+  assert.ok(shapes.size > 100, `only ${shapes.size} kinds of written steps were tried`);
+}
+
+// An optional list and a list of optional values are printed as they were written.
+{
+  const printed = printApp(parseSyntax('app(A) {\n    purpose("x")\n    language(2)\n    state {\n        has(a, Maybe(List(Text)), nothing)\n        has(b, List(Maybe(Text)), listOf())\n        has(c, Maybe(Map(Int)), nothing)\n    }\n    screen {\n        heading("x")\n    }\n}\n').app!);
+  for (const line of ["has(a, Maybe(List(Text)), nothing)", "has(b, List(Maybe(Text)), listOf())", "has(c, Maybe(Map(Int)), nothing)"]) assert.ok(printed.includes(line), `printed: ${printed}`);
+}
 
 const reference = readFileSync("docs/LANGUAGE.md", "utf8");
 for (const name of Object.keys(SCHEMA.keywords)) assert.ok(reference.includes(`| \`${name}\` |`), `docs/LANGUAGE.md does not list the keyword ${name}`);

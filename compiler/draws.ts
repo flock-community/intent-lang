@@ -117,12 +117,12 @@ export const spaceBits = (sp: Space): number => (sp.k === "text" ? codeBits(sp.n
 /** Why a type cannot be drawn, and the form that works. */
 function notDrawable(app: App, name: string): string {
   const r = app.refined?.find((x) => x.name === name);
-  const works = "a choice, an `Int from 1 to 6` (both bounds), or a code: `type PickupCode = Text of 6 digits`";
+  const works = "a choice, an Int with both bounds (`refined(Die, Int, min = 1, max = 6)`), or a code (`refined(PickupCode, Text, count = 6)`)";
   if (r?.pattern !== undefined) return `${name} is a Text matching a pattern, which does not list its values: draw from ${works}`;
   if (r?.base === "Text") return `${name} is a Text of a length, which does not say which characters: draw from ${works}`;
-  if (r?.base === "Decimal") return `${name} is a Decimal: a random decimal is not in the language yet; draw a whole number (\`Int from 0 to 100\`) or a choice`;
-  if (r?.base === "Int" && (r.min === undefined || r.max === undefined)) return `${name} is an Int with ${r.min === undefined ? "no lower" : "no upper"} bound, so it has no finite space: give both (\`Int from 1 to 6\`)`;
-  if (r?.base === "Int") return `${name} has more than 2^32 values; a draw from it is not in the language yet: draw a code (\`Text of 12 digits\`)`;
+  if (r?.base === "Decimal") return `${name} is a Decimal: a random decimal is not in the language yet; draw a whole number (\`refined(Percent, Int, min = 0, max = 100)\`) or a choice`;
+  if (r?.base === "Int" && (r.min === undefined || r.max === undefined)) return `${name} is an Int with ${r.min === undefined ? "no lower" : "no upper"} bound, so it has no finite space: give both (\`refined(${name}, Int, min = 1, max = 6)\`)`;
+  if (r?.base === "Int") return `${name} has more than 2^32 values; a draw from it is not in the language yet: draw a code (\`refined(Code, Text, count = 12)\`)`;
   if (app.records.some((x) => x.name === name)) return `${name} is a record: draw its fields, or pick one row with \`a random one of @xs\``;
   return `${name} does not list its values: draw from ${works}`;
 }
@@ -242,7 +242,7 @@ export function checkDraws(app: App, err: Err) {
     }
     if (f.form === "pick" || f.form === "shuffle") {
       const what = f.form === "pick" ? "`a random one of`" : "`shuffled`";
-      if (!f.listType) say("RANDOM", `${what} needs a list whose type the checker knows, and it cannot tell what ${f.list} holds: name a state list, or declare the derived value's type (\`xs: List Card = …\`)`);
+      if (!f.listType) say("RANDOM", `${what} needs a list whose type the checker knows, and it cannot tell what ${f.list} holds: name a state list, or declare the derived value's type (\`let(xs, List(Card), "…")\`)`);
       else if (!listItemOf(f.listType)) say("RANDOM", `${what} is for a list, and ${f.list} is ${showT(f.listType)}`);
     }
     if (f.form === "many") {
@@ -282,28 +282,28 @@ export function checkDraws(app: App, err: Err) {
       if (st.do !== "random") continue;
       const theirs = [...new Set(providers.filter((d) => d.what === st.what).map((d) => d.alias))];
       if (theirs.length && ownWhat(st.what)) {
-        err(st.line, "STEP", `\`steer random ${st.what}\`: both this screen and the provider of \`${theirs[0]}\` draw ${st.what === "shuffle" ? "a shuffle" : st.what === "pick" ? "a random one of a list" : an(st.what)}, so it is not clear which draw takes the value; give one of them its own type`);
+        err(st.line, "STEP", `\`steerRandom(${st.what}, …)\`: both this screen and the provider of \`${theirs[0]}\` draw ${st.what === "shuffle" ? "a shuffle" : st.what === "pick" ? "a random one of a list" : an(st.what)}, so it is not clear which draw takes the value; give one of them its own type`);
         continue;
       }
       if (theirs.length > 1) {
-        err(st.line, "STEP", `\`steer random ${st.what}\`: the providers of \`${theirs[0]}\` and \`${theirs[1]}\` both draw it, so it is not clear which draw takes the value`);
+        err(st.line, "STEP", `\`steerRandom(${st.what}, …)\`: the providers of \`${theirs[0]}\` and \`${theirs[1]}\` both draw it, so it is not clear which draw takes the value`);
         continue;
       }
       if (st.what === "shuffle" || st.what === "pick") {
-        if (!theirs.length && !sites.some((s) => s.form === st.what)) err(st.line, "STEP", `\`steer random ${st.what} …\`: nothing in the spec ${st.what === "shuffle" ? "is shuffled (`@xs shuffled`)" : "picks one (`a random one of @xs`)"}, so there is nothing to steer`);
+        if (!theirs.length && !sites.some((s) => s.form === st.what)) err(st.line, "STEP", `\`steerRandom(${st.what}, …)\`: nothing in the spec ${st.what === "shuffle" ? "is shuffled (`@xs shuffled`)" : "picks one (`a random one of @xs`)"}, so there is nothing to steer`);
         continue;
       }
       const provided = providers.find((d) => d.what === st.what);
       const space = drawSpace(app, st.what) ?? provided?.space;
       const declared = !!(provided || app.refined?.some((x) => x.name === st.what) || app.choices.some((x) => x.name === st.what));
-      if (!declared) err(st.line, "UNKNOWN_NAME", `\`steer random ${st.what}\`: no type \`${st.what}\``);
-      else if (!drawnTypes.has(st.what) && !provided) err(st.line, "STEP", `\`steer random ${st.what}\`: no sentence draws ${an(st.what)} (\`a random @${st.what}\`)${(app.clients ?? []).some((c) => c.testedWith) ? ", here or in a provider," : ","} so nothing takes these values`);
+      if (!declared) err(st.line, "UNKNOWN_NAME", `\`steerRandom(${st.what}, …)\`: no type \`${st.what}\``);
+      else if (!drawnTypes.has(st.what) && !provided) err(st.line, "STEP", `\`steerRandom(${st.what}, …)\`: no sentence draws ${an(st.what)} (\`a random @${st.what}\`)${(app.clients ?? []).some((c) => c.testedWith) ? ", here or in a provider," : ","} so nothing takes these values`);
       if (!space) continue;
-      for (const v of st.values ?? []) if (!fitsSpace(v, space)) err(st.line, "TYPE", `\`steer random ${st.what}\`: ${litText(v)} is not a ${st.what} (${spaceWords(space)})`);
+      for (const v of st.values ?? []) if (!fitsSpace(v, space)) err(st.line, "TYPE", `\`steerRandom(${st.what}, …)\`: ${litText(v)} is not a ${st.what} (${spaceWords(space)})`);
     }
   }
   // `random` names what examples steer: an api may not be called that.
-  for (const c of app.uses ?? []) if (c.alias === "random" && c.line < LINE_BASE) err(c.line, "RESERVED", "`random` is what `steer random …` steers: give the api another name (`as …`)");
+  for (const c of app.uses ?? []) if (c.alias === "random" && c.line < LINE_BASE) err(c.line, "RESERVED", "`random` is what `steerRandom(…)` steers: give the api another name (`as = …`)");
 }
 
 /** A steered value fits the space: a number in the range, a value of the choice, a code of the alphabet. */

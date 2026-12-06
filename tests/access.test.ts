@@ -150,9 +150,8 @@ import { targetModule } from "../compiler/targets/index.ts";
     const old = check(`        rule("anyone may call @health")\n        rule("any caller may call @take when that ticket is not @Archived")`);
     assert.deepEqual(old.filter((d) => d.level === "error").map((d) => d.code), [], "the old spellings still read");
     const sp = old.filter((d) => d.code === "SPELLING").map((d) => d.message);
-    assert.ok(sp.some((m) => m.startsWith("`anyone may call` is written `anyone, without a key, may call`") && /`intent fix` rewrites it\)$/.test(m)), sp.join("\n"));
+    assert.ok(sp.some((m) => m.startsWith("`anyone may call` is written `anyone, without a key, may call`")), sp.join("\n"));
     assert.ok(sp.some((m) => m.startsWith("`that ticket is not @Archived` is written `that ticket's @status is not @Archived`")), sp.join("\n"));
-    // assert.equal(fixText(fixed.out).out, fixed.out, "fix is idempotent");
     const wrong = check(`        rule("anyone, without a key, may call @health")\n        rule("any caller may call @take when that ticket's @assignee is @Archived")`);
     assert.ok(wrong.some((d) => d.code === "TYPE" && /not a choice/.test(d.message)), "the field form needs a choice field");
   } finally {
@@ -377,7 +376,7 @@ try {
   // Random sessions act as each caller: the examples' callers, a key without a grant, and anonymously.
   const traces = apiTraces(desk, 12, 20, 7);
   const texts = traces.flat().map(callText);
-  for (const who of ['as "Ann"', 'as "Sam"', 'as "Lin"', 'as "Eve"']) assert.ok(texts.some((t) => t.includes(who)), `random sessions call ${who}`);
+  for (const who of ['as("Ann")', 'as("Sam")', 'as("Lin")', 'as("Eve")']) assert.ok(texts.some((t) => t.includes(who)), `random sessions call ${who}`);
   const runs = (await runApiJobs(dir, traces.map((calls) => ({ kind: "api-trace" as const, calls, always: desk.always })))) as { steps: string[]; violation?: { message: string }; error?: string }[];
   assert.ok(runs.every((r) => !r.error && !r.violation), `the sessions hold every rule: ${runs.map((r) => r.error ?? r.violation?.message).filter(Boolean).join("; ")}`);
   assert.ok(runs.some((r) => r.steps.some((s) => JSON.parse(s).audit?.some((e: any) => e.decision === "refused"))), "and meet refusals, which the sessions compare between builds");

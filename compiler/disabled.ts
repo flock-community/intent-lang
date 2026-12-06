@@ -211,8 +211,8 @@ export function checkDisabledClicks(app: App, err: Err) {
         const row = list ? rowAt(list, s.at, known) : undefined;
         const decided = list && !row ? undefined : holds(hit.el.enabledWhen, (n) => (known.has(n) ? known.get(n)! : UNKNOWN), row);
         if (decided === false) {
-          const where = s.at ? ` on row ${s.at.with !== undefined ? `with ${JSON.stringify(s.at.with)}` : s.at.row}` : "";
-          err(s.line, "STEP", `\`click ${s.target}${where}\`: the button is disabled here (\`enabled when ${hit.el.enabledWhen}\` does not hold), and a disabled button cannot be clicked, so no build can pass this step. Prove it with \`see ${s.target}${where} is disabled\` instead`);
+          const where = s.at ? `, row = ${s.at.with !== undefined ? JSON.stringify(s.at.with) : s.at.row}` : "";
+          err(s.line, "STEP", `\`click(${s.target}${where})\`: the button is disabled here (\`enabledWhen(${JSON.stringify(hit.el.enabledWhen)})\` does not hold), and a disabled button cannot be clicked, so no build can pass this step. Prove it with \`see(${s.target}, disabled${where})\` instead`);
           break;
         }
       }
