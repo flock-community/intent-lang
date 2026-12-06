@@ -106,6 +106,7 @@ node compiler/cli.ts doctor                         # is this machine and projec
 node compiler/cli.ts check apps/*.intent.dsl            # syntax + consistency checker (add --json for editors)
 node compiler/cli.ts review apps/09-board.intent.dsl    # what does the spec leave to defaults? (1 LLM call)
 node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec exactly as the compiler reads it
+node compiler/cli.ts wireframe apps/02-todo.intent.dsl  # → .intent/wireframes/02-todo.html: rough screens, examples to click through (no LLM)
 node compiler/cli.ts build apps/02-todo.intent.dsl      # → runs/single/02-todo/{elm,ts}/index.html
 node compiler/cli.ts build apps/16-desk-ui.intent.dsl   # builds the desk API (and its layers) first, then the screen
 node compiler/cli.ts converge apps/*.intent.dsl --builds 5 --tag my-run
@@ -744,6 +745,7 @@ compiler/
   load.ts             imports, bundles, intent.lock, source map
   expand.ts           instantiating behaviour components (`use(x, Component)`)
   print.ts            canonical printer (`intent expand`): what the LLM reads
+  wireframe.ts        `intent wireframe`: the screens as rough boxes and the examples as moments, from the spec alone
   twin.ts             `intent build`: twin compilation, the build cache, providers first
   api.ts              api profile: the test driver (examples, random requests, restarts)
   calls.ts            screens that call APIs: endpoints, events, client layers (targets write the types)
@@ -756,6 +758,7 @@ compiler/
   registry.ts         `intent install` / `intent publish`
 lib/                  bundles, contracts and layers: std.*, std.http.*, ui.admin, support.*, pay, …
 runtime/{elm,ts}      Ui (renderer, node model) and Fmt, identical per target
+runtime/wireframe     the wireframe's viewer (the page `intent wireframe` writes)
 tests/                checker regression, Fmt parity, the harness snapshot, doc snippets
 runs/                 build outputs and reports (history.jsonl is kept)
 ```

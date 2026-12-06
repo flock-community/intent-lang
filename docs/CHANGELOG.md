@@ -63,6 +63,17 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- tools (no language change) — **`intent wireframe`: rough wireframes and a replay of the examples,
+  from the spec alone.** One HTML file per spec, without a build and without a model
+  (compiler/wireframe.ts, the viewer in runtime/wireframe). The screens are drawn as declared
+  (structure, presentations, labels, literal texts), with the state's defaults and seed rows; each
+  example is a row of moments (a step, then what its `see` lines promise), and the element of the
+  next step is the one to click. What the app computes is never guessed: a `derive`, a `{…}` in a
+  text and a condition are placeholders that carry their sentence, until a `see` says what is shown.
+  Every box keeps its spec name (`data-el`) and shows its spec lines and handlers when clicked. Run
+  over every screen spec of the repository (54 specs, 1465 moments): every step that is taken on an
+  element finds that element drawn. Next: the same skin on a real build (the logic compiled, drawn
+  as boxes), and navigation between screens outside the examples (it needs `go to` typed whole).
 - 2 — **the language is written in dsl-lang, and language 1 is gone.** A spec is
   `<name>.intent.dsl`: one statement (`app(Name) { … }`, `bundle`, `contract`, `layer`, `platform`)
   in which every statement is a keyword called with values and a block (`has(count, Int, 0)`,

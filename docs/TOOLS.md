@@ -15,6 +15,7 @@ intent publish <lib/x/y.intent.dsl> [--registry dir]   publish with a computed v
 intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
 intent schema [--write]                  the schema of the language (.dsl/intent.json)
 intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
+intent wireframe <file.intent.dsl>... [--out file.html|dir] [--stdout]   rough wireframes and a replay of the examples (no build, no LLM)
 intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
 intent build <file.intent.dsl> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off] [--skin skin.css] [--json]
 intent converge <file.intent.dsl>... [--builds N] [--targets elm,ts] [--traces N] [--length N] [--out dir] [--tag name]
@@ -34,6 +35,17 @@ intent config                            the compiler's options for this project
   first line says the spec is expanded (`// expanded by intent expand: …`): only such a spec may
   declare a component's qualified names (`has(pager.page, Int, 1)`, `button(pager.next, "Next")`),
   so the expanded spec reads back as it is printed. An author who writes one gets a `SYNTAX` error.
+- `intent wireframe <app>` writes one HTML file (`.intent/wireframes/<name>.html`, or `--out`) with the
+  app's screens as rough boxes and each example as steps to click through. It needs no build and
+  no model, so it draws only what the spec itself states: the screens' structure, labels and
+  literal texts, the state's defaults and seed rows, and, while an example plays, what each step
+  does and what its `see` lines promise. A value the app computes (a `derive`, a `{…}` in a text) is
+  a hatched placeholder with its sentence; an element with `visibleWhen` is dashed until a `see`
+  says it is shown or hidden; what was known before the last step is grey. In an example the
+  element of the next step is highlighted: clicking it (or →) takes the step. Clicking any box
+  shows its spec lines (file and line), its conditions and the handlers on it; every box carries
+  its spec name as `data-el`. `#example=2&step=3` in the address opens that moment. A wireframe
+  shows what the spec promises, never how a build behaves between the promises: for that, build.
 - A **theme** (`theme(stad) { look("…") }`, its look in words; optionally `tokens("stad.tokens.json")`,
   W3C design tokens): `intent build themes/stad.theme.dsl` has the model write its
   skin, one stylesheet for the plain renderer's DOM keyed only on the contract of

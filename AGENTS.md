@@ -34,8 +34,10 @@ Anything a user sees or hits must lead back to the spec line that caused it:
 Already in place: `data-el` = spec element names (qualified for component instances, e.g.
 `pager.next`), `sourcemap.json` per build (element/handler/state/derive → spec file:line,
 component, bundle), checker and `SPEC CONFLICT` messages with file:line, `always` violations
-and divergence reports as ready-to-paste example steps. Still missing: the UI to point at an
-element, and bug reports that turn into failing examples automatically.
+and divergence reports as ready-to-paste example steps, and `intent wireframe`: the screens and the
+examples of a spec as rough boxes to click through, before any build, where pointing at a box shows
+its spec lines. Still missing: the UI to point at an element of a running build, and bug reports
+that turn into failing examples automatically.
 
 ## Reuse: spec bundles
 

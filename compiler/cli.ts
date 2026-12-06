@@ -49,7 +49,7 @@ try {
 
 // The spec files a command reads must be there and be files: a missing file or a directory is said
 // plainly (on stderr), never a stack trace.
-const FILE_COMMANDS = new Set(["check", "install", "lock", "publish", "client", "expand", "review", "build", "converge", "reanalyse", "mutate"]);
+const FILE_COMMANDS = new Set(["check", "install", "lock", "publish", "client", "expand", "wireframe", "review", "build", "converge", "reanalyse", "mutate"]);
 if (FILE_COMMANDS.has(cmd)) {
   const bad = args.flatMap((f) => (!existsSync(resolve(f)) ? [`${f}: no such file`] : statSync(resolve(f)).isDirectory() ? [`${f}: is a directory; name the .intent.dsl files in it (${f.replace(/\/$/, "")}/*.intent.dsl)`] : []));
   if (bad.length) {
@@ -267,6 +267,38 @@ switch (cmd) {
     if (!app) process.exit(1);
     // Exit once the text is written: exiting at once cuts a long spec short when piped.
     process.stdout.write(src + "\n", () => process.exit(0));
+    break;
+  }
+  case "wireframe": {
+    // Rough wireframes of the screens and a replay of the examples, in one HTML file: no build, no model.
+    if (!args.length) (console.error("usage: intent wireframe <file.intent.dsl>… [--out <file.html or folder>] [--stdout]"), process.exit(2));
+    if (flags.stdout && args.length !== 1) (console.error("intent wireframe --stdout takes one spec"), process.exit(2));
+    const { hasScreen, wireframeHtml } = await import("./wireframe.ts");
+    const say = flags.stdout ? console.error : console.log;
+    let failed = false;
+    for (const f of args) {
+      const { app } = load(f, say);
+      if (!app) {
+        failed = true;
+        continue;
+      }
+      if (!hasScreen(app)) {
+        say(`${f}: nothing to draw: it has no screen`);
+        failed = true;
+        continue;
+      }
+      const html = wireframeHtml(app);
+      if (flags.stdout) {
+        process.stdout.write(html, () => process.exit(0));
+        break;
+      }
+      // --out: the file itself (one spec, a name ending in .html), or the folder the files go into.
+      const out = flags.out && flags.out.endsWith(".html") && args.length === 1 ? resolve(flags.out) : join(resolve(flags.out ?? ".intent/wireframes"), `${specName(f)}.html`);
+      mkdirSync(join(out, ".."), { recursive: true });
+      writeFileSync(out, html);
+      say(`${f}: ${app.screens?.length ?? 1} screen(s), ${app.examples.length} example(s) to play → ${out}`);
+    }
+    if (!flags.stdout || failed) process.exit(failed ? 1 : 0);
     break;
   }
   case "review": {
