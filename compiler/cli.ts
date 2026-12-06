@@ -75,7 +75,8 @@ function load(file: string, say: (s: string) => void = console.log) {
 switch (cmd) {
   case "check": {
     // A profile spec (`profile ui { element … }`) is a checked kind of file too.
-    const isProfile = (text: string) => /^\s*profile\(/m.test(text);
+    const first = (text: string) => text.split("\n").find((l) => l.trim() && !l.trim().startsWith("//")) ?? "";
+    const isProfile = (text: string) => /^profile\(/.test(first(text));
     const checkProfileFile = (f: string): number => {
       const text = readFileSync(resolve(f), "utf8");
       const diags = checkProfile(text, f);
@@ -130,7 +131,7 @@ switch (cmd) {
         if (checkProfileFile(f)) ok = false;
         continue;
       }
-      if (/^theme\(/m.test(readFileSync(resolve(f), "utf8"))) {
+      if (/^theme\(/.test(first(readFileSync(resolve(f), "utf8")))) {
         const { errors } = parseTheme(resolve(f));
         for (const e of errors) console.log(`${f}: error: ${e}`);
         console.log(`${f}: ${errors.length ? "FAIL" : "ok"} — ${errors.length} error(s) (a theme)`);
