@@ -2,8 +2,10 @@
 // the same spec — whatever its formatting or imports — gives the same bytes. `intent expand`.
 import type { App, Binding, Element, Literal, Step, Stmt } from "./ast.ts";
 import { LINE_BASE } from "./ast.ts";
-import { EXPANDED_LINE, typeToString } from "./parse.ts";
+import { EXPANDED_LINE } from "./parse.ts";
+import { lineType as typeToString } from "./words.ts";
 import { toBraces } from "./braces.ts";
+import { raise } from "./dsl/raise.ts";
 import { codeSize } from "./alphabets.ts";
 import { ruleText } from "./access.ts";
 
@@ -165,14 +167,20 @@ function binding(b: Binding, ind: string): string[] {
   return (`${ind}${b.name} = ${text}`).split("\n");
 }
 
+/** The canonical spec: what `intent expand` prints, the model reads and a build is keyed by. */
 export function printApp(app: App): string {
+  return raise(printCore(app));
+}
+
+/** The canonical spec in the form the parser reads line by line. */
+export function printCore(app: App): string {
   const out: string[] = [];
   const block = (lines: string[]) => lines.length && out.push(...lines, "");
   // Qualified names (a component's, `pager.next`) read back only in a spec that says it is expanded.
   const els = (xs: Element[]): boolean => xs.some((e) => e.name.includes(".") || els(e.children));
   if (app.state.some((f) => f.name.includes(".")) || app.derive.some((d) => d.name.includes(".")) || els(app.screen)) out.push(EXPANDED_LINE);
   block([`${app.kind ?? "app"} ${app.name}`, ...app.purpose.map((p) => `  ${q(p)}`)]);
-  // Forms added after language 1 (from this spec or a bundle it imports) need their version on the line.
+  // Some forms (from this spec or a bundle it imports) need their version on the line.
   const seen = new Set<object>();
   const hasMap = (v: unknown): boolean => {
     if (!v || typeof v !== "object" || seen.has(v)) return false;

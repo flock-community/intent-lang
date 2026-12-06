@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 // intent CLI: check | build | converge
+import { DSL_EXT, specFile } from "./dsl/files.ts";
+import { isDsl } from "./dsl/lower.ts";
+import { schemaJson } from "./dsl/schema.ts";
+import { specName } from "./dsl/files.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -9,12 +13,10 @@ import { formatDiagnostics, parseSyntax } from "./parse.ts";
 import { compilerPins, load as loadSpec, modelPinProblem, readCompilerLock, sha, writeLock } from "./load.ts";
 import { install, publish, readProject } from "./registry.ts";
 import { stepText } from "./print.ts";
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { componentHosts } from "./hosts.ts";
 import { applySkins, buildTheme, parseTheme } from "./theme.ts";
 import { printApp } from "./print.ts";
-import { toBraces } from "./braces.ts";
-import { fixFile } from "./fix.ts";
 import { typedCoverage } from "./fit.ts";
 import { DEFAULT_QUALITY, loadRuleSets, type QualityConfig } from "./quality.ts";
 import { checkProfile } from "./profile.ts";
@@ -28,11 +30,11 @@ import { TARGETS } from "./targets/index.ts";
 import { bin } from "./tools.ts";
 
 const [cmd, ...rest] = process.argv.slice(2);
-const BOOLEAN_FLAGS = new Set(["json", "typed", "styled", "kit", "check"]);
+const BOOLEAN_FLAGS = new Set(["json", "typed", "styled", "kit", "check", "replace", "stdout", "write"]);
 const flags: Record<string, string> = {};
 const args: string[] = [];
 for (let i = 0; i < rest.length; i++) {
-  // Yes/no flags take no value: `check --typed apps/a.intent` checks apps/a.intent too.
+  // Yes/no flags take no value: `check --typed apps/a.intent.dsl` checks apps/a.intent.dsl too.
   if (rest[i].startsWith("--")) flags[rest[i].slice(2)] = BOOLEAN_FLAGS.has(rest[i].slice(2)) || rest[i + 1]?.startsWith("--") || rest[i + 1] === undefined ? "true" : rest[++i];
   else args.push(rest[i]);
 }
@@ -47,9 +49,9 @@ try {
 
 // The spec files a command reads must be there and be files: a missing file or a directory is said
 // plainly (on stderr), never a stack trace.
-const FILE_COMMANDS = new Set(["check", "install", "lock", "publish", "client", "fmt", "fix", "expand", "review", "build", "converge", "reanalyse", "mutate"]);
+const FILE_COMMANDS = new Set(["check", "install", "lock", "publish", "client", "expand", "review", "build", "converge", "reanalyse", "mutate"]);
 if (FILE_COMMANDS.has(cmd)) {
-  const bad = args.flatMap((f) => (!existsSync(resolve(f)) ? [`${f}: no such file`] : statSync(resolve(f)).isDirectory() ? [`${f}: is a directory; name the .intent files in it (${f.replace(/\/$/, "")}/*.intent)`] : []));
+  const bad = args.flatMap((f) => (!existsSync(resolve(f)) ? [`${f}: no such file`] : statSync(resolve(f)).isDirectory() ? [`${f}: is a directory; name the .intent.dsl files in it (${f.replace(/\/$/, "")}/*.intent.dsl)`] : []));
   if (bad.length) {
     for (const b of bad) console.error(b);
     process.exit(2);
@@ -70,7 +72,8 @@ function load(file: string, say: (s: string) => void = console.log) {
 switch (cmd) {
   case "check": {
     // A profile spec (`profile ui { element … }`) is a checked kind of file too.
-    const isProfile = (text: string) => /^\s*profile\s+[a-z][\w.]*\s*\{/m.test(text);
+    const first = (text: string) => text.split("\n").find((l) => l.trim() && !l.trim().startsWith("//")) ?? "";
+    const isProfile = (text: string) => /^profile\(/.test(first(text));
     const checkProfileFile = (f: string): number => {
       const text = readFileSync(resolve(f), "utf8");
       const diags = checkProfile(text, f);
@@ -125,7 +128,7 @@ switch (cmd) {
         if (checkProfileFile(f)) ok = false;
         continue;
       }
-      if (/^theme\s+[a-z]/m.test(readFileSync(resolve(f), "utf8"))) {
+      if (/^theme\(/.test(first(readFileSync(resolve(f), "utf8")))) {
         const { errors } = parseTheme(resolve(f));
         for (const e of errors) console.log(`${f}: error: ${e}`);
         console.log(`${f}: ${errors.length ? "FAIL" : "ok"} — ${errors.length} error(s) (a theme)`);
@@ -161,12 +164,12 @@ switch (cmd) {
     const file = resolve(args[0]);
     // A published spec says the language it needs (checked before its demo is loaded).
     if (!parseSyntax(readFileSync(file, "utf8")).language) {
-      console.log(`${args[0]} has no \`language\` line: a published spec says the language version it needs (\`intent fix\` adds \`language 1\`)`);
+      console.log(`${args[0]} does not say its language: a published spec says the language version it needs (\`language(2)\`)`);
       process.exit(1);
     }
     // A bundle is proven by its demo app; a published app or contract is its own proof.
-    const isApp = /^(app|contract)\s/m.test(readFileSync(file, "utf8").split("\n").find((l) => l.trim() && !l.trim().startsWith("#")) ?? "");
-    const demo = isApp ? file : file.replace(/\.intent$/, ".demo.intent");
+    const isApp = /^(app|contract)[\s(]/m.test(readFileSync(file, "utf8").split("\n").find((l) => l.trim() && !/^(#|\/\/)/.test(l.trim())) ?? "");
+    const demo = isApp ? file : specFile(file.replace(/\.intent\.dsl$/, ".demo"));
     // 1.1: a bundle's components may prove themselves (their examples); then a demo app is optional.
     const own = isApp ? undefined : loadSpec(resolve(file));
     const proven = (own?.app?.components ?? []).filter((c) => c.body?.examples.length && !c.from);
@@ -199,54 +202,19 @@ switch (cmd) {
     const { app } = load(args[0]);
     if (!app || app.kind !== "contract") (console.log("`intent client` takes a contract"), process.exit(1));
     const { genClient } = await import("./api.ts");
-    const out = resolve(flags.out ?? `${basename(args[0], ".intent")}.client.ts`);
+    const out = resolve(flags.out ?? `${specName(args[0])}.client.ts`);
     writeFileSync(out, genClient(app));
     console.log(`typed client for ${app.name} → ${out}`);
     process.exit(0);
   }
-  case "fmt": {
-    // Rewrite specs in the canonical layout: blocks with braces. `--check` only reports.
-    let changed = 0;
-    for (const f of args) {
-      const text = readFileSync(f, "utf8");
-      const out = toBraces(text).replace(/\n*$/, "\n");
-      if (out === text) continue;
-      changed++;
-      if (flags.check) console.log(`${f}: not formatted`);
-      else (writeFileSync(f, out), console.log(`formatted ${f}`));
-    }
-    process.exit(flags.check && changed ? 1 : 0);
-  }
-  case "fix": {
-    // Apply the mechanical fixes the checker names: `Maybe T` → `T or nothing`, `UNMARKED`
-    // (`@name`), a lookup's other spelling, a missing `import`, and the `language 1` line.
-    // `--check` only reports. Nothing is refused silently: what was not fixed says why.
-    let changed = 0;
-    for (const f of args) {
-      if (!readable(f)) continue;
-      const { out, fixes, refused, judgements, bundle } = fixFile(resolve(f));
-      if (!fixes.length && !refused.length && !judgements.length) {
-        console.log(`${f}: nothing to fix`);
-        continue;
-      }
-      if (fixes.length) changed++;
-      for (const x of fixes) console.log(`${f}:${x.line}: ${x.what}`);
-      for (const x of refused) console.log(`${f}:${x.line || 1}: not fixed — ${x.what}: it would add ${x.why.length === 1 ? "an error" : `${x.why.length} errors`} (${x.why.join("; ")})`);
-      for (const x of judgements) console.log(`${f}:${x.line || 1}: needs you — ${x.what}`);
-      if (flags.check) continue;
-      if (fixes.length) writeFileSync(f, out);
-      // What is left, as `intent check` sees the file where it is (with intent.lock): every error, each on its line.
-      const now = loadSpec(resolve(f)).diagnostics.filter((d) => d.level === "error");
-      if (now.length) {
-        console.log(`${f}: ${now.length} error(s) left${fixes.length ? " after fixing" : ""}:`);
-        for (const d of now) console.log(`  ${d.file ?? f}:${d.line}: ${d.code}: ${d.message}`);
-      }
-      if (bundle && fixes.length) console.log(`${f} is a bundle and it changed: run \`intent lock\` on the specs that import it`);
-      else if (now.some((d) => d.code === "LOCK")) console.log(`${f}: a pinned bundle or base changed: review it, then run \`intent lock ${f}\``);
-    }
-    // Exit once everything is written: a long report piped elsewhere is otherwise cut short.
-    process.stdout.write("", () => process.exit(flags.check && changed ? 1 : 0));
-    break;
+  case "schema": {
+    // The schema of the language, as dsl-lang reads it: `.dsl/intent.json` of a project.
+    if (flags.write) {
+      mkdirSync(resolve(".dsl"), { recursive: true });
+      writeFileSync(resolve(".dsl/intent.json"), schemaJson());
+      console.log("wrote .dsl/intent.json");
+    } else process.stdout.write(schemaJson());
+    process.exit(0);
   }
   case "doctor": {
     // Is this machine and project ready to build? Nothing is guessed: each line says what was found.
@@ -294,7 +262,7 @@ switch (cmd) {
   }
   case "expand": {
     // stdout is the spec (`intent expand x > y`); the check's report goes to stderr.
-    if (args.length !== 1) (console.error("usage: intent expand <file.intent>"), process.exit(2));
+    if (args.length !== 1) (console.error("usage: intent expand <file.intent.dsl>"), process.exit(2));
     const { app, src } = load(args[0], console.error);
     if (!app) process.exit(1);
     // Exit once the text is written: exiting at once cuts a long spec short when piped.
@@ -311,8 +279,8 @@ switch (cmd) {
   }
   case "build": {
     // A theme (1.1): its skin, written by the model and verified on the gallery (compiler/theme.ts).
-    if (/^theme\s+[a-z]/m.test(readFileSync(resolve(args[0]), "utf8").split("\n").find((l) => l.trim() && !l.trim().startsWith("#")) ?? "")) {
-      const out = resolve(flags.out ?? `runs/themes/${basename(args[0], ".intent")}`);
+    if (/^theme\(/.test(readFileSync(resolve(args[0]), "utf8").split("\n").find((l) => l.trim() && !l.trim().startsWith("//")) ?? "")) {
+      const out = resolve(flags.out ?? `runs/themes/${specName(args[0])}`);
       const r = await buildTheme(resolve(args[0]), out, (m) => (flags.json ? console.error : console.log)(`[theme] ${m}`));
       await closeBrowser();
       if (flags.json) console.log(JSON.stringify({ file: args[0], ok: r.ok, theme: { dir: r.dir, attempts: r.attempts, costUsd: r.costUsd } }, null, 2));
@@ -360,21 +328,21 @@ switch (cmd) {
     const able = (t: Target) => (service ? !!TARGETS[t].service : !job || !!TARGETS[t].job);
     const wanted = (c.targets ?? (service || job ? ["ts"] : ["elm", "ts"])) as Target[];
     const targets = service || job ? (wanted.filter(able).length ? wanted.filter(able) : (["ts"] as Target[])) : wanted;
-    const out = resolve(flags.out ?? `runs/single/${basename(file, ".intent")}`);
+    const out = resolve(flags.out ?? `runs/single/${specName(file)}`);
     const opts = (t: Target, tag: string = t) => ({ styled: !!flags.styled, kit: !!flags.kit, twin: c.twin, incremental: c.incremental === "auto", cleanCheck: c.cleanCheck === "always", sessions: c.sessions, length: c.length, repairs: c.repairs, log: (m: string) => say(`[${tag}] ${m}`) });
     // A bundle (1.1): every component with examples is built in its host app, and its examples run there.
     const jobs =
       app.kind === "bundle"
         ? componentHosts(readFileSync(resolve(file), "utf8"), app).flatMap((h) => {
             mkdirSync(out, { recursive: true });
-            const hf = join(out, `${h.name}.intent`);
+            const hf = join(out, `${h.name}.intent.dsl`);
             writeFileSync(hf, h.text);
             const hosted = loadSpec(hf, { ignoreLock: true });
             if (!hosted.app) {
               say(formatDiagnostics(hf, h.text, hosted.diagnostics, hosted.sources));
               return [];
             }
-            return (["elm", "ts"] as Target[]).filter((t) => targets.includes(t)).map((t) => () => compileApp(hosted.app!, `${h.name}.intent`, printApp(hosted.app!), t, `${out}/${h.component}/${t}`, opts(t, `${h.component} ${t}`)));
+            return (["elm", "ts"] as Target[]).filter((t) => targets.includes(t)).map((t) => () => compileApp(hosted.app!, `${h.name}.intent.dsl`, printApp(hosted.app!), t, `${out}/${h.component}/${t}`, opts(t, `${h.component} ${t}`)));
           })
         : targets.map((t) => () => compileApp(app, basename(file), src, t, `${out}/${t}`, opts(t)));
     if (!jobs.length) say(`${file}: a bundle without component examples: nothing to build (its demo app proves it)`);
@@ -431,7 +399,7 @@ switch (cmd) {
     const file = args[0];
     const { app } = load(file);
     if (!app || !app.access || !flags.build) {
-      console.log(!app ? "" : !app.access ? `${file} has no \`access\` block: there are no rules to mutate` : "usage: intent mutate <api.intent> --build <dir> [--screen <screen.intent>=<dir>[,…]]");
+      console.log(!app ? "" : !app.access ? `${file} has no \`access\` block: there are no rules to mutate` : "usage: intent mutate <api.intent.dsl> --build <dir> [--screen <screen.intent.dsl>=<dir>[,…]]");
       process.exit(2);
     }
     const { mutateAccess } = await import("./mutate.ts");
@@ -440,7 +408,7 @@ switch (cmd) {
       const s = loadSpec(resolve(spec)).app;
       const client = s?.clients?.find((c) => c.testedWith && resolve(c.testedWith) === resolve(file));
       if (!s || !client) throw new Error(`${spec} does not load, or is not tested with ${file}`);
-      return { name: basename(spec, ".intent"), app: s, dir: resolve(dir), target: existsSync(join(resolve(dir), "elm.json")) ? "elm" : "ts", alias: client.alias };
+      return { name: specName(spec), app: s, dir: resolve(dir), target: existsSync(join(resolve(dir), "elm.json")) ? "elm" : "ts", alias: client.alias };
     });
     const results = await mutateAccess(app, resolve(flags.build), screens, (m) => console.log(m));
     const survivors = results.filter((r) => !r.caughtBy.length);
@@ -486,21 +454,20 @@ switch (cmd) {
   }
   default:
     console.log(`usage:
-  intent check <file.intent>... [--json] [--typed]   syntax and consistency check; --typed: how much is typed
-  intent lock <file.intent>...             pin the bundles these specs import (intent.lock)
-  intent install [<file.intent>...]        download intent.project's requirements (minimal version selection)
-  intent publish <lib/x/y.intent> [--registry dir]   publish with a computed version (needs its demo app)
-  intent client <contract.intent> [--out file.ts]    a typed client for a contract
-  intent fmt <file.intent>... [--check]    rewrite specs in the canonical layout (braces)
-  intent fix <file.intent>... [--check]    apply the mechanical fixes the checker names
-  intent expand <file.intent>              print the canonical, expanded spec the compiler reads
-  intent review <file.intent>              list what the spec leaves to defaults (one LLM call)
-  intent build <file.intent> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off]
+  intent check <file.intent.dsl>... [--json] [--typed]   syntax and consistency check; --typed: how much is typed
+  intent lock <file.intent.dsl>...             pin the bundles these specs import (intent.lock)
+  intent install [<file.intent.dsl>...]        download intent.project's requirements (minimal version selection)
+  intent publish <lib/x/y.intent.dsl> [--registry dir]   publish with a computed version (needs its demo app)
+  intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
+  intent schema [--write]                  the schema of the language (.dsl/intent.json, for the dsl-lang language server)
+  intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
+  intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
+  intent build <file.intent.dsl> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off]
                                            auto: reuse a verified build, else compile twice and
                                            stop when the two compilers disagree
-  intent converge <file.intent>... [--builds N] [--targets elm,ts] [--traces N] [--length N] [--out dir] [--tag name]
-  intent reanalyse <file.intent>... --out <earlier run dir>   re-test existing builds
-  intent mutate <api.intent> --build <dir> [--screen <screen.intent>=<dir>,…]   do the examples prove each access rule? (no LLM)
+  intent converge <file.intent.dsl>... [--builds N] [--targets elm,ts] [--traces N] [--length N] [--out dir] [--tag name]
+  intent reanalyse <file.intent.dsl>... --out <earlier run dir>   re-test existing builds
+  intent mutate <api.intent.dsl> --build <dir> [--screen <screen.intent.dsl>=<dir>,…]   do the examples prove each access rule? (no LLM)
   intent doctor                            is this machine ready to build?
   intent run --terminal <build dir>        a screen build (screen.mjs) in this terminal
   intent config                            the compiler's options and where each comes from

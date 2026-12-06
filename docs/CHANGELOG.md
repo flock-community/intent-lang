@@ -7,10 +7,11 @@ and this repository's files stay here.
 ## Next candidates
 
 When a spec needs something the language cannot say yet, the checker reports `NOT_YET`. That is
-a candidate for a later version, not a rule. Each should serve many apps, not one. Since language 1
-(docs/STABILITY.md), a candidate that only adds (a new form, a lifted `NOT_YET`) is a candidate for
-a `1.x` release; one that would change what a checked spec means waits for an edition, `language 2`.
-The candidates, for 1.x unless marked:
+a candidate for a later version, not a rule. Each should serve many apps, not one. A candidate that
+only adds (a new form, a lifted `NOT_YET`) can come at any time; one that would change what a
+checked spec means waits for an edition (docs/STABILITY.md). The first candidate is inside the
+compiler: read the dsl-lang tree directly, instead of lowering it to the lines the checker was
+written against. The others (written before language 2, in the syntax of their time):
 
 - a third level of rows, and trees (a record that holds a list of its own kind: comment threads),
   with a tree or treegrid presentation (ARIA tree; expand and collapse);
@@ -58,9 +59,41 @@ The candidates, for 1.x unless marked:
 ## Changelog
 
 Versions v1–v73 are the development history before the first stable version: specs said
-`language vNN`, and any version could change what a spec meant. From language 1 on, versions are
-`1`, `1.1`, `1.2`, … (additions only) and editions (`language 2`); docs/STABILITY.md is the promise.
+`language vNN`, and any version could change what a spec meant. Language 1 (and 1.1) was the first
+stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
+only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2 — **the language is written in dsl-lang, and language 1 is gone.** A spec is
+  `<name>.intent.dsl`: one statement (`app(Name) { … }`, `bundle`, `contract`, `layer`, `platform`)
+  in which every statement is a keyword called with values and a block (`has(count, Int, 0)`,
+  `button(add, "Add") { enabledWhen("@draft is not blank") }`, `on(click, add) { step("…") }`,
+  `see(title, "Milk", row = 1)`). Names are bare, texts and sentences are strings, options have
+  names, types and values are calls (`List(T)`, `Maybe(T)`, `listOf()`, `recordOf(…)`, `minus(5)`),
+  tables are `columns`/`row`. One schema, `.dsl/intent.json` (110 keywords: what each block may
+  hold, what is required, what stands once), is the grammar: the dsl-lang language server uses it
+  in the editor (dsl-lang 0.0.10 finds it for every `*.intent.dsl`) and the compiler checks against
+  it first (`intent schema [--write]`). The parser is dsl-lang's own (`@flock/dsl-lang`).
+  **What a spec means does not change**: the sentences, the rules, the defaults and the generated
+  code are those of 1.1. **Everything a person or a model reads is dsl-lang:** the reference
+  (`docs/LANGUAGE.md`, with every keyword in §10), the guide, the skill, `intent expand` and the
+  canonical spec, the prompts, the checker's messages and the steps the harness writes down of a
+  session that breaks a rule or on which builds differ (`click(add)`, `call(createTicket,
+  as("Ann"), title = "x")`, `steerRandom(Die, 4, 6)`). Profiles and themes are dsl-lang files too
+  (`lib/profile/ui.profile.dsl`, `theme(name) { look("…") }`; `.dsl/profile.json`,
+  `.dsl/theme.json`). **Removed:** the line and brace syntax as something to write or read (a text
+  that is not dsl-lang is one `LANGUAGE` error), `docs/LANGUAGE2.md`, `intent fmt`, `intent fix`,
+  `intent upgrade`, the pre-1 snapshots they migrated (`tests/fix/`), `NEEDS_LANGUAGE`,
+  `NEWER_LANGUAGE` and the `language vNN` warning, and every `*.intent` file: the 184 specs of
+  `apps/`, `lib/`, `examples/`, `registry/` and the fixtures are `*.intent.dsl`, and the tests write
+  their specs in dsl-lang. `language(2)` is the only version. Fixed on the way: an optional list
+  (`Maybe(List(T))`) was printed by `intent expand` as a list of optional values. **Inside the
+  compiler** a statement is still lowered, line for line, to the lines the checker was written
+  against (`compiler/dsl/lower.ts`), and the printer raises them again (`raise.ts`); no input and no
+  output is in that form. Reading the dsl-lang tree directly is the next step. **Not measured:** no
+  build was run with a model for this change. The prompts changed (the spec, the reference and the
+  messages in them are dsl-lang now; the harness snapshot shows where); a converge round has to
+  confirm that builds are as good as before. Not yet: a number below zero other than `minus(n)`
+  (dsl-lang has no `-`), and a paste-ready step for a choice a random session made by position.
 - 1.1 (in progress) — from OurOS building on language 1 (its decision 0070: intentlang builds
   OurOS). **Forms:** a record without fields (`record Ping`, its value `{}`), a choice with one
   value (`choice Station: Main`), and an api or contract with only events (a source that announces

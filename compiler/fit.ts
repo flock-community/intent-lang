@@ -261,7 +261,7 @@ export function checkFit(app: App, err: Err, skip: Set<number> = new Set()): Cov
   // sentence says what then (an elvis: `…, or X when there is none`, under which nothing propagates:
   // `safe`), or a guard has smart-cast it (`if there is a @x { … }`).
   let safe = 0;
-  const NOTHING_HOW = "say what then (`…, or … when there is none`), or ask first (`if there is a …`, `if … exists`)";
+  const NOTHING_HOW = "say what then (`…, or … when there is none`), or ask first (`if(\"there is a …\")`, `if(\"… exists\")`)";
   const nothingErr = (what: string, t: Type | { k: "nothing" }): Value => wrong(`∅${what}, and the value ${t.k === "nothing" ? "is nothing" : `may be nothing (${show(t as Type)})`}: ${NOTHING_HOW}`);
   const maybe = (t: Type): Type => (t.k === "Maybe" ? t : { k: "Maybe", of: t });
   const needs = (inner: Value, ok: (t: Type) => boolean, what: string, result: Type | undefined): Value => {
@@ -850,7 +850,7 @@ export function checkFit(app: App, err: Err, skip: Set<number> = new Set()): Cov
   const fitsValue = (to: Type, v: Value): string | undefined => {
     if (!v) return undefined;
     if (v.k === "error") return v.msg;
-    if (v.k === "nothing") return to.k === "Maybe" ? "" : `∅nothing, but it is ${show(to)} (no \`or nothing\`)`;
+    if (v.k === "nothing") return to.k === "Maybe" ? "" : `∅nothing, but it is ${show(to)} (not a \`Maybe(…)\`)`;
     if (v.k === "value") return valueFits(to, v.choices) ? "" : `a value of ${v.choices.join(" / ")}, but it is ${show(to)}`;
     if (v.k === "type" && v.t.k === "Maybe" && to.k !== "Maybe" && fits(to, v.t.of)) return `∅${show(v.t)}, but it is ${show(to)}: ${NOTHING_HOW}`;
     if (v.k === "type") return fits(to, v.t) ? "" : `${show(v.t)}, but it is ${show(to)}`;
@@ -1151,13 +1151,13 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
       const plain = text.replace(/"(?:[^"\\{]|\\.)*/g, " ");
       if (kind === "cond" && new RegExp(`^\\s*(?:that|this)\\s+${w}\\s+(?:exists|does\\s+not\\s+exist)\\s*$`).test(plain)) continue;
       const read = new RegExp(`\\b(?:that|this|the)\\s+${w}\\b(?!\\s+(?:whose|where|in|with|that|which|exists|does))|\\bits\\s+@`).exec(plain);
-      if (read) say("NOTHING", `\`${read[0].trim()}\` reads the row the request names, which may not exist: ask first, \`if that ${w} does not exist { answer 404 "…" }\``);
+      if (read) say("NOTHING", `\`${read[0].trim()}\` reads the row the request names, which may not exist: ask first, \`if("that ${w} does not exist") { answer("404 '…'") }\``);
     }
 
     // A draw is one of the five forms; \`random\` or \`shuffled\` anywhere else would be judgement (v69).
     if (kind !== "always" && kind !== "rules") {
       const stray = strayDraw(text);
-      if (stray) say("RANDOM", `\`${stray}\` in \`${text.trim()}\` is not a draw the language knows: a random value is ${DRAW_FORMS} (the type lists its values: \`type Die = Int from 1 to 6\`)`);
+      if (stray) say("RANDOM", `\`${stray}\` in \`${text.trim()}\` is not a draw the language knows: a random value is ${DRAW_FORMS} (the type lists its values: \`refined(Die, Int, min = 1, max = 6)\`)`);
     }
     // A change form (`@x before`, `… was …`, `the new @xs`) reads the state before a step and after it:
     // only a rule in `always` sees both. A handler, a derived value or a screen reads one state.
@@ -1169,7 +1169,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
     if (kind === "always")
       for (const m of text.matchAll(DELTA_RE)) {
         const rec = recordOf(listItem(typeOfValue(typeExpr("@" + m[2], scope, row))));
-        if (rec && !keyOf(rec)) say("NO_KEY", `\`the ${m[1]} @${m[2]}\`: ${rec} has no key, so its rows cannot be matched before and after a step: name its key field \`id\`, or mark one \`key code: Text\``);
+        if (rec && !keyOf(rec)) say("NO_KEY", `\`the ${m[1]} @${m[2]}\`: ${rec} has no key, so its rows cannot be matched before and after a step: name its key field \`id\`, or mark one \`key(code, Text)\``);
       }
 
     // increase / decrease @x by …: a number
@@ -1205,7 +1205,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
     // look the key up in, and the field is the target record's.
     const follow = (ref: { name: string; in?: string }, shown: string, b: string) => {
       const home = homeOf(app, ref.name, ref.in);
-      if (home.problem && !ref.in) say("HOME", `\`${shown}\` follows a ref ${ref.name}, but ${home.problem}: say which list it points into on the field (\`ref ${ref.name} in ${homeLists(app, ref.name)[0] ?? "…"}\`)`);
+      if (home.problem && !ref.in) say("HOME", `\`${shown}\` follows a ref ${ref.name}, but ${home.problem}: say which list it points into on the field (\`ref(${ref.name}, in = ${homeLists(app, ref.name)[0] ?? "…"})\`)`);
       const target = records.get(ref.name);
       if (target && declaredField(b) && !target.fields.some((f) => f.name === b)) say("UNKNOWN_NAME", `\`${shown}\`: ${ref.name} has no field \`${b}\` (${target.fields.map((f) => f.name).join(", ")})`);
     };
@@ -1537,7 +1537,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
         if (!c?.follows.length || c.list || guarded(c)) continue;
         const g = c.guards.find((x) => !scope.has(`∃${x}`))!;
         const target = c.homes[c.guards.indexOf(g)]?.rec ?? "row";
-        say("NAV_WRITE", `\`${s0}\` writes through a reference, and the ${target[0].toLowerCase() + target.slice(1)} it points at may be gone: ask first (\`if ${spellKey(g)} does not exist { … stop }\`, or \`if ${spellKey(g)} exists { … }\`), then write to that ${target[0].toLowerCase() + target.slice(1)}`);
+        say("NAV_WRITE", `\`${s0}\` writes through a reference, and the ${target[0].toLowerCase() + target.slice(1)} it points at may be gone: ask first (\`if("${spellKey(g)} does not exist") { … stop }\`, or \`if("${spellKey(g)} exists") { … }\`), then write to that ${target[0].toLowerCase() + target.slice(1)}`);
       }
     // `the @subject of the ticket whose @id is its @ticket`: a lookup of a reference's own row is navigation (a hint).
     for (const m of text.matchAll(new RegExp(`\\b(?:the\\s+@([a-z]\\w*)\\s+of\\s+the|there\\s+is\\s+(a|an|no))\\s+([a-z]\\w*)\\s+(?:in\\s+@([a-z]\\w*)\\s+)?whose\\s+@([a-z]\\w*)\\s+is\\s+(${CHAIN_SRC})(?![\\w.'’])`, "g"))) {
@@ -1645,7 +1645,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
       const rec = records.get(s.record);
       if (!rec) typed = false;
       else {
-        if (!keyOf(s.record)) say("NO_KEY", `\`${c.subjectText} ${words}\`: ${s.record} has no key, so its rows cannot be matched before and after a step: name its key field \`id\`, or mark one \`key code: Text\``);
+        if (!keyOf(s.record)) say("NO_KEY", `\`${c.subjectText} ${words}\`: ${s.record} has no key, so its rows cannot be matched before and after a step: name its key field \`id\`, or mark one \`key(code, Text)\``);
         const lists = homeLists(app, s.record);
         if (s.list && !lists.includes(s.list)) say("TYPE", `\`in @${s.list}\`: ${state.has(s.list) ? `@${s.list} is ${show(state.get(s.list)!)}` : `@${s.list} is not a state field`}, not a state list of ${s.record}${lists.length ? ` (${lists.map((l) => `@${l}`).join(", ")} ${lists.length > 1 ? "are" : "is"})` : ""}`);
         const home = homeOf(app, s.record);
@@ -1790,7 +1790,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
       } else if (s.k === "for") {
         const lt = typeOfValue(typeExpr(s.list, scope, row));
         const f: Fit = lt ? { k: "type", t: lt } : UNKNOWN;
-        if (f.k === "type" && f.t.k === "Maybe" && s.line < LINE_BASE) err(s.line, "NOTHING", `\`for each @${s.name} in ${s.list}\`: the list may be nothing (${show(f.t)}); ${NOTHING_HOW} (${where})`);
+        if (f.k === "type" && f.t.k === "Maybe" && s.line < LINE_BASE) err(s.line, "NOTHING", `\`forEach(${s.name}, in = ${/^@[a-z][\w.]*$/.test(s.list) ? s.list.slice(1) : JSON.stringify(s.list)})\`: the list may be nothing (${show(f.t)}); ${NOTHING_HOW} (${where})`);
         const inner = new Map(scope);
         const item = f.k === "type" ? listItem(f.t) : undefined;
         if (item) inner.set(s.name, item);
@@ -1834,8 +1834,8 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
       if (el.kind === "list" && el.expr && el.line < LINE_BASE && records.has(el.of ?? "")) {
         const t = typeOfValue(typeExpr(el.expr, own, inner));
         const item = t && listItem(t);
-        if (t && !item) err(el.line, "TYPE", `\`list ${el.name} of ${el.of} = …\`: the value is ${show(t)}, not a list (${where})`);
-        else if (item && strip(item).k === "Named" && records.has((strip(item) as { name: string }).name) && (strip(item) as { name: string }).name !== el.of) err(el.line, "TYPE", `\`list ${el.name} of ${el.of} = …\`: the value is ${show(t!)}, so its rows are not ${el.of}s (${where})`);
+        if (t && !item) err(el.line, "TYPE", `\`list(${el.name}, of = ${el.of}, is = "…")\`: the value is ${show(t)}, not a list (${where})`);
+        else if (item && strip(item).k === "Named" && records.has((strip(item) as { name: string }).name) && (strip(item) as { name: string }).name !== el.of) err(el.line, "TYPE", `\`list(${el.name}, of = ${el.of}, is = "…")\`: the value is ${show(t!)}, so its rows are not ${el.of}s (${where})`);
       }
       elements(el.children, record ? [...rows, record] : rows, own);
     }
@@ -1899,7 +1899,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
   // A reference's home, named on the field (`ref Ticket in tickets`), is a state list of that record.
   for (const r of refTypes(app))
     if (r.t.in && r.line < LINE_BASE && !homeLists(app, r.t.name).includes(r.t.in))
-      err(r.line, "TYPE", `\`${r.field}: ref ${r.t.name} in ${r.t.in}\`: ${state.has(r.t.in) ? `@${r.t.in} is ${show(state.get(r.t.in)!)}` : `there is no state field \`${r.t.in}\``}, not a state list of ${r.t.name}${homeLists(app, r.t.name).length ? ` (${homeLists(app, r.t.name).map((l) => `@${l}`).join(", ")} ${homeLists(app, r.t.name).length > 1 ? "are" : "is"})` : ""}`);
+      err(r.line, "TYPE", `\`ref(${r.t.name}, in = ${r.t.in})\` (\`${r.field}\`): ${state.has(r.t.in) ? `@${r.t.in} is ${show(state.get(r.t.in)!)}` : `there is no state field \`${r.t.in}\``}, not a state list of ${r.t.name}${homeLists(app, r.t.name).length ? ` (${homeLists(app, r.t.name).map((l) => `@${l}`).join(", ")} ${homeLists(app, r.t.name).length > 1 ? "are" : "is"})` : ""}`);
   // A home a reference points into has one row per key: two seeded rows with one key are two answers.
   for (const h of referencedHomes(app)) {
     const f = app.state.find((x) => x.name === h.list)!;

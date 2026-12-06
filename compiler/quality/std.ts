@@ -35,7 +35,7 @@ const rules: Rule[] = [
   hint("OVERRIDES_PROOF", "a refinement does not override what its base proves", h.overridesProof),
   hint("BREAKS_RULE", "a handler step does not write what a change rule freezes, unless a condition before it can exclude the frozen rows", h.breaksRule),
   hint("REDRAW", "an endpoint that stores a drawn value answers with that value, not a new draw", h.redraw),
-  hint("UNSTEERED", "an example that compares a drawn value with a literal steers it first (`steer random T = …`)", h.unsteered),
+  hint("UNSTEERED", "an example that compares a drawn value with a literal steers it first (`steerRandom(T, …)`)", h.unsteered),
   hint("GUESSABLE", "a random type accepted as input has 128 bits or more, or an attempt limit", h.guessable),
   hint("HAND_ACCESS", "with an `access` block, no endpoint refuses by hand on a condition about the caller", h.handAccess),
   hint("ACCESS_UNPROVEN", "every access rule is proven both ways by the examples: a call it permits and one it refuses", accessUnproven),
@@ -53,7 +53,7 @@ const rules: Rule[] = [
       if (a.kind === "bundle" || a.kind === "platform" || a.kind === "contract" || a.kind === "layer") return [];
       if (!a.purpose.some((p) => /\b(never|always|at most|at least|no two)\b/i.test(p)) || a.invariants?.length || a.always.length) return [];
       if (a.examples.some((ex) => /\b(never|once|twice|at most|at least|no two|not twice)\b/i.test(ex.name))) return [];
-      return [{ line: 1, message: `the purpose promises something (never / always / at most / no two), but no \`always\` rule checks it and no example says it proves it${a.purpose.some((p) => h.CHANGE_CLAIM.test(p)) ? h.CHANGE_FORMS : ""}`, fix: "say it in `always { - … }`, or prove it with an example named after the promise" }];
+      return [{ line: 1, message: `the purpose promises something (never / always / at most / no two), but no \`always\` rule checks it and no example says it proves it${a.purpose.some((p) => h.CHANGE_CLAIM.test(p)) ? h.CHANGE_FORMS : ""}`, fix: "say it in `always { rule(\"…\") }`, or prove it with an example named after the promise" }];
     },
   },
   {
@@ -79,7 +79,7 @@ const rules: Rule[] = [
       for (const ep of ctx.app.endpoints ?? []) for (const a of ep.answers ?? []) shared.set(a.line, (shared.get(a.line) ?? 0) + 1);
       const seenAnywhere = (status: number) => [...seen].some((k) => k.endsWith(` ${status}`));
       return (ctx.app.endpoints ?? []).flatMap((ep) =>
-        ep.line >= LINE_BASE ? [] : (ep.answers ?? []).filter((a) => a.status !== 500 && !seen.has(`${ep.name} ${a.status}`) && !((shared.get(a.line) ?? 0) > 1 && seenAnywhere(a.status))).map((a) => ({ line: ep.line, message: `no example sees \`${ep.name}\` answer ${a.status}`, fix: `add an example that ends in \`see ${ep.name}.status = ${a.status}\`` })),
+        ep.line >= LINE_BASE ? [] : (ep.answers ?? []).filter((a) => a.status !== 500 && !seen.has(`${ep.name} ${a.status}`) && !((shared.get(a.line) ?? 0) > 1 && seenAnywhere(a.status))).map((a) => ({ line: ep.line, message: `no example sees \`${ep.name}\` answer ${a.status}`, fix: `add an example that ends in \`see(${ep.name}.status, ${a.status})\`` })),
       );
     },
   },

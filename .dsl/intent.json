@@ -1,0 +1,1172 @@
+{
+  "root": [
+    "app",
+    "bundle",
+    "contract",
+    "layer",
+    "platform"
+  ],
+  "keywords": {
+    "app": {
+      "description": "An app: its data, its screens or endpoints, what happens, and the examples that prove it. As in: app(Name) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "purpose",
+        "language",
+        "import",
+        "profile",
+        "extends",
+        "implements",
+        "uses",
+        "behind",
+        "sizes",
+        "examplesStartAt",
+        "clock",
+        "every",
+        "everyEndpoint",
+        "event",
+        "endpoint",
+        "access",
+        "refined",
+        "record",
+        "choice",
+        "union",
+        "design",
+        "component",
+        "state",
+        "derive",
+        "screen",
+        "on",
+        "always",
+        "rules",
+        "example",
+        "override",
+        "addTo",
+        "dropElement",
+        "dropExample",
+        "dropHandler"
+      ],
+      "single": [
+        "language",
+        "profile",
+        "extends",
+        "implements",
+        "sizes",
+        "examplesStartAt",
+        "clock",
+        "design",
+        "access"
+      ],
+      "required": [
+        "language"
+      ]
+    },
+    "bundle": {
+      "description": "A library: records, choices, types, components and a design that other specs import. As in: bundle(area.name) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "purpose",
+        "language",
+        "import",
+        "refined",
+        "record",
+        "choice",
+        "union",
+        "design",
+        "component"
+      ],
+      "single": [
+        "language",
+        "design"
+      ],
+      "required": [
+        "language"
+      ]
+    },
+    "contract": {
+      "description": "What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples. As in: contract(area.name) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "purpose",
+        "language",
+        "import",
+        "profile",
+        "refined",
+        "record",
+        "choice",
+        "union",
+        "endpoint",
+        "event",
+        "everyEndpoint",
+        "examplesStartAt",
+        "example"
+      ],
+      "single": [
+        "language",
+        "profile",
+        "examplesStartAt"
+      ],
+      "required": [
+        "language"
+      ]
+    },
+    "layer": {
+      "description": "What wraps every request of an api, or every call of a client. As in: layer(area.name) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "purpose",
+        "language",
+        "import",
+        "refined",
+        "record",
+        "choice",
+        "union",
+        "param",
+        "provides",
+        "beforeEveryRequest",
+        "afterEveryAnswer",
+        "beforeEveryCall",
+        "actsAs",
+        "examplesWith",
+        "examplesStartAt",
+        "example"
+      ],
+      "single": [
+        "language",
+        "beforeEveryRequest",
+        "afterEveryAnswer",
+        "beforeEveryCall",
+        "actsAs",
+        "examplesWith",
+        "examplesStartAt"
+      ],
+      "required": [
+        "language"
+      ]
+    },
+    "platform": {
+      "description": "Functions the installation implements: their signatures, the records they take and give, and examples. As in: platform(area.name) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "purpose",
+        "language",
+        "import",
+        "refined",
+        "record",
+        "choice",
+        "union",
+        "function",
+        "example"
+      ],
+      "single": [
+        "language"
+      ],
+      "required": [
+        "language",
+        "function"
+      ]
+    },
+    "purpose": {
+      "description": "What the spec is for, in a sentence. Comes first in the block. As in: purpose(\"What it is for.\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "language": {
+      "description": "The lowest language version the spec needs. As in: language(2)",
+      "arguments": [
+        "number"
+      ]
+    },
+    "profile": {
+      "description": "The vocabulary of the app: `ui` (the default), `api` or `job`. As in: profile(api)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "import": {
+      "description": "A bundle, or one name of it. As in: import(std.list) or import(std.list.Pager, as = TicketPager)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "extends": {
+      "description": "The published app this spec refines. As in: extends(support.helpdesk)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "implements": {
+      "description": "The contract this api implements. As in: implements(support.ticketsApi)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "uses": {
+      "description": "A contract this app calls, and the name it calls it by. As in: uses(support.ticketsApi, as = tickets, only = listOf(listTickets, ticketCreated)) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "testedWith",
+        "through"
+      ],
+      "single": [
+        "testedWith",
+        "through"
+      ]
+    },
+    "testedWith": {
+      "description": "The spec of the provider the examples run against. As in: testedWith(\"api/tickets.intent.dsl\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "through": {
+      "description": "The client's layer every call goes through. As in: through(std.http.key) { set(key, apiKey) }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "set"
+      ]
+    },
+    "behind": {
+      "description": "A layer this api runs behind, by the name the spec gives it. As in: behind(cors, std.http.cors) { set(origins, \"https://desk.example\") }",
+      "arguments": [
+        "any",
+        "any"
+      ],
+      "block": [
+        "set"
+      ]
+    },
+    "set": {
+      "description": "The value of a param: one value or more, a state field, or the rows of a list. As in: set(name, value) or set(name) { … } with its rows",
+      "arguments": [
+        "any",
+        "any"
+      ],
+      "block": [
+        "columns",
+        "row"
+      ]
+    },
+    "sizes": {
+      "description": "The sizes a host shows the screen at, the default first. As in: sizes(Compact, Standard)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "examplesStartAt": {
+      "description": "The clock at the start of every example. As in: examplesStartAt(\"2026-01-05 09:00\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "clock": {
+      "description": "How often the app's clock ticks. As in: clock(1s)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "every": {
+      "description": "Recurring work of an api. As in: every(15m) { step(\"…\") }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "everyEndpoint": {
+      "description": "What any endpoint may answer. As in: everyEndpoint { answers(401, Problem) }",
+      "block": [
+        "answers"
+      ],
+      "required": [
+        "answers"
+      ]
+    },
+    "event": {
+      "description": "Something an api announces, and what it carries. As in: event(ticketCreated, Ticket)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "endpoint": {
+      "description": "An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract. As in: endpoint(createTicket, POST, \"/tickets\") { … }",
+      "arguments": [
+        "any",
+        "any",
+        "string"
+      ],
+      "block": [
+        "path",
+        "query",
+        "body",
+        "answers",
+        "returns",
+        "effect",
+        "undoneBy",
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ],
+      "single": [
+        "returns",
+        "effect",
+        "undoneBy"
+      ]
+    },
+    "path": {
+      "description": "A param in the path of an endpoint or a screen. As in: path(id, Int)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "query": {
+      "description": "A param in the query of an endpoint. As in: query(status, Status)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "body": {
+      "description": "A param in the body of an endpoint. As in: body(subject, Text)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "answers": {
+      "description": "A status the endpoint may answer, and the type of its body. As in: answers(201, Ticket)",
+      "arguments": [
+        "number",
+        "any"
+      ]
+    },
+    "returns": {
+      "description": "What the endpoint gives when all goes well. As in: returns(List(Ticket))",
+      "arguments": [
+        "any"
+      ]
+    },
+    "effect": {
+      "description": "The endpoint reaches outside the system: money, mail, another company's service. As in: effect(external) or effect(external, of = amount)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "undoneBy": {
+      "description": "The endpoint that takes this one's effect back. As in: undoneBy(refund, payment = \"@charge.body.id\")",
+      "arguments": [
+        "any"
+      ]
+    },
+    "access": {
+      "description": "Who may call which endpoint and hear which event. As in: access { rule(\"an @Agent may call @myTickets\") }",
+      "block": [
+        "roles",
+        "rule"
+      ],
+      "single": [
+        "roles"
+      ],
+      "required": [
+        "rule"
+      ]
+    },
+    "roles": {
+      "description": "The state list that holds who has which role. As in: roles(grants)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "rule": {
+      "description": "A sentence that always holds: over the data in `always`, for the reader in `rules`, of who may do what in `access`. As in: rule(\"no two @tickets have the same @id\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "refined": {
+      "description": "A base type with a rule: `matching`, `minLength`/`maxLength`, `count` with `alphabet` or `chars`, `min`/`max`. As in: refined(Email, Text, matching = \"^.+@.+$\")",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "record": {
+      "description": "A record and its fields. As in: record(Ticket) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "key",
+        "has"
+      ],
+      "single": [
+        "key"
+      ]
+    },
+    "key": {
+      "description": "The field another record's `ref` holds. As in: key(id, Int)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "has": {
+      "description": "A field of a record, or a value of the state (which needs its default); with a block, its rows. As in: has(name, Type, default)",
+      "arguments": [
+        "any",
+        "any",
+        "any"
+      ],
+      "block": [
+        "columns",
+        "row"
+      ]
+    },
+    "stored": {
+      "description": "A value of the state that is kept between visits. As in: stored(theme, Theme, Light)",
+      "arguments": [
+        "any",
+        "any",
+        "any"
+      ],
+      "block": [
+        "columns",
+        "row"
+      ]
+    },
+    "columns": {
+      "description": "The fields the rows below give, in order. As in: columns(id, subject)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "row": {
+      "description": "One row: a value for each column. As in: row(1, \"Cannot log in\")",
+      "arguments": [
+        "any"
+      ]
+    },
+    "choice": {
+      "description": "A value that is one of a few names, each with its label and wire name if it has one. As in: choice(Status, Open, Pending, Solved) or choice(Sort, Newest(\"Newest first\"), Oldest(\"Oldest first\", wire = \"old\"))",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "union": {
+      "description": "A value that is one of several records, told apart by a tag field on the wire. As in: union(Schedule, Daily, Weekly, by = kind)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "state": {
+      "description": "What the app remembers. As in: state { has(count, Int, 0) }",
+      "block": [
+        "has",
+        "stored"
+      ]
+    },
+    "derive": {
+      "description": "Values that follow from the state. As in: derive { let(shown, \"the @items that are not @done\") }",
+      "block": [
+        "let"
+      ]
+    },
+    "let": {
+      "description": "A derived value: a sentence, and its type if you want it checked. As in: let(name, \"sentence\") or let(total, Decimal, \"sentence\")",
+      "arguments": [
+        "any",
+        "string"
+      ]
+    },
+    "design": {
+      "description": "The design of the app. As in: design { look(\"…\") color(brand, indigo) font(sans) }",
+      "block": [
+        "look",
+        "color",
+        "font",
+        "radius",
+        "density"
+      ],
+      "single": [
+        "font",
+        "radius",
+        "density"
+      ]
+    },
+    "look": {
+      "description": "How it looks, in words. As in: look(\"A calm, modern admin.\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "color": {
+      "description": "A palette for a role: brand, neutral, accent, success, warning, danger, info. As in: color(brand, indigo)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "font": {
+      "description": "sans, serif or mono. As in: font(sans)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "radius": {
+      "description": "none, small, medium, large, xl or full. As in: radius(large)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "density": {
+      "description": "compact, comfortable or spacious. As in: density(comfortable)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "component": {
+      "description": "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. As in: component(StatCard, \"A small label above a large number.\", as = card) or component(Pager) { … }",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "look",
+        "param",
+        "examplesWith",
+        "state",
+        "derive",
+        "screen",
+        "on",
+        "always",
+        "rules",
+        "example"
+      ],
+      "single": [
+        "examplesWith"
+      ]
+    },
+    "param": {
+      "description": "A param of a component or a layer. As in: param(size, Int, default = 5, doc = \"Rows per page\")",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "examplesWith": {
+      "description": "What the examples run with: the params, and for a component also sample records and choices, the state of its host and its slots. As in: examplesWith { set(size, 2) }",
+      "block": [
+        "set",
+        "has",
+        "stored",
+        "fill",
+        "record",
+        "choice",
+        "union"
+      ]
+    },
+    "screen": {
+      "description": "What is on screen. An app with several screens gives each a name and a path. As in: screen { … } or screen(ticket, \"/tickets/{id}\") { path(id, Int) … }",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "path",
+        "heading",
+        "text",
+        "field",
+        "button",
+        "checkbox",
+        "select",
+        "list",
+        "section",
+        "progress",
+        "use",
+        "slot"
+      ]
+    },
+    "heading": {
+      "description": "A heading. As in: heading(\"Today\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "text": {
+      "description": "Shows a value: the state or derived value of its name, a template, or a sentence. As in: text(count), text(left, \"{number of @items not @done} left\") or text(total, is = \"the sum of …\")",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "visibleWhen",
+        "enabledWhen",
+        "tone",
+        "look"
+      ]
+    },
+    "field": {
+      "description": "A field the user types in: it edits the state of its name. As in: field(draft, \"New item\")",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "visibleWhen",
+        "enabledWhen",
+        "tone",
+        "look"
+      ]
+    },
+    "button": {
+      "description": "A button. As in: button(add, \"Add\")",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "visibleWhen",
+        "enabledWhen",
+        "tone",
+        "look"
+      ]
+    },
+    "checkbox": {
+      "description": "A checkbox: it edits the Bool of its name. As in: checkbox(done, \"Done\")",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "visibleWhen",
+        "enabledWhen",
+        "tone",
+        "look"
+      ]
+    },
+    "select": {
+      "description": "A choice among values: those of the choice of its state, or of a field of a list. As in: select(filter, \"Show\") or select(assignee, \"Assignee\", from = people.name)",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "visibleWhen",
+        "enabledWhen",
+        "tone",
+        "look"
+      ]
+    },
+    "progress": {
+      "description": "A number shown as progress, 0 to 100. As in: progress(share, \"Solved\", is = \"the share of …\")",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "visibleWhen",
+        "enabledWhen",
+        "tone",
+        "look"
+      ]
+    },
+    "list": {
+      "description": "A row per item, with the elements of a row in its block. As in: list(shown, of = Item) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "visibleWhen",
+        "enabledWhen",
+        "tone",
+        "look",
+        "heading",
+        "text",
+        "field",
+        "button",
+        "checkbox",
+        "select",
+        "list",
+        "section",
+        "progress",
+        "use",
+        "slot"
+      ]
+    },
+    "section": {
+      "description": "A group of elements. As in: section(sidebar, as = sidebar) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "visibleWhen",
+        "enabledWhen",
+        "tone",
+        "look",
+        "heading",
+        "text",
+        "field",
+        "button",
+        "checkbox",
+        "select",
+        "list",
+        "section",
+        "progress",
+        "use",
+        "slot"
+      ]
+    },
+    "use": {
+      "description": "A component on this screen, by the name the app gives it. As in: use(pager, Pager) { set(items, sorted) }",
+      "arguments": [
+        "any",
+        "any"
+      ],
+      "block": [
+        "set",
+        "fill",
+        "visibleWhen",
+        "look"
+      ]
+    },
+    "fill": {
+      "description": "The app's own elements for a slot of the component. As in: fill(body) { field(reason, \"Reason\") }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "heading",
+        "text",
+        "field",
+        "button",
+        "checkbox",
+        "select",
+        "list",
+        "section",
+        "progress",
+        "use",
+        "slot"
+      ]
+    },
+    "slot": {
+      "description": "A place in a component's screen that the app fills with its own elements. As in: slot(body, \"What the dialog asks.\")",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "heading",
+        "text",
+        "field",
+        "button",
+        "checkbox",
+        "select",
+        "list",
+        "section",
+        "progress",
+        "use",
+        "slot"
+      ]
+    },
+    "visibleWhen": {
+      "description": "The element is there only when this holds. As in: visibleWhen(\"@shown is empty\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "enabledWhen": {
+      "description": "The button can be clicked only when this holds. As in: enabledWhen(\"@draft is not blank\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "tone": {
+      "description": "What the element's state means: neutral, muted, info, success, warning or danger. As in: tone(danger) or tone(danger, when = \"@stock is below 5\")",
+      "arguments": [
+        "any"
+      ]
+    },
+    "on": {
+      "description": "What happens when the user acts on an element, when the clock ticks, when a screen opens, or when an answer or an event arrives. As in: on(click, add) { step(\"…\") }",
+      "arguments": [
+        "any",
+        "any"
+      ],
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "step": {
+      "description": "One thing that happens, in a sentence. A text in it stands between single quotes. As in: step(\"increase @count by 1\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "if": {
+      "description": "The steps in its block happen only when this holds. As in: if(\"@draft is blank\") { … }",
+      "arguments": [
+        "string"
+      ],
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "elseIf": {
+      "description": "Right after an `if`: otherwise, when this holds. As in: elseIf(\"@count is above 9\") { … }",
+      "arguments": [
+        "string"
+      ],
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "else": {
+      "description": "Right after an `if`: otherwise. As in: else { … }",
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "forEach": {
+      "description": "The steps in its block happen for every item of the list. As in: forEach(ticket, in = tickets, whose = \"@status is @Open\") { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "answer": {
+      "description": "What an endpoint answers. As in: answer(\"201 with the new @Ticket\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "stop": {
+      "description": "Nothing more happens. As in: stop",
+      "arguments": []
+    },
+    "always": {
+      "description": "What holds after every step: checks of the screen, and sentences over the data. As in: always { see(shown, rows = atMost(5)) }",
+      "block": [
+        "see",
+        "rule"
+      ]
+    },
+    "rules": {
+      "description": "What the reader has to know. `rules(by = ai)` are an LLM's. As in: rules { rule(\"…\") }",
+      "block": [
+        "rule"
+      ],
+      "required": [
+        "rule"
+      ]
+    },
+    "beforeEveryRequest": {
+      "description": "What a layer does before the api sees a request. As in: beforeEveryRequest { … }",
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "afterEveryAnswer": {
+      "description": "What a layer does to every answer. As in: afterEveryAnswer { … }",
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "beforeEveryCall": {
+      "description": "What a client's layer does to every call that goes out. As in: beforeEveryCall { … }",
+      "block": [
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
+      ]
+    },
+    "provides": {
+      "description": "A value a layer hands to the api behind it. As in: provides(caller, Text)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "actsAs": {
+      "description": "How a test acts as a caller: the header it sends, and the key that is theirs. As in: actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)",
+      "arguments": []
+    },
+    "function": {
+      "description": "A function of a platform: its name, what it gives, and its params. As in: function(sha256, Text, text = Text)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "override": {
+      "description": "Replaces one thing of the base: an element, a derived value, a state value, a handler or a component. As in: override { button(send, \"Send now\") }",
+      "block": [
+        "let",
+        "has",
+        "on",
+        "component",
+        "heading",
+        "text",
+        "field",
+        "button",
+        "checkbox",
+        "select",
+        "list",
+        "section",
+        "progress",
+        "use",
+        "slot"
+      ]
+    },
+    "addTo": {
+      "description": "Adds elements to a section of the base. As in: addTo(inbox, after = filters) { … }",
+      "arguments": [
+        "any"
+      ],
+      "block": [
+        "heading",
+        "text",
+        "field",
+        "button",
+        "checkbox",
+        "select",
+        "list",
+        "section",
+        "progress",
+        "use",
+        "slot"
+      ]
+    },
+    "dropElement": {
+      "description": "Leaves an element of the base out. As in: dropElement(export)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "dropExample": {
+      "description": "Leaves an example of the base out. As in: dropExample(\"exporting\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "dropHandler": {
+      "description": "Leaves a handler of the base out. As in: dropHandler(click, export)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "example": {
+      "description": "A session that proves the spec: what the user does, and what is there to see. As in: example(\"adding an item\") { … }",
+      "arguments": [
+        "string"
+      ],
+      "block": [
+        "type",
+        "click",
+        "toggle",
+        "choose",
+        "press",
+        "open",
+        "goBack",
+        "restart",
+        "snapshot",
+        "size",
+        "tick",
+        "wait",
+        "see",
+        "call",
+        "given",
+        "request",
+        "steer",
+        "steerRandom"
+      ]
+    },
+    "type": {
+      "description": "The user types into a field. As in: type(\"Milk\", into = draft)",
+      "arguments": [
+        "string"
+      ]
+    },
+    "click": {
+      "description": "The user clicks. As in: click(add) or click(remove, row = 1)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "toggle": {
+      "description": "The user flips a checkbox. As in: toggle(done, row = 1)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "choose": {
+      "description": "The user chooses a value of a select. As in: choose(Open, in = filter)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "press": {
+      "description": "The user presses a key. As in: press(Escape) or press(Escape, in = ask)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "open": {
+      "description": "The user opens an address. As in: open(\"/tickets/3\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "goBack": {
+      "description": "The user goes back. As in: goBack",
+      "arguments": []
+    },
+    "restart": {
+      "description": "The app starts again: what is `stored` is still there. As in: restart",
+      "arguments": []
+    },
+    "snapshot": {
+      "description": "A picture of the screen, by name. As in: snapshot(\"inbox\")",
+      "arguments": [
+        "string"
+      ]
+    },
+    "size": {
+      "description": "The host shows the screen at this size. As in: size(Compact)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "tick": {
+      "description": "The clock ticks. As in: tick or tick(3)",
+      "arguments": [
+        "number"
+      ]
+    },
+    "wait": {
+      "description": "Time passes. As in: wait(30m)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "see": {
+      "description": "What is there to see: a value, a state, a number compared, a number of rows or a tone; `row =` names the row, `every =` checks every row of a list. As in: see(count, 2), see(add, disabled), see(stock, atLeast(0)), see(shown, rows = 3) or see(title, \"Milk\", row = 1)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "call": {
+      "description": "A call of an endpoint (or a platform's function) with its params. As in: call(createTicket, subject = \"Printer\", priority = Urgent) or call(solveTicket, as(\"Ann\"), id = 4)",
+      "arguments": [
+        "any"
+      ]
+    },
+    "given": {
+      "description": "In a layer's example: a param's value from here on. As in: given(key, \"\")",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "request": {
+      "description": "A raw request. As in: request(OPTIONS, \"/tickets\", header(origin, \"https://desk.example\"))",
+      "arguments": [
+        "any",
+        "string"
+      ]
+    },
+    "steer": {
+      "description": "Makes an api misbehave: loseRequest, loseAnswer, duplicate, slow, restartAfterEffect, expireKeys, fail. As in: steer(tickets, loseAnswer) or steer(tickets, fail, 2)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    },
+    "steerRandom": {
+      "description": "The next draws: a type's values, a shuffle's order, a pick. As in: steerRandom(PickupCode, \"123456\"), steerRandom(shuffle, keeps) or steerRandom(pick, 2)",
+      "arguments": [
+        "any",
+        "any"
+      ]
+    }
+  }
+}

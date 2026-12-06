@@ -215,7 +215,7 @@ function keyString(app: App, t: Type, v: string): string {
 
 export function genTsSpec(app: App): string {
   const out: string[] = [];
-  out.push(`// Generated from ${app.name}.intent — do not edit. The interface the app module must satisfy.
+  out.push(`// Generated from ${app.name}.intent.dsl — do not edit. The interface the app module must satisfy.
 import type { Node, Wire } from "./ui.ts";
 ${hasClients(app) ? `import { conforms, fromWire as fromWireValue, type TypeDesc } from "./api.ts";\nimport type { Answer, CallDesc, CallOut } from "./calls.ts";\n` : hasStored(app) ? `import type { TypeDesc } from "./api.ts";\n` : ""}
 `);
@@ -871,7 +871,7 @@ export function genTsNav(app: App): string {
   const clk = c ? ", clock" : "";
   const clkParam = c ? ", clock: Clock" : "";
   const dw = usesDraws(app);
-  return `// Generated from ${app.name}.intent — do not edit. The screens around the app module: the route is
+  return `// Generated from ${app.name}.intent.dsl — do not edit. The screens around the app module: the route is
 // the harness's (the address after #); the app says where to go (\\\`go\\\`), the harness goes there.
 import * as Inner from "./app.ts";
 import { pathOf, routeFromPath, type Msg, type Route${calls ? ", type Call" : ""}${c ? ", type Clock" : ""}${dw ? ", type Draws" : ""} } from "./spec.ts";

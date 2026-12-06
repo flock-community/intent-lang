@@ -22,7 +22,7 @@ export const DOM_CONTRACT = `The harness finds and drives every element through 
 6. select: either data-el on a native <select> whose option values are the choice values (option text = labels), or data-el on a container holding one element per option with data-option="<Value>" (the value name, not the label) and aria-selected="true" (tabs, chips), aria-pressed="true" (segmented) or aria-current="page" (nav) on the chosen one. Clicking an option sends the Chosen event. Options appear in the order of the choice.
 7. progress: data-el on a <progress max="100" value="…"> or on an element with role="progressbar" and aria-valuenow.
 8. list: data-el on the list container; each row is one element with data-row="<the row's key>" (the key the Screen gives the row, the one its events carry). Row elements go inside their row. A row may hold an inner list (a list inside a row, its own data-el) whose rows are data-row elements inside it: an element belongs to its nearest data-row, so the inner rows must be inside their outer row. An inner row's events carry the outer row's key and its own (TypeScript: \`outerKey\` and \`key\`; Elm: the outer key first). Inside a table row, the inner list goes in a cell of its own as a plain stacked list.
-9. section: data-el on the section's container; its elements are inside it. A section shown as dialog or drawer whose app handles it (a Dismissed event) sends Dismissed when the user presses Escape inside it, and on a click on its backdrop. A section with nothing visible in it may be left out. A section title (\`section x "Title"\`) and field labels are shown as written.
+9. section: data-el on the section's container; its elements are inside it. A section shown as dialog or drawer whose app handles it (a Dismissed event) sends Dismissed when the user presses Escape inside it, and on a click on its backdrop. A section with nothing visible in it may be left out. A section title (\`section(x, "Title")\`) and field labels are shown as written.
 10. Nothing else may carry data-el, data-row or data-option.`;
 
 const STYLE_RULES = `Styling rules:
@@ -31,7 +31,7 @@ const STYLE_RULES = `Styling rules:
 - Use the colour roles from the theme (brand, neutral, accent, success, warning, danger, info), never raw palette names like indigo or slate.
 - No animations, no transitions, no external assets (images, web fonts, icon fonts). Icons are inline SVG or plain characters.
 - The root element is the whole page (min-h-screen, the page background). Design for a 1280px wide desktop window; it should not break on small screens.
-- Presentations (\`as …\`) have the meanings in §4a. Each declared \`component\` is one reusable function used everywhere it appears.
+- Presentations (\`as = …\`) have the meanings in §4a. Each declared \`component\` is one reusable function used everywhere it appears.
 - Follow the design's look, each component's look and each element's look sentence.
 - Show only what the spec names (§9, Look): no extra logos, icons, column headers, labels, helper texts or decorations unless a look sentence asks for them.`;
 
@@ -169,7 +169,7 @@ export async function checkLook(dir: string, app: App, shotsDir?: string): Promi
 export async function buildLook(app: App, specFile: string, specText: string, target: Target, dir: string, specModule: string, log: (m: string) => void, useKit = false, maxAttempts = 4): Promise<LookResult> {
   const t0 = Date.now();
   const { lookFile } = scaffoldStyled(app, target, dir, useKit);
-  writeFileSync(join(dir, ".spec.intent"), specText);
+  writeFileSync(join(dir, ".spec.intent.dsl"), specText);
   mkdirSync(join(dir, "shots"), { recursive: true });
   const kitSource = useKit ? readFileSync(join(dir, target === "elm" ? "src/Kit.elm" : "kit.ts"), "utf8") : undefined;
   const base = buildLookPrompt(app, target, specFile, specText, specModule, kitSource);

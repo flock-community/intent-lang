@@ -4,7 +4,7 @@
       "versions": {
         "1.0.0": {
           "sha": "5d1e19c1d634a63f",
-          "file": "std/list/1.0.0.intent",
+          "file": "std/list/1.0.0.intent.dsl",
           "requires": {},
           "published": "2026-09-23T17:24:49.911Z",
           "api": [
@@ -31,7 +31,7 @@
       "versions": {
         "1.0.0": {
           "sha": "8911b216ce8e4436",
-          "file": "std/feedback/1.0.0.intent",
+          "file": "std/feedback/1.0.0.intent.dsl",
           "requires": {},
           "published": "2026-09-23T17:24:50.139Z",
           "api": [
@@ -51,7 +51,7 @@
       "versions": {
         "1.0.0": {
           "sha": "850a035a4c7fb52d",
-          "file": "ui/admin/1.0.0.intent",
+          "file": "ui/admin/1.0.0.intent.dsl",
           "requires": {},
           "published": "2026-09-23T17:24:50.359Z",
           "api": [
@@ -69,7 +69,7 @@
       "versions": {
         "1.0.0": {
           "sha": "55b5e356a21c4299",
-          "file": "support/tickets/1.0.0.intent",
+          "file": "support/tickets/1.0.0.intent.dsl",
           "requires": {},
           "published": "2026-09-23T17:24:50.584Z",
           "api": [
@@ -102,7 +102,7 @@
       "versions": {
         "1.0.0": {
           "sha": "40d3a459fdad405e",
-          "file": "support/helpdesk/1.0.0.intent",
+          "file": "support/helpdesk/1.0.0.intent.dsl",
           "requires": {
             "ui.admin": "1.0.0",
             "std.list": "1.0.0",
@@ -143,7 +143,7 @@
       "versions": {
         "1.0.0": {
           "sha": "7f11e28265d0081c",
-          "file": "std/text/1.0.0.intent",
+          "file": "std/text/1.0.0.intent.dsl",
           "requires": {},
           "published": "2026-09-23T17:46:38.387Z",
           "api": [
@@ -159,7 +159,7 @@
       "versions": {
         "1.0.0": {
           "sha": "77578aa0e34b3b52",
-          "file": "support/ticketsApi/1.0.0.intent",
+          "file": "support/ticketsApi/1.0.0.intent.dsl",
           "requires": {
             "support.tickets": "1.0.0"
           },

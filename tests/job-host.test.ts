@@ -1,5 +1,5 @@
 // The job host entry (job-host.mjs, contract intent.job/1, docs/design/screen-host.md "Jobs"), without
-// an LLM: a build of apps/30-urgent-watch.intent with a stand-in app.ts, run where the old globals
+// an LLM: a build of apps/30-urgent-watch.intent.dsl with a stand-in app.ts, run where the old globals
 // (`__intentTransport`, `localStorage`) and every platform global throw on access. The host hands
 // the job its transport and what it kept; the job makes exactly the calls the spec says, through that
 // transport, and hands back its data and its stored fields. The old entry (job.mjs) keeps working on
@@ -29,7 +29,7 @@ export const data = (m: Model): Data => m;
 export const restore = (s: Stored, m: Model): Model => ({ ...m, passedOn: s.passedOn });
 `;
 
-const { app } = load(new URL("../apps/30-urgent-watch.intent", import.meta.url).pathname, { ignoreLock: true });
+const { app } = load(new URL("../apps/30-urgent-watch.intent.dsl", import.meta.url).pathname, { ignoreLock: true });
 assert.equal(app?.profile, "job");
 const dir = mkdtempSync(join(tmpdir(), "job-host-"));
 const node = (code: string) => {

@@ -1,5 +1,5 @@
 // Draws through the harness (v69), without an LLM: stand-in app modules written for the test (a real
-// build's are the model's) for apps/36-table.intent on both targets and apps/api/invites-api.intent,
+// build's are the model's) for apps/36-table.intent.dsl on both targets and apps/api/invites-api.intent.dsl,
 // compiled with each target's toolchain and driven as builds are. Examples steer draws; a steered
 // value never drawn fails the example; an unsteered draw comes from the example's name, the same in
 // TypeScript and Elm; the same session (with its draws) gives the same screens on both targets; a
@@ -150,8 +150,8 @@ const temp = (name: string) => {
 };
 try {
   // ---------------------------------------------------------------- a screen, on both targets
-  const { app } = load("apps/36-table.intent", { ignoreLock: true });
-  assert.ok(app, "apps/36-table.intent loads");
+  const { app } = load("apps/36-table.intent.dsl", { ignoreLock: true });
+  assert.ok(app, "apps/36-table.intent.dsl loads");
   const built: Record<string, string> = {};
   for (const [target, file, code] of [["ts", "app.ts", TS_TABLE], ["elm", "src/App.elm", ELM_TABLE]] as const) {
     const dir = temp(target);
@@ -171,7 +171,7 @@ try {
   console.log(`ok screen: the table's ${examples.length} examples pass on TypeScript and Elm (dice, a kept and a reversed deck, the third card steered)`);
 
   // A steered value that is never drawn fails the example, at its steer step.
-  const ex = parseSyntax(`app X {\n  "x"\n}\n\nexample "a die nobody rolls" {\n  steer random Die = 6\n  click deal\n  see hand has 5 rows\n}\n`).app!.examples[0];
+  const ex = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("a die nobody rolls") {\n        steerRandom(Die, 6)\n        click(deal)\n        see(hand, rows = 5)\n    }\n}\n`).app!.examples[0];
   for (const target of ["ts", "elm"]) {
     const [r] = (await runJobs(built[target], target, [{ kind: "example", example: ex }])) as ExampleResult[];
     assert.ok(!r.pass && r.failure!.line === 6, `${target}: the example fails at the steer step`);
@@ -180,7 +180,7 @@ try {
   console.log("ok steering: a steered value never drawn fails the example, at its step");
 
   // Unsteered draws: the same values on both targets (the example's seed, and the place of each draw).
-  const plain = parseSyntax(`app X {\n  "x"\n}\n\nexample "just roll" {\n  click roll\n  click deal\n  click draw\n}\n`).app!.examples[0];
+  const plain = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("just roll") {\n        click(roll)\n        click(deal)\n        click(draw)\n    }\n}\n`).app!.examples[0];
   const screens: Record<string, string[]> = {};
   for (const target of ["ts", "elm"]) {
     const [t] = (await runJobs(built[target], target, [{ kind: "trace", actions: [{ on: "click", target: "roll" }, { on: "click", target: "deal" }, { on: "click", target: "draw" }, { on: "click", target: "roll" }] }])) as TraceResult[];
@@ -200,8 +200,9 @@ try {
   const withDraws = explored.find((e) => e.actions.some((a) => a.on === "random"));
   assert.ok(withDraws, "random sessions write their draws down");
   const lines = withDraws!.actions.map(actionText);
-  assert.ok(lines.some((l) => /^steer random Die = [1-6](, [1-6])*$/.test(l)), `paste-ready: ${lines.filter((l) => l.startsWith("steer")).join(" | ")}`);
-  assert.ok(lines.filter((l) => l.startsWith("steer random")).every((l) => parseSyntax(`app X {\n  "x"\n}\n\nexample "e" {\n  ${l}\n  click roll\n}\n`).diagnostics.every((d) => d.code !== "SYNTAX")), "every written steer step parses");
+  assert.ok(lines.some((l) => /^steerRandom\(Die, [1-6](, [1-6])*\)$/.test(l)), `paste-ready: ${lines.filter((l) => l.startsWith("steer")).join(" | ")}`);
+  const steerSteps = lines.filter((l) => l.startsWith("steerRandom("));
+  assert.ok(steerSteps.length > 0 && steerSteps.every((l) => parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${l}\n        click(roll)\n    }\n}\n`).diagnostics.every((d) => d.code !== "SYNTAX")), "every written steer step parses");
   const replays: Record<string, string[]> = {};
   for (const target of ["ts", "elm"]) replays[target] = ((await runJobs(built[target], target, [{ kind: "trace", actions: withDraws!.actions }])) as TraceResult[])[0].steps;
   assert.deepEqual(replays.elm, replays.ts, "the written session replays the same on both targets");
@@ -215,7 +216,7 @@ try {
 
   // Shrinking: every steered draw at its simplest.
   const simpler = simplerDraws<Action>([{ on: "random", target: "Die", value: "4, 6" }, { on: "click", target: "roll" }, { on: "random", target: "shuffle", value: "reverse" }, { on: "random", target: "pick", value: "3" }], drawTable(app!));
-  assert.deepEqual(simpler!.map(actionText), ["steer random Die = 1, 1", "click roll", "steer random shuffle keeps order", "steer random pick 1"]);
+  assert.deepEqual(simpler!.map(actionText), ["steerRandom(Die, 1, 1)", "click(roll)", "steerRandom(shuffle, keeps)", "steerRandom(pick, 1)"]);
 
   // A planted bug: dice from 0 to 5. The examples that steer 6s cannot see it; random sessions, with
   // edge values, break \`always\` (total at least 2), and the session to paste steers the dice.
@@ -227,11 +228,11 @@ try {
   const caught = ((await runJobs(bad, "ts", exploreJobs(app!, 20, 20, 11))) as ExploreResult[]).find((e) => e.violation);
   assert.ok(caught, "a random session breaks `always` on the off-by-one die");
   const paste = caught!.violation!.actions.map(actionText);
-  assert.ok(paste.some((l) => l.startsWith("steer random Die = ")), `the session steers its dice: ${paste.join(" | ")}`);
+  assert.ok(paste.some((l) => l.startsWith("steerRandom(Die, ")), `the session steers its dice: ${paste.join(" | ")}`);
   console.log(`ok planted bug: an off-by-one die breaks \`always\` in a random session (${paste.filter((l) => l.startsWith("steer")).slice(0, 2).join("; ")})`);
 
   // ---------------------------------------------------------------- an api: codes drawn not among the taken, read forgivingly
-  const api = load("apps/api/invites-api.intent", { ignoreLock: true }).app!;
+  const api = load("apps/api/invites-api.intent.dsl", { ignoreLock: true }).app!;
   const adir = temp("api");
   scaffoldApi(api, adir, {});
   writeFileSync(join(adir, "app.ts"), TS_INVITES);
@@ -249,7 +250,7 @@ try {
   const runs = (await runApiJobs(adir, traces.map((calls) => ({ kind: "api-trace" as const, calls, always: api.always })))) as TraceResult[];
   assert.ok(runs.every((r) => !r.error), runs.find((r) => r.error)?.error ?? "");
   const text = traces.flat().filter((c: Call) => c.endpoint === "(random)").map(callText);
-  assert.ok(text.every((l) => /^steer random (InviteCode = "[0-9A-Z]{8}"(, "[0-9A-Z]{8}")?)$/.test(l)), text.join(" | "));
+  assert.ok(text.every((l) => /^steerRandom\(InviteCode, "[0-9A-Z]{8}"(, "[0-9A-Z]{8}")?\)$/.test(l)), text.join(" | "));
   // A draw never falls back to a fixed seed: a request without the driver's draws, and no CSPRNG seed, is refused.
   const bare = (await import(pathToFileURL(join(adir, "test.mjs")).href + `?bare=${Date.now()}`)).start();
   assert.throws(() => bare.send("POST", "/invites", {}, { email: "a@b.nl" }, { "idempotency-key": "0123456789abcdef0123456789abcdef" }), /32-byte seed/, "no seed: nothing is drawn");

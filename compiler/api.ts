@@ -43,7 +43,7 @@ interface EpDesc {
   external?: boolean; // \`effect external\`: needs an idempotency key
 }
 
-import { canonicalJson, literalJson } from "./words.ts";
+import { callStep, canonicalJson, drawText, literalJson, specDuration } from "./words.ts";
 export { literalJson };
 
 export type Responses = Map<string, { status: number; body: unknown; headers?: Record<string, string> }>;
@@ -508,11 +508,11 @@ export function apiTraces(app: App, count: number, length: number, seed = 7): Ca
   return traces;
 }
 
+/** A call of a session as an example step, ready to paste into a spec. */
 export const callText = (c: Call) => {
-  if (c.endpoint === "(wait)") return `wait ${Number(c.args.ms) / 60000}m`;
-  if (c.endpoint === "(random)") return c.args.what === "shuffle" ? `steer random shuffle ${c.args.value === "keep" ? "keeps" : "reverses"} order` : c.args.what === "pick" ? `steer random pick ${c.args.value}` : `steer random ${c.args.what} = ${c.args.value}`;
+  if (c.endpoint === "(wait)") return `wait(${specDuration(Number(c.args.ms))})`;
+  if (c.endpoint === "(random)") return drawText(String(c.args.what), String(c.args.value));
   if (c.endpoint === "(restart)") return "restart";
-  const args = [...Object.entries(c.headers ?? {}).map(([k, v]) => `header ${k} = ${JSON.stringify(v)}`), ...Object.entries(c.args).map(([k, v]) => `${k} = ${JSON.stringify(v)}`)];
-  return `call ${c.endpoint}${c.as ? ` as ${JSON.stringify(c.as)}` : ""}${args.length ? ` with ${args.join(", ")}` : ""}`;
+  return callStep(c);
 };
 

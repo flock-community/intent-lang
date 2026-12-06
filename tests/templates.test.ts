@@ -25,13 +25,13 @@ assert.ok(html("A</title><script>", "", false).includes("A&lt;/title&gt;&lt;scri
 
 // ---------------------------------------------------------------- the checker keeps paths to a closed alphabet
 {
-  const api = (path: string) => `app Notes {\n  "Notes."\n}\n\nprofile api\n\nrecord Note {\n  id: Int\n}\n\nstate {\n  notes: List Note = []\n}\n\nendpoint list GET "${path}" {\n  returns List Note\n  answer 200 with the @notes\n}\n\nexample "lists" {\n  call list\n  see list.status = 200\n}\n`;
+  const api = (path: string) => `app(Notes) {\n    purpose("Notes.")\n    language(2)\n\n    profile(api)\n\n    record(Note) {\n        has(id, Int)\n    }\n\n    state {\n        has(notes, List(Note), listOf())\n    }\n\n    endpoint(list, GET, "${path}") {\n        returns(List(Note))\n        answer("200 with the @notes")\n    }\n\n    example("lists") {\n        call(list)\n        see(list.status, 200)\n    }\n}\n`;
   const errs = (src: string) => parse(src).diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code}`);
   assert.deepEqual(errs(api("/notes*/;globalThis.PWNED=1;/*")), ["15:SYNTAX"], "a path that would leave its comment is refused");
   assert.deepEqual(errs(api("/notes/`+x+`")), ["15:SYNTAX"]);
   assert.deepEqual(errs(api("/notes/a b")), ["15:SYNTAX"]);
   assert.deepEqual(errs(api("/v1/notes/sub-items.json_~x")), [], "every safe path character is allowed");
-  const screen = (path: string) => `app Pages {\n  "Pages."\n}\n\nscreen home "${path}" {\n  text hello = "Hi"\n}\n\nexample "home" {\n  see hello = "Hi"\n}\n`;
+  const screen = (path: string) => `app(Pages) {\n    purpose("Pages.")\n    language(2)\n\n    screen(home, "${path}") {\n        text(hello, "Hi")\n    }\n\n    example("home") {\n        see(hello, "Hi")\n    }\n}\n`;
   assert.deepEqual(errs(screen("/home`+alert(1)+`")), ["5:SYNTAX"], "a screen's path too");
 }
 
@@ -47,7 +47,7 @@ try {
     return (globalThis as { PWNED?: number }).PWNED;
   };
   // An api: the endpoint's path, and a layer's note on what it provides.
-  const api = load("apps/api/desk-api.intent", { ignoreLock: true }).app!;
+  const api = load("apps/api/desk-api.intent.dsl", { ignoreLock: true }).app!;
   api.endpoints![0].path = "/x" + HOSTILE;
   const auth = api.layers!.find((l) => l.spec?.provides?.length)!;
   auth.spec!.provides![0].note = HOSTILE;
@@ -55,7 +55,7 @@ try {
   assert.ok(spec.includes("* /;globalThis.PWNED=1;/ *"), "the path is in its comment, escaped");
   assert.equal(await runs("api.ts", spec), undefined, "the api's spec module does not run spec text");
   // A contract's typed client.
-  const contract = load("lib/support/deskApi.intent", { ignoreLock: true }).app!;
+  const contract = load("lib/support/deskApi.intent.dsl", { ignoreLock: true }).app!;
   contract.endpoints![0].path = "/x" + HOSTILE + "`+(globalThis.PWNED=2)+`${globalThis.PWNED=3}";
   const client = genClient(contract);
   assert.equal(await runs("client.ts", client), undefined, "the client's comment is not broken");
@@ -66,7 +66,7 @@ try {
   assert.equal((globalThis as { PWNED?: number }).PWNED, undefined, "nor its path's template literal");
   assert.ok(asked.startsWith("http://h/x*/;globalThis.PWNED=1;/*"), `the path is sent as written: ${asked}`);
   // A screen's calls, in both targets.
-  const checkout = load("apps/18-checkout.intent", { ignoreLock: true }).app!;
+  const checkout = load("apps/18-checkout.intent.dsl", { ignoreLock: true }).app!;
   checkout.clients![0].contract.endpoints![0].path = "/x" + HOSTILE;
   assert.ok(!/\/\*\*[^\n]*\*\/;globalThis/.test(genTsCalls(checkout)) && genTsCalls(checkout).includes("* /;globalThis.PWNED=1;/ *"), "TypeScript calls: the comment is not broken");
   const elm = genElmCalls(checkout);

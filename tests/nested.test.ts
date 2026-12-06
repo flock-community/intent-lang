@@ -17,11 +17,11 @@ import { duplicateKey } from "../compiler/keys.ts";
 import { canonical, runJobs, type Action, type ExploreResult, type ExampleResult, type TraceResult } from "../compiler/exec.ts";
 import { actionText, exploreJobs } from "../compiler/fuzz.ts";
 import { parseSyntax } from "../compiler/parse.ts";
-import { stepText } from "../compiler/print.ts";
+import { printApp, stepText } from "../compiler/print.ts";
 import { changePlan, checkStep } from "../compiler/changes.ts";
 
-const { app } = load("apps/32-checklists.intent");
-assert.ok(app, "apps/32-checklists.intent loads");
+const { app } = load("apps/32-checklists.intent.dsl");
+assert.ok(app, "apps/32-checklists.intent.dsl loads");
 
 // ---------------------------------------------------------------- the helpers, TypeScript
 const hdir = mkdtempSync(join(tmpdir(), "nested-helpers-"));
@@ -59,7 +59,10 @@ assert.ok(map["tasks[].items[].removeItem"], "the source map keys an inner row's
 assert.equal(map["tasks[].items[].removeItem"].kind, "button");
 const nestedStep = app!.examples.flatMap((e) => e.steps).find((s) => "at" in s && s.at?.parent)!;
 assert.equal(stepText(nestedStep).includes(" on row 1 of tasks"), true, `a nested step prints one \`on row\` per level, innermost first: ${stepText(nestedStep)}`);
-const back = parseSyntax(`app X {\n  "x"\n}\n\nexample "e" {\n  ${stepText(nestedStep)}\n}\n`).app.examples[0].steps[0];
+// A step reads back from the spec it is printed in (dsl-lang: one `row =`/`of =` per level).
+const printed = printApp({ ...parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n}\n`).app, examples: [{ name: "e", line: 1, steps: [nestedStep] }] });
+assert.match(printed, /\(label, "Milk", row = 1, of = items, inRow = 1, inOf = tasks\)/, `a nested step is written with one row per level: ${printed}`);
+const back = parseSyntax(printed).app.examples[0].steps[0];
 assert.deepEqual(JSON.parse(JSON.stringify(back, (k, v) => (k === "line" ? undefined : v))), JSON.parse(JSON.stringify(nestedStep, (k, v) => (k === "line" ? undefined : v))), "a printed nested step reads back the same");
 
 // ---------------------------------------------------------------- inner keys stay unique
@@ -70,8 +73,8 @@ assert.match(duplicateKey(keys, { tasks: [{ id: 1, items: [{ id: 1 }, { id: 1 }]
 assert.match(duplicateKey(keys, { tasks: [{ id: 1, items: [] }, { id: 1, items: [] }] })?.message ?? "", /two rows of `tasks` have id 1/, "and the outer key stays unique");
 
 // ---------------------------------------------------------------- change rules over inner rows
-const { app: orders } = load("apps/33-order-lines.intent");
-assert.ok(orders, "apps/33-order-lines.intent loads");
+const { app: orders } = load("apps/33-order-lines.intent.dsl");
+assert.ok(orders, "apps/33-order-lines.intent.dsl loads");
 const price = changePlan(orders!).named.find((c) => c.form === "frozen")!;
 assert.deepEqual((price.subject as { inner?: unknown }).inner, { field: "lines", outerKey: "id", outer: "Order" }, "a rule about a Line reads the lines inside the orders");
 const before = { orders: [{ id: 1, lines: [{ id: 1, price: 3.5 }] }, { id: 2, lines: [{ id: 1, price: 6.25 }] }] };
@@ -153,7 +156,7 @@ try {
   const tasks = last.c.find((n: any) => n.n === "tasks");
   assert.equal(tasks.rows[0].c.find((n: any) => n.n === "items").rows.length, 2, "task 1 keeps both items");
   assert.equal(tasks.rows[1].c.find((n: any) => n.n === "items").rows.length, 0, "task 2's item is removed");
-  assert.equal(actionText(click("removeItem", 1, 2)), "click removeItem on row 1 of items on row 2 of tasks", "an action reads as a paste-ready step, innermost row first");
+  assert.equal(actionText(click("removeItem", 1, 2)), "click(removeItem, row = 1, of = items, inRow = 2, inOf = tasks)", "an action reads as a paste-ready step, innermost row first");
   // The planted bug: the examples catch it (one removes from the second task) …
   const exBad = (await runJobs(bad, "ts", app!.examples.map((example) => ({ kind: "example" as const, example, always: app!.always })))) as ExampleResult[];
   assert.ok(exBad.some((r) => !r.pass), "an example catches the item removed from the wrong task");

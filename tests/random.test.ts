@@ -213,8 +213,8 @@ assert.equal(readCode("12345", 6, "0123456789"), null);
   const { tsDomain } = await import("../compiler/gen.ts");
   const dir = mkdtempSync(join(tmpdir(), "readers-"));
   try {
-    const inv = load(join(ROOT, "apps/api/invites-api.intent"), { ignoreLock: true }).app!;
-    const lock = load(join(ROOT, "apps/held-out-3/lockers-api.intent"), { ignoreLock: true }).app!;
+    const inv = load(join(ROOT, "apps/api/invites-api.intent.dsl"), { ignoreLock: true }).app!;
+    const lock = load(join(ROOT, "apps/held-out-3/lockers-api.intent.dsl"), { ignoreLock: true }).app!;
     writeFileSync(join(dir, "inv.ts"), tsDomain(inv));
     writeFileSync(join(dir, "lock.ts"), tsDomain(lock));
     const a = await import(join(dir, "inv.ts"));

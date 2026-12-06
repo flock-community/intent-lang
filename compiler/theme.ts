@@ -14,32 +14,40 @@ import { uiProfile } from "./profile.ts";
 import { getBrowser } from "./browser.ts";
 import { ROOT } from "./gen.ts";
 import { TONES } from "./parse.ts";
+import { parseDsl } from "./dsl/syntax.ts";
 import type { Node } from "../runtime/ts/ui.ts";
 
 export interface ThemeSpec {
   name: string;
   look: string[];
-  language?: string;
   tokens?: { file: string; flat: Record<string, string> }; // W3C design tokens (DTCG), flattened to --names
 }
 
-/** `theme stad { "…" }`, `language 1.1`, optional `tokens "stad.tokens.json"`. */
+/** A theme, written in dsl-lang: `theme(stad) { look("…") tokens("stad.tokens.json") }`. */
 export function parseTheme(file: string): { theme?: ThemeSpec; errors: string[] } {
-  const text = readFileSync(file, "utf8");
+  const parsed = parseDsl(readFileSync(file, "utf8"));
+  if (parsed.problems.length) return { errors: parsed.problems.map((p) => `line ${p.range.start.line}: ${p.message}`) };
   const errors: string[] = [];
-  const head = text.match(/^theme\s+([a-z][\w-]*)\s*\{([\s\S]*?)\n\}/m);
-  if (!head) return { errors: ['a theme starts with `theme <name> {`, its look in "strings", and `}`'] };
-  const look = [...head[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
-  if (!look.length) errors.push("a theme says its look in words: one or more \"strings\" in its block");
-  const language = text.match(/^language\s+(\S+)\s*$/m)?.[1];
-  const tok = text.match(/^tokens\s+"([^"]+)"\s*$/m)?.[1];
+  const head = parsed.statements.length === 1 && parsed.statements[0].kind === "call" && parsed.statements[0].name === "theme" ? parsed.statements[0] : undefined;
+  const named = head?.arguments[0]?.value;
+  const name = named?.kind === "name" ? named.name : "";
+  if (!head || !name) return { errors: ['a theme is `theme(name) { look("…") }`: its look in words'] };
+  const look: string[] = [];
+  let tok: string | undefined;
+  for (const s of head.block?.statements ?? []) {
+    const text = s.kind === "call" && s.arguments.length === 1 && s.arguments[0].value.kind === "string" ? s.arguments[0].value.value : undefined;
+    if (s.kind === "call" && s.name === "look" && text !== undefined) look.push(text);
+    else if (s.kind === "call" && s.name === "tokens" && text !== undefined) tok = text;
+    else errors.push(`line ${s.range.start.line}: a theme holds \`look("…")\` and \`tokens("file.tokens.json")\`, not \`${s.source.split("\n")[0]}\``);
+  }
+  if (!look.length) errors.push('a theme says its look in words: one or more `look("…")` in its block');
   let tokens: ThemeSpec["tokens"];
   if (tok) {
     const path = resolve(dirname(file), tok);
     if (!existsSync(path)) errors.push(`no tokens file ${tok}`);
     else tokens = { file: path, flat: flattenTokens(JSON.parse(readFileSync(path, "utf8"))) };
   }
-  return { theme: { name: head[1], look, language, tokens }, errors };
+  return { theme: { name, look, tokens }, errors };
 }
 
 /** W3C design tokens (DTCG): every `$value`, by its path (`color.surface.raised` → `--color-surface-raised`); `{a.b}` references resolved. */

@@ -12,17 +12,17 @@ const of = (file: string) => {
 };
 
 assert.deepEqual(
-  of("apps/28-alerts.intent"),
+  of("apps/28-alerts.intent.dsl"),
   { alerts: { contract: "notify.alertsApi", declared: true, endpoints: ["listAlerts", "raise"], events: ["alertRaised"] } },
   "a screen with `only raise, listAlerts, alertRaised`",
 );
 assert.deepEqual(
-  of("apps/30-urgent-watch.intent"),
+  of("apps/30-urgent-watch.intent.dsl"),
   { alerts: { contract: "notify.alertsApi", declared: true, endpoints: ["raise"], events: ["alertRaised"] } },
   "a job with `only raise, alertRaised`: listAlerts, which the contract also has, is not granted",
 );
 assert.deepEqual(
-  of("apps/20-approval.intent"),
+  of("apps/20-approval.intent.dsl"),
   { pay: { contract: "pay.paymentsApi", declared: false, endpoints: ["charge"], events: [] } },
   "without `only`: what the handlers use (charge), not the whole contract",
 );

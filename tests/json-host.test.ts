@@ -1,5 +1,5 @@
 // A `Json` through the host entries (1.1, docs/design/open-data.md), without an LLM: builds of
-// apps/45-notices.intent (TypeScript and Elm, screen.mjs) and apps/46-notices-watch.intent
+// apps/45-notices.intent.dsl (TypeScript and Elm, screen.mjs) and apps/46-notices-watch.intent.dsl
 // (TypeScript, job-host.mjs) with stand-in apps, run where every platform global throws. What the app
 // sends is its own record (`List Action`) where the contract says `Json`: it goes out as that value's
 // JSON, keys in order. What arrives keeps what the spec did not declare (`payload`), keys in order,
@@ -29,7 +29,7 @@ const BODY = { id: 1, title: "Server down", actions: [{ type: "open", label: "Op
 const KEPT = '[{"label":"Open","payload":{"deep":[1]},"type":"open"}]';
 
 // ---------------------------------------------------------------- the screen, TypeScript
-const screenApp = load(new URL("../apps/45-notices.intent", import.meta.url).pathname, { ignoreLock: true }).app!;
+const screenApp = load(new URL("../apps/45-notices.intent.dsl", import.meta.url).pathname, { ignoreLock: true }).app!;
 const TS_SCREEN = `import type { Action, Call, Json, Msg, Notice, Screen } from "./spec.ts";
 export type Model = { draft: string; actions: Action[]; shown: Notice[]; last: Json | null };
 type Step = { model: Model; calls: Call[] };
@@ -139,7 +139,7 @@ restore saved model =
 }
 
 // ---------------------------------------------------------------- the job, TypeScript
-const jobApp = load(new URL("../apps/46-notices-watch.intent", import.meta.url).pathname, { ignoreLock: true }).app!;
+const jobApp = load(new URL("../apps/46-notices-watch.intent.dsl", import.meta.url).pathname, { ignoreLock: true }).app!;
 const TS_JOB = `import type { Call, Data, Msg, Screen, Stored } from "./spec.ts";
 export type Model = Data;
 type Step = { model: Model; calls: Call[] };

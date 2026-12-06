@@ -7,7 +7,6 @@ import { bareWords, CLOCK_NAMES, declaredNames, refsIn, sentences, usedByAlias }
 import { parseString } from "../parse.ts";
 import { parseChange } from "../changes.ts";
 import { drawSites } from "../draws.ts";
-import { refusalsOf } from "../access.ts";
 
 /** A hint: the line, the rule's code, and what to do. */
 export type Warn = (line: number, code: string, message: string) => void;
@@ -22,7 +21,7 @@ export function unchecked(app: App, warn: Warn) {
     const claim = r.match(/\b(never|always|at most|at least|no two|cannot|can't|must not|may not)\b/i) ?? r.match(CHANGE_CLAIM);
     const defines = claim && /\b(when|if|means|counts as|is called)\b/i.test(r.slice(0, claim.index));
     if (claim && !defines && (app.ruleLines?.[i] ?? 0) < LINE_BASE)
-      warn(app.ruleLines?.[i] ?? 1, "UNCHECKED", `this rule reads like something that must always hold, but \`rules\` is only guidance: move it to \`always { - … }\` so every session checks it${CHANGE_CLAIM.test(r) ? CHANGE_FORMS : ""}`);
+      warn(app.ruleLines?.[i] ?? 1, "UNCHECKED", `this rule reads like something that must always hold, but \`rules\` is only guidance: move it to \`always { rule("…") }\` so every session checks it${CHANGE_CLAIM.test(r) ? CHANGE_FORMS : ""}`);
   });
 }
 
@@ -49,7 +48,7 @@ export function spelling(app: App, warn: Warn) {
   for (const s of sentences(app)) {
     if (s.line >= LINE_BASE) continue;
     for (const m of s.text.matchAll(/\bthe\s+(@?)([a-z]\w*)\s+where\b/g))
-      if (m[1] || singular.has(m[2]) || lists.has(m[2])) warn(s.line, "SPELLING", `a lookup is written \`the ${m[1]}${m[2]} whose …\`, not \`where\` (\`intent fix\` rewrites it)`);
+      if (m[1] || singular.has(m[2]) || lists.has(m[2])) warn(s.line, "SPELLING", `a lookup is written \`the ${m[1]}${m[2]} whose …\`, not \`where\``);
   }
   // `@newToken` (one fresh secret per request) is a draw now: `a random @Token` (std.text's `Text of 32 hex digits`).
   for (const ep of app.endpoints ?? []) {
@@ -57,11 +56,11 @@ export function spelling(app: App, warn: Warn) {
     const lines = ep.steps.map((t, i) => ({ t, line: ep.stepLines?.[i] ?? ep.line })).filter((x) => /@newToken\b/.test(x.t));
     const uses = lines.reduce((n, x) => n + (x.t.match(/@newToken\b/g) ?? []).length, 0);
     for (const x of lines)
-      warn(x.line, "SPELLING", uses === 1 ? "`@newToken` is written `a random @Token` (`import std.text` gives `type Token = Text of 32 hex digits`; `intent fix` rewrites it)" : `\`@newToken\` is written \`a random @Token\` (\`import std.text\`), one value per draw: endpoint ${ep.name} uses it ${uses} times, so draw it once where it is stored (\`add … with @secret = a random @Token\`) and refer to that row after (\`… = the new api key's @secret\`)`);
+      warn(x.line, "SPELLING", uses === 1 ? "`@newToken` is written `a random @Token` (`import(std.text)` gives `refined(Token, Text, count = 32, alphabet = \"hex digits\")`)" : `\`@newToken\` is written \`a random @Token\` (\`import(std.text)\`), one value per draw: endpoint ${ep.name} uses it ${uses} times, so draw it once where it is stored (\`add … with @secret = a random @Token\`) and refer to that row after (\`… = the new api key's @secret\`)`);
   }
   // Reading a reference's own row is following it: `its @ticket's @subject`, `@x exists`.
   for (const n of app.facts?.navSpelling ?? [])
-    if (n.line < LINE_BASE) warn(n.line, "SPELLING", `\`${n.from}\` looks up the row a reference points at: follow the reference instead, \`${n.to}\` (\`intent fix\` rewrites it)`);
+    if (n.line < LINE_BASE) warn(n.line, "SPELLING", `\`${n.from}\` looks up the row a reference points at: follow the reference instead, \`${n.to}\``);
 }
 
 /** Control words are structure (`if … { } else { }`, `answer`, `stop`), not prose. */
@@ -69,7 +68,7 @@ export function unstructured(app: App, warn: Warn) {
   const walk = (b: Stmt[]) =>
     b.forEach((s) => {
       if (s.k === "step" && s.line < LINE_BASE && (/^(if|when)\s/i.test(s.text) || /^otherwise\b/i.test(s.text) || /\band stop\b/.test(s.text)))
-        warn(s.line, "UNSTRUCTURED", `write control words as structure: \`if <condition> { … } else { … }\`, \`answer …\` and \`stop\` instead of "${s.text.slice(0, 40)}${s.text.length > 40 ? "…" : ""}"`);
+        warn(s.line, "UNSTRUCTURED", `write control words as structure: \`if("<condition>") { … } else { … }\`, \`answer("…")\` and \`stop\` instead of "${s.text.slice(0, 40)}${s.text.length > 40 ? "…" : ""}"`);
       if (s.k === "if") s.branches.forEach((br) => walk(br.body));
       if (s.k === "for") walk(s.body);
     });
@@ -133,14 +132,14 @@ export function shadowed(app: App, warn: Warn) {
   for (const { el, list, outer } of elementsWithList(app)) {
     if (!list || el.kind === "heading" || el.line >= LINE_BASE || !has(list, el.name)) continue;
     if (appNames.has(el.name)) warn(el.line, "SHADOWED", `\`${el.name}\` is a field of ${list.of} and also an app-level name; inside the row it means the row's field. Rename the app-level one to avoid mix-ups`);
-    else if (has(outer, el.name)) warn(el.line, "SHADOWED", `\`${el.name}\` is a field of ${list.of} and of ${outer!.of} around it; inside the inner row it shows the ${list.of}'s. Rename one of the fields, or write \`text ${el.name} = …\` to say which`);
+    else if (has(outer, el.name)) warn(el.line, "SHADOWED", `\`${el.name}\` is a field of ${list.of} and of ${outer!.of} around it; inside the inner row it shows the ${list.of}'s. Rename one of the fields, or write \`text(${el.name}, is = "…")\` to say which`);
   }
 }
 
 /** Declared components are used; a manifest (`uses … only …`) asks for no more than the app uses. */
 export function unused(app: App, warn: Warn) {
   const usedComponents = new Set(app.facts?.usedComponents ?? []);
-  if (app.facts?.usedComponents) for (const c of app.components) if (!usedComponents.has(c.name) && c.line < LINE_BASE) warn(c.line, "UNUSED", `component \`${c.name}\` is never used (\`… as ${c.name}\`)`);
+  if (app.facts?.usedComponents) for (const c of app.components) if (!usedComponents.has(c.name) && c.line < LINE_BASE) warn(c.line, "UNUSED", `component \`${c.name}\` is never used (\`as = ${c.name}\`)`);
   const used = usedByAlias(app);
   for (const c of app.clients ?? []) {
     if (!c.only || (c.line ?? 0) >= LINE_BASE) continue;
@@ -153,20 +152,20 @@ export function unused(app: App, warn: Warn) {
 /** A button, a call's answer, an undo's answer and a clock are handled. */
 export function noHandler(app: App, warn: Warn) {
   const handled = new Set(app.handlers.map((h) => `${h.verb} ${h.target}`));
-  if (app.clockMs && !app.handlers.some((h) => h.verb === "tick")) warn(app.facts?.clockLine ?? 1, "NO_HANDLER", "the app has a clock but no `on tick`");
+  if (app.clockMs && !app.handlers.some((h) => h.verb === "tick")) warn(app.facts?.clockLine ?? 1, "NO_HANDLER", "the app has a clock but no `on(tick) { … }`");
   for (const h of app.handlers)
     for (const [i, st] of h.steps.entries()) {
       const line = h.stepLines?.[i] ?? h.line;
       if (line >= LINE_BASE) continue;
       for (const m of st.matchAll(/\bcall\s+@?([a-z]\w*)\.([a-z]\w*)/gi))
         if (app.clients?.find((c) => c.alias === m[1])?.contract.endpoints?.some((e) => e.name === m[2]) && !handled.has(`answer ${m[1]}.${m[2]}`))
-          warn(line, "NO_HANDLER", `\`${m[1]}.${m[2]}\` is called, but its answer is ignored: add \`on answer ${m[1]}.${m[2]}\``);
+          warn(line, "NO_HANDLER", `\`${m[1]}.${m[2]}\` is called, but its answer is ignored: add \`on(answer, ${m[1]}.${m[2]}) { … }\``);
       for (const m of st.matchAll(/\bundo\s+@?([a-z]\w*)\.([a-z]\w*)/gi)) {
         const by = app.clients?.find((c) => c.alias === m[1])?.contract.endpoints?.find((e) => e.name === m[2])?.undoneBy?.endpoint;
-        if (by && !handled.has(`answer ${m[1]}.${by}`)) warn(line, "NO_HANDLER", `undoing \`${m[1]}.${m[2]}\` calls \`${m[1]}.${by}\`, but its answer is ignored: add \`on answer ${m[1]}.${by}\``);
+        if (by && !handled.has(`answer ${m[1]}.${by}`)) warn(line, "NO_HANDLER", `undoing \`${m[1]}.${m[2]}\` calls \`${m[1]}.${by}\`, but its answer is ignored: add \`on(answer, ${m[1]}.${by}) { … }\``);
       }
     }
-  for (const { el } of elementsWithList(app)) if (el.kind === "button" && el.line < LINE_BASE && !handled.has(`click ${el.name}`)) warn(el.line, "NO_HANDLER", `button \`${el.name}\` has no \`on click ${el.name}\``);
+  for (const { el } of elementsWithList(app)) if (el.kind === "button" && el.line < LINE_BASE && !handled.has(`click ${el.name}`)) warn(el.line, "NO_HANDLER", `button \`${el.name}\` has no \`on(click, ${el.name}) { … }\``);
 }
 
 /** The spec has examples: they are what proves its behaviour. */
@@ -193,7 +192,7 @@ export function unproven(app: App, warn: Warn) {
     if (el.line >= LINE_BASE) continue; // from a bundle: its demo app proves it
     if (el.kind === "text" && el.expr && parseString(el.expr) !== undefined && !el.expr.includes("{")) continue; // a constant
     const key = list ? `${list.name}.${el.name}` : el.name;
-    if (!seen.has(key)) warn(el.line, "UNPROVEN", `\`${el.kind} ${el.name}\` is never checked by a \`see\` step`);
+    if (!seen.has(key)) warn(el.line, "UNPROVEN", `${el.kind} \`${el.name}\` is never checked by a \`see\` step`);
   }
 }
 
@@ -219,7 +218,7 @@ export function overridesProof(app: App, warn: Warn) {
   // Only the base's proofs (they come from the base's file); the spec's own examples are about its changes.
   for (const ex of app.examples.filter((e) => e.line >= LINE_BASE)) {
     const touched = [...new Set(ex.steps.flatMap((s) => ("target" in s && s.target ? [s.target] : [])).filter((t) => overridden.has(t)))];
-    if (touched.length) warn(ex.line, "OVERRIDES_PROOF", `base example "${ex.name}" checks ${touched.map((t) => `\`${t}\``).join(", ")}, which this spec changes: it must still pass, or \`drop example "${ex.name}"\``);
+    if (touched.length) warn(ex.line, "OVERRIDES_PROOF", `base example "${ex.name}" checks ${touched.map((t) => `\`${t}\``).join(", ")}, which this spec changes: it must still pass, or \`dropExample(${JSON.stringify(ex.name)})\``);
   }
   for (const a of app.always) if (a.line >= LINE_BASE && "target" in a && !!a.target && overridden.has(a.target)) warn(a.line, "OVERRIDES_PROOF", `a base \`always\` check is about \`${a.target}\`, which this spec changes: it must still hold`);
 }
@@ -228,13 +227,13 @@ export function overridesProof(app: App, warn: Warn) {
 export function untyped(app: App, warn: Warn) {
   for (const { name, where } of app.facts?.untypedDerived ?? []) {
     const d = app.derive.find((x) => x.name === name);
-    if (d && d.line < LINE_BASE) warn(d.line, "UNTYPED", `\`${name}\` is used where its type matters (${where}), but the checker cannot tell its type: declare it (\`${name}: <Type> = …\`) so the sentences that use it are checked`);
+    if (d && d.line < LINE_BASE) warn(d.line, "UNTYPED", `\`${name}\` is used where its type matters (${where}), but the checker cannot tell its type: declare it (\`let(${name}, <Type>, "…")\`) so the sentences that use it are checked`);
   }
 }
 
 // ---------------------------------------------------------------- change rules (v67)
 
-/** The words people use for a change rule, and the language's: `intent fix` rewrites them. */
+/** The words people use for a change rule, and the language's. */
 const CHANGE_SPELLINGS: [RegExp, string][] = [
   [/\b(?:only goes up|can only (?:go up|increase)|only increases)\b/, "never goes down"],
   [/\b(?:only goes down|can only (?:go down|decrease)|only decreases)\b/, "never goes up"],
@@ -249,10 +248,10 @@ export function changeSpelling(app: App, warn: Warn) {
     if (inv.line >= LINE_BASE) continue;
     for (const [re, to] of CHANGE_SPELLINGS) {
       const m = inv.text.replace(/"(?:[^"\\]|\\.)*"/g, (s) => " ".repeat(s.length)).match(re);
-      if (m) warn(inv.line, "SPELLING", `\`${m[0]}\` is written \`${to}\` in a change rule (\`intent fix\` rewrites it)`);
+      if (m) warn(inv.line, "SPELLING", `\`${m[0]}\` is written \`${to}\` in a change rule`);
     }
     // `the previous @x` / `the old @x` / `@x previously`: the value before the step is `@x before`.
-    for (const m of inv.text.matchAll(/\bthe\s+(?:previous|old)\s+(@[a-z][\w.]*)|(@[a-z][\w.]*)\s+previously\b/g)) warn(inv.line, "SPELLING", `\`${m[0]}\` is written \`${m[1] ?? m[2]} before\` in a change rule (\`intent fix\` rewrites it)`);
+    for (const m of inv.text.matchAll(/\bthe\s+(?:previous|old)\s+(@[a-z][\w.]*)|(@[a-z][\w.]*)\s+previously\b/g)) warn(inv.line, "SPELLING", `\`${m[0]}\` is written \`${m[1] ?? m[2]} before\` in a change rule`);
   }
 }
 
@@ -260,6 +259,8 @@ export function changeSpelling(app: App, warn: Warn) {
 export const CHANGE_CLAIM = /\b(never changes?|no longer change|stays? (?:the same|as (?:it is|they are))|only (?:goes|go) (?:up|down)|only changes? from|(?:is|are) never (?:deleted|removed)|can only (?:increase|decrease))\b/i;
 
 const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
+/** A sentence as a spec writes it: a string, its texts between single quotes. */
+const quoted = (s: string) => `"${s.replace(/"((?:[^"\\]|\\.)*)"/g, "'$1'")}"`;
 
 /** The record a row word names (`that expense` → Expense), or undefined. */
 function recordWord(app: App, word: string): string | undefined {
@@ -357,7 +358,7 @@ export function breaksRule(app: App, warn: Warn) {
           if (hit && s.k === "rows" && guard && st.guards.some((g) => new RegExp(`@${guard}\\b`).test(g))) hit = false;
         }
         if (hit)
-          warn(st.line, "BREAKS_RULE", `\`${st.text.trim()}\` (${b.where}) ${w?.field === "" ? "removes" : "changes"} what \`${r.text}\` (line ${r.line}) ${r.form === "kept" ? "keeps" : "freezes"}${guard ? `, and no condition before it looks at @${guard}: ask first (\`if that ${lowerFirst((s as { record: string }).record)}'s @${guard} is … { stop }\`)` : ""}`);
+          warn(st.line, "BREAKS_RULE", `\`${st.text.trim()}\` (${b.where}) ${w?.field === "" ? "removes" : "changes"} what \`${r.text}\` (line ${r.line}) ${r.form === "kept" ? "keeps" : "freezes"}${guard ? `, and no condition before it looks at @${guard}: ask first (\`if("that ${lowerFirst((s as { record: string }).record)}'s @${guard} is …") { stop }\`)` : ""}`);
       }
     }
 }
@@ -439,7 +440,7 @@ function drawnFields(app: App): Map<string, string> {
 /**
  * A new key made as \`the highest @id in @xs + 1\` while rows of @xs can be removed (held-out round 4,
  * G14): a removed row's key is handed out again, so an undo that puts the row back, a reference to it,
- * or a client that kept its key now finds another row. Keep a counter instead (\`stored nextId: Int\`).
+ * or a client that kept its key now finds another row. Keep a counter instead (\`stored(nextId, Int, 1)\`).
  */
 export function reusedKey(app: App, warn: Warn) {
   const texts = sentences(app);
@@ -451,8 +452,8 @@ export function reusedKey(app: App, warn: Warn) {
       const [rec, list, key] = [m[1], m[2], m[3]];
       const removes = texts.some((t) => new RegExp(`\\bremove\\b[^]*@${list}\\b`).test(t.text));
       if (!removes) continue;
-      const why = app.profile === "api" ? "a client that kept the old key now reaches the new row" : refd.has(rec) ? `a \`ref ${rec}\` that held the old key now points at the new row` : kept.has(rec) ? `a kept ${rec} (an undo that puts the row back) now clashes with the new row` : undefined;
-      if (why) warn(s.line, "REUSED_KEY", `\`@${key} = the highest @${key} in @${list} + 1\` hands out a removed row's ${key} again: ${why}. Keep a counter (\`stored next${key[0].toUpperCase()}${key.slice(1)}: Int = …\` in \`state\`, \`@${key} = @next${key[0].toUpperCase()}${key.slice(1)}\`, then \`increase @next${key[0].toUpperCase()}${key.slice(1)} by 1\`)`);
+      const why = app.profile === "api" ? "a client that kept the old key now reaches the new row" : refd.has(rec) ? `a \`ref(${rec})\` that held the old key now points at the new row` : kept.has(rec) ? `a kept ${rec} (an undo that puts the row back) now clashes with the new row` : undefined;
+      if (why) warn(s.line, "REUSED_KEY", `\`@${key} = the highest @${key} in @${list} + 1\` hands out a removed row's ${key} again: ${why}. Keep a counter (\`stored(next${key[0].toUpperCase()}${key.slice(1)}, Int, …)\` in \`state\`, \`@${key} = @next${key[0].toUpperCase()}${key.slice(1)}\`, then \`increase @next${key[0].toUpperCase()}${key.slice(1)} by 1\`)`);
     }
   }
 }
@@ -479,7 +480,7 @@ export function unsteered(app: App, warn: Warn) {
       if (st.do !== "see" || st.check.is !== "eq") continue;
       const last = (st.every ? st.target : st.target.split(".").pop() ?? "").replace(/\[\d+\]$/, "");
       const t = fields.get(last);
-      if (t && acted && !steered.has(t) && !seeded.get(last)?.has(st.check.value)) warn(st.line, "UNSTEERED", `\`${st.target} = ${JSON.stringify(st.check.value)}\` compares a ${t} with a value, but no \`steer random ${t} = …\` comes before it: the ${t} is drawn from this example's seed, and changes when the spec's draws change. Steer it (\`steer random ${t} = ${JSON.stringify(st.check.value)}\`), or carry it forward (\`{…body.${last}}\`)`);
+      if (t && acted && !steered.has(t) && !seeded.get(last)?.has(st.check.value)) warn(st.line, "UNSTEERED", `\`see(${st.target}, ${JSON.stringify(st.check.value)})\` compares a ${t} with a value, but no \`steerRandom(${t}, …)\` comes before it: the ${t} is drawn from this example's seed, and changes when the spec's draws change. Steer it (\`steerRandom(${t}, ${JSON.stringify(st.check.value)})\`), or carry it forward (\`${last} = ….body.${last}\` in a later call)`);
     }
   }
 }
@@ -495,7 +496,7 @@ export function guessable(app: App, warn: Warn) {
       if (bits === undefined || bits >= 128) continue;
       // A param the contract declares (held-out round 4, K5): said at the implementation's endpoint.
       const line = p.line < LINE_BASE ? p.line : ep.line;
-      warn(line, "GUESSABLE", `\`${p.in} ${p.name}: ${(t as { name: string }).name}\`${p.line < LINE_BASE ? "" : ` (in the contract of endpoint ${ep.name})`} takes a drawn ${(t as { name: string }).name} as input, and it has ${Number.isInteger(bits) ? bits : bits.toFixed(1)} bits: with no limit on attempts it can be guessed. Give it 128 bits or more (\`Text of 22 letters and digits\`), or limit the attempts (OWASP ASVS 11.5.1; NIST SP 800-63B-4 §3.2.2)`);
+      warn(line, "GUESSABLE", `\`${p.in}(${p.name}, ${(t as { name: string }).name})\`${p.line < LINE_BASE ? "" : ` (in the contract of endpoint ${ep.name})`} takes a drawn ${(t as { name: string }).name} as input, and it has ${Number.isInteger(bits) ? bits : bits.toFixed(1)} bits: with no limit on attempts it can be guessed. Give it 128 bits or more (\`refined(Code, Text, count = 22, alphabet = "letters and digits")\`), or limit the attempts (OWASP ASVS 11.5.1; NIST SP 800-63B-4 §3.2.2)`);
     }
   }
 }
@@ -511,7 +512,7 @@ export function handAccess(app: App, warn: Warn) {
         for (const br of s.branches) {
           const refuses = br.body.some((x) => (x.k === "answer" || x.k === "step") && /^(?:answer\s+)?40[13]\b/.test(x.text.replace(/^answer\s+/, "")) );
           if (br.cond && /@caller\b/.test(br.cond) && refuses && br.line < LINE_BASE)
-            warn(br.line, "HAND_ACCESS", `endpoint ${ep} refuses by hand on a condition about the caller (\`if ${br.cond}\`): with an \`access\` block, say it there (\`- … may call @${ep} when …: "…"\`), where the harness enforces it before the endpoint runs and audits it`);
+            warn(br.line, "HAND_ACCESS", `endpoint ${ep} refuses by hand on a condition about the caller (\`if(${quoted(br.cond)})\`): with an \`access\` block, say it there (\`rule("… may call @${ep} when …: '…'")\`), where the harness enforces it before the endpoint runs and audits it`);
           walk(br.body, ep);
         }
       if (s.k === "for") walk(s.body, ep);
@@ -566,11 +567,11 @@ const OWN = String.raw`(?<!(?:['’]s|\bwhose|\bits|\bwith|\bof|\bwhere|\bthe|\b
  * `there is no @x` (`nothing` is a value: `set @x to nothing`, `from nothing to @A`); the fallback is
  * `…, or B when there is none`; a loop's rows are picked with `whose` and read with `'s`; an answer's
  * field is `its body's @f` and its message `the error`; a date moves with `14 days after @today`.
- * Each old form is a SPELLING hint that `intent fix` rewrites.
+ * Each other form is a SPELLING hint that names the language's.
  */
 export function languageSpelling(app: App, warn: Warn) {
   const own = app.sources?.[0]?.text.split("\n") ?? [];
-  const says = (line: number, from: string, to: string, why: string) => warn(line, "SPELLING", `\`${from}\` is written \`${to}\`: ${why} (\`intent fix\` rewrites it)`);
+  const says = (line: number, from: string, to: string, why: string) => warn(line, "SPELLING", `\`${from}\` is written \`${to}\`: ${why}`);
   const optional = new Set([...app.state.filter((f) => f.type.k === "Maybe").map((f) => f.name), ...app.derive.filter((d) => d.type?.k === "Maybe").map((d) => d.name)]);
   const seen = new Set<string>();
   const once = (line: number, from: string) => !seen.has(`${line}|${from}`) && !!seen.add(`${line}|${from}`);
@@ -588,7 +589,7 @@ export function languageSpelling(app: App, warn: Warn) {
     // The fallback: `…, or B when there is none`.
     for (const m of t.matchAll(/ \(([^()]+?) when there (?:is|are) (?:none|nothing|no @[a-z][\w.]*)\)/g)) {
       if (!once(s.line, m[0])) continue;
-      if (m[1].trim() === "none") warn(s.line, "SPELLING", `\`${m[0]}\` is not needed: a list is empty when there is nothing to find, and comparing with nothing does not hold (\`intent fix\` removes it)`);
+      if (m[1].trim() === "none") warn(s.line, "SPELLING", `\`${m[0]}\` is not needed: a list is empty when there is nothing to find, and comparing with nothing does not hold: leave it out`);
       else says(s.line, m[0], `, or ${m[1]} when there is none`, "a fallback is `…, or B when there is none`, after the value it is for");
     }
     for (const m of t.matchAll(/,\s+or\s+([^,;]+?)\s+when\s+(?:there\s+are\s+none|there\s+is\s+nothing|it\s+is\s+nothing|there\s+is\s+no\s+@[a-z][\w.]*)\b/g))
@@ -612,7 +613,7 @@ export function languageSpelling(app: App, warn: Warn) {
     if ((m = t.match(/\bthe error in its body\b/)) && once(s.line, m[0])) says(s.line, m[0], "the error", "an answer's message is `the error`");
     for (const m of t.matchAll(/\bthe\s+@([a-z]\w*)\s+(?:in|of)\s+its\s+body\b/g)) if (once(s.line, m[0])) says(s.line, m[0], `its body's @${m[1]}`, "a field of an answer or an event is `its body's @f`");
   }
-  // The row an endpoint's request names: `path id: ref Ticket`, then `if that ticket does not exist { answer 404 "…" }`.
+  // The row an endpoint's request names: `path(id, ref(Ticket))`, then `if("that ticket does not exist") { answer("404 '…'") }`.
   for (const ep of app.endpoints ?? []) {
     if (ep.line >= LINE_BASE) continue;
     const refs = ep.params.filter((p) => (p.type.k === "Maybe" ? p.type.of : p.type).k === "Ref");
@@ -625,32 +626,9 @@ export function languageSpelling(app: App, warn: Warn) {
       const rec = word[0].toUpperCase() + word.slice(1);
       const p = ep.params.find((x) => x.name === param);
       const ref = p && refs.length === 1 && refs[0] === p && (p.type.k === "Maybe" ? p.type.of : p.type).k === "Ref" && ((p.type.k === "Maybe" ? p.type.of : p.type) as { name: string }).name === rec;
-      if (ref) says(c.line, m[1], `that ${word} does not exist`, `the request names the ${word} (\`${p!.in} ${param}: ref ${rec}\`), so ask whether it is there, and "that ${word}" is it after`);
-      else if (p && records(app).has(rec)) warn(c.line, "SPELLING", `\`${m[1]}\`: declare the param as a reference, \`${p.in} ${param}: ref ${rec}\` (in the contract, when there is one), then write \`if that ${word} does not exist { answer 404 "…" }\`: "that ${word}" is the row after it`);
+      if (ref) says(c.line, m[1], `that ${word} does not exist`, `the request names the ${word} (\`${p!.in}(${param}, ref(${rec}))\`), so ask whether it is there, and "that ${word}" is it after`);
+      else if (p && records(app).has(rec)) warn(c.line, "SPELLING", `\`${m[1]}\`: declare the param as a reference, \`${p.in}(${param}, ref(${rec}))\` (in the contract, when there is one), then write \`if("that ${word} does not exist") { answer("404 '…'") }\`: "that ${word}" is the row after it`);
     }
-  }
-  // An endpoint says what it answers with `answers <status> <Type>`, one line per status (`returns` is the older word).
-  const src = app.sources?.[0]?.text.split("\n") ?? [];
-  for (const ep of app.endpoints ?? []) {
-    if (ep.line >= LINE_BASE || !ep.returns) continue;
-    let at = -1;
-    for (let i = ep.line; i < src.length && !/^\S/.test(src[i]); i++) if (/^\s+returns\s+/.test(src[i])) (at = i + 1);
-    if (at < 0) continue;
-    const type = src[at - 1].trim().replace(/^returns\s+/, "").replace(/\s*#.*$/, "");
-    const statuses = new Map<number, string | undefined>();
-    for (const [i, st] of ep.steps.entries()) {
-      void i;
-      for (const m of st.matchAll(/\banswer\s+([1-5]\d\d)\b(\s+with\b)?/g)) {
-        const n = Number(m[1]);
-        if (!statuses.has(n)) statuses.set(n, n >= 200 && n < 300 ? (m[2] ? type : undefined) : m[2] ? "?" : "Problem");
-      }
-    }
-    for (const n of refusalsOf(app, ep.name)) if (!statuses.has(n)) statuses.set(n, "Problem");
-    for (const a of ep.answers ?? []) statuses.delete(a.status);
-    const lines = [...statuses].sort((a, b) => a[0] - b[0]).map(([n, t]) => `answers ${n}${t ? ` ${t}` : ""}`);
-    const success = lines.find((l) => /^answers 2\d\d /.test(l));
-    if (!success || lines.some((l) => l.endsWith(" ?"))) warn(at, "SPELLING", `\`returns ${type}\` is written \`answers <status> ${type}\`, one \`answers\` line for each status the endpoint answers (with a \`Problem\` for a refusal): say which status answers with ${type}`);
-    else says(at, `returns ${type}`, success, `an endpoint lists what it answers, one line per status${lines.length > 1 ? `; the others it answers: ${lines.filter((l) => l !== success).map((l) => `\`${l}\``).join(", ")}` : ""}`);
   }
   // Loops: `for each @x in @xs whose @f …`, and the row's field is `@x's @f`.
   const loopsIn = (b: Stmt[] | undefined, rows: string[]) => {
@@ -667,7 +645,7 @@ export function languageSpelling(app: App, warn: Warn) {
       if (s.k === "for") {
         if (s.where && s.line < LINE_BASE && !(s as { whose?: boolean }).whose) {
           const cond = s.where.replace(new RegExp(String.raw`@${s.name}\.([a-z]\w*)\b`, "g"), "@$1");
-          if (once(s.line, `where ${s.where}`)) says(s.line, `where ${s.where}`, `whose ${cond}`, "a loop picks its rows with `whose`, and the rows' fields are named alone, as in a lookup");
+          if (once(s.line, `where ${s.where}`)) says(s.line, `where = ${quoted(s.where)}`, `whose = ${quoted(cond)}`, "a loop picks its rows with `whose`, and the rows' fields are named alone, as in a lookup");
         } else if (s.where && s.line < LINE_BASE)
           for (const m of codeOf(s.where).matchAll(new RegExp(String.raw`@${s.name}\.([a-z]\w*)\b`, "g"))) if (once(s.line, m[0])) says(s.line, m[0], `@${m[1]}`, "in a loop's `whose`, the rows' fields are named alone");
         loopsIn(s.body, [...rows, s.name]);
@@ -678,8 +656,6 @@ export function languageSpelling(app: App, warn: Warn) {
   for (const ep of app.endpoints ?? []) loopsIn(ep.body, []);
   for (const j of app.jobs ?? []) loopsIn(j.body, []);
   for (const b of [app.before, app.after, app.beforeCall]) loopsIn(b?.body, []);
-  // A server's layers: `layer auth = std.http.apiKey { … }` (`use` is for components and `intent.project`).
-  for (const l of app.layers ?? []) if (l.spelledUse && l.line < LINE_BASE) says(l.line, `use ${l.alias} =`, `layer ${l.alias} =`, "an api runs behind a layer, declared with `layer`; `use` places a component");
   // `select x from list.f` edits a `Text or nothing`: nothing is "none chosen" (never a "" stand-in).
   const picks: { name: string; rec?: string }[] = [];
   const walkEls = (els: Element[], rec?: string) => {
@@ -693,27 +669,13 @@ export function languageSpelling(app: App, warn: Warn) {
     const f = p.rec ? app.records.find((r) => r.name === p.rec)?.fields.find((x) => x.name === p.name) : app.state.find((x) => x.name === p.name);
     // A select that always has a choice (a text default of its own, never un-picked) is a plain `Text`.
     if (!f || f.line >= LINE_BASE || f.type.k !== "Text" || (f.default?.k === "text" && f.default.v !== "")) continue;
-    const decl = own[f.line - 1] ?? "";
-    const m = decl.match(new RegExp(String.raw`\b${p.name}\s*:\s*Text(?:\s*=\s*"")?`));
-    const keeps = m && /^\s*=/.test(decl.slice((m.index ?? 0) + m[0].length)); // a default of its own: kept
-    if (m) says(f.line, m[0], `${p.name}: Text or nothing${!keeps && (/=/.test(m[0]) || !p.rec) ? " = nothing" : ""}`, `\`select ${p.name} from …\` holds what is chosen, or nothing when none is (never a "" stand-in)`);
+    const d = f.default ? ', ""' : "";
+    says(f.line, `has(${p.name}, Text${d})`, `has(${p.name}, Maybe(Text)${d || !p.rec ? ", nothing" : ""})`, `\`select(${p.name}, from = …)\` holds what is chosen, or nothing when none is (never a "" stand-in)`);
   }
   for (const s of sentences(app)) {
     if (s.line >= LINE_BASE) continue;
     for (const p of picks)
       for (const m of s.text.matchAll(new RegExp(String.raw`\bset\s+((?:its\s+|(?:that|this)\s+[a-z]\w*['’]s\s+|the\s+)?@${p.name})\s+to\s+""`, "g")))
-        says(s.line, m[0], `set ${m[1]} to nothing`, `nothing chosen is nothing (\`clear @${p.name}\` says the same)`);
+        says(s.line, m[0].replace(/""$/, "''"), `set ${m[1]} to nothing`, `nothing chosen is nothing (\`clear @${p.name}\` says the same)`);
   }
-  // Lines of the file itself: types, sizes.
-  own.forEach((raw, i) => {
-    const line = i + 1;
-    const t = codeOf(raw);
-    // `Maybe List T` / `Maybe Map T` stay: they are the spelling of a list (map) that may be absent;
-    // `List T or nothing` is a list of `T or nothing` (`or nothing` binds to the word before it).
-    for (const m of t.matchAll(/\bMaybe\s+(?!(?:List|Map)\b)([A-Z]\w*)/g)) says(line, m[0], `${m[1]} or nothing`, "a value that may be absent is `T or nothing`");
-    const sz = t.match(/^sizes\s+(.+)$/);
-    if (sz && /\b[a-z]/.test(sz[1])) says(line, sz[0].trim(), `sizes ${sz[1].split("|").map((x) => x.trim()).map((x) => x[0].toUpperCase() + x.slice(1)).join(" | ")}`, "sizes are choice values, written in UpperCamel like every choice value");
-    const step = t.match(/^\s*size\s+([a-z]\w*)\s*$/);
-    if (step && app.sizes) says(line, `size ${step[1]}`, `size ${step[1][0].toUpperCase() + step[1].slice(1)}`, "a size is a choice value (`size Standard`)");
-  });
 }

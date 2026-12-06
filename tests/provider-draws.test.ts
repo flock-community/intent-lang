@@ -1,8 +1,8 @@
 // A screen's examples against a provider that draws and reads the clock (held-out round 4, H1 and
 // G5): every request the driver sends the provider carries the example's clock and the provider's own
 // draws, and `steer random T` in the screen's example reaches the provider when only the provider draws
-// a T. The provider is the generated service around a stand-in app module (apps/api/raffle-api.intent),
-// the screen a stand-in TypeScript module (apps/38-raffle.intent): what is tested is the driver. No LLM.
+// a T. The provider is the generated service around a stand-in app module (apps/api/raffle-api.intent.dsl),
+// the screen a stand-in TypeScript module (apps/38-raffle.intent.dsl): what is tested is the driver. No LLM.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -80,8 +80,8 @@ const temp = (name: string) => {
 };
 try {
   // The provider, as a build writes it for the driver (compiler/build.ts): endpoints, stored fields, draws, clock.
-  const api = load("apps/api/raffle-api.intent", { ignoreLock: true }).app!;
-  assert.ok(api, "apps/api/raffle-api.intent loads");
+  const api = load("apps/api/raffle-api.intent.dsl", { ignoreLock: true }).app!;
+  assert.ok(api, "apps/api/raffle-api.intent.dsl loads");
   const adir = temp("api");
   scaffoldApi(api, adir, {});
   writeFileSync(join(adir, "app.ts"), API);
@@ -93,8 +93,8 @@ try {
   assert.equal(await targetModule("ts").service!.compileApi(adir), "", "the provider stand-in compiles");
 
   // The screen: it draws nothing and reads no clock itself.
-  const { app, diagnostics } = load("apps/38-raffle.intent", { ignoreLock: true });
-  assert.ok(app, `apps/38-raffle.intent loads: ${diagnostics.map((d) => d.message).join("; ")}`);
+  const { app, diagnostics } = load("apps/38-raffle.intent.dsl", { ignoreLock: true });
+  assert.ok(app, `apps/38-raffle.intent.dsl loads: ${diagnostics.map((d) => d.message).join("; ")}`);
   assert.ok(!usesClock(app!), "the screen reads no clock: only its provider does");
   const sdir = temp("screen");
   scaffold(app!, "ts", sdir);
@@ -108,7 +108,7 @@ try {
   console.log(`ok provider draws: the raffle screen's ${res.length} examples pass against a provider that draws codes and reads the clock (steered from the screen; wait 1d moves the provider's day)`);
 
   // Unsteered, a provider's draw is the same in every run (the example's name and the alias are its seed).
-  const plain = parseSyntax(`app X {\n  "x"\n}\n\nexample "just enter" {\n  type "Fay" into draft\n  click enter\n}\n`).app!.examples[0];
+  const plain = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("just enter") {\n        type("Fay", into = draft)\n        click(enter)\n    }\n}\n`).app!.examples[0];
   const codes = await Promise.all([1, 2].map(async () => {
     const [t] = (await runJobs(sdir, "ts", [{ kind: "trace", actions: [{ on: "input", target: "draft", text: "Fay" }, { on: "click", target: "enter" }] }])) as TraceResult[];
     assert.ok(!t.error, t.error ?? "");
@@ -120,7 +120,7 @@ try {
   assert.ok(ok.pass, ok.failure?.message ?? "");
 
   // A steered value the provider never draws fails the example at the steer step.
-  const never = parseSyntax(`app X {\n  "x"\n}\n\nexample "steered, never drawn" {\n  steer random TicketCode = "M8TX3Q"\n  see entries has 1 row\n}\n`).app!.examples[0];
+  const never = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("steered, never drawn") {\n        steerRandom(TicketCode, "M8TX3Q")\n        see(entries, rows = 1)\n    }\n}\n`).app!.examples[0];
   const [bad] = (await runJobs(sdir, "ts", [{ kind: "example", example: never }])) as ExampleResult[];
   assert.ok(!bad.pass && bad.failure!.line === 6, "the example fails at its steer step");
   assert.match(bad.failure!.message, /steered TicketCode "M8TX3Q" was never drawn/);
@@ -159,7 +159,7 @@ export function start() {
   };
 }
 `);
-  const waits = parseSyntax(`app X {\n  "x"\n}\n\nexample "three minutes pass" {\n  wait 3m\n  see heard = "1@09:01, 2@09:02, 3@09:03"\n}\n`).app!.examples[0];
+  const waits = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("three minutes pass") {\n        wait(3m)\n        see(heard, "1@09:01, 2@09:02, 3@09:03")\n    }\n}\n`).app!.examples[0];
   const [w3] = (await runJobs(scr, "ts", [{ kind: "example", example: waits }])) as ExampleResult[];
   assert.ok(w3.pass, w3.failure?.message ?? "");
   console.log("ok provider draws: a screen's wait runs its provider's recurring work, at the provider's times, and the screen hears what it publishes");

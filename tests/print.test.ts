@@ -1,5 +1,5 @@
 // The expanded spec (what the compiler reads, printed by compiler/print.ts) says what the spec says:
-// every example's steps, printed and read back, are the same steps. (`choose … on row 1` once lost
+// every example's steps, printed and read back, are the same steps. (`choose(…, row = 1)` once lost
 // its row in print, and two compilers rightly called the examples a conflict.)
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { parseSyntax } from "../compiler/parse.ts";
 import { printApp, stepText } from "../compiler/print.ts";
 
 const specs: string[] = [];
-const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".intent")) specs.push(p); } };
+const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".intent.dsl")) specs.push(p); } };
 walk(new URL("../apps", import.meta.url).pathname);
 let steps = 0;
 for (const spec of specs) {
@@ -33,7 +33,7 @@ for (const spec of specs) {
 // imports, printed a client's endpoints as lines the parser rejects, and re-declared what a `uses`
 // brings back; a component's qualified names (`pager.next`) did not read back at all.
 const all: string[] = [];
-const walkAll = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walkAll(p); else if (p.endsWith(".intent")) all.push(p); } };
+const walkAll = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walkAll(p); else if (p.endsWith(".intent.dsl")) all.push(p); } };
 walkAll(new URL("../apps", import.meta.url).pathname);
 walkAll(new URL("../lib", import.meta.url).pathname);
 const dir = mkdtempSync(join(tmpdir(), "print-test-"));
@@ -41,7 +41,7 @@ let printed = 0;
 for (const spec of all) {
   const { app } = load(spec, { ignoreLock: true });
   if (!app) continue; // a profile (checked apart), not a spec
-  const out = join(dir, `${printed}.intent`);
+  const out = join(dir, `${printed}.intent.dsl`);
   writeFileSync(out, printApp(app));
   const again = load(out, { ignoreLock: true });
   const errors = again.diagnostics.filter((d) => d.level === "error");
@@ -50,10 +50,28 @@ for (const spec of all) {
 }
 assert.ok(printed >= 80, `only ${printed} specs were printed`);
 
-// An empty label is printed as it was given: `button add ""` (a button without one is an error).
-const empty = join(dir, "empty.intent");
-writeFileSync(empty, 'app EmptyLabel {\n  "A button with an empty label."\n}\nstate {\n  count: Int = 0\n}\nscreen {\n  text shown = @count\n  button add ""\n}\non click add {\n  - increase @count by 1\n}\nexample "e" {\n  click add\n  see shown = "1"\n}\n');
+// An empty label is printed as it was given: `button(add, "")` (a button without one is an error).
+const empty = join(dir, "empty.intent.dsl");
+writeFileSync(empty, `app(EmptyLabel) {
+    purpose("A button with an empty label.")
+    language(2)
+    state {
+        has(count, Int, 0)
+    }
+    screen {
+        text(shown, is = "@count")
+        button(add, "")
+    }
+    on(click, add) {
+        step("increase @count by 1")
+    }
+    example("e") {
+        click(add)
+        see(shown, "1")
+    }
+}
+`);
 const e = load(empty, { ignoreLock: true }).app!;
-assert.match(printApp(e), /button add ""/, "an empty label survives print");
+assert.match(printApp(e), /^        button\(add, ""\)$/m, "an empty label survives print");
 
 console.log(`ok print: ${steps} example steps in ${specs.length} specs read back the same; ${printed} expanded specs (apps/, lib/) check clean again`);

@@ -33,7 +33,7 @@ edition (`language 2`) with an `intent fix` rewrite.
 v38: `undo @pay.charge` in a handler calls the `undone by` endpoint with its arguments from the
 original call's answer, through the effectively-once path with its own key. Elm and TypeScript both
 generate the call (`PayChargeUndo { answer }` / `{ undo: "pay.charge", answer }`). Proven by
-`apps/18-checkout.intent`'s Refund button: 6/6 examples on both targets, twin-verified; a lost
+`apps/18-checkout.intent.dsl`'s Refund button: 6/6 examples on both targets, twin-verified; a lost
 answer refunds once (the retry replays; with replay off the example fails 409 "Already refunded");
 a planted wrong refund id fails "No such charge"; Elm≡TS on every screen in 25 sessions. The
 Elm error message for an undeclared status now matches TypeScript's.
@@ -42,13 +42,13 @@ Elm error message for an undeclared status now matches TypeScript's.
 
 1. **Agreement** (`std.actions`, effects design): ~~the gate, pending / approve / reject, permissions
    with count / period / amount, a durable held box, and four eyes~~ done (v40–v45; unit-tested in
-   `tests/gate.test.ts`; `apps/20-approval.intent`, both targets, 6/6 examples, 25/25 identical).
+   `tests/gate.test.ts`; `apps/20-approval.intent.dsl`, both targets, 6/6 examples, 25/25 identical).
 2. **Durable outbox**: ~~a pending call and its key survive a restart~~ done (`runtime/ts/outbox.ts`:
    a call is written with its key before it goes out, cleared on the answer, and re-sent after a
    reload with the same key; wired into both targets' browser entries, tested in
    `tests/outbox.test.ts`); ~~the faults `slow`, `restart after effect`, `expire keys`~~ done (v50:
    the client sends the same key again on a 409 `idempotent-in-progress`, and the three faults join
-   `steer`; `apps/18-checkout.intent`, 9/9 examples, twin-verified).
+   `steer`; `apps/18-checkout.intent.dsl`, 9/9 examples, twin-verified).
 3. **From the v36 score** (`docs/reviews/scores/v36.md`):
    - ~~stored-data migration~~ done (`migrate` in `runtime/ts/api.ts`: a removed field is dropped,
      a new `T or nothing` or list field is filled, an unmigratable stored field keeps only its
@@ -56,10 +56,10 @@ Elm error message for an undeclared status now matches TypeScript's.
      ~~relations between records are declared and checked~~ done (v47: a `relations` block names
      both sides and the checker requires both records, both fields and equal key types; v49: a field
      is a typed reference, `ticket: ref Ticket`, holding the referenced record's key — the field's
-     own type is no longer text; `apps/24-references.intent`; v59: the key is declared or named `id`,
+     own type is no longer text; `apps/24-references.intent.dsl`; v59: the key is declared or named `id`,
      and the `relations` block is gone, as `ref` says the same on the field);
      ~~told a param from a field with the same name~~ done (v46: `@path.x` / `@query.x` /
-     `@body.x`; `apps/api/payments-api.intent` uses it);
+     `@body.x`; `apps/api/payments-api.intent.dsl` uses it);
    - ~~loops as a parser form~~ done (v39: `for each @x in @xs where … { … }`; the notices API
      uses it); ~~a lookup that can find nothing is now guarded~~ done (v66: `NOTHING`, an error,
      replaced the `UNGUARDED` hint); ~~a lookup form and declared references~~ done (v59: one
@@ -78,7 +78,7 @@ Elm error message for an undeclared status now matches TypeScript's.
    - ~~`intent fix`~~ done (criterion 11): applies `Maybe T` → `T or nothing`, an unmarked name
      (`@name`), a missing `import`, and the `language 1` line, only when it adds no error
      (`compiler/fix.ts`, `tests/fix.test.ts`).
-   - ~~profiles as checked files~~ done (criterion 4, step 1): `intent check lib/profile/*.intent`
+   - ~~profiles as checked files~~ done (criterion 4, step 1): `intent check lib/profile/*.intent.dsl`
      now checks a profile with `checkProfile` (duplicate kinds/presentations, the name, bad lines);
      `tests/profile.test.ts`; the profile already drives the vocabulary. The rest of
      `docs/design/profiles.md` (generic element lines, a profile-driven harness) remains.
@@ -117,15 +117,15 @@ Elm error message for an undeclared status now matches TypeScript's.
    verified by pointing the probe at an unconfigured Anthropic and watching it consulted;
    `tests/providers.test.ts`).
 6. **Smaller**: ~~platforms for screens, both targets~~ done (v44: a screen re-exports a pure
-   platform and calls it; `apps/22-hash.intent`; Elm has its own `Crypto.elm`, kept in step with
+   platform and calls it; `apps/22-hash.intent.dsl`; Elm has its own `Crypto.elm`, kept in step with
    TypeScript by the parity test in `tests/fmt-parity`); ~~`list x of Text`~~ done (v41);
    ~~plain-text answers~~ already work; ~~per-screen element names~~ done (v48: a name is unique
    within a screen, two screens may reuse one, and the one handler serves both;
-   `apps/23-tabs.intent`); ~~`budget`~~ done; ~~named imports for records, choices and refined
+   `apps/23-tabs.intent.dsl`); ~~`budget`~~ done; ~~named imports for records, choices and refined
    types (v51: `import support.tickets.Ticket as Issue`, references renamed with it; a screen with
    no interactive element now generates a valid interface)~~; ~~a field inside a list row (v54), a
    select inside a list row (v55) and a `select … from …` inside a row (v56) (they edit that row's
-   item; `apps/25-row-edit.intent`, `apps/26-row-status.intent`, `apps/27-row-assign.intent`, all
+   item; `apps/25-row-edit.intent.dsl`, `apps/26-row-status.intent.dsl`, `apps/27-row-assign.intent.dsl`, all
    twin-verified; a list inside a list row followed in v68)~~; Spectavity adopting v35–v38 features
    (Spectavity is the registry and package manager, so its work is not done here).
 

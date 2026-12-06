@@ -4,8 +4,9 @@ This guide walks through the language with real specs from this repository, from
 to a screen that signs in to an API and follows changes made by other people. Every snippet
 is taken from a file that passes the checker; the file name is given with each one.
 
-The full reference is [`LANGUAGE.md`](LANGUAGE.md). It is complete but dense, because it is
-also what the compiler reads. Read this guide first.
+The full reference is [`LANGUAGE.md`](LANGUAGE.md): how a spec is written, what it means, and
+every keyword (its §10). It is complete but dense, because it is also what the compiler reads. Read
+this guide first.
 
 ## The idea in one minute
 
@@ -13,9 +14,9 @@ You write **what an app must be**: its data, its screen, what happens when someo
 the rules that always hold, and examples that prove it. You never write the code.
 
 ```
-spec (.intent)  →  harness + LLM  →  app (Elm or TypeScript)
-                        ↑
-            examples, rules and twin builds keep it honest
+spec (.intent.dsl)  →  harness + LLM  →  app (Elm or TypeScript)
+                            ↑
+                examples, rules and twin builds keep it honest
 ```
 
 - **The harness** generates everything that needs no judgement: the types, the screen
@@ -32,194 +33,199 @@ So the same spec gives the same app, and a vague spec is caught instead of guess
 
 ## 1. A first app: a counter
 
-`apps/01-counter.intent`, complete:
+`apps/01-counter.intent.dsl`, complete:
 
 ```intent
-app Counter {
-  "Count things up and down, never below zero."
-}
-language 1
+app(Counter) {
+    purpose("Count things up and down, never below zero.")
+    language(2)
 
-state {
-  count: Int = 0
-}
+    state {
+        has(count, Int, 0)
+    }
 
-screen {
-  text count
-  button down "−" {
-    enabled when @count is above 0
-  }
-  button up "+"
-  button reset "Reset"
-}
+    screen {
+        text(count)
+        button(down, "−") {
+            enabledWhen("@count is above 0")
+        }
+        button(up, "+")
+        button(reset, "Reset")
+    }
 
-on click up {
-  - increase @count by 1
-}
+    on(click, up) {
+        step("increase @count by 1")
+    }
 
-on click down {
-  - decrease @count by 1
-}
+    on(click, down) {
+        step("decrease @count by 1")
+    }
 
-on click reset {
-  - set @count to 0
-}
+    on(click, reset) {
+        step("set @count to 0")
+    }
 
-example "counting up and down" {
-  click up
-  click up
-  see count = 2
-  click down
-  see count = 1
-}
+    example("counting up and down") {
+        click(up)
+        click(up)
+        see(count, 2)
+        click(down)
+        see(count, 1)
+    }
 
-example "never below zero" {
-  see down is disabled
-  click up
-  see down is enabled
-  click down
-  see count = 0
-  see down is disabled
+    example("never below zero") {
+        see(down, disabled)
+        click(up)
+        see(down, enabled)
+        click(down)
+        see(count, 0)
+        see(down, disabled)
+    }
 }
 ```
 
 Reading it top to bottom:
 
+- **Every statement** is a keyword called with values, and a block if it has parts:
+  `keyword(values) { block }`. One statement per line, four spaces of indent. The whole spec is
+  one statement, `app(Counter) { … }`, with everything else in its block.
 - **Blocks** open with `{` at the end of a line and close with `}`. What is inside belongs to
   that line: the steps of a handler, the modifiers of a button, the rows of a list.
-- **`@`** marks a name from the spec inside a sentence: `@count` is the state, the rest of the
-  sentence is plain English. Declarations and example steps need no `@` (`button up`, `click up`).
-- **`app`** gives the app a name and a purpose (the quoted line). The compiler reads the
-  purpose too.
-- **`language 1`** says which version of Intent the spec is written in. Intent 1 is stable: a spec
-  that passes under `language 1` keeps passing, with the same meaning, under every `1.x` compiler
-  ([`STABILITY.md`](STABILITY.md)). A spec without the line means `language 1`; `intent fix` adds it.
-- **`state`** is what the app remembers, with a type and a starting value.
-- **`screen`** lists what the user sees. `text count` shows the state `count`. A button has a
-  name (`down`) and a label (`"−"`). `enabled when …` is a condition, written as a sentence.
-- **`on click up`** says what a click does. Each `- …` line is one step, in plain English,
-  using the names you declared. Choices are structure: `if <condition> { … } else { … }`, and
-  `stop` ends a handler early.
+- **What you name is a bare name** (`count`, `up`); **what you say is a string**: a label, a
+  purpose, and every sentence. Inside a sentence, **`@`** marks a name from the spec: `@count` is
+  the state, the rest of the sentence is plain English. A text inside a sentence stands between
+  single quotes: `step("set @toast to 'Saved'")`.
+- **`app`** gives the app a name, and **`purpose`** says what it is for. It comes first in the
+  block, and the compiler reads it too.
+- **`language(2)`** says which edition of Intent the spec is written in, and comes right after the
+  purpose. What a spec means is stable ([`STABILITY.md`](STABILITY.md)).
+- **`state`** is what the app remembers: `has(name, Type, start value)`.
+- **`screen`** lists what the user sees. `text(count)` shows the state `count`. A button has a
+  name (`down`) and a label (`"−"`). `enabledWhen("…")` is a condition, written as a sentence.
+- **`on(click, up)`** says what a click does. Each `step("…")` is one step, in plain English,
+  using the names you declared. Choices are structure: `if("<condition>") { … }`, followed by
+  `elseIf("…") { … }` or `else { … }`, and `stop` ends a handler early.
 - **`example`** is a test: steps a user takes (`click`, `type`, `choose`, `toggle`) and what
-  they then see (`see …`). Every example starts from the initial state.
+  they then see (`see(…)`). Every example starts from the initial state.
 
 Names matter: `data-el="down"` is on the button in the running app, so anything you point at
 in the app leads back to its line in the spec.
 
 ## 2. Lists, records, choices and derived values
 
-`apps/02-todo.intent`:
+`apps/02-todo.intent.dsl`:
 
 ```intent
-app Todo {
-  "A short list of things to do today."
-}
+app(Todo) {
+    purpose("A short list of things to do today.")
+    language(2)
 
-record Item {
-  title: Text
-  done: Bool = false
-}
+    record(Item) {
+        has(title, Text)
+        has(done, Bool, false)
+    }
 
-choice Filter: All | Open | Finished
+    choice(Filter, All, Open, Finished)
 
-state {
-  items: List Item = []
-  draft: Text = ""
-  filter: Filter = All
-}
+    state {
+        has(items, List(Item), listOf())
+        has(draft, Text, "")
+        has(filter, Filter, All)
+    }
 
-derive {
-  shown = the @items that match @filter: @All shows every item, @Open the @items not @done, @Finished the @items that are @done
-}
+    derive {
+        let(shown, "the @items that match @filter: @All shows every item, @Open the @items not @done, @Finished the @items that are @done")
+    }
 
-screen {
-  heading "Today"
-  field draft "New item"
-  button add "Add" {
-    enabled when @draft is not blank
-  }
-  select filter "Show"
-  list shown of Item {
-    checkbox done
-    text title
-    button remove "Delete"
-  }
-  text empty = "Nothing here" {
-    visible when @shown is empty
-  }
-  text remaining = "{number of @items not @done} left"
-}
+    screen {
+        heading("Today")
+        field(draft, "New item")
+        button(add, "Add") {
+            enabledWhen("@draft is not blank")
+        }
+        select(filter, "Show")
+        list(shown, of = Item) {
+            checkbox(done)
+            text(title)
+            button(remove, "Delete")
+        }
+        text(empty, "Nothing here") {
+            visibleWhen("@shown is empty")
+        }
+        text(remaining, "{number of @items not @done} left")
+    }
 
-on click add {
-  if no item in @items has the same @title as @draft (both trimmed, ignoring case) {
-    - add an @Item with @title = @draft trimmed to the end of @items
-  }
-  - clear @draft
-}
+    on(click, add) {
+        if("no item in @items has the same @title as @draft (both trimmed, ignoring case)") {
+            step("add an @Item with @title = @draft trimmed to the end of @items")
+        }
+        step("clear @draft")
+    }
 
-on click remove {
-  - remove that item from @items
-}
+    on(click, remove) {
+        step("remove that item from @items")
+    }
 
-example "finishing and filtering" {
-  type "Milk" into draft
-  click add
-  type "Bread" into draft
-  click add
-  toggle done on row 1
-  see done on row 1 is checked
-  see remaining = "1 left"
-  choose Open in filter
-  see shown has 1 row
-  see title on row 1 = "Bread"
+    example("finishing and filtering") {
+        type("Milk", into = draft)
+        click(add)
+        type("Bread", into = draft)
+        click(add)
+        toggle(done, row = 1)
+        see(done, checked, row = 1)
+        see(remaining, "1 left")
+        choose(Open, in = filter)
+        see(shown, rows = 1)
+        see(title, "Bread", row = 1)
+    }
 }
 ```
 
 - **`record`** is a kind of thing with fields; **`choice`** is a closed set of values.
 - **`derive`** names a value that is computed from state, never stored. `shown` is always
   "the items that match filter".
-- **`list shown of Item`** shows one row per item. The elements under it (`checkbox done`,
-  `text title`, `button remove`) appear in every row. In a row's handler, "that item" is the
+- **`list(shown, of = Item)`** shows one row per item. The elements in its block (`checkbox(done)`,
+  `text(title)`, `button(remove, …)`) appear in every row. In a row's handler, "that item" is the
   row's item.
-- Some behaviour is **built in**: typing into `field draft` sets `draft`, choosing in
-  `select filter` sets `filter`, and toggling `checkbox done` flips that item's `done`.
+- Some behaviour is **built in**: typing into `field(draft, …)` sets `draft`, choosing in
+  `select(filter, …)` sets `filter`, and toggling `checkbox(done)` flips that item's `done`.
 - **Templates** such as `"{number of items not done} left"` are exact: every character outside
   the braces is kept.
-- **`visible when`** hides an element. Examples check it with `see empty is hidden`.
-- Rows are addressed in examples by number (`on row 1`) or by what they show
-  (`on row with "Milk"`).
+- **`visibleWhen`** hides an element. Examples check it with `see(empty, hidden)`.
+- Rows are addressed in examples by number (`row = 1`) or by what they show
+  (`row = "Milk"`).
 
 ## 3. Rules that always hold
 
 An example checks one path. An **`always`** rule is checked after *every* step of many random
-sessions (40 sessions of 25 steps per build). From `apps/09-board.intent`, a kanban board with at most three cards in
+sessions (40 sessions of 25 steps per build). From `apps/09-board.intent.dsl`, a kanban board with at most three cards in
 progress:
 
 ```
 always {
-  see doing has at most 3 rows
+    see(doing, rows = atMost(3))
 }
 ```
 
 If a build lets a fourth card in, the harness finds the session that does it and hands the
 steps back to the compiler to repair. Numeric checks work too, on every row of a list
-(`apps/07-shop.intent`):
+(`apps/07-shop.intent.dsl`):
 
 ```
 always {
-  see every row of products: left is at least 0
-  see every row of cart: qty is at least 1
+    see(left, atLeast(0), every = products)
+    see(qty, atLeast(1), every = cart)
 }
 ```
 
 Anything else that must always hold about the data, across rows or against the clock, is a
-sentence (`apps/17-habits.intent`):
+sentence, a `rule` (`apps/17-habits.intent.dsl`):
 
 ```
 always {
-  see every row of habits: streak is at least 0
-  - no two @dones have the same @habit and the same @day
-  - no @Done has a @day after @today
+    see(streak, atLeast(0), every = habits)
+    rule("no two @dones have the same @habit and the same @day")
+    rule("no @Done has a @day after @today")
 }
 ```
 
@@ -229,91 +235,92 @@ after every step. A sentence in `rules` is only guidance; the checker points out
 like they should be in `always`.
 
 Some rules are about what a step may *change*. They have fixed forms the harness checks itself,
-comparing the data before and after every step (`apps/31-frozen-approvals.intent`):
+comparing the data before and after every step (`apps/31-frozen-approvals.intent.dsl`):
 
 ```
 always {
-  - an @Expense whose @status was @Approved never changes
-  - an @Expense's @status only changes from @Pending to @Approved or @Rejected
-  - an @Expense is never removed
+    rule("an @Expense whose @status was @Approved never changes")
+    rule("an @Expense's @status only changes from @Pending to @Approved or @Rejected")
+    rule("an @Expense is never removed")
 }
 ```
 
 ## 4. Reuse: bundles, components and a design
 
-Specs reuse specs. A **bundle** is a library under `lib/`. `lib/std/list.intent` offers a
+Specs reuse specs. A **bundle** is a library under `lib/`. `lib/std/list.intent.dsl` offers a
 pager as a **behaviour component**: it has params, its own state, a screen and handlers.
 
 ```intent
-bundle std.list {
-  "Showing long lists in pieces."
-}
+bundle(std.list) {
+    purpose("Showing long lists in pieces.")
+    language(2)
 
-component Pager as footer "The page info on the left; the previous and next buttons on the right." {
-  param items "the list to show one page at a time: a state or derived list"
-  param size = 5
-  state {
-    page: Int = 1
-  }
-  derive {
-    pageCount = the number of @items divided by @size, rounded up, but at least 1
-    current = the smaller of @page and @pageCount
-    visible = the @items from position (@current - 1) × @size + 1 on, at most @size of them
-  }
-  screen {
-    text pageInfo = "Page {current} of {pageCount}"
-    button previous "Previous" as secondary {
-      enabled when @current is above 1
+    component(Pager, "The page info on the left; the previous and next buttons on the right.", as = footer) {
+        param(items, doc = "the list to show one page at a time: a state or derived list")
+        param(size, default = 5)
+        state {
+            has(page, Int, 1)
+        }
+        derive {
+            let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
+            let(current, "the smaller of @page and @pageCount")
+            let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
+        }
+        screen {
+            text(pageInfo, "Page {current} of {pageCount}")
+            button(previous, "Previous", as = secondary) {
+                enabledWhen("@current is above 1")
+            }
+            button(next, "Next", as = secondary) {
+                enabledWhen("@current is below @pageCount")
+            }
+        }
+        on(click, previous) {
+            step("set @page to @current - 1")
+        }
+        on(click, next) {
+            step("set @page to @current + 1")
+        }
     }
-    button next "Next" as secondary {
-      enabled when @current is below @pageCount
-    }
-  }
-  on click previous {
-    - set @page to @current - 1
-  }
-  on click next {
-    - set @page to @current + 1
-  }
 }
 ```
 
-An app imports the bundle and places the component with `use`, binding its params
-(`apps/12-helpdesk-bundled.intent`):
+An app imports the bundle and places the component with `use`, binding its params with `set`
+(`apps/12-helpdesk-bundled.intent.dsl`):
 
 ```
-import ui.admin
-import std.list
-import std.feedback
-import support.tickets
+    import(ui.admin)
+    import(std.list)
+    import(std.feedback)
+    import(support.tickets)
 …
-      use pager = Pager {
-        items = sorted
-        size = 5
-      }
+                use(pager, Pager) {
+                    set(items, sorted)
+                    set(size, 5)
+                }
 ```
 
-Everything inside is then called `pager.…`: an example says `click pager.next` and
-`see pager.pageInfo = "Page 2 of 2"`.
+Everything inside is then called `pager.…`: an example says `click(pager.next)` and
+`see(pager.pageInfo, "Page 2 of 2")`.
 
-**Looks** are words too. A bundle can carry a `design` (`lib/ui/admin.intent`):
+**Looks** are words too. A bundle can carry a `design` (`lib/ui/admin.intent.dsl`):
 
 ```
 design {
-  look "A calm, modern SaaS admin. Light neutral page background; white surfaces with a thin neutral border and a subtle shadow; …"
-  brand: indigo
-  neutral: slate
-  radius: large
+    look("A calm, modern SaaS admin. Light neutral page background; white surfaces with a thin neutral border and a subtle shadow; …")
+    color(brand, indigo)
+    color(neutral, slate)
+    radius(large)
 }
 ```
 
-Elements take a presentation (`as table`, `as sidebar`, `as secondary`) and an optional
-`look "…"`. Styled builds are checked in a real browser for layout and consistency.
+Elements take a presentation (`as = table`, `as = sidebar`, `as = secondary`) and an optional
+`look("…")`. Styled builds are checked in a real browser for layout and consistency.
 
-**Refined types** give a kind of text or number one precise rule (`lib/std/text.intent`):
+**Refined types** give a kind of text or number one precise rule (`lib/std/text.intent.dsl`):
 
 ```
-type Email = Text matching /[^@\s]+@[^@\s]+\.[^@\s]+/
+refined(Email, Text, matching = "[^@\s]+@[^@\s]+\.[^@\s]+")
 ```
 
 "is a valid Email" in any sentence then means exactly that rule, in every target.
@@ -321,36 +328,39 @@ type Email = Text matching /[^@\s]+@[^@\s]+\.[^@\s]+/
 ## 5. Improving someone else's app
 
 `extends` takes a whole published app and changes named parts of it. Nothing is copied.
-`apps/14-supportdesk.intent` tunes the standard helpdesk:
+`apps/14-supportdesk.intent.dsl` tunes the standard helpdesk:
 
 ```intent
-app SupportDesk {
-  "Our support desk: the standard helpdesk, tuned to how we triage."
-}
+app(SupportDesk) {
+    purpose("Our support desk: the standard helpdesk, tuned to how we triage.")
+    language(2)
 
-extends support.helpdesk
+    extends(support.helpdesk)
 
-override text pageTitle = the text users see for @page: "Queue", "Reports" or "Settings" as title
+    override {
+        text(pageTitle, is = "the text users see for @page: 'Queue', 'Reports' or 'Settings'", as = title)
+    }
 
-override state {
-  sort: Sort = ByPriority          # we triage by priority first
-}
+    override {
+        has(sort, Sort, ByPriority)  // we triage by priority first
+    }
 
-add to header after pageTitle {
-  text slaNote = "Urgent tickets are answered within the hour." as caption {
-    visible when @page is @Inbox
-  }
-}
+    addTo(header, after = pageTitle) {
+        text(slaNote, "Urgent tickets are answered within the hour.", as = caption) {
+            visibleWhen("@page is @Inbox")
+        }
+    }
 
-drop example "paging"                   # pages follow priority order now
+    dropExample("paging")  // pages follow priority order now
 
-example "triage by priority" {
-  see pageTitle = "Queue"
-  see ticketId on row 1 = "#8"
+    example("triage by priority") {
+        see(pageTitle, "Queue")
+        see(ticketId, "#8", row = 1)
+    }
 }
 ```
 
-The base's examples still run unless you `drop` them by name. When the base changes, the
+The base's examples still run unless you drop them by name (`dropExample`). When the base changes, the
 checker tells you which of your overrides touch the part that changed.
 
 ## 6. Projects and dependencies
@@ -375,68 +385,69 @@ new major version.
 
 ## 7. An API instead of a screen
 
-`profile api` describes an HTTP service. From `apps/api/tickets-api.intent`:
+`profile(api)` describes an HTTP service. From `apps/api/tickets-api.intent.dsl`:
 
 ```
-app TicketsApi {
-  "The support desk's tickets and comments, as an HTTP API."
-}
+app(TicketsApi) {
+    purpose("The support desk's tickets and comments, as an HTTP API.")
+    language(2)
 
-import support.tickets
+    import(support.tickets)
 
-implements support.ticketsApi
+    implements(support.ticketsApi)
 
-state {
-  stored tickets: List Ticket = table {
-    id | subject                        | customer        | priority | status  | assignee
-    1  | "Cannot log in after reset"    | "Mara Jansen"   | Urgent   | Open    | "Sam"
-    …
-    8  | "Refund for double charge"     | "Noah Peters"   | Urgent   | Open    | nothing
-  }
-}
+    state {
+        stored(tickets, List(Ticket)) {
+            columns(id, subject, customer, priority, status, assignee)
+            row(1, "Cannot log in after reset", "Mara Jansen", Urgent, Open, "Sam")
+            …
+            row(8, "Refund for double charge", "Noah Peters", Urgent, Open, nothing)
+        }
+    }
 
-endpoint createTicket {
-  if @subject, trimmed, is blank {
-    answer 400 "Subject is required"
-  }
-  if @customer, trimmed, is blank {
-    answer 400 "Customer is required"
-  }
-  - add a @Ticket to the end of @tickets with @id = the highest @id in @tickets + 1, or 1 when there is none, @subject and @customer trimmed, the given @priority, @status @Open and @assignee = nothing
-  - publish @ticketCreated with the new ticket
-  answer 201 with the new ticket
-}
+    endpoint(createTicket) {
+        if("@subject, trimmed, is blank") {
+            answer("400 'Subject is required'")
+        }
+        if("@customer, trimmed, is blank") {
+            answer("400 'Customer is required'")
+        }
+        step("add a @Ticket to the end of @tickets with @id = the highest @id in @tickets + 1, or 1 when there is none, @subject and @customer trimmed, the given @priority, @status @Open and @assignee = nothing")
+        step("publish @ticketCreated with the new ticket")
+        answer("201 with the new ticket")
+    }
 
-endpoint solveTicket {
-  if that ticket does not exist {
-    answer 404 "No such ticket"
-  }
-  if that ticket is @Solved {
-    answer 409 "Already solved"
-  }
-  - set its @status to @Solved
-  - publish @ticketSolved with the ticket
-  answer 200 with the ticket
-}
+    endpoint(solveTicket) {
+        if("that ticket does not exist") {
+            answer("404 'No such ticket'")
+        }
+        if("that ticket is @Solved") {
+            answer("409 'Already solved'")
+        }
+        step("set its @status to @Solved")
+        step("publish @ticketSolved with the ticket")
+        answer("200 with the ticket")
+    }
 
-example "creating a ticket" {
-  call createTicket with subject = "  Printer on fire ", customer = "Ann", priority = Urgent
-  see createTicket.status = 201
-  see createTicket.body.id = 9
-  see createTicket.body.subject = "Printer on fire"
-  see ticketCreated.body.id = 9
-  call listTickets
-  see listTickets.body has 9 rows
+    example("creating a ticket") {
+        call(createTicket, subject = "  Printer on fire ", customer = "Ann", priority = Urgent)
+        see(createTicket.status, 201)
+        see(createTicket.body.id, 9)
+        see(createTicket.body.subject, "Printer on fire")
+        see(ticketCreated.body.id, 9)
+        call(listTickets)
+        see(listTickets.body, rows = 9)
+    }
 }
 ```
 
 - Endpoint steps are sentences, like handlers, with the structure written as language:
-  `if <condition> { … } else { … }` and `answer 400 "…"`, which ends the endpoint. A refusal's
+  `if("<condition>") { … } else { … }` and `answer("400 '…'")`, which ends the endpoint. A refusal's
   body is always `{ "error": "…" }`, and the checker reports an endpoint that does not answer
   on every path.
-- **"That ticket"** is the row the request names: the contract says `path id: ref Ticket`, so
-  `if that ticket does not exist { … }` asks for it, and after that check the steps may use it.
-- **Nothing** is a value: a ticket nobody has taken has `assignee` nothing (`Text or nothing` in
+- **"That ticket"** is the row the request names: the contract says `path(id, ref(Ticket))`, so
+  `if("that ticket does not exist") { … }` asks for it, and after that check the steps may use it.
+- **Nothing** is a value: a ticket nobody has taken has `assignee` nothing (`Maybe(Text)` in
   the record), and `the highest @id …, or 1 when there is none` says what happens when a lookup
   finds nothing. Using a value that may be nothing without saying so is an error.
 - The harness routes requests and checks their input before your steps run, with fixed
@@ -447,85 +458,88 @@ example "creating a ticket" {
 ## 8. Contracts: what goes over the wire
 
 The endpoint above has no method or path: they come from a **contract**, a file that says what
-the service accepts and answers, and nothing about how (`lib/support/ticketsApi.intent`):
+the service accepts and answers, and nothing about how (`lib/support/ticketsApi.intent.dsl`):
 
 ```intent
-contract support.ticketsApi {
-  "The support desk's tickets and comments over HTTP: what clients send, and what they get back."
-}
+contract(support.ticketsApi) {
+    purpose("The support desk's tickets and comments over HTTP: what clients send, and what they get back.")
+    language(2)
 
-import support.tickets
+    import(support.tickets)
 
-event ticketCreated: Ticket          # a ticket was created, by anyone
-event ticketSolved: Ticket           # a ticket was solved, by anyone
+    event(ticketCreated, Ticket)  // a ticket was created, by anyone
+    event(ticketSolved, Ticket)  // a ticket was solved, by anyone
 
-endpoint createTicket POST "/tickets" {
-  body subject: Text
-  body customer: Text
-  body priority: Priority
-  answers 201 Ticket
-  answers 400 Problem
-}
+    endpoint(createTicket, POST, "/tickets") {
+        body(subject, Text)
+        body(customer, Text)
+        body(priority, Priority)
+        answers(201, Ticket)
+        answers(400, Problem)
+    }
 
-endpoint solveTicket POST "/tickets/{id}/solve" {
-  path id: ref Ticket
-  answers 200 Ticket
-  answers 404 Problem
-  answers 409 Problem               # already solved
+    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
+        path(id, ref(Ticket))
+        answers(200, Ticket)
+        answers(404, Problem)
+        answers(409, Problem)  // already solved
+    }
 }
 ```
 
 The contract is checked everywhere: the checker (every endpoint implemented, every status
 declared), the compiler (only declared statuses compile), and every answer and every event in
-every test. **Events** are part of it: `publish ticketCreated with …` in a step sends one to
+every test. **Events** are part of it: `publish @ticketCreated with …` in a step sends one to
 everyone listening.
 
 ## 9. Layers: the parts of a service nobody wants to rewrite
 
 CORS, API keys and safe headers are the same for every API. They are **layers**: specs of
-their own in `lib/std/http/`, built and verified once, reused by every API
-(`apps/api/desk-api.intent`):
+their own in `lib/std/http/`, built and verified once, reused by every API that runs `behind` them
+(`apps/api/desk-api.intent.dsl`):
 
 ```
-app DeskApi {
-  "The support desk's API for agents, called from the desk's web pages."
-}
+app(DeskApi) {
+    purpose("The support desk's API for agents, called from the desk's web pages.")
+    language(2)
 
-import support.tickets
+    import(support.tickets)
 
-implements support.deskApi
+    implements(support.deskApi)
 
-# The first layer sees every request first and every answer last.
-layer secure = std.http.secure
-layer cors = std.http.cors {
-  origins = "https://desk.example"
-  headers = "content-type", "x-api-key"
-}
-layer auth = std.http.apiKey {
-  keys = table {
-    secret         | owner
-    "k-ann-7f3a"   | "Ann"
-    "k-sam-91bc"   | "Sam"
-    "k-lin-44d0"   | "Lin"
+    // The first layer sees every request first and every answer last.
+    behind(secure, std.http.secure)
+    behind(cors, std.http.cors) {
+        set(origins, "https://desk.example")
+        set(headers, "content-type", "x-api-key")
+    }
+    behind(auth, std.http.apiKey) {
+        set(keys) {
+            columns(secret, owner)
+            row("k-ann-7f3a", "Ann")
+            row("k-sam-91bc", "Sam")
+            row("k-lin-44d0", "Lin")
+            …
+        }
+    }
+
+    choice(Role, Agent, Lead)
+
+    record(Grant) {
+        has(who, Text)  // a caller, as the key layer names them
+        has(role, Role)
+    }
     …
-  }
-}
-
-choice Role: Agent | Lead
-
-record Grant {
-  who: Text                             # a caller, as the key layer names them
-  role: Role
-}
-…
-access {
-  roles = grants
-  - anyone, without a key, may call @health
-  - an @Agent may call @myTickets, @takeTicket and @addComment
-  - an @Agent may call @solveTicket when that ticket's @assignee is the @caller: "Only the assignee can solve this ticket"
-  - a @Lead may call every endpoint
-  - an @Agent may hear @ticketAssigned and @ticketSolved when its body's @assignee is the @caller
-  - a @Lead may hear every event
+    access {
+        roles(grants)
+        rule("anyone, without a key, may call @health")
+        rule("an @Agent may call @myTickets, @takeTicket and @addComment")
+        rule("an @Agent may call @solveTicket when that ticket's @assignee is the @caller: 'Only the assignee can solve this ticket'")
+        rule("a @Lead may call every endpoint")
+        rule("an @Agent may hear @ticketAssigned and @ticketSolved when its body's @assignee is the @caller")
+        rule("a @Lead may hear every event")
+    }
+    …
 }
 ```
 
@@ -535,95 +549,100 @@ Once an api has one, everything it does not permit is refused. The harness check
 an endpoint runs: a refusal is a 403 with the rule's message, and every decision is written to an
 audit log. Who holds a role is data (`grants`), so a revoked role counts from the next request. An
 api with a key layer and no `access` block is an error (`NO_ACCESS`): every key holder could call
-every endpoint. Examples call as someone: `call solveTicket as "Ann" with id = 4`.
+every endpoint. Examples call as someone: `call(solveTicket, as("Ann"), id = 4)`.
 
-A layer is a small spec too. The whole of `lib/std/http/secure.intent`:
+A layer is a small spec too. The whole of `lib/std/http/secure.intent.dsl`:
 
 ```intent
-layer std.http.secure {
-  "Safe headers for a JSON API: answers are not sniffed, framed, cached, or leak where a request came from."
-}
+layer(std.http.secure) {
+    purpose("Safe headers for a JSON API: answers are not sniffed, framed, cached, or leak where a request came from.")
+    language(2)
 
-after every answer {
-  - set header x-content-type-options to "nosniff"
-  - set header x-frame-options to "DENY"
-  - set header referrer-policy to "no-referrer"
-  - set header cache-control to "no-store"
-  - set header content-security-policy to "default-src 'none'; frame-ancestors 'none'"
-  - every other header, the status and the body stay as they are
-}
+    afterEveryAnswer {
+        step("set header x-content-type-options to 'nosniff'")
+        step("set header x-frame-options to 'DENY'")
+        step("set header referrer-policy to 'no-referrer'")
+        step("set header cache-control to 'no-store'")
+        step("set header content-security-policy to \"default-src 'none'; frame-ancestors 'none'\"")
+        step("every other header, the status and the body stay as they are")
+    }
 
-example "every answer gets the headers" {
-  request GET "/tickets"
-  see status = 200
-  see header x-content-type-options = "nosniff"
+    example("every answer gets the headers") {
+        request(GET, "/tickets")
+        see(status, 200)
+        see(header.`x-content-type-options`, "nosniff")
+    }
 }
 ```
+
+A part of a name that is not itself a name, such as a header with dashes, goes in backticks.
 
 ## 10. A screen that talks to an API
 
 A screen `uses` a contract, calls its endpoints, and handles the answers and events
-(`apps/15-tickets-ui.intent`):
+(`apps/15-tickets-ui.intent.dsl`):
 
 ```
-app TicketsUi {
-  "A small front end for the tickets API: list, add and solve tickets."
-}
+app(TicketsUi) {
+    purpose("A small front end for the tickets API: list, add and solve tickets.")
+    language(2)
 
-import support.tickets
+    import(support.tickets)
 
-uses support.ticketsApi as tickets {
-  tested with "apps/api/tickets-api.intent"
-}
+    uses(support.ticketsApi, as = tickets) {
+        testedWith("apps/api/tickets-api.intent.dsl")
+    }
 
-state {
-  rows: List Ticket = []            # the tickets, newest first
-  draft: Text = ""
-  problem: Text = ""
-}
+    state {
+        has(rows, List(Ticket), listOf())  // the tickets, newest first
+        has(draft, Text, "")
+        has(problem, Text, "")
+    }
+    …
+    on(start) {
+        step("call @tickets.listTickets")
+    }
 
-on start {
-  - call @tickets.listTickets
-}
+    on(answer, tickets.listTickets) {
+        if("its status is 200") {
+            step("set @rows to its body")
+        }
+    }
 
-on answer tickets.listTickets {
-  if its status is 200 {
-    - set @rows to its body
-  }
-}
+    on(click, add) {
+        step("call @tickets.createTicket with @subject = @draft, @customer = 'Web' and @priority = @Normal")
+    }
 
-on click add {
-  - call @tickets.createTicket with @subject = @draft, @customer = "Web" and @priority = @Normal
-}
+    on(answer, tickets.createTicket) {
+        if("its status is 201") {
+            step("clear @draft and @problem")
+        }
+        else {
+            step("set @problem to the error")
+        }
+    }
 
-on answer tickets.createTicket {
-  if its status is 201 {
-    - clear @draft and @problem
-  } else {
-    - set @problem to the error
-  }
-}
+    on(event, tickets.ticketCreated) {
+        if("no row in @rows has its body's @id") {
+            step("add its body at the start of @rows")
+        }
+    }
 
-on event tickets.ticketCreated {
-  if no row in @rows has its body's @id {
-    - add its body at the start of @rows
-  }
-}
-
-example "another agent adds a ticket" {
-  call tickets.createTicket with subject = "Coffee machine broken", customer = "Iris", priority = Low
-  see rows has 9 rows
-  see subject on row 1 = "Coffee machine broken"
+    example("another agent adds a ticket") {
+        call(tickets.createTicket, subject = "Coffee machine broken", customer = "Iris", priority = Low)
+        see(rows, rows = 9)
+        see(subject, "Coffee machine broken", row = 1)
+    }
 }
 ```
 
 - **Import what you use.** `Ticket` and `@Solved` come from `support.tickets`, so the screen
   imports it itself, even though the contract imports it too: a reader can always see where a
   name comes from.
-- **No mocks.** `tested with` names the real API spec. The examples run against a build of it,
+- **No mocks.** `testedWith` names the real API spec. The examples run against a build of it,
   with its seed data: that is why the list has 8 rows.
 - Calls are answered right after the step that made them; the screen you `see` is settled.
-- **Other clients.** In a screen's example, `call tickets.createTicket …` is *someone else*
+- **Other clients.** In a screen's example, `call(tickets.createTicket, …)` is *someone else*
   calling the API. The screen only sees the event, so this example proves the list follows
   other people's changes.
 - In the browser, calls go out with `fetch` and events arrive over Server-Sent Events.
@@ -631,56 +650,59 @@ example "another agent adds a ticket" {
 ## 11. Signing in: a key from the screen
 
 A screen sends the user's key through a **client layer**, bound to its state
-(`apps/16-desk-ui.intent`):
+(`apps/16-desk-ui.intent.dsl`):
 
 ```
-app DeskUi {
-  "An agent's own tickets, after signing in with their API key."
-}
+app(DeskUi) {
+    purpose("An agent's own tickets, after signing in with their API key.")
+    language(2)
 
-import support.tickets
+    import(support.tickets)
 
-uses support.deskApi as desk {
-  tested with "apps/api/desk-api.intent"
-  through std.http.sendKey {
-    key = apiKey
-  }
-}
+    uses(support.deskApi, as = desk) {
+        testedWith("apps/api/desk-api.intent.dsl")
+        through(std.http.sendKey) {
+            set(key, apiKey)
+        }
+    }
 
-state {
-  apiKey: Text = ""                # the key the agent signed in with
-  mine: List Ticket = []
-  problem: Text = ""
-}
+    state {
+        has(apiKey, Text, "")  // the key the agent signed in with
+        has(mine, List(Ticket), listOf())
+        has(problem, Text, "")
+    }
 
-screen {
-  field apiKey "API key"
-  button signIn "Show my tickets" {
-    enabled when @apiKey is not blank
-  }
-  …
-}
+    screen {
+        field(apiKey, "API key")
+        button(signIn, "Show my tickets") {
+            enabledWhen("@apiKey is not blank")
+        }
+        …
+    }
 
-on answer desk.myTickets {
-  if its status is 200 {
-    - set @mine to its body and clear @problem
-  } else if its status is 401 {
-    - clear @mine and set @problem to the error
-  } else {
-    - set @problem to "Could not load your tickets"
-  }
-}
+    on(answer, desk.myTickets) {
+        if("its status is 200") {
+            step("set @mine to its body and clear @problem")
+        }
+        elseIf("its status is 401") {
+            step("clear @mine and set @problem to the error")
+        }
+        else {
+            step("set @problem to 'Could not load your tickets'")
+        }
+    }
 
-example "a wrong key" {
-  type "k-bob-0000" into apiKey
-  click signIn
-  see problem = "Unknown API key"
-}
+    example("a wrong key") {
+        type("k-bob-0000", into = apiKey)
+        click(signIn)
+        see(problem, "Unknown API key")
+    }
 
-example "before signing in, nothing arrives" {
-  call desk.takeTicket as "Ann" with id = 4
-  see mine has 0 rows
-  see problem is hidden
+    example("before signing in, nothing arrives") {
+        call(desk.takeTicket, as("Ann"), id = 4)
+        see(mine, rows = 0)
+        see(problem, hidden)
+    }
 }
 ```
 
@@ -694,55 +716,56 @@ layer refuses its event stream, in tests as in the browser.
 
 `Date` is a day and `DateTime` a moment, to the minute. Every sentence can read the clock as
 `@today` and `@now`. In tests the clock is yours: every example starts at the same moment, and
-`wait` moves it on. From `apps/17-habits.intent`:
+`wait` moves it on. From `apps/17-habits.intent.dsl`:
 
 ```
-examples start at 2026-09-24 08:00
+    examplesStartAt("2026-09-24 08:00")
 
-record Done {
-  habit: Int                       # the id of the habit
-  day: Date
-}
-…
-    button done "Done today" {
-      enabled when this habit has no @Done on @today
+    record(Done) {
+        has(habit, Int)  // the id of the habit
+        has(day, Date)
     }
 …
-example "the next day" {
-  click done on row 1
-  wait 1d
-  see date = "Friday 25 Sep 2026"
-  see done on row 1 is enabled
-  see streak on row 1 = "3 days"
-  click done on row 1
-  see streak on row 1 = "4 days"
-}
+            button(done, "Done today") {
+                enabledWhen("this habit has no @Done on @today")
+            }
+…
+    example("the next day") {
+        click(done, row = 1)
+        wait(1d)
+        see(date, "Friday 25 Sep 2026")
+        see(done, enabled, row = 1)
+        see(streak, "3 days", row = 1)
+        click(done, row = 1)
+        see(streak, "4 days", row = 1)
+    }
 ```
 
-A service can do work on a timer. From `apps/api/notices-api.intent`, where a notice disappears
+A service can do work on a timer. From `apps/api/notices-api.intent.dsl`, where a notice disappears
 when its time is up:
 
 ```
-every 1m {
-  for each @notice in @notices whose @expiresAt is at or before @now {
-    - remove @notice from @notices
-    - publish @noticeExpired with @notice
-  }
+every(1m) {
+    forEach(notice, in = notices, whose = "@expiresAt is at or before @now") {
+        step("remove @notice from @notices")
+        step("publish @noticeExpired with @notice")
+    }
 }
 
-example "a notice lives for its minutes" {
-  call post with text = " Lunch at noon ", sender = "Ann", duration = 30
-  see post.status = 201
-  see post.body.expiresAt = 2026-09-24 09:30
-  wait 29m
-  call list
-  see list.body has 1 row
-  wait 1m
-  see noticeExpired.body.text = "Lunch at noon"
+example("a notice lives for its minutes") {
+    call(post, text = " Lunch at noon ", sender = "Ann", duration = 30)
+    see(post.status, 201)
+    see(post.body.expiresAt, date("2026-09-24 09:30"))
+    wait(29m)
+    call(list)
+    see(list.body, rows = 1)
+    wait(1m)
+    see(noticeExpired.body.text, "Lunch at noon")
 }
 ```
 
-- Dates and moments are text underneath (`"2026-09-24"`, `"2026-09-24T09:30"`), so they sort
+- A date or a moment is written `date("2026-09-24")`, `date("2026-09-24 09:30")`. They are text
+  underneath (`"2026-09-24"`, `"2026-09-24T09:30"`), so they sort
   and compare as you expect, and are the same in Elm, TypeScript and JSON. Computing with them
   ("the day before", "30 minutes after", "the weekday of", "as a date") uses the standard helpers.
 - In the browser and on the server the clock is the local time; recurring work runs on a timer.
@@ -750,69 +773,69 @@ example "a notice lives for its minutes" {
 
 ### What survives a restart
 
-State is gone when the app starts again, unless a field is `stored`. Mark what the user would
-be upset to lose, not what belongs to one visit. From `apps/17-habits.intent`:
+State is gone when the app starts again, unless a field is `stored` instead of `has`. A table of start values is `columns(…)` and a
+`row(…)` per row. Mark what the user would
+be upset to lose, not what belongs to one visit. From `apps/17-habits.intent.dsl`:
 
 ```
-state {
-  stored habits: List Habit = table {
-    id | name
-    1  | "Walk"
-    2  | "Read"
-  }
-  stored dones: List Done = table {
-    habit | day
-    1     | 2026-09-22
-    1     | 2026-09-23
-    2     | 2026-09-20
-  }
-  draft: Text = ""
-}
+    state {
+        stored(habits, List(Habit)) {
+            columns(id, name)
+            row(1, "Walk")
+            row(2, "Read")
+        }
+        stored(dones, List(Done)) {
+            columns(habit, day)
+            row(1, date("2026-09-22"))
+            row(1, date("2026-09-23"))
+            row(2, date("2026-09-20"))
+        }
+        has(draft, Text, "")
+    }
 …
-example "kept after a restart" {
-  type "Stretch" into draft
-  click add
-  click done on row 1
-  type "half a" into draft
-  restart
-  see habits has 3 rows
-  see name on row 3 = "Stretch"
-  see done on row 1 is disabled
-  see draft = ""
-}
+    example("kept after a restart") {
+        type("Stretch", into = draft)
+        click(add)
+        click(done, row = 1)
+        type("half a", into = draft)
+        restart
+        see(habits, rows = 3)
+        see(name, "Stretch", row = 3)
+        see(done, disabled, row = 1)
+        see(draft, "")
+    }
 ```
 
 The harness keeps stored fields (in the browser, or in a data file for an API) and, in tests,
 checks after every `restart` that they came back exactly as they were. An API does the same:
-`apps/api/tickets-api.intent` keeps its tickets, and a new ticket after a restart still gets
+`apps/api/tickets-api.intent.dsl` keeps its tickets, and a new ticket after a restart still gets
 the next id.
 
 ## 12b. Several screens
 
-An app with pages gives each screen a name and an address. From `apps/19-ticket-pages.intent`:
+An app with pages gives each screen a name and an address. From `apps/19-ticket-pages.intent.dsl`:
 
 ```
-screen ticket "/tickets/{id}" {
-  path id: Int
-  text title = "#{@id} {the @subject of the ticket whose @id is @id, or "No such ticket" when there is none}"
-  text state = "{the @status of the ticket whose @id is @id, or "" when there is none}"
-  text seen = "Ticket pages opened: {@visits}"
-  button solve "Solve" {
-    enabled when there is a ticket whose @id is @id and that ticket is @Open
-  }
-  button back "Back"
+screen(ticket, "/tickets/{id}") {
+    path(id, Int)
+    text(title, is = "\"#{@id} {the @subject of the ticket whose @id is @id, or \"No such ticket\" when there is none}\"")
+    text(seen, "Ticket pages opened: {@visits}")
+    button(solve, "Solve") {
+        enabledWhen("there is a ticket whose @id is @id and that ticket is @Open")
+    }
+    button(back, "Back")
 }
 
-on click open {
-  - go to @ticket with @id = the @id of that ticket
+on(click, open) {
+    step("go to @ticket with @id = the @id of that ticket")
 }
 …
-example "a ticket by its address" {
-  open "/tickets/3"
-  see title = "#3 Dark mode"
-  see solve is disabled
-  go back
-  see screen = list
+example("a ticket by its address") {
+    open("/tickets/3")
+    see(title, "#3 Dark mode")
+    see(solve, disabled)
+    goBack
+    see(screen, list)
 }
 ```
 
@@ -822,16 +845,16 @@ in tests a history the driver keeps, the same for Elm and TypeScript.
 ## 13. Examples: the steps you can use
 
 ```
-type "Milk" into draft              choose Open in filter          toggle done on row 1
-click add                           click remove on row with "Milk"
-see count = 2                       see add is disabled            see empty is hidden
-see shown has 1 row                 see stock is at least 0        see every row of cart: qty is at least 1
-wait 3s / wait 1d / tick 5 times    snapshot "queue"               restart   (screens and apis)
-steer pay lose answer / lose request / duplicate / fail 3               (a screen's api)
-open "/tickets/3"   go back   see screen = ticket   see path = "/tickets/3"   (several screens)
-call createTicket with a = 1        see createTicket.body.id = 9   see ticketCreated is absent   (apis)
-call x as "Ann" with id = 4          call x with header x-api-key = "…"   see x.header.vary = "origin"
-request OPTIONS "/tickets" with header origin = "…"                 steer random Die = 6, 6   (draws)
+type("Milk", into = draft)          choose(Open, in = filter)      toggle(done, row = 1)
+click(add)                          click(remove, row = "Milk")
+see(count, 2)                       see(add, disabled)             see(empty, hidden)
+see(shown, rows = 1)                see(stock, atLeast(0))         see(qty, atLeast(1), every = cart)
+wait(3s) / wait(1d) / tick(5)       snapshot("queue")              restart   (screens and apis)
+steer(pay, loseAnswer) / steer(pay, loseRequest) / steer(pay, duplicate) / steer(pay, fail, 3)   (a screen's api)
+open("/tickets/3")   goBack   see(screen, ticket)   see(path, "/tickets/3")   (several screens)
+call(createTicket, a = 1)           see(createTicket.body.id, 9)   see(ticketCreated, absent)   (apis)
+call(x, as("Ann"), id = 4)          call(x, header(`x-api-key`, "…"))   see(x.header.vary, "origin")
+request(OPTIONS, "/tickets", header(origin, "…"))                  steerRandom(Die, 6, 6)   (draws)
 ```
 
 Write examples you could compute by hand. They are the only thing that says what "right" is:
@@ -841,15 +864,18 @@ a literal compiler turns a vague spec into consistent, *unintended* behaviour.
 
 ```sh
 npm install
-node compiler/cli.ts check apps/02-todo.intent     # the checker: names, types, bindings, examples
-node compiler/cli.ts expand apps/14-supportdesk.intent   # the spec exactly as the compiler reads it
-node compiler/cli.ts build apps/02-todo.intent     # twin build → runs/single/02-todo/{elm,ts}/index.html
-node compiler/cli.ts build apps/api/desk-api.intent  # → runs/single/desk-api/ts/server.mjs
+node compiler/cli.ts check apps/02-todo.intent.dsl     # the checker: names, types, bindings, examples
+node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec as the compiler reads it: imports resolved, components expanded
+node compiler/cli.ts build apps/02-todo.intent.dsl     # twin build → runs/single/02-todo/{elm,ts}/index.html
+node compiler/cli.ts build apps/api/desk-api.intent.dsl  # → runs/single/desk-api/ts/server.mjs
+node compiler/cli.ts schema --write                    # .dsl/intent.json: which keyword may stand where
 ```
 
 - **The checker** runs in milliseconds and catches most mistakes with a file and line: an
   unknown name, a button without a handler, an element no example checks, a call to an
   endpoint the contract does not have.
+- **The schema** `.dsl/intent.json` (`intent schema --write`) says which keyword may stand where.
+  With the dsl-lang editor support it gives completion and checking while you type.
 - **A build** compiles twice, runs every example and `always` rule, and compares the two apps
   on random sessions. The result is cached: building an unchanged spec again is instant.
 - **When a build stops**, it says why in terms of your spec: an example that fails (with the
@@ -863,27 +889,27 @@ node compiler/cli.ts build apps/api/desk-api.intent  # → runs/single/desk-api/
 
 | File | What it shows |
 |---|---|
-| `apps/01-counter.intent` | state, a screen, handlers, examples |
-| `apps/02-todo.intent` | records, choices, `derive`, lists, templates, built-in behaviour |
-| `apps/04-pomodoro.intent` | a clock (`clock every 1s`, `on tick`, `wait 3s` in examples) |
-| `apps/07-shop.intent` | a cart, numeric `always` rules on every row |
-| `apps/09-board.intent` | `always` rules |
-| `apps/10-helpdesk.intent` | a large styled app: sections, a drawer, a table, a chart |
-| `apps/12-helpdesk-bundled.intent` | the same app built from bundles |
-| `apps/14-supportdesk.intent` | refinement: `extends`, `override`, `add to`, `drop` |
-| `apps/17-habits.intent` | dates, `@today`, and `wait` in examples |
-| `apps/31-frozen-approvals.intent` | rules over changes |
-| `apps/32-checklists.intent` | a list inside each row |
-| `apps/34-ref-navigation.intent` | references to other records, followed with `'s` |
-| `apps/36-table.intent` | random values: dice and a shuffled deck |
-| `apps/api/notices-api.intent` | `@now` in an API, and recurring work (`every 1m`) |
-| `apps/api/tickets-api.intent` | an API implementing a contract, publishing events |
-| `apps/api/desk-api.intent` | an API behind layers, with `access` rules per caller |
-| `apps/15-tickets-ui.intent` | a screen calling an API, following events |
-| `apps/16-desk-ui.intent` | signing in with a key through a client layer |
+| `apps/01-counter.intent.dsl` | state, a screen, handlers, examples |
+| `apps/02-todo.intent.dsl` | records, choices, `derive`, lists, templates, built-in behaviour |
+| `apps/04-pomodoro.intent.dsl` | a clock (`clock(1s)`, `on(tick)`, `wait(3s)` in examples) |
+| `apps/07-shop.intent.dsl` | a cart, numeric `always` rules on every row |
+| `apps/09-board.intent.dsl` | `always` rules |
+| `apps/10-helpdesk.intent.dsl` | a large styled app: sections, a drawer, a table, a chart |
+| `apps/12-helpdesk-bundled.intent.dsl` | the same app built from bundles |
+| `apps/14-supportdesk.intent.dsl` | refinement: `extends`, `override`, `addTo`, `dropExample` |
+| `apps/17-habits.intent.dsl` | dates, `@today`, and `wait` in examples |
+| `apps/31-frozen-approvals.intent.dsl` | rules over changes |
+| `apps/32-checklists.intent.dsl` | a list inside each row |
+| `apps/34-ref-navigation.intent.dsl` | references to other records, followed with `'s` |
+| `apps/36-table.intent.dsl` | random values: dice and a shuffled deck |
+| `apps/api/notices-api.intent.dsl` | `@now` in an API, and recurring work (`every(1m)`) |
+| `apps/api/tickets-api.intent.dsl` | an API implementing a contract, publishing events |
+| `apps/api/desk-api.intent.dsl` | an API behind layers, with `access` rules per caller |
+| `apps/15-tickets-ui.intent.dsl` | a screen calling an API, following events |
+| `apps/16-desk-ui.intent.dsl` | signing in with a key through a client layer |
 | `lib/` | bundles, contracts and layers to reuse |
-| [`LANGUAGE.md`](LANGUAGE.md) | the full reference (also the compiler's prompt) |
+| [`LANGUAGE.md`](LANGUAGE.md) | the full reference: how a spec is written, what it means, and every keyword in §10 (also the compiler's prompt) |
 | [`TOOLS.md`](TOOLS.md) | the commands, locking, the registry and the checker's codes |
-| [`STABILITY.md`](STABILITY.md) | what language 1 promises |
+| [`STABILITY.md`](STABILITY.md) | what the language promises |
 | [`CHANGELOG.md`](CHANGELOG.md) | how the language grew, and the next candidates |
 | [`../skills/intent-spec/SKILL.md`](../skills/intent-spec/SKILL.md) | how an LLM should write specs with you |

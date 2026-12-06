@@ -51,7 +51,7 @@ export function stageSentences(app: App): { invariants: { line: number; text: st
 }
 
 /** The stage's first prompt, for the harness snapshot. */
-export const invariantsPrompt = (app: App, specText: string) => prompt(app, specText, `// Generated from ${app.name}.intent — the app's data, as the checks see it.\n${tsDomain(app)}${tsData(app)}`);
+export const invariantsPrompt = (app: App, specText: string) => prompt(app, specText, `// Generated from ${app.name}.intent.dsl — the app's data, as the checks see it.\n${tsDomain(app)}${tsData(app)}`);
 
 function prompt(app: App, specText: string, dataModule: string, previous?: { code: string; problems: string }, first?: string): string {
   const { invariants, changes } = stageSentences(app);
@@ -178,7 +178,7 @@ async function compileInto(app: App, specText: string, dir: string, log: (m: str
   if (!existsSync(join(dir, "invariants.json"))) {
     // Change rules get two helpers in the stage's Fmt (added, removed); the app's Fmt is not touched.
     writeFileSync(join(dir, "fmt.ts"), readFileSync(join(ROOT, "runtime/ts/fmt.ts"), "utf8") + (changes.length ? CHANGE_HELPERS : ""));
-    const dataModule = `// Generated from ${app.name}.intent — the app's data, as the checks see it.\n${tsDomain(app)}${tsData(app)}`;
+    const dataModule = `// Generated from ${app.name}.intent.dsl — the app's data, as the checks see it.\n${tsDomain(app)}${tsData(app)}`;
     writeFileSync(dataFile, dataModule);
     writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: "es2022", module: "esnext", moduleResolution: "bundler", allowImportingTsExtensions: true, lib: ["es2022"], skipLibCheck: true }, include: ["*.ts"] }));
     const a = await compileCheck(app, specText, dir, "invariants", texts, changes, dataModule, undefined, log);

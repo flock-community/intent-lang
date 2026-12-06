@@ -53,20 +53,20 @@ thread, toast), a design system, an API resource.
 
 ## Direction
 
-**Intent 1 is stamped:** `language 1`, the first stable version (the language of v73). It covers
-screens (several, with lists inside rows, typed references, `T or nothing`, time, stored state,
+**The language is language 2**, written in dsl-lang (`language(2)`, the only version). It covers
+screens (several, with lists inside rows, typed references, `Maybe(T)`, time, stored state,
 random values), rules (examples, `always`, rules over the data and over changes), reuse (bundles,
 components, refinement, a registry with computed versions), APIs (contracts, events, layers,
 effects that happen once, `access`), screens that call them, and jobs. The promise is
 `docs/STABILITY.md`; the history (v1–v73, reviews, converge rounds) is `docs/CHANGELOG.md`,
 `docs/reviews/` and `runs/history.jsonl`.
 
-The final measurements on language 1 are done (README, "Phase 7"; `runs/r1-*`).
+The final measurements of the stamped language are done (README, "Phase 7"; `runs/r1-*`).
 
 Next:
 
-1. **The candidates in `docs/CHANGELOG.md`, "Next candidates"**, for `1.x` (additions) or
-   `language 2` (an edition). The main ones: a terminal renderer of the same screens (explicit
+1. **The candidates in `docs/CHANGELOG.md`, "Next candidates"**, as additions to language 2 or
+   for a next edition. The main ones: a terminal renderer of the same screens (explicit
    sizes first), trees and a third level of rows, access beyond v1 (field-level, tenants, bearer
    tokens), type parameters and slots for components, weighted draws, liveness over changes, and,
    from the earlier list, unions of records, several targets per app, styled builds of screens that
@@ -99,14 +99,23 @@ goes there first.
 ## Where things are
 
 `README.md` covers usage, architecture and results. `docs/LANGUAGE.md` is the reference;
-it is also the compiler's prompt, so keep it accurate. `apps/` holds the example specs.
+it is also the compiler's prompt, so keep it accurate. **A spec is written in dsl-lang**
+(`*.intent.dsl`, `language(2)`; §10 of the reference lists every keyword): every statement is a
+keyword called with values. The parser is the package `@flock/dsl-lang`; `compiler/dsl/lower.ts`
+turns each statement, line for line, into the compiler's internal representation (an implementation
+detail, never shown), and `raise.ts` is the printer's step back: `intent expand`, the canonical
+spec, the model's prompt and every checker message are dsl-lang.
+`compiler/dsl/schema.ts` is the grammar (`.dsl/intent.json`; `intent schema --write` after a change).
+A new construct gets its keyword there, in `lower.ts` and in `raise.ts`; `tests/dsl.test.ts` reads
+every spec of the repository and writes it again. The compiler's tests write their small specs in
+dsl-lang too. `apps/` holds the example specs.
 `compiler/` holds the parser/checker (references and types in `fit.ts`), code generation, the LLM
 stages, the drivers and the pipeline; quality rule sets live apart from the compiler's checks
 (`compiler/quality.ts`, `std.quality` in `compiler/quality/std.ts`). Target languages are modules in `compiler/targets/` (one interface, `target.ts`) and
 LLM providers in `compiler/providers/` (`llm.ts`): a new language or provider is a module and a
 line in a registry, and must pass the same examples, `always` rules and twin builds, with a
 converge run recorded for it. `runs/history.jsonl` holds every measured round.
-Checks: `npm test`, `npx tsc --noEmit -p .`, `node compiler/cli.ts check apps/*.intent`.
+Checks: `npm test`, `npx tsc --noEmit -p .`, `node compiler/cli.ts check apps/*.intent.dsl`.
 `npm test` includes the harness snapshot (`tests/harness/snapshot.ts`): every generated file and
 prompt for every spec and target. A refactor must leave it unchanged; a deliberate change updates
 it (`--update`) and the diff shows what builds will now get.

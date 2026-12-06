@@ -1,5 +1,5 @@
 // Diagnostics a `# expect:` spec cannot show (tests/checker/run.ts loads with `ignoreLock` in this
-// repository): the lock (LOCK, LANGUAGE, BASE_CHANGED), refinement as deep as the chain (1.1), a
+// repository): the lock (LOCK, BASE_CHANGED), the `language` line, refinement as deep as the chain, a
 // contract endpoint left out (CONTRACT), a base's proof about an override (OVERRIDES_PROOF), and
 // JUDGEMENT (off by default). Projects with their own intent.lock and lib/ are temporary folders;
 // the project is the folder a command runs in, so those checks run in a child process there.
@@ -33,227 +33,285 @@ const codes = (ds: D[]) => ds.map((d) => `${d.file}:${d.line} ${d.code}`).join("
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "diagnostics-"))); // the real path: the project is where the child runs
 mkdirSync(join(dir, "lib/shop"), { recursive: true });
 writeFileSync(join(dir, "intent.project"), "project shop\n");
-writeFileSync(join(dir, "lib/shop/items.intent"), `bundle shop.items {\n  "Items for sale."\n}\n\nrecord Item {\n  name: Text\n  price: Int\n}\n`);
-const base = (title: string, footer: string) => `app Base {
-  "A shop page."
-}
+writeFileSync(join(dir, "lib/shop/items.intent.dsl"), `bundle(shop.items) {
+    purpose("Items for sale.")
+    language(2)
 
-state {
-  count: Int = 0
+    record(Item) {
+        has(name, Text)
+        has(price, Int)
+    }
 }
+`);
+const base = (title: string, footer: string) => `app(Base) {
+    purpose("A shop page.")
+    language(2)
 
-screen {
-  text title = "${title}"
-  text footer = "${footer}"
-  text count
-  button up "Up"
-}
+    state {
+        has(count, Int, 0)
+    }
 
-on click up {
-  - increase @count by 1
-}
+    screen {
+        text(title, "${title}")
+        text(footer, "${footer}")
+        text(count)
+        button(up, "Up")
+    }
 
-example "counting" {
-  click up
-  see count = 1
-  see title = "${title}"
+    on(click, up) {
+        step("increase @count by 1")
+    }
+
+    example("counting") {
+        click(up)
+        see(count, 1)
+        see(title, "${title}")
+    }
 }
 `;
-writeFileSync(join(dir, "lib/shop/base.intent"), base("Shop", "Open daily"));
-writeFileSync(join(dir, "lib/shop/mid.intent"), `app Mid {\n  "A refinement that is published itself."\n}\nextends shop.base\n\noverride text title = "Mid"\n`);
-writeFileSync(join(dir, "child.intent"), `app Child {
-  "Our shop."
-}
-extends shop.base
+writeFileSync(join(dir, "lib/shop/base.intent.dsl"), base("Shop", "Open daily"));
+writeFileSync(join(dir, "lib/shop/mid.intent.dsl"), `app(Mid) {
+    purpose("A refinement that is published itself.")
+    language(2)
+    extends(shop.base)
 
-override text title = "Our shop"
-
-drop example "counting"
-
-example "our title" {
-  see title = "Our shop"
-}
-`);
-writeFileSync(join(dir, "grandchild.intent"), `app Grandchild {\n  "Two levels deep."\n}\nlanguage 1.1\nextends shop.mid\n\noverride text footer = "Closed"\n`);
-writeFileSync(join(dir, "grandchild1.intent"), `app GrandchildOne {\n  "Two levels deep, under language 1."\n}\nlanguage 1\nextends shop.mid\n\noverride text footer = "Closed"\n`);
-writeFileSync(join(dir, "lib/shop/loopa.intent"), `app LoopA {\n  "A cycle."\n}\nlanguage 1.1\nextends shop.loopb\n\noverride text title = "A"\n`);
-writeFileSync(join(dir, "lib/shop/loopb.intent"), `app LoopB {\n  "A cycle."\n}\nlanguage 1.1\nextends shop.loopa\n\noverride text title = "B"\n`);
-writeFileSync(join(dir, "loop.intent"), `app Loop {\n  "Extends a cycle."\n}\nlanguage 1.1\nextends shop.loopa\n\noverride text footer = "C"\n`);
-writeFileSync(join(dir, "uses.intent"), `app UsesItems {
-  "An app that imports a bundle."
-}
-language v1
-import shop.items
-
-state {
-  items: List Item = []
-}
-
-screen {
-  list items of Item {
-    text name
-  }
-}
-
-example "empty" {
-  see items has 0 rows
-}
-`);
-
-// A base that imports a component, and a refinement that overrides that component (1.1).
-writeFileSync(join(dir, "lib/shop/page.intent"), `app Page {
-  "A paged list of numbers."
-}
-language 1
-import std.list
-
-record Number {
-  label: Text
-}
-
-state {
-  numbers: List Number = table {
-    label
-    "one"
-    "two"
-    "three"
-    "four"
-    "five"
-    "six"
-    "seven"
-  }
-}
-
-screen {
-  list shown of Number = @pager.visible {
-    text label
-  }
-  use pager = Pager {
-    items = numbers
-    size = 5
-  }
-}
-
-example "first page" {
-  see shown has 5 rows
-  see pager.pageInfo = "Page 1 of 2"
-}
-`);
-writeFileSync(join(dir, "paged.intent"), `app Child {
-  "The paged list, with the page info said shorter."
-}
-language 1
-extends shop.page
-
-override component Pager as footer "Compact." {
-  param items "the list"
-  param size = 3
-  state {
-    page: Int = 1
-  }
-  derive {
-    pageCount = the number of @items divided by @size, rounded up, but at least 1
-    current = the smaller of @page and @pageCount
-    visible = the @items from position (@current - 1) × @size + 1 on, at most @size of them
-  }
-  screen {
-    text pageInfo = "{current}/{pageCount}"
-    button previous "Previous" as secondary {
-      enabled when @current is above 1
+    override {
+        text(title, "Mid")
     }
-    button next "Next" as secondary {
-      enabled when @current is below @pageCount
-    }
-  }
-  on click previous {
-    - set @page to @current - 1
-  }
-  on click next {
-    - set @page to @current + 1
-  }
 }
+`);
+writeFileSync(join(dir, "child.intent.dsl"), `app(Child) {
+    purpose("Our shop.")
+    language(2)
+    extends(shop.base)
 
-drop example "first page"
+    override {
+        text(title, "Our shop")
+    }
 
-example "the page info said shorter" {
-  see shown has 5 rows
-  see pager.pageInfo = "1/2"
+    dropExample("counting")
+
+    example("our title") {
+        see(title, "Our shop")
+    }
+}
+`);
+writeFileSync(join(dir, "grandchild.intent.dsl"), `app(Grandchild) {
+    purpose("Two levels deep.")
+    language(2)
+    extends(shop.mid)
+
+    override {
+        text(footer, "Closed")
+    }
+}
+`);
+writeFileSync(join(dir, "lib/shop/loopa.intent.dsl"), `app(LoopA) {
+    purpose("A cycle.")
+    language(2)
+    extends(shop.loopb)
+
+    override {
+        text(title, "A")
+    }
+}
+`);
+writeFileSync(join(dir, "lib/shop/loopb.intent.dsl"), `app(LoopB) {
+    purpose("A cycle.")
+    language(2)
+    extends(shop.loopa)
+
+    override {
+        text(title, "B")
+    }
+}
+`);
+writeFileSync(join(dir, "loop.intent.dsl"), `app(Loop) {
+    purpose("Extends a cycle.")
+    language(2)
+    extends(shop.loopa)
+
+    override {
+        text(footer, "C")
+    }
+}
+`);
+writeFileSync(join(dir, "uses.intent.dsl"), `app(UsesItems) {
+    purpose("An app that imports a bundle.")
+    language(2)
+    import(shop.items)
+
+    state {
+        has(items, List(Item), listOf())
+    }
+
+    screen {
+        list(items, of = Item) {
+            text(name)
+        }
+    }
+
+    example("empty") {
+        see(items, rows = 0)
+    }
+}
+`);
+
+// A base that imports a component, and a refinement that overrides that component.
+writeFileSync(join(dir, "lib/shop/page.intent.dsl"), `app(Page) {
+    purpose("A paged list of numbers.")
+    language(2)
+    import(std.list)
+
+    record(Number) {
+        has(label, Text)
+    }
+
+    state {
+        has(numbers, List(Number)) {
+            columns(label)
+            row("one")
+            row("two")
+            row("three")
+            row("four")
+            row("five")
+            row("six")
+            row("seven")
+        }
+    }
+
+    screen {
+        list(shown, of = Number, is = "@pager.visible") {
+            text(label)
+        }
+        use(pager, Pager) {
+            set(items, numbers)
+            set(size, 5)
+        }
+    }
+
+    example("first page") {
+        see(shown, rows = 5)
+        see(pager.pageInfo, "Page 1 of 2")
+    }
+}
+`);
+writeFileSync(join(dir, "paged.intent.dsl"), `app(Child) {
+    purpose("The paged list, with the page info said shorter.")
+    language(2)
+    extends(shop.page)
+
+    override {
+        component(Pager, "Compact.", as = footer) {
+            param(items, doc = "the list")
+            param(size, default = 3)
+            state {
+                has(page, Int, 1)
+            }
+            derive {
+                let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
+                let(current, "the smaller of @page and @pageCount")
+                let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
+            }
+            screen {
+                text(pageInfo, "{current}/{pageCount}")
+                button(previous, "Previous", as = secondary) {
+                    enabledWhen("@current is above 1")
+                }
+                button(next, "Next", as = secondary) {
+                    enabledWhen("@current is below @pageCount")
+                }
+            }
+            on(click, previous) {
+                step("set @page to @current - 1")
+            }
+            on(click, next) {
+                step("set @page to @current + 1")
+            }
+        }
+    }
+
+    dropExample("first page")
+
+    example("the page info said shorter") {
+        see(shown, rows = 5)
+        see(pager.pageInfo, "1/2")
+    }
 }
 `);
 
 try {
   // LOCK: nothing locked yet.
-  let ds = check(dir, "uses.intent");
-  assert.ok(has(ds, "LOCK", 5), `an unlocked bundle is a LOCK error at its import (got ${codes(ds)})`);
+  let ds = check(dir, "uses.intent.dsl");
+  assert.ok(has(ds, "LOCK", 4), `an unlocked bundle is a LOCK error at its import (got ${codes(ds)})`);
   assert.ok(ds.some((d) => d.code === "LOCK" && d.level === "error"), "LOCK on a bundle is an error");
-  // LANGUAGE: `language v1` is from before language 1 (it reads as `language 1`).
-  assert.ok(has(ds, "LANGUAGE", 4), `a pre-1 \`language\` line is a LANGUAGE warning on that line (got ${codes(ds)})`);
-  assert.equal(ds.find((d) => d.code === "LANGUAGE")?.level, "warning");
+  // A spec says `language(2)` and nothing else: any other version is refused on that line.
+  const withLanguage = (version: string) => readFileSync(join(dir, "uses.intent.dsl"), "utf8").replace(/language\([^)]*\)/, `language(${version})`);
+  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("v1"));
+  ds = check(dir, "uses.intent.dsl");
+  assert.ok(ds.some((d) => d.code === "SYNTAX" && d.level === "error" && d.line === 3 && /`language\(2\)`, not `language\(v1\)`/.test(d.message)), `a pre-1 \`language\` line is refused on that line (got ${codes(ds)})`);
+  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("2"));
 
   // Locked: no LOCK. Then the bundle changes: LOCK again, with both digests.
-  lock(dir, "uses.intent");
-  ds = check(dir, "uses.intent");
+  lock(dir, "uses.intent.dsl");
+  ds = check(dir, "uses.intent.dsl");
   assert.ok(!has(ds, "LOCK"), `a locked, unchanged bundle is no LOCK (got ${codes(ds)})`);
-  writeFileSync(join(dir, "lib/shop/items.intent"), readFileSync(join(dir, "lib/shop/items.intent"), "utf8").replace("price: Int", "price: Int\n  stock: Int = 0"));
-  ds = check(dir, "uses.intent");
-  assert.ok(has(ds, "LOCK", 5) && /changed since it was locked/.test(ds.find((d) => d.code === "LOCK")!.message), `a changed bundle is a LOCK error (got ${codes(ds)})`);
-  lock(dir, "uses.intent");
+  writeFileSync(join(dir, "lib/shop/items.intent.dsl"), readFileSync(join(dir, "lib/shop/items.intent.dsl"), "utf8").replace("has(price, Int)", "has(price, Int)\n        has(stock, Int, 0)"));
+  ds = check(dir, "uses.intent.dsl");
+  assert.ok(has(ds, "LOCK", 4) && /changed since it was locked/.test(ds.find((d) => d.code === "LOCK")!.message), `a changed bundle is a LOCK error (got ${codes(ds)})`);
+  lock(dir, "uses.intent.dsl");
 
   // The language reference changed since the lock: a LOCK warning on line 1 (the build reads the new one).
   writeFileSync(join(dir, "intent.lock"), readFileSync(join(dir, "intent.lock"), "utf8").replace(/^@language (\S+) sha256:[0-9a-f]+/m, "@language $1 sha256:0000000000000000"));
-  ds = check(dir, "uses.intent");
+  ds = check(dir, "uses.intent.dsl");
   assert.ok(ds.some((d) => d.code === "LOCK" && d.level === "warning" && d.line === 1 && /language reference changed/.test(d.message)), `a changed language reference is a LOCK warning (got ${codes(ds)})`);
-  lock(dir, "uses.intent");
+  lock(dir, "uses.intent.dsl");
   // LANGUAGE is silent for the current version.
   const current = readFileSync(join(ROOT, "docs/LANGUAGE.md"), "utf8").match(/language reference \((\d+(?:\.\d+)?)\)/)![1];
-  assert.equal(current, "1.1", "the reference is language 1.1");
-  writeFileSync(join(dir, "uses.intent"), readFileSync(join(dir, "uses.intent"), "utf8").replace("language v1", `language ${current}`));
-  ds = check(dir, "uses.intent");
+  assert.equal(current, "2", "the reference is language 2");
+  ds = check(dir, "uses.intent.dsl");
   assert.ok(!has(ds, "LANGUAGE") && !has(ds, "LOCK"), `the current language and a fresh lock: neither LANGUAGE nor LOCK (got ${codes(ds)})`);
-  // NEWER_LANGUAGE: the line is the lowest version the spec needs; a newer one needs a newer compiler.
-  writeFileSync(join(dir, "uses.intent"), readFileSync(join(dir, "uses.intent"), "utf8").replace(`language ${current}`, "language 1.2"));
-  ds = check(dir, "uses.intent");
-  assert.ok(ds.some((d) => d.code === "NEWER_LANGUAGE" && d.level === "error" && d.line === 4 && /needs language 1\.2; this compiler reads language 1\.1/.test(d.message)), `a spec that needs 1.2 is an error for a 1.1 compiler (got ${codes(ds)})`);
-  writeFileSync(join(dir, "uses.intent"), readFileSync(join(dir, "uses.intent"), "utf8").replace("language 1.2", `language ${current}`));
+  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("1.2"));
+  ds = check(dir, "uses.intent.dsl");
+  assert.ok(ds.some((d) => d.code === "SYNTAX" && d.level === "error" && d.line === 3 && /`language\(2\)`, not `language\(1\.2\)`/.test(d.message)), `a spec that says another version is refused on that line (got ${codes(ds)})`);
+  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("2"));
 
   // BASE_CHANGED: the refinement is locked with a fingerprint of each part it overrides.
-  ds = check(dir, "child.intent");
+  ds = check(dir, "child.intent.dsl");
   assert.ok(has(ds, "LOCK", 4), `an unlocked base is a LOCK error at \`extends\` (got ${codes(ds)})`);
-  lock(dir, "child.intent");
-  ds = check(dir, "child.intent");
+  lock(dir, "child.intent.dsl");
+  ds = check(dir, "child.intent.dsl");
   assert.ok(!has(ds, "LOCK") && !has(ds, "BASE_CHANGED"), `a locked base: no LOCK, no BASE_CHANGED (got ${codes(ds)})`);
   // The base changes a part the child does not override: LOCK, but no BASE_CHANGED.
-  writeFileSync(join(dir, "lib/shop/base.intent"), base("Shop", "Open on weekdays"));
-  ds = check(dir, "child.intent");
+  writeFileSync(join(dir, "lib/shop/base.intent.dsl"), base("Shop", "Open on weekdays"));
+  ds = check(dir, "child.intent.dsl");
   assert.ok(has(ds, "LOCK", 4) && !has(ds, "BASE_CHANGED"), `a base change elsewhere: LOCK only (got ${codes(ds)})`);
   // The base changes the overridden parts (the title, and the example that sees it): BASE_CHANGED
   // on the override's line and on the `drop`'s.
-  writeFileSync(join(dir, "lib/shop/base.intent"), base("The shop", "Open on weekdays"));
-  ds = check(dir, "child.intent");
-  assert.ok(has(ds, "BASE_CHANGED", 6, "child.intent") && has(ds, "BASE_CHANGED", 8, "child.intent"), `the base changed overridden parts: BASE_CHANGED at each (got ${codes(ds)})`);
+  writeFileSync(join(dir, "lib/shop/base.intent.dsl"), base("The shop", "Open on weekdays"));
+  ds = check(dir, "child.intent.dsl");
+  assert.ok(has(ds, "BASE_CHANGED", 7, "child.intent.dsl") && has(ds, "BASE_CHANGED", 10, "child.intent.dsl"), `the base changed overridden parts: BASE_CHANGED at each (got ${codes(ds)})`);
   assert.ok(has(ds, "LOCK", 4) && /2 part\(s\) you override/.test(ds.find((d) => d.code === "LOCK")!.message), "and LOCK says how many overridden parts changed");
 
-  // 1.1: a refinement of a refinement. The base's own base is applied first; every ancestor is locked.
-  ds = check(dir, "grandchild.intent");
-  assert.ok(has(ds, "LOCK", 5, "grandchild.intent"), `the chain is locked (got ${codes(ds)})`);
-  lock(dir, "grandchild.intent");
-  ds = check(dir, "grandchild.intent");
-  assert.ok(!ds.some((d) => d.level === "error" && d.file?.endsWith("grandchild.intent")), `two levels deep checks (got ${codes(ds)})`);
-  const g: Record<string, unknown> = inProject(dir, `const a = load(${JSON.stringify(join(dir, "grandchild.intent"))}).app; console.log(JSON.stringify(Object.fromEntries(a.screen.map((e) => [e.name, e.expr ?? e.label]))));`);
+  // A refinement of a refinement. The base's own base is applied first; every ancestor is locked.
+  ds = check(dir, "grandchild.intent.dsl");
+  assert.ok(has(ds, "LOCK", 4, "grandchild.intent.dsl"), `the chain is locked (got ${codes(ds)})`);
+  lock(dir, "grandchild.intent.dsl");
+  ds = check(dir, "grandchild.intent.dsl");
+  assert.ok(!ds.some((d) => d.level === "error" && d.file?.endsWith("grandchild.intent.dsl")), `two levels deep checks (got ${codes(ds)})`);
+  const g: Record<string, unknown> = inProject(dir, `const a = load(${JSON.stringify(join(dir, "grandchild.intent.dsl"))}).app; console.log(JSON.stringify(Object.fromEntries(a.screen.map((e) => [e.name, e.expr ?? e.label]))));`);
   assert.match(String(g.title), /Mid/, `the middle's override (${JSON.stringify(g)})`);
   assert.match(String(g.footer), /Closed/, "and the grandchild's");
   assert.ok(readFileSync(join(dir, "intent.lock"), "utf8").includes("shop.base"), "the base's base is pinned too");
-  lock(dir, "grandchild1.intent");
-  assert.ok(has(check(dir, "grandchild1.intent"), "NEEDS_LANGUAGE", 5, "grandchild1.intent"), "two levels deep is language 1.1");
-  lock(dir, "loop.intent");
-  assert.ok(check(dir, "loop.intent").some((d) => d.code === "BAD_BINDING" && /makes a cycle/.test(d.message)), "a cycle of bases is refused");
-  assert.ok(!has(check(dir, "child.intent"), "NOT_YET"), "one level deep is fine");
+  lock(dir, "loop.intent.dsl");
+  assert.ok(check(dir, "loop.intent.dsl").some((d) => d.code === "BAD_BINDING" && /makes a cycle/.test(d.message)), "a cycle of bases is refused");
+  assert.ok(!has(check(dir, "child.intent.dsl"), "NOT_YET"), "one level deep is fine");
   // `override component` of a component the base imports: the override is the one, not a DUPLICATE.
-  lock(dir, "paged.intent");
-  ds = check(dir, "paged.intent");
+  lock(dir, "paged.intent.dsl");
+  ds = check(dir, "paged.intent.dsl");
   assert.ok(!ds.some((d) => d.level === "error"), `an imported component is overridden (got ${codes(ds)})`);
-  const expanded: string = inProject(dir, `import { printApp } from ${JSON.stringify(join(ROOT, "compiler/print.ts"))}; console.log(JSON.stringify(printApp(load(${JSON.stringify(join(dir, "paged.intent"))}).app)));`);
-  assert.match(expanded, /text pager\.pageInfo = "\{pager\.current\}\/\{pager\.pageCount\}"/, "the override's elements are the instance's");
+  const expanded: string = inProject(dir, `import { printApp } from ${JSON.stringify(join(ROOT, "compiler/print.ts"))}; console.log(JSON.stringify(printApp(load(${JSON.stringify(join(dir, "paged.intent.dsl"))}).app)));`);
+  assert.match(expanded, /text\(pager\.pageInfo, "\{pager\.current\}\/\{pager\.pageCount\}"\)/, "the override's elements are the instance's");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
@@ -261,8 +319,24 @@ try {
 // CONTRACT: an endpoint of the contract left out is reported at `implements`.
 const tmp = mkdtempSync(join(tmpdir(), "contract-"));
 try {
-  const file = join(tmp, "partial.intent");
-  writeFileSync(file, `app Partial {\n  "Only half of the alerts api."\n}\n\nimport notify.alerts\n\nimplements notify.alertsApi\n\nstate {\n  alerts: List Alert = []\n}\n\nendpoint raise {\n  answer 201 with an @Alert with @id = 1, the given @text and the given @level\n}\n`);
+  const file = join(tmp, "partial.intent.dsl");
+  writeFileSync(file, `app(Partial) {
+    purpose("Only half of the alerts api.")
+    language(2)
+
+    import(notify.alerts)
+
+    implements(notify.alertsApi)
+
+    state {
+        has(alerts, List(Alert), listOf())
+    }
+
+    endpoint(raise) {
+        answer("201 with an @Alert with @id = 1, the given @text and the given @level")
+    }
+}
+`);
   const ds = load(file, { ignoreLock: true }).diagnostics as D[];
   assert.ok(ds.some((d) => d.code === "CONTRACT" && d.line === 7 && /`listAlerts` of the contract is not implemented/.test(d.message)), `a missing endpoint is CONTRACT at \`implements\` (got ${codes(ds)})`);
 } finally {
@@ -271,9 +345,9 @@ try {
 
 // OVERRIDES_PROOF: a base example about a part the refinement overrides, reported in the base's file.
 {
-  const ds = load(join(ROOT, "apps/14-supportdesk.intent"), { ignoreLock: true }).diagnostics as D[];
+  const ds = load(join(ROOT, "apps/14-supportdesk.intent.dsl"), { ignoreLock: true }).diagnostics as D[];
   const proof = ds.filter((d) => d.code === "OVERRIDES_PROOF");
-  assert.ok(proof.length >= 2 && proof.every((d) => d.file === "lib/support/helpdesk.intent" && d.level === "warning"), `OVERRIDES_PROOF on the base's examples (got ${codes(ds)})`);
+  assert.ok(proof.length >= 2 && proof.every((d) => d.file === "lib/support/helpdesk.intent.dsl" && d.level === "warning"), `OVERRIDES_PROOF on the base's examples (got ${codes(ds)})`);
   assert.ok(proof.some((d) => /checks `sort`/.test(d.message)) && proof.some((d) => /checks `pageTitle`/.test(d.message)), "for both overridden parts");
   // Near miss: dropped examples are not reported.
   assert.ok(!proof.some((d) => /"paging"|"the inbox at a glance"/.test(d.message)), "a dropped base example is not reported");
@@ -281,7 +355,7 @@ try {
 
 // JUDGEMENT: off by default; at `warning`, each sentence left untyped is listed.
 {
-  const loaded = load(join(ROOT, "apps/06-expenses.intent"), { quality: false });
+  const loaded = load(join(ROOT, "apps/06-expenses.intent.dsl"), { quality: false });
   const judged = (level?: "warning") => applyQuality("x", loaded.app, [], [stdQuality], { use: ["std.quality"], levels: level ? { JUDGEMENT: level } : {} }).filter((d) => d.code === "JUDGEMENT");
   assert.equal(judged().length, 0, "JUDGEMENT is off by default");
   const on = judged("warning");
@@ -304,7 +378,7 @@ try {
   const specs: string[] = [];
   const walkSpecs = (d: string) => readdirSync(d).forEach((f) => (statSync(join(d, f)).isDirectory() ? walkSpecs(join(d, f)) : specs.push(join(d, f))));
   walkSpecs(join(ROOT, "tests"));
-  const expectedBySpec = new Set(specs.filter((f) => f.endsWith(".intent")).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/# expect: ([A-Z_]+)/g)].map((m) => m[1])));
+  const expectedBySpec = new Set(specs.filter((f) => f.endsWith(".intent.dsl")).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/(?:#|\/\/) expect: ([A-Z_]+)/g)].map((m) => m[1])));
   const tsTests = specs.filter((f) => f.endsWith(".ts") && !f.endsWith("diagnostics.test.ts") && !f.includes("/harness/")).map((f) => readFileSync(f, "utf8")).join("\n");
   const here = readFileSync(fileURLToPath(import.meta.url), "utf8").split("// Every code the compiler emits")[0];
   // The codes are tooling: docs/TOOLS.md lists them (§6), out of the compiler's prompt.

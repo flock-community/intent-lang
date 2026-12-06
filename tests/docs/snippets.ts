@@ -1,10 +1,9 @@
 // The docs an LLM copies must check. A fenced block tagged ```intent is a complete spec: it must
-// pass the checker (through load, so imports and contracts resolve) and already be in canonical
-// layout (`intent fmt --check`). Excerpts stay untagged.
+// pass the checker (through load, so imports and contracts resolve). Excerpts stay untagged.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { toBraces } from "../../compiler/braces.ts";
+import { isDsl } from "../../compiler/dsl/lower.ts";
 import { load } from "../../compiler/load.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -51,12 +50,22 @@ for (const f of sources) {
       const elements = ELEMENT.test(first.trimStart());
       const own = HEADER.test(first);
       const api = body.some((l) => /^(endpoint|access|layer)\s/.test(l)) && !body.some((l) => /^profile\s/.test(l));
-      const wrap = own ? [] : ["app Excerpt {", '  "an excerpt of the reference"', "}", "", ...(api ? ["profile api", ""] : []), ...(elements ? ["screen {"] : [])];
-      const code = [...wrap, ...(elements ? body.map((l) => (l ? "  " + l : l)) : body), ...(elements ? ["}"] : [])].join("\n") + "\n";
-      const file = join(tmp, `${f.replace(/[^\w]/g, "-")}-${start}.intent`);
+      // The language (dsl-lang): a statement is a keyword called with values. The reference, which is the
+      // compiler's prompt, shows the compiler's own form.
+      const dsl = body.some((l) => /^\s*[A-Za-z]\w*\(/.test(l)) && !body.some((l) => /^\s*- /.test(l));
+      const dslElements = dsl && new RegExp(`^(${["heading", "text", "field", "button", "checkbox", "select", "list", "section", "progress", "use", "slot"].join("|")})\\(`).test(first.trimStart());
+      const dslOwn = dsl && /^(app|bundle|contract|layer|platform)\(/.test(first);
+      const dslApi = dsl && !body.some((l) => /^profile\(/.test(l)) && body.some((l) => /^(endpoint\(|access\b|behind\(|everyEndpoint\b)/.test(l));
+      const wrap = dsl
+        ? dslOwn ? [] : ["app(Excerpt) {", '    purpose("an excerpt")', "    language(2)", ...(dslApi ? ["    profile(api)"] : []), ...(dslElements ? ["    screen {"] : [])]
+        : own ? [] : ["app Excerpt {", '  "an excerpt of the reference"', "}", "", ...(api ? ["profile api", ""] : []), ...(elements ? ["screen {"] : [])];
+      const code = dsl
+        ? [...wrap, ...body, ...(dslOwn ? [] : [...(dslElements ? ["    }"] : []), "}"])].join("\n") + "\n"
+        : [...wrap, ...(elements ? body.map((l) => (l ? "  " + l : l)) : body), ...(elements ? ["}"] : [])].join("\n") + "\n";
+      const file = join(tmp, `${f.replace(/[^\w]/g, "-")}-${start}.intent.dsl`);
       writeFileSync(file, code);
       // What an excerpt leaves out (the screen, the profile) is not its mistake.
-      const bad = load(file, { ignoreLock: true }).diagnostics.filter((d) => EXCERPT_CODES.has(d.code) && (!d.file || d.file.endsWith(`-${start}.intent`)) && d.line > wrap.length && !/the app has no `screen`/.test(d.message));
+      const bad = load(file, { ignoreLock: true }).diagnostics.filter((d) => EXCERPT_CODES.has(d.code) && (!d.file || d.file.endsWith(`-${start}.intent.dsl`)) && d.line > wrap.length && !/the app has no `screen`/.test(d.message));
       for (const d of bad) (failures++, console.log(`${f}:${start + d.line - 1 - wrap.length}: ${d.code} ${d.message} (an excerpt)`));
       continue;
     }
@@ -64,11 +73,10 @@ for (const f of sources) {
       inFence = false;
       checked++;
       const code = buf.join("\n") + "\n";
-      const file = join(tmp, `${f.replace(/[^\w]/g, "-")}-${start}.intent`);
+      const file = join(tmp, `${f.replace(/[^\w]/g, "-")}-${start}.intent.dsl`);
       writeFileSync(file, code);
       const errors = load(file, { ignoreLock: true }).diagnostics.filter((d) => d.level === "error");
       for (const d of errors) (failures++, console.log(`${f}:${start + d.line - 1}: ${d.code} ${d.message}`));
-      if (toBraces(code).replace(/\n*$/, "\n") !== code) (failures++, console.log(`${f}:${start}: snippet is not in canonical layout (run intent fmt)`));
       continue;
     }
     buf.push(lines[i]);

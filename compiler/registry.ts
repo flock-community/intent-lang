@@ -6,7 +6,7 @@
 //
 // The registry is static files, so any file server can host it:
 //   <registry>/index.json                     { bundles: { "std.list": { versions: { "1.0.0": { sha, file, requires, published } } } } }
-//   <registry>/<bundle path>/<version>.intent
+//   <registry>/<bundle path>/<version>.intent.dsl
 import { fromBraces } from "./braces.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -156,7 +156,7 @@ export async function install(project: Project): Promise<{ installed: { name: st
   return { installed, problems };
 }
 
-export const depPath = (name: string, version: string) => join(DEPS, `${name}@${version}.intent`);
+export const depPath = (name: string, version: string) => join(DEPS, `${name}@${version}.intent.dsl`);
 
 // ---------------------------------------------------------------- publishing
 
@@ -240,8 +240,8 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   const { app, language } = parseSyntax(text);
   if (app.kind !== "bundle" && app.kind !== "app" && app.kind !== "contract") throw new Error(`${bundleFile} is not a bundle, app or contract`);
   // A published spec says the language it needs: its users check it under that line, whatever compiler they run.
-  if (!language) throw new Error(`${relative(process.cwd(), bundleFile)} has no \`language\` line: a published spec says the language version it needs (\`intent fix\` adds \`language 1\`)`);
-  const name = app.name.includes(".") ? app.name : relative(join(PROJECT_ROOT, "lib"), bundleFile).replace(/\.intent$/, "").split("/").join(".");
+  if (!language) throw new Error(`${relative(process.cwd(), bundleFile)} does not say its language: a published spec says the language version it needs (\`language(2)\`)`);
+  const name = app.name.includes(".") ? app.name : relative(join(PROJECT_ROOT, "lib"), bundleFile).replace(/\.intent.dsl$/, "").split("/").join(".");
   const index = await readIndex(registry);
   const versions = Object.keys(index.bundles[name]?.versions ?? {}).sort(cmpVersion);
   const prevVersion = versions[versions.length - 1];
@@ -250,7 +250,7 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   const next = nextVersion(prev, prevVersion, api, demoExamples);
   const digest = sha(text);
   if (prev && prev.sha === digest) return { name, version: prevVersion!, why: ["unchanged: already published"] };
-  const file = `${name.split(".").join("/")}/${next.version}.intent`;
+  const file = `${name.split(".").join("/")}/${next.version}.intent.dsl`;
   mkdirSync(dirname(join(registry, file)), { recursive: true });
   writeFileSync(join(registry, file), text);
   // What this version requires: the versions its imports resolve to right now (the publisher's lock).

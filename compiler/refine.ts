@@ -76,7 +76,7 @@ export function refine(base: App, child: App, refinements: Refinement[], err: Er
     switch (r.op) {
       case "override-element": {
         const f = findElement(app.screen, r.element.name);
-        if (!f) err(r.line, "UNKNOWN_NAME", `the base has no element \`${r.element.name}\` to override; add new elements with \`add to <section>\``);
+        if (!f) err(r.line, "UNKNOWN_NAME", `the base has no element \`${r.element.name}\` to override; add new elements with \`addTo(<section>) { … }\``);
         else {
           f.list[f.index] = r.element;
           overridden.add(r.element.name);
@@ -97,7 +97,7 @@ export function refine(base: App, child: App, refinements: Refinement[], err: Er
       }
       case "override-handler": {
         const i = app.handlers.findIndex((h) => h.verb === r.handler.verb && h.target === r.handler.target);
-        if (i < 0) err(r.line, "UNKNOWN_NAME", `the base has no \`on ${r.handler.verb} ${r.handler.target}\``);
+        if (i < 0) err(r.line, "UNKNOWN_NAME", `the base has no \`on(${r.handler.verb}, ${r.handler.target})\``);
         else (app.handlers[i] = r.handler, overridden.add(r.handler.target));
         break;
       }
@@ -134,7 +134,7 @@ export function refine(base: App, child: App, refinements: Refinement[], err: Er
       }
       case "drop-handler": {
         const i = app.handlers.findIndex((h) => h.verb === r.verb && h.target === r.target);
-        if (i < 0) err(r.line, "UNKNOWN_NAME", `the base has no \`on ${r.verb} ${r.target}\``);
+        if (i < 0) err(r.line, "UNKNOWN_NAME", `the base has no \`on(${r.verb}, ${r.target})\``);
         else app.handlers.splice(i, 1);
         break;
       }
@@ -146,7 +146,7 @@ export function refine(base: App, child: App, refinements: Refinement[], err: Er
   app.facts = { ...app.facts, overridden: [...overridden] };
 
   // The child's own additions.
-  if (child.screen.length) err(child.screen[0].line, "SYNTAX", "a spec that `extends` another has no `screen` block; place new elements with `add to <section> [after <element>]`");
+  if (child.screen.length) err(child.screen[0].line, "SYNTAX", "a spec that `extends` another has no `screen` block; place new elements with `addTo(<section>) { … }` (or `addTo(<section>, after = <element>) { … }`)");
   app.records.push(...child.records);
   app.refined = [...(app.refined ?? []), ...(child.refined ?? [])];
   app.choices.push(...child.choices);

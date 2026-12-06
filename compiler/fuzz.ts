@@ -3,6 +3,7 @@
 import type { App, Element } from "./ast.ts";
 import { describe, rowsText, steerAction, stepToAction, type Action, type Job } from "./exec.ts";
 import { usesClock } from "./refs.ts";
+import { callStep, drawText, specDuration, specName } from "./words.ts";
 
 function mulberry32(seed: number) {
   return () => {
@@ -173,26 +174,25 @@ export function makeTraces(app: App, count: number, length: number, seed = 1): A
   return traces;
 }
 
+/** An action as an example step, ready to paste into a spec. */
 export function actionText(a: Action): string {
-  // `on row …` per level, innermost first: a paste-ready example step.
   const at = rowsText(a);
+  const target = specName(a.target ?? "");
   switch (a.on) {
-    case "input": return `type ${JSON.stringify(a.text)} into ${a.target}${at}`;
-    case "click": return `click ${a.target}${at}`;
-    case "toggle": return `toggle ${a.target}${at}`;
-    case "dismiss": return `press Escape${a.target ? ` in ${a.target}` : ""}`;
-    case "choose": return a.pick !== undefined ? `choose option ${a.pick + 1} in ${a.target}${at}` : `choose ${a.value} in ${a.target}${at}`;
-    case "tick": return a.times === 0 && a.ms ? `wait ${a.ms % 86400000 === 0 ? `${a.ms / 86400000}d` : a.ms % 3600000 === 0 ? `${a.ms / 3600000}h` : `${a.ms / 60000}m`}` : `tick ${a.times} times`;
+    case "input": return `type(${JSON.stringify(a.text)}, into = ${target}${at})`;
+    case "click": return `click(${target}${at})`;
+    case "toggle": return `toggle(${target}${at})`;
+    case "dismiss": return `press(Escape${a.target ? `, in = ${target}` : ""})`;
+    // A random session chooses by position; the value is on the screen it was chosen from.
+    case "choose": return a.pick !== undefined ? `choose(…, in = ${target}${at})  // option ${a.pick + 1}` : `choose(${a.value}, in = ${target}${at})`;
+    case "tick": return a.times === 0 && a.ms ? `wait(${specDuration(a.ms)})` : `tick(${a.times})`;
     case "restart": return "restart";
-    case "size": return `size ${a.target}`;
-    case "open": return `open ${JSON.stringify(a.target)}`;
-    case "back": return "go back";
-    case "steer": return `steer ${a.target} ${a.value}${a.value === "fail" ? ` ${a.times}` : ""}`;
-    case "random": return a.target === "shuffle" ? `steer random shuffle ${a.value === "keep" ? "keeps" : "reverses"} order` : a.target === "pick" ? `steer random pick ${a.value}` : `steer random ${a.target} = ${a.value}`;
-    case "other": {
-      const args = [...Object.entries(a.call!.headers ?? {}).map(([k, v]) => `header ${k} = ${JSON.stringify(v)}`), ...Object.entries(a.call!.args).map(([k, v]) => `${k} = ${JSON.stringify(v)}`)];
-      return `call ${a.call!.endpoint}${a.call!.as ? ` as ${JSON.stringify(a.call!.as)}` : ""}${args.length ? ` with ${args.join(", ")}` : ""}  # another client`;
-    }
+    case "size": return `size(${target})`;
+    case "open": return `open(${JSON.stringify(a.target)})`;
+    case "back": return "goBack";
+    case "steer": return `steer(${target}, ${a.value!.replace(/ (\w)/g, (_, c: string) => c.toUpperCase())}${a.value === "fail" ? `, ${a.times}` : ""})`;
+    case "random": return drawText(a.target, a.value!);
+    case "other": return `${callStep(a.call!)}  // another client`;
   }
 }
 
@@ -267,5 +267,5 @@ export async function shrink<A>(actions: A[], stillFails: (tries: A[][]) => Prom
 
 /** A session that breaks a rule, as an example to paste into the spec (the steps, and the rule it proves). */
 export function asExample(name: string, steps: string[], rule: string): string {
-  return [`example ${JSON.stringify(name)} {`, ...steps.map((s) => `  ${s}`), `  # after every step, \`always\` ${rule} must hold`, "}"].join("\n");
+  return [`example(${JSON.stringify(name)}) {`, ...steps.map((s) => `    ${s}`), `    // after every step, \`always\` ${rule} must hold`, "}"].join("\n");
 }

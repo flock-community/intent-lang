@@ -43,7 +43,7 @@ function mutate(src: string, words: string[]): string {
 }
 
 const specs: string[] = [];
-const walk = (d: string) => { for (const f of readdirSync(d).sort()) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".intent") && !p.includes("/profile/")) specs.push(p); } };
+const walk = (d: string) => { for (const f of readdirSync(d).sort()) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".intent.dsl") && !p.includes("/profile/")) specs.push(p); } };
 walk(new URL("../apps", import.meta.url).pathname);
 walk(new URL("../lib", import.meta.url).pathname);
 const dir = mkdtempSync(join(tmpdir(), "mutants-"));
@@ -83,7 +83,7 @@ for (const spec of specs) {
   inspect(spec, src, name);
   for (let i = 0; i < PER_SPEC; i++) {
     const text = mutate(src, words);
-    const file = join(dir, `${name.replace(/\//g, "__").replace(/\.intent$/, "")}.m${i}.intent`);
+    const file = join(dir, `${name.replace(/\//g, "__").replace(/\.intent.dsl$/, "")}.m${i}.intent.dsl`);
     writeFileSync(file, text);
     inspect(file, text, `${name} mutant ${i}`);
   }

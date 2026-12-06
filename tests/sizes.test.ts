@@ -2,7 +2,7 @@
 // `globalThis.__intentSize` (a host sets it), else `?size=` in the address, else the first size
 // (runtime/ts/clock.ts hostSize). A host that changes it dispatches `intentsize` on window, and both
 // targets' browser entries show the app again at once with the new size: they are generated for
-// apps/29-sized.intent, bundled, and run here against a stand-in window, without an LLM.
+// apps/29-sized.intent.dsl, bundled, and run here against a stand-in window, without an LLM.
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,8 +33,8 @@ assert.equal(at(undefined, "compact"), "Compact", "__intentSize in any case");
 assert.equal(at("?other=1&size=standard"), "Standard", "among other parameters");
 
 // The entries: a stand-in window (an EventTarget), no timers, and the host changes the size.
-const { app } = load(new URL("../apps/29-sized.intent", import.meta.url).pathname, { ignoreLock: true });
-assert.ok(app?.sizes, "apps/29-sized.intent has sizes");
+const { app } = load(new URL("../apps/29-sized.intent.dsl", import.meta.url).pathname, { ignoreLock: true });
+assert.ok(app?.sizes, "apps/29-sized.intent.dsl has sizes");
 const dir = mkdtempSync(join(tmpdir(), "sizes-"));
 const bundle = async (entry: string, out: string, stubs: Record<string, string> = {}) => {
   for (const [f, text] of Object.entries(stubs)) writeFileSync(join(dir, f), text);

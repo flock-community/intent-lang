@@ -1,6 +1,7 @@
 // Loading a spec with its imports: resolve bundles from lib/, verify them against intent.lock,
 // merge their declarations, expand `use` of behaviour components, then check the whole app.
 // Lines of imported files are encoded as fileIndex * LINE_BASE + line (see App.sources).
+import { specFile } from "./dsl/files.ts";
 import { parseChange } from "./changes.ts";
 import { accessSources, keyOwners, rulesByTarget } from "./access.ts";
 import { buildSites, drawMap, type Space } from "./draws.ts";
@@ -13,7 +14,7 @@ import { readProject } from "./registry.ts";
 import { LINE_BASE, type App, type ChoiceDecl, type Component, type Diagnostic, type Design, type Element, type RecordDecl, type RefinedDecl, type Type } from "./ast.ts";
 import { expandUses } from "./expand.ts";
 import { PROJECT_ROOT, ROOT } from "./gen.ts";
-import { checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
+import { needsLanguage, checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
 import { baseTarget, refine, targetOf } from "./refine.ts";
 import { checkHosts } from "./hosts.ts";
 import { model } from "./llm.ts";
@@ -29,7 +30,7 @@ export interface Loaded {
   sources: { file: string; text: string }[];
   bundles: { name: string; file: string; sha: string }[];
   base?: App; // the published app this spec extends
-  read?: App; // the app as read, with its errors (\`intent fix\` asks it what a name is); never built
+  read?: App; // the app as read, with its errors; never built
 }
 
 /**
@@ -38,11 +39,11 @@ export interface Loaded {
  * for the standard library (`std.*`), the one that comes with the Intent installation.
  */
 export const bundlePath = (name: string): string => {
-  const local = join(LIB, ...name.split(".")) + ".intent";
+  const local = specFile(join(LIB, ...name.split(".")));
   if (existsSync(local)) return local;
   const version = readLockVersions().get(name);
-  if (version) return join(PROJECT_ROOT, ".intent/deps", `${name}@${version}.intent`);
-  const std = join(ROOT, "lib", ...name.split(".")) + ".intent";
+  if (version) return join(PROJECT_ROOT, ".intent/deps", `${name}@${version}.intent.dsl`);
+  const std = specFile(join(ROOT, "lib", ...name.split(".")));
   return name.startsWith("std.") && existsSync(std) ? std : local;
 };
 /** A file as the project shows it: relative to the project, or `intent:lib/std/…` for one from the Intent installation. */
@@ -125,7 +126,7 @@ function offsetLines(v: any, base: number) {
       else offsetLines(x, base);
 }
 
-export function load(file: string, opts: { ignoreLock?: boolean; quality?: false | { sets: RuleSet[]; config: QualityConfig }; hosts?: false } = {}): Loaded {
+export function load(file: string, opts: { ignoreLock?: boolean; quality?: false | { sets: RuleSet[]; config: QualityConfig }; hosts?: false; core?: true } = {}): Loaded {
   const sources = [{ file: shown(file), text: readFileSync(file, "utf8") }];
   const diagnostics: Diagnostic[] = [];
   const at = (line: number): { file: string; line: number } => ({ file: sources[Math.floor(line / LINE_BASE)]?.file ?? sources[0].file, line: line % LINE_BASE });
@@ -133,7 +134,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   const err = push("error");
   const warn = push("warning");
 
-  const main = parseSyntax(sources[0].text);
+  const main = parseSyntax(sources[0].text, opts.core ? { core: true } : {});
   diagnostics.push(...main.diagnostics);
   let app = main.app;
   // What this file names itself (for the direct-imports rule): its own imports, before anything is merged in.
@@ -147,14 +148,6 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     if (locked.language && locked.language !== pins.language)
       warn(1, "LOCK", `the language reference changed since intent.lock was written (now ${pins.languageVersion}); builds will read the new version. Review docs/CHANGELOG.md, then run \`intent lock\``);
     if (locked.model && locked.model !== pins.model) warn(1, "LOCK", `the compiler model is ${pins.model}, but intent.lock pins ${locked.model}: \`intent build\` and \`intent converge\` refuse until you run \`intent lock\``);
-  }
-  if (!opts.ignoreLock && main.language?.startsWith("v"))
-    warn(main.languageLine, "LANGUAGE", `\`language ${main.language}\` is a version from before language 1, and reads as \`language 1\`: write \`language 1\` (\`intent fix\` rewrites it)`);
-  {
-    // The `language` line is the lowest version the spec needs: a newer one needs a newer compiler.
-    const now = compilerPins().languageVersion;
-    if (app.language && versionAbove(app.language, now))
-      err(main.languageLine, "NEWER_LANGUAGE", `this spec needs language ${app.language}; this compiler reads language ${now}: install a newer \`intent\``);
   }
   const bundles: Loaded["bundles"] = [];
 
@@ -179,7 +172,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
       let resolved = parsed.app;
       const up = parsed.app.extends;
       if (up) {
-        if ([...chain, ref.name].includes(up.name)) err(up.line, "BAD_BINDING", `\`extends ${up.name}\` makes a cycle (${[...chain, ref.name, up.name].join(" → ")}): a base cannot extend what extends it`);
+        if ([...chain, ref.name].includes(up.name)) err(up.line, "BAD_BINDING", `\`extends(${up.name})\` makes a cycle (${[...chain, ref.name, up.name].join(" → ")}): a base cannot extend what extends it`);
         else {
           if (!opts.ignoreLock) {
             const locked = lock.get(up.name);
@@ -212,22 +205,22 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
       if (got.deep) (app.since ??= []).push({ line: base.line, version: "1.1", what: `extending a base that extends another (\`${base.name}\`)` });
       baseApp = parsed.app;
     }
-  } else if (app.refinements?.length) err(app.refinements[0].line, "SYNTAX", "`override`, `add to` and `drop` need an `extends <published app>` line");
+  } else if (app.refinements?.length) err(app.refinements[0].line, "SYNTAX", "`override`, `addTo`, `dropElement`, `dropExample` and `dropHandler` need `extends(<published app>)`");
 
   // A contract: the app implements it. Its types and endpoint signatures come from the contract;
   // the app adds only behaviour. Anything that does not match is an error, never a silent drift.
   if (app.implements) {
     const c = app.implements;
     const path = bundlePath(c.name);
-    if (!existsSync(path)) err(c.line, "UNKNOWN_NAME", `no contract \`${c.name}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent\` and starts with \`contract ${c.name}\`; run \`intent lock\` after writing it`);
+    if (!existsSync(path)) err(c.line, "UNKNOWN_NAME", `no contract \`${c.name}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent.dsl\` and starts with \`contract(${c.name})\`; run \`intent lock\` after writing it`);
     else {
       const text = readFileSync(path, "utf8");
       const idx = sources.push({ file: shown(path), text }) - 1;
       const parsed = parseSyntax(text);
       offsetLines(parsed.app, idx * LINE_BASE);
       diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
-      if (parsed.app.kind !== "contract") err(c.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`implements\` names a file that starts with \`contract ${c.name}\``);
-      else if (parsed.app.name !== c.name) err(c.line, "BAD_BINDING", `${shown(path)} must declare \`contract ${c.name}\` (it declares \`contract ${parsed.app.name}\`)`);
+      if (parsed.app.kind !== "contract") err(c.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`implements\` names a file that starts with \`contract(${c.name})\``);
+      else if (parsed.app.name !== c.name) err(c.line, "BAD_BINDING", `${shown(path)} must declare \`contract(${c.name})\` (it declares \`contract(${parsed.app.name})\`)`);
       const digest = sha(text);
       bundles.push({ name: c.name, file: shown(path), sha: digest });
       if (!opts.ignoreLock) {
@@ -242,7 +235,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   // Layers: `layer cors = std.http.cors` in an api app. Each layer is a checked, locked spec of its
   // own; the app binds its params. Its build is reused by every app (keyed by its canonical text).
   for (const l of app.layers ?? []) {
-    if (app.profile !== "api") err(l.line, "BAD_BINDING", "layers wrap an api: add `profile api`");
+    if (app.profile !== "api") err(l.line, "BAD_BINDING", "layers wrap an api: add `profile(api)`");
     const path = bundlePath(l.layer);
     if (!existsSync(path)) {
       err(l.line, "UNKNOWN_NAME", `no layer \`${l.layer}\` (looked for ${shown(path)})`);
@@ -279,7 +272,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
       else if (Array.isArray(b.value) && p.type.k !== "List") err(b.line, "BAD_BINDING", `\`${b.name}\` is one ${p.type.k === "Named" ? p.type.name : p.type.k}, not a list`);
       else if (!Array.isArray(b.value) && b.value.k === "table" && p.type.k !== "List") err(b.line, "BAD_BINDING", `\`${b.name}\` is not a list; a table does not fit`);
     }
-    for (const p of params.values()) if (p.default === undefined && !l.bindings.some((b) => b.name === p.name)) err(l.line, "BAD_BINDING", `layer ${l.layer} needs \`${p.name}\`: bind it in an indented line (\`${p.name} = …\`)`);
+    for (const p of params.values()) if (p.default === undefined && !l.bindings.some((b) => b.name === p.name)) err(l.line, "BAD_BINDING", `layer ${l.layer} needs \`${p.name}\`: set it in the block of \`behind\` (\`set(${p.name}, …)\`)`);
     for (const pv of loaded.app.provides ?? [])
       for (const ep of app.endpoints ?? []) if (ep.params.some((x) => x.name === pv.name)) err(ep.line, "DUPLICATE", `endpoint ${ep.name} has a param \`${pv.name}\`, which layer ${l.alias} also provides`);
   }
@@ -289,7 +282,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   for (const u of app.uses ?? []) {
     const path = bundlePath(u.contract);
     if (!existsSync(path)) {
-      err(u.line, "UNKNOWN_NAME", `no contract \`${u.contract}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent\` and starts with \`contract ${u.contract}\`; run \`intent lock\` after writing it`);
+      err(u.line, "UNKNOWN_NAME", `no contract \`${u.contract}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent.dsl\` and starts with \`contract(${u.contract})\`; run \`intent lock\` after writing it`);
       continue;
     }
     const text = readFileSync(path, "utf8");
@@ -297,8 +290,8 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     const parsed = parseSyntax(text);
     offsetLines(parsed.app, idx * LINE_BASE);
     diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
-    if (parsed.app.kind !== "contract") err(u.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`uses\` names a file that starts with \`contract ${u.contract}\``);
-    else if (parsed.app.name !== u.contract) err(u.line, "BAD_BINDING", `${shown(path)} must declare \`contract ${u.contract}\` (it declares \`contract ${parsed.app.name}\`)`);
+    if (parsed.app.kind !== "contract") err(u.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`uses\` names a file that starts with \`contract(${u.contract})\``);
+    else if (parsed.app.name !== u.contract) err(u.line, "BAD_BINDING", `${shown(path)} must declare \`contract(${u.contract})\` (it declares \`contract(${parsed.app.name})\`)`);
     const digest = sha(text);
     bundles.push({ name: u.contract, file: shown(path), sha: digest });
     if (!opts.ignoreLock) {
@@ -340,7 +333,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
       const loaded = existsSync(lpath) ? load(lpath, opts) : undefined;
       if (!loaded) err(l.line, "UNKNOWN_NAME", `no layer \`${l.layer}\` (looked for ${shown(lpath)})`);
       else if (!loaded.app) err(l.line, "BAD_BINDING", `the layer ${l.layer} has errors; run \`intent check ${shown(lpath)}\``);
-      else if (!loaded.app.beforeCall) err(l.line, "BAD_BINDING", `${l.layer} is not a client's layer (it has no \`before every call\`)`);
+      else if (!loaded.app.beforeCall) err(l.line, "BAD_BINDING", `${l.layer} is not a client's layer (it has no \`beforeEveryCall\`)`);
       else {
         const text = readFileSync(lpath, "utf8");
         bundles.push({ name: l.layer, file: shown(lpath), sha: sha(text) });
@@ -368,7 +361,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
           else if (b.state && !st) err(b.line, "UNKNOWN_NAME", `no state \`${b.state}\` to bind \`${b.name}\` to`);
           else if (st && JSON.stringify(st.type) !== JSON.stringify(p.type)) err(b.line, "BAD_BINDING", `\`${b.name}\` is ${typeToString(p.type)}, but state \`${b.state}\` is ${typeToString(st.type)}`);
         }
-        for (const p of params.values()) if (p.default === undefined && !l.bindings.some((b) => b.name === p.name)) err(l.line, "BAD_BINDING", `layer ${l.layer} needs \`${p.name}\`: bind it in an indented line (\`${p.name} = <state or literal>\`)`);
+        for (const p of params.values()) if (p.default === undefined && !l.bindings.some((b) => b.name === p.name)) err(l.line, "BAD_BINDING", `layer ${l.layer} needs \`${p.name}\`: set it in the block of \`through\` (\`set(${p.name}, <state or value>)\`)`);
       }
     }
     (app.clients ??= []).push({ alias: u.alias, contract: parsed.app, testedWith: u.testedWith, providerDigest, through: u.through, ...(u.only ? { only: u.only } : {}), line: u.line, ...(providerCallers ? { providerCallers } : {}), ...(providerAccess ? { providerAccess } : {}), ...(providerDraws ? { providerDraws } : {}), ...(providerClock ? { providerClock } : {}) });
@@ -388,9 +381,9 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     const parsed = parseSyntax(text);
     offsetLines(parsed.app, idx * LINE_BASE);
     diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
-    if (parsed.app.kind === "contract") err(fromLine, "BAD_BINDING", `\`${name}\` is a contract, not a bundle: its records and choices come with it where you name it — \`uses ${name} as <alias>\` in a screen or job that calls it, \`implements ${name}\` in the service; drop this \`import\` (import a domain bundle the contract imports, when you use its names)`);
+    if (parsed.app.kind === "contract") err(fromLine, "BAD_BINDING", `\`${name}\` is a contract, not a bundle: its records and choices come with it where you name it — \`uses(${name}, as = <alias>)\` in a screen or job that calls it, \`implements(${name})\` in the service; drop this \`import\` (import a domain bundle the contract imports, when you use its names)`);
     else if (parsed.app.kind !== "bundle" && parsed.app.kind !== "platform") err(fromLine, "BAD_BINDING", `${shown(path)} is not a bundle or a platform (it starts with \`${parsed.app.kind ?? "?"}\`)`);
-    else if (parsed.app.name !== name) err(idx * LINE_BASE + 1, "BAD_BINDING", `this file must declare \`${parsed.app.kind} ${name}\` (it declares \`${parsed.app.kind} ${parsed.app.name}\`)`);
+    else if (parsed.app.name !== name) err(idx * LINE_BASE + 1, "BAD_BINDING", `this file must declare \`${parsed.app.kind}(${name})\` (it declares \`${parsed.app.kind}(${parsed.app.name})\`)`);
     const digest = sha(text);
     bundles.push({ name, file: shown(path), sha: digest });
     if (!opts.ignoreLock) {
@@ -417,7 +410,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   for (const c of app.components) owner.set(c.name, "this file");
   const claim = (name: string, by: string, line: number) => {
     const prev = owner.get(name);
-    if (prev && prev !== by) err(line, "DUPLICATE", `\`${name}\` comes from both ${prev} and ${by}; rename one with \`import ${by}.${name} as Other${name}\``);
+    if (prev && prev !== by) err(line, "DUPLICATE", `\`${name}\` comes from both ${prev} and ${by}; rename one with \`import(${by}.${name}, as = Other${name})\``);
     owner.set(name, by);
   };
   const aliases = new Map<string, Map<string, string>>(); // bundle → name → alias
@@ -509,9 +502,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   {
     // A form added after the spec's own line needs that version on the line (as Go's \`go\` line);
     // this file's own forms only (a bundle or base says its own line).
-    const own = main.language ?? app.language; // this file's line (a refinement holds its base's)
-    const says = own && !own.startsWith("v") ? own : "1";
-    for (const f of app.since ?? []) if (f.line < LINE_BASE && versionAbove(f.version, says)) err(f.line, "NEEDS_LANGUAGE", `${f.what} is language ${f.version}; this spec says \`language ${says}\`: write \`language ${f.version}\` (\`intent fix\` raises it)`);
+    needsLanguage(app);
   }
   // The compiler's checks, then std.quality's hints at the project's levels (`intent check` adds the
   // project's own rule sets: it loads with `quality: false` and applies them all).
@@ -525,8 +516,9 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   });
   // A bundle's components with examples (1.1): each runs in a host app, checked here on the bundle's lines.
   if (app.kind === "bundle" && opts.hosts !== false)
-    out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false })).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
+    out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true })).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
   out.sort((a, b) => (a.file === b.file ? a.line - b.line || a.col - b.col : a.file === sources[0].file ? -1 : 1));
+  needsLanguage(app);
   return { app: out.some((d) => d.level === "error") ? undefined : app, diagnostics: out, sources, bundles, base: baseApp, read: app };
 }
 
@@ -572,7 +564,7 @@ function checkDirectImports(app: App, sources: { file: string }[], bundles: { na
   for (const e of app.events ?? []) if (e.line < LINE_BASE) for (const n of types(e.type)) check(n, e.line, `\`${n}\``);
   for (const [bundle, m] of missing) {
     const shown = m.names.slice(0, 5).join(", ") + (m.names.length > 5 ? ` and ${m.names.length - 5} more` : "");
-    err(m.line, "IMPORT", `this file uses ${shown} from ${bundle} (${m.file}), but does not import it: add \`import ${bundle}\``);
+    err(m.line, "IMPORT", `this file uses ${shown} from ${bundle} (${m.file}), but does not import it: add \`import(${bundle})\``);
   }
 }
 
@@ -588,13 +580,13 @@ function implementContract(app: App, contract: App, err: (line: number, code: st
   for (const sig of contract.endpoints ?? []) {
     const impl = own.get(sig.name);
     if (!impl) {
-      err(app.implements!.line, "CONTRACT", `endpoint \`${sig.name}\` of the contract is not implemented: add \`endpoint ${sig.name}\` with its steps`);
+      err(app.implements!.line, "CONTRACT", `endpoint \`${sig.name}\` of the contract is not implemented: add \`endpoint(${sig.name}) { … }\` with its steps`);
       continue;
     }
     own.delete(sig.name);
     if (!impl.signatureOnly) {
       const same = impl.method === sig.method && impl.path === sig.path && JSON.stringify(impl.params.map((p) => [p.in, p.name, p.type])) === JSON.stringify(sig.params.map((p) => [p.in, p.name, p.type]));
-      if (!same) err(impl.line, "CONTRACT", `endpoint \`${sig.name}\` differs from its contract (${sig.method} ${sig.path}); write only \`endpoint ${sig.name}\` and its steps`);
+      if (!same) err(impl.line, "CONTRACT", `endpoint \`${sig.name}\` differs from its contract (${sig.method} ${sig.path}); write only \`endpoint(${sig.name}) { … }\` with its steps`);
     }
     if (impl.params.length && impl.signatureOnly) err(impl.line, "CONTRACT", `endpoint \`${sig.name}\`: its params come from the contract`);
     merged.push({ ...sig, steps: impl.steps, stepLines: impl.stepLines, body: impl.body, line: impl.line, note: impl.note ?? sig.note, returns: sig.returns ?? sig.answers?.find((a) => a.status < 300 && a.type)?.type });

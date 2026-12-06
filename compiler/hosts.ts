@@ -9,6 +9,8 @@ import { join } from "node:path";
 import type { App, Component, Diagnostic, RowRef, Step } from "./ast.ts";
 import { localNames } from "./expand.ts";
 import { stepText } from "./print.ts";
+import { isDsl, lower } from "./dsl/lower.ts";
+import { fromBraces } from "./braces.ts";
 
 export interface Host {
   component: string;
@@ -20,10 +22,14 @@ export interface Host {
 
 /** The host apps of a bundle's components that have examples. */
 export function componentHosts(bundleText: string, bundle: App): Host[] {
-  return bundle.components.filter((c) => c.body?.examples.length).map((c) => host(bundleText, c));
+  // A bundle is read in the compiler's own lines: the same lines, so every diagnostic still points into the bundle.
+  const plain = isDsl(bundleText);
+  if (plain) bundleText = lower(bundleText).text;
+  return bundle.components.filter((c) => c.body?.examples.length).map((c) => host(bundleText, c, plain));
 }
 
-function host(bundleText: string, comp: Component): Host {
+/** `plain`: the bundle's text has no braces (the compiler's own lines of a bundle), so the host's own lines have none either. */
+function host(bundleText: string, comp: Component, plain = false): Host {
   const name = `${comp.name}Examples`;
   // The instance is named after the component, unless that is a word of the language (`table`, `list`).
   const lower = comp.name[0].toLowerCase() + comp.name.slice(1);
@@ -79,7 +85,8 @@ function host(bundleText: string, comp: Component): Host {
     }
     out.push("}", "");
   }
-  return { component: comp.name, name, text: out.join("\n"), origin: (l) => from.get(l) ?? l };
+  const text = plain ? [...out.slice(0, lines.length), fromBraces(out.slice(lines.length).join("\n")).text].join("\n") : out.join("\n");
+  return { component: comp.name, name, text, origin: (l) => from.get(l) ?? l };
 }
 
 /** Check each host of a bundle (written next to nothing: a temporary file), its findings on the bundle's lines. */
@@ -87,10 +94,10 @@ export function checkHosts(file: string, text: string, bundle: App, load: (f: st
   const out: Diagnostic[] = [];
   for (const h of componentHosts(text, bundle)) {
     const dir = mkdtempSync(join(tmpdir(), "intent-host-"));
-    const f = join(dir, `${h.name}.intent`);
+    const f = join(dir, `${h.name}.intent.dsl`);
     writeFileSync(f, h.text);
     try {
-      for (const d of load(f).diagnostics) if (!d.file || d.file === f || d.file.endsWith(`${h.name}.intent`)) out.push({ ...d, file, line: h.origin(d.line), message: `(examples of ${h.component}) ${d.message}` });
+      for (const d of load(f).diagnostics) if (!d.file || d.file === f || d.file.endsWith(`${h.name}.intent.dsl`)) out.push({ ...d, file, line: h.origin(d.line), message: `(examples of ${h.component}) ${d.message}` });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
