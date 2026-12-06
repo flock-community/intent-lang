@@ -17,7 +17,7 @@ import { duplicateKey } from "../compiler/keys.ts";
 import { canonical, runJobs, type Action, type ExploreResult, type ExampleResult, type TraceResult } from "../compiler/exec.ts";
 import { actionText, exploreJobs } from "../compiler/fuzz.ts";
 import { parseSyntax } from "../compiler/parse.ts";
-import { stepText } from "../compiler/print.ts";
+import { printApp, stepText } from "../compiler/print.ts";
 import { changePlan, checkStep } from "../compiler/changes.ts";
 
 const { app } = load("apps/32-checklists.intent.dsl");
@@ -59,7 +59,10 @@ assert.ok(map["tasks[].items[].removeItem"], "the source map keys an inner row's
 assert.equal(map["tasks[].items[].removeItem"].kind, "button");
 const nestedStep = app!.examples.flatMap((e) => e.steps).find((s) => "at" in s && s.at?.parent)!;
 assert.equal(stepText(nestedStep).includes(" on row 1 of tasks"), true, `a nested step prints one \`on row\` per level, innermost first: ${stepText(nestedStep)}`);
-const back = parseSyntax(`app X {\n  "x"\n}\n\nexample "e" {\n  ${stepText(nestedStep)}\n}\n`).app.examples[0].steps[0];
+// A step reads back from the spec it is printed in (dsl-lang: one `row =`/`of =` per level).
+const printed = printApp({ ...parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n}\n`).app, examples: [{ name: "e", line: 1, steps: [nestedStep] }] });
+assert.match(printed, /\(label, "Milk", row = 1, of = items, inRow = 1, inOf = tasks\)/, `a nested step is written with one row per level: ${printed}`);
+const back = parseSyntax(printed).app.examples[0].steps[0];
 assert.deepEqual(JSON.parse(JSON.stringify(back, (k, v) => (k === "line" ? undefined : v))), JSON.parse(JSON.stringify(nestedStep, (k, v) => (k === "line" ? undefined : v))), "a printed nested step reads back the same");
 
 // ---------------------------------------------------------------- inner keys stay unique

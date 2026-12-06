@@ -16,40 +16,41 @@ import { sourceMap } from "../compiler/load.ts";
 import { runJobs } from "../compiler/exec.ts";
 import { runApiJobs } from "../compiler/api.ts";
 
-const spec = `app Approvals {
-  "Expenses: approved or rejected ones never change."
-}
+const spec = `app(Approvals) {
+    purpose("Expenses: approved or rejected ones never change.")
+    language(2)
 
-choice Status: Pending | Approved | Rejected
+    choice(Status, Pending, Approved, Rejected)
 
-record Expense {
-  id: Int
-  amount: Decimal
-  status: Status
-}
+    record(Expense) {
+        has(id, Int)
+        has(amount, Decimal)
+        has(status, Status)
+    }
 
-state {
-  expenses: List Expense = []
-  tags: List Text = []
-  nextId: Int = 1
-}
+    state {
+        has(expenses, List(Expense), listOf())
+        has(tags, List(Text), listOf())
+        has(nextId, Int, 1)
+    }
 
-screen {
-  text count = "{the number of @expenses}"
-}
+    screen {
+        text(count, "{the number of @expenses}")
+    }
 
-always {
-  - no two @expenses have the same @id
-  - an @Expense whose @status was @Approved never changes
-  - an @Expense whose @status was @Rejected never changes
-  - an @Expense's @status only changes from @Pending to @Approved or @Rejected
-  - every @status in the new @expenses is @Pending
-  - an @Expense is never removed
-  - @nextId never goes down
-}
+    always {
+        rule("no two @expenses have the same @id")
+        rule("an @Expense whose @status was @Approved never changes")
+        rule("an @Expense whose @status was @Rejected never changes")
+        rule("an @Expense's @status only changes from @Pending to @Approved or @Rejected")
+        rule("every @status in the new @expenses is @Pending")
+        rule("an @Expense is never removed")
+        rule("@nextId never goes down")
+    }
 
-example "empty" {
-  see count = "0"
+    example("empty") {
+        see(count, "0")
+    }
 }
 `;
 const { app, diagnostics } = parse(spec);
@@ -126,36 +127,37 @@ try {
 // ticket-like status per tick, and a restart starts it empty.
 const screenDir = mkdtempSync(join(tmpdir(), "changes-screen-"));
 try {
-  const screenSpec = `app Flow {
-  "x"
-}
+  const screenSpec = `app(Flow) {
+    purpose("x")
+    language(2)
 
-choice Status: Pending | Approved | Rejected
-choice Phase: Open | Solved | Closed
+    choice(Status, Pending, Approved, Rejected)
+    choice(Phase, Open, Solved, Closed)
 
-record Expense {
-  id: Int
-  amount: Decimal
-  status: Status
-}
+    record(Expense) {
+        has(id, Int)
+        has(amount, Decimal)
+        has(status, Status)
+    }
 
-state {
-  expenses: List Expense = []
-  phase: Phase = Open
-}
+    state {
+        has(expenses, List(Expense), listOf())
+        has(phase, Phase, Open)
+    }
 
-screen {
-  button bump "Bump"
-  button fine "Fine"
-}
+    screen {
+        button(bump, "Bump")
+        button(fine, "Fine")
+    }
 
-always {
-  - an @Expense whose @status was @Approved never changes
-  - @phase only changes from @Open to @Solved, from @Solved to @Closed
-}
+    always {
+        rule("an @Expense whose @status was @Approved never changes")
+        rule("@phase only changes from @Open to @Solved, from @Solved to @Closed")
+    }
 
-example "x" {
-  click fine
+    example("x") {
+        click(fine)
+    }
 }
 `;
   const parsed = parse(screenSpec);
@@ -206,42 +208,43 @@ example "x" {
 // at the run of recurring work. The general check is a stand-in for the stage's.
 const apiDir = mkdtempSync(join(tmpdir(), "changes-api-"));
 try {
-  const ledger = `app Ledger {
-  "x"
-}
+  const ledger = `app(Ledger) {
+    purpose("x")
+    language(2)
 
-profile api
+    profile(api)
 
-record Deposit {
-  id: Int
-  amount: Decimal
-}
+    record(Deposit) {
+        has(id, Int)
+        has(amount, Decimal)
+    }
 
-state {
-  stored balance: Decimal = 0
-  stored deposits: List Deposit = []
-}
+    state {
+        stored(balance, Decimal, 0)
+        stored(deposits, List(Deposit), listOf())
+    }
 
-endpoint deposit POST "/deposits" {
-  body amount: Decimal
-  answers 201
-  - add a @Deposit to @deposits with @id = the number of @deposits plus 1, @amount = the given @amount
-  - increase @balance by the given @amount
-  answer 201
-}
+    endpoint(deposit, POST, "/deposits") {
+        body(amount, Decimal)
+        answers(201)
+        step("add a @Deposit to @deposits with @id = the number of @deposits plus 1, @amount = the given @amount")
+        step("increase @balance by the given @amount")
+        answer("201")
+    }
 
-every 1d {
-  - decrease @balance by 1
-}
+    every(1d) {
+        step("decrease @balance by 1")
+    }
 
-always {
-  - @balance is @balance before plus the sum of @amount over the new @deposits
-  - a @Deposit's @amount never changes
-}
+    always {
+        rule("@balance is @balance before plus the sum of @amount over the new @deposits")
+        rule("a @Deposit's @amount never changes")
+    }
 
-example "a deposit" {
-  call deposit with amount = 5
-  see deposit.status = 201
+    example("a deposit") {
+        call(deposit, amount = 5)
+        see(deposit.status, 201)
+    }
 }
 `;
   const parsed = parse(ledger);

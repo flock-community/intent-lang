@@ -133,31 +133,31 @@ import { targetModule } from "../compiler/targets/index.ts";
 // ---------------------------------------------------------------- v73: the checker: orders on nothing, the spelling of values and `anyone`
 {
   const dir = mkdtempSync(join(tmpdir(), "access-v73-"));
-  const spec = (access: string, extra = "") => `app A {\n  "t"\n}\nprofile api\n\nrecord Ticket {\n  id: Int\n  assignee: Text or nothing = nothing\n  status: Status = Open\n}\nchoice Status: Open | Archived\n\nstate {\n  tickets: List Ticket = []\n  limit: Int or nothing = nothing\n}\n\nlayer auth = std.http.apiKey {\n  keys = table {\n    secret | owner\n    "k-ann" | "Ann"\n  }\n}\n${extra}\naccess {\n${access}\n}\n\nendpoint health GET "/health" {\n  answer 200 with "ok"\n}\n\nendpoint take POST "/tickets/{id}/take" {\n  path id: ref Ticket\n  query amount: Int or nothing\n  answer 200 with "ok"\n}\n`;
+  const spec = (access: string, extra = "") => `app(A) {\n    purpose("t")\n    language(2)\n    profile(api)\n\n    record(Ticket) {\n        has(id, Int)\n        has(assignee, Maybe(Text), nothing)\n        has(status, Status, Open)\n    }\n    choice(Status, Open, Archived)\n\n    state {\n        has(tickets, List(Ticket), listOf())\n        has(limit, Maybe(Int), nothing)\n    }\n\n    behind(auth, std.http.apiKey) {\n        set(keys) {\n            columns(secret, owner)\n            row("k-ann", "Ann")\n        }\n    }\n${extra}\n    access {\n${access}\n    }\n\n    endpoint(health, GET, "/health") {\n        answer("200 with 'ok'")\n    }\n\n    endpoint(take, POST, "/tickets/{id}/take") {\n        path(id, ref(Ticket))\n        query(amount, Maybe(Int))\n        answer("200 with 'ok'")\n    }\n}\n`;
   const check = (access: string) => {
     const f = join(dir, `a${Math.random().toString(36).slice(2)}.intent.dsl`);
     writeFileSync(f, spec(access));
     return load(f, { ignoreLock: true }).diagnostics;
   };
   try {
-    const order = check("  - anyone, without a key, may call @health\n  - any caller may call @take when @amount is at most 100");
+    const order = check(`        rule("anyone, without a key, may call @health")\n        rule("any caller may call @take when @amount is at most 100")`);
     assert.ok(order.some((d) => d.code === "NOTHING" && /amount/.test(d.message)), "an order on a `T or nothing` param is NOTHING");
-    const orderState = check("  - anyone, without a key, may call @health\n  - any caller may call @take when @id is at most @limit");
+    const orderState = check(`        rule("anyone, without a key, may call @health")\n        rule("any caller may call @take when @id is at most @limit")`);
     assert.ok(orderState.some((d) => d.code === "NOTHING" && /limit/.test(d.message)), "an order on a `T or nothing` state field is NOTHING");
-    const eq = check("  - anyone, without a key, may call @health\n  - any caller may call @take when that ticket's @assignee is not the @caller and that ticket's @status is not @Archived");
+    const eq = check(`        rule("anyone, without a key, may call @health")\n        rule("any caller may call @take when that ticket's @assignee is not the @caller and that ticket's @status is not @Archived")`);
     assert.deepEqual(eq.filter((d) => d.level === "error").map((d) => `${d.code}: ${d.message}`), [], "`is not the @caller` on a `T or nothing` and the field form check clean");
     assert.ok(!eq.some((d) => d.code === "SPELLING"));
-    const old = check("  - anyone may call @health\n  - any caller may call @take when that ticket is not @Archived");
+    const old = check(`        rule("anyone may call @health")\n        rule("any caller may call @take when that ticket is not @Archived")`);
     assert.deepEqual(old.filter((d) => d.level === "error").map((d) => d.code), [], "the old spellings still read");
     const sp = old.filter((d) => d.code === "SPELLING").map((d) => d.message);
     assert.ok(sp.some((m) => m.startsWith("`anyone may call` is written `anyone, without a key, may call`") && /`intent fix` rewrites it\)$/.test(m)), sp.join("\n"));
     assert.ok(sp.some((m) => m.startsWith("`that ticket is not @Archived` is written `that ticket's @status is not @Archived`")), sp.join("\n"));
     const { fixText } = await import("../compiler/fix.ts");
-    const fixed = fixText(spec("  - anyone may call @health\n  - any caller may call @take when that ticket is not @Archived"));
+    const fixed = fixText(spec(`        rule("anyone may call @health")\n        rule("any caller may call @take when that ticket is not @Archived")`));
     assert.match(fixed.out, /- anyone, without a key, may call @health\n/);
     assert.match(fixed.out, /when that ticket's @status is not @Archived\n/);
     assert.equal(fixText(fixed.out).out, fixed.out, "fix is idempotent");
-    const wrong = check("  - anyone, without a key, may call @health\n  - any caller may call @take when that ticket's @assignee is @Archived");
+    const wrong = check(`        rule("anyone, without a key, may call @health")\n        rule("any caller may call @take when that ticket's @assignee is @Archived")`);
     assert.ok(wrong.some((d) => d.code === "TYPE" && /not a choice/.test(d.message)), "the field form needs a choice field");
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -184,8 +184,8 @@ import { targetModule } from "../compiler/targets/index.ts";
     mkdirSync(join(proj, "lib/expenses"), { recursive: true });
     copyFileSync("apps/api/expenses-api.intent.dsl", join(proj, "lib/base/expensesApp.intent.dsl"));
     for (const f of ["expenses.intent.dsl", "expensesApi.intent.dsl"]) copyFileSync(join("lib/expenses", f), join(proj, "lib/expenses", f));
-    const child = (rules: string) => `app MyExpenses {\n  "Our expenses api."\n}\nlanguage 1\nextends base.expensesApp\n\naccess {\n${rules}\n}\n`;
-    writeFileSync(join(proj, "child.intent.dsl"), child('  - any caller may call @approveExpense when that expence\'s @submitter is the @caller\n  - an @Employee may call @rejectExpense when that expense\'s @submiter is the @caller'));
+    const child = (rules: string) => `app(MyExpenses) {\n    purpose("Our expenses api.")\n    language(2)\n    extends(base.expensesApp)\n\n    access {\n${rules}\n    }\n}\n`;
+    writeFileSync(join(proj, "child.intent.dsl"), child(`        rule("any caller may call @approveExpense when that expence's @submitter is the @caller")\n        rule("an @Employee may call @rejectExpense when that expense's @submiter is the @caller")`));
     // The project root is where a process starts: load the child from there.
     const { execFileSync } = await import("node:child_process");
     const here = new URL("..", import.meta.url).pathname;
@@ -199,7 +199,7 @@ import { targetModule } from "../compiler/targets/index.ts";
     `], { cwd: proj, encoding: "utf8" }));
     const bad = run();
     assert.deepEqual(bad.errs, ["8:UNKNOWN_NAME", "9:UNKNOWN_NAME"], "a refinement's misspelt conditions are errors on their own lines");
-    writeFileSync(join(proj, "child.intent.dsl"), child("  - an @Employee may call @rejectExpense when that expense's @submitter is the @caller"));
+    writeFileSync(join(proj, "child.intent.dsl"), child(`        rule("an @Employee may call @rejectExpense when that expense's @submitter is the @caller")`));
     const good = run();
     assert.equal(good.all, 0);
     assert.deepEqual(good.last.conds, [{ k: "caller", from: "row", record: "Expense", path: [{ field: "submitter" }], in: false, not: false }]);

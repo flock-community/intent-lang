@@ -15,40 +15,40 @@ const app = (src: string) => {
 };
 
 // The same app, with the record's `subject` a Text or an Int, and the state fields in either order.
-const spec = (subject: string, order = false) => `app Units {
-  "A tiny app for testing units."
-}
-language 1
+const spec = (subject: string, order = false) => `app(Units) {
+    purpose("A tiny app for testing units.")
+    language(2)
 
-record Ticket {
-  id: Int
-  subject: ${subject}
-}
+    record(Ticket) {
+        has(id, Int)
+        has(subject, ${subject})
+    }
 
-state {
-${order ? `  picked: Text = ""
-  count: Int = 0` : `  count: Int = 0
-  picked: Text = ""`}
-  tickets: List Ticket = []
-}
+    state {
+${order ? `        has(picked, Text, "")
+        has(count, Int, 0)` : `        has(count, Int, 0)
+        has(picked, Text, "")`}
+        has(tickets, List(Ticket), listOf())
+    }
 
-derive {
-  total = the number of @tickets
-}
+    derive {
+        let(total, "the number of @tickets")
+    }
 
-screen {
-  text total = @total
-  button up "+"
-}
+    screen {
+        text(total, is = "@total")
+        button(up, "+")
+    }
 
-on click up {
-  - increase @count by 1
-}
+    on(click, up) {
+        step("increase @count by 1")
+    }
 
-example "up" {
-  see total = "0"
-  click up
-  see total = "0"
+    example("up") {
+        see(total, "0")
+        click(up)
+        see(total, "0")
+    }
 }
 `;
 
@@ -76,7 +76,7 @@ for (const k of ["derive total", "element total"])
 assert.ok(d.clean.includes("on click up"), "`on click up` is untouched");
 
 // Removing a unit dirties what depended on it.
-const removed = diffUnits(a, units(app(spec("Text").replace("  total = the number of @tickets\n", ""))));
+const removed = diffUnits(a, units(app(spec("Text").replace('        let(total, "the number of @tickets")\n', ""))));
 assert.ok(removed.removed.includes("derive total"), "the gone derive is reported removed");
 assert.ok(removed.dirty.includes("element total"), "the element that read it is dirty");
 
@@ -89,53 +89,55 @@ assert.equal(orderByDirty([trace("a"), trace("up")], ["on click up"])[0][0].targ
 
 // An incremental rewrite is only for region units: an element or other behaviour unit without a
 // region (a label change) needs a full build, so nothing changes silently.
-const elementEdit = app(spec("Text").replace('button up "+"', 'button up "++"'));
+const elementEdit = app(spec("Text").replace('button(up, "+")', 'button(up, "++")'));
 assert.equal(planIncremental(elementEdit, { code: "", units: a }), undefined, "an element change needs a full build");
-const handlerEdit = app(spec("Text").replace("- increase @count by 1", "- increase @count by 2"));
+const handlerEdit = app(spec("Text").replace('step("increase @count by 1")', 'step("increase @count by 2")'));
 assert.ok(planIncremental(handlerEdit, { code: "", units: a }), "a handler change can be rewritten in place");
 
 // A rule is prose the compiler reads for everything: changing one rewrites all behaviour.
-const ruled = (word: string) => `app Ruled {
-  "Rules."
-}
+const ruled = (word: string) => `app(Ruled) {
+    purpose("Rules.")
+    language(2)
 
-state {
-  count: Int = 0
-}
+    state {
+        has(count, Int, 0)
+    }
 
-screen {
-  text count
-  button up "+"
-}
+    screen {
+        text(count)
+        button(up, "+")
+    }
 
-rules {
-  - the count is shown at the ${word} of the page
-}
+    rules {
+        rule("the count is shown at the ${word} of the page")
+    }
 
-on click up {
-  - increase @count by 1
+    on(click, up) {
+        step("increase @count by 1")
+    }
 }
 `;
 const rd = diffUnits(units(app(ruled("end"))), units(app(ruled("start"))));
 assert.deepEqual(rd.dirty, ["element count", "element up", "on click up"], "a changed rule dirties every behaviour unit");
 
 // Several screens may reuse a name: each screen's element is its own unit (`about/title`).
-const screens = units(app(`app Screens {
-  "Two screens."
-}
+const screens = units(app(`app(Screens) {
+    purpose("Two screens.")
+    language(2)
 
-screen home "/" {
-  text title = "Home"
-  button back "Back"
-}
+    screen(home, "/") {
+        text(title, "Home")
+        button(back, "Back")
+    }
 
-screen about "/about" {
-  text title = "About"
-  button back "Back"
-}
+    screen(about, "/about") {
+        text(title, "About")
+        button(back, "Back")
+    }
 
-on click back {
-  - go back
+    on(click, back) {
+        step("go back")
+    }
 }
 `));
 assert.deepEqual(screens.filter((u) => u.kind === "element").map((u) => u.key), ["element home/title", "element home/back", "element about/title", "element about/back"], "one unit per screen's element");

@@ -11,50 +11,50 @@ import { scaffoldApi } from "../compiler/api.ts";
 import { scaffoldLayer } from "../compiler/layer.ts";
 import { targetModule } from "../compiler/targets/index.ts";
 
-const SPEC = (access: boolean) => `app Pings {
-  "Key holders hear pings; a key can be revoked."
-}
-language 1
+const SPEC = (access: boolean) => `app(Pings) {
+    purpose("Key holders hear pings; a key can be revoked.")
+    language(2)
 
-profile api
+    profile(api)
 
-layer auth = std.http.apiKey {
-  keys = apiKeys
-}
+    behind(auth, std.http.apiKey) {
+        set(keys, apiKeys)
+    }
 
-record Ping {
-  n: Int
-}
+    record(Ping) {
+        has(n, Int)
+    }
 
-event pinged: Ping
+    event(pinged, Ping)
 
-state {
-  stored apiKeys: List ApiKey = table {
-    secret    | owner
-    "k-ann-1" | "Ann"
-    "k-bob-2" | "Bob"
-  }
-}
-${access ? "\naccess {\n  - any caller may call @ping and @revoke\n  - any caller may hear every event\n}\n" : ""}
-endpoint ping POST "/ping" {
-  returns Ping
-  - publish @pinged with a @Ping with @n = 1
-  answer 200 with a @Ping with @n = 1
-}
+    state {
+        stored(apiKeys, List(ApiKey)) {
+            columns(secret, owner)
+            row("k-ann-1", "Ann")
+            row("k-bob-2", "Bob")
+        }
+    }
+${access ? '\n    access {\n        rule("any caller may call @ping and @revoke")\n        rule("any caller may hear every event")\n    }\n' : ""}
+    endpoint(ping, POST, "/ping") {
+        returns(Ping)
+        step("publish @pinged with a @Ping with @n = 1")
+        answer("200 with a @Ping with @n = 1")
+    }
 
-endpoint revoke POST "/revoke" {
-  body owner: Text
-  returns Ping
-  - remove from @apiKeys every api key whose @owner is @owner
-  answer 200 with a @Ping with @n = 0
-}
+    endpoint(revoke, POST, "/revoke") {
+        body(owner, Text)
+        returns(Ping)
+        step("remove from @apiKeys every api key whose @owner is @owner")
+        answer("200 with a @Ping with @n = 0")
+    }
 
-example "a ping" {
-  call ping as "Ann"
-  see ping.status = 200
-  see pinged.body.n = 1
-  call revoke as "Ann" with owner = "Bob"
-  see revoke.status = 200
+    example("a ping") {
+        call(ping, as("Ann"))
+        see(ping.status, 200)
+        see(pinged.body.n, 1)
+        call(revoke, as("Ann"), owner = "Bob")
+        see(revoke.status, 200)
+    }
 }
 `;
 

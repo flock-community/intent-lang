@@ -27,7 +27,27 @@ try {
 }
 
 // A reference that may be nothing: its lookup passes nothing through.
-const optional = `app O {\n  "x"\n}\n\nrecord T {\n  id: Int\n}\n\nrecord C {\n  t: ref T or nothing\n}\n\nstate {\n  ts: List T = []\n}\n\nscreen {\n  text a = "a"\n}\n`;
+const optional = `app(O) {
+    purpose("x")
+    language(2)
+
+    record(T) {
+        has(id, Int)
+    }
+
+    record(C) {
+        has(t, Maybe(ref(T)))
+    }
+
+    state {
+        has(ts, List(T), listOf())
+    }
+
+    screen {
+        text(a, "a")
+    }
+}
+`;
 const odir = mkdtempSync(join(tmpdir(), "refnav-opt-"));
 try {
   writeFileSync(join(odir, "o.intent.dsl"), optional);
