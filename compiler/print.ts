@@ -2,7 +2,8 @@
 // the same spec — whatever its formatting or imports — gives the same bytes. `intent expand`.
 import type { App, Binding, Element, Literal, Step, Stmt } from "./ast.ts";
 import { LINE_BASE } from "./ast.ts";
-import { EXPANDED_LINE, typeToString } from "./parse.ts";
+import { EXPANDED_LINE } from "./parse.ts";
+import { lineType as typeToString } from "./words.ts";
 import { toBraces } from "./braces.ts";
 import { raise } from "./dsl/raise.ts";
 import { codeSize } from "./alphabets.ts";
@@ -179,7 +180,7 @@ export function printCore(app: App): string {
   const els = (xs: Element[]): boolean => xs.some((e) => e.name.includes(".") || els(e.children));
   if (app.state.some((f) => f.name.includes(".")) || app.derive.some((d) => d.name.includes(".")) || els(app.screen)) out.push(EXPANDED_LINE);
   block([`${app.kind ?? "app"} ${app.name}`, ...app.purpose.map((p) => `  ${q(p)}`)]);
-  // Forms added after language 1 (from this spec or a bundle it imports) need their version on the line.
+  // Some forms (from this spec or a bundle it imports) need their version on the line.
   const seen = new Set<object>();
   const hasMap = (v: unknown): boolean => {
     if (!v || typeof v !== "object" || seen.has(v)) return false;

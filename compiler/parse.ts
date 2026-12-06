@@ -10,7 +10,7 @@ import { checkFit } from "./fit.ts";
 import { ALPHABETS, ALPHABET_NAMES } from "./alphabets.ts";
 import { checkDraws } from "./draws.ts";
 import { checkAccess, parseRule } from "./access.ts";
-import { canonicalJson, literalJson, parseString, suggest, typeToString } from "./words.ts";
+import { canonicalJson, lineType, literalJson, parseString, suggest, typeToString } from "./words.ts";
 export { parseString, suggest, typeToString };
 import { withStdQuality } from "./quality.ts";
 import { isDsl, lower } from "./dsl/lower.ts";
@@ -754,7 +754,7 @@ export function jobScreen(app: App, err: Err) {
     const t = f.type.k === "Maybe" ? f.type.of : f.type;
     if (t.k === "List" && t.of.k === "Named" && records.has(t.of.name))
       app.screen.push({ kind: "list", name: f.name, of: t.of.name, children: records.get(t.of.name)!.fields.filter((x) => plain(x.type)).map((x) => ({ kind: "text" as const, name: x.name, children: [], line: f.line })), line: f.line });
-    else if (t.k === "List" && plain(t.of)) app.screen.push({ kind: "list", name: f.name, of: typeToString(t.of), children: [], line: f.line });
+    else if (t.k === "List" && plain(t.of)) app.screen.push({ kind: "list", name: f.name, of: lineType(t.of), children: [], line: f.line });
     else if (plain(f.type)) app.screen.push({ kind: "text", name: f.name, children: [], line: f.line });
   }
 }
@@ -2027,7 +2027,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         } else if (!el.expr) {
           const f = st;
           if (!f && !derived.has(el.name)) err(el.line, "UNKNOWN_NAME", `\`list(${el.name}, of = ${el.of})\` shows nothing: declare state or derive \`${el.name}\`, or write \`list(${el.name}, of = ${el.of}, is = "…")\``);
-          else if (f && !(f.type.k === "List" && typeToString(f.type.of) === el.of))
+          else if (f && !(f.type.k === "List" && lineType(f.type.of) === el.of))
             err(el.line, "BAD_BINDING", `state \`${el.name}\` must be \`List(${el.of})\` (is ${typeToString(f.type)})`);
         }
         break;

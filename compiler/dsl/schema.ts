@@ -1,4 +1,4 @@
-// The schema of language 2: every keyword of an Intent spec written in dsl-lang, the block it takes and
+// The schema of the language: every keyword of an Intent spec written in dsl-lang, the block it takes and
 // where it may stand. `.dsl/intent.json` is this schema as dsl-lang reads it (https://dsl-lang.io/docs/schemas):
 // an editor with the dsl-lang language server checks and completes every `*.intent.dsl` against it, and the
 // compiler checks a spec against it before it reads one word (lower.ts). `intent schema` prints it;
@@ -11,7 +11,7 @@ export const ROOTS = ["app", "bundle", "contract", "layer", "platform"];
 export const ELEMENTS = ["heading", "text", "field", "button", "checkbox", "select", "list", "section", "progress", "use", "slot"];
 /** What an example says of an element: `see(add, disabled)`. */
 export const STATES = ["disabled", "enabled", "hidden", "shown", "checked", "unchecked"];
-/** What `steer(api, fault)` makes an api do, and how the core form writes it. */
+/** What `steer(api, fault)` makes an api do, and how the compiler's lines write it. */
 export const FAULTS: Record<string, string> = { loseRequest: "lose request", loseAnswer: "lose answer", duplicate: "duplicate", slow: "slow", restartAfterEffect: "restart after effect", expireKeys: "expire keys", fail: "fail" };
 
 const FACTS = ["visibleWhen", "enabledWhen", "tone", "look"];

@@ -22,13 +22,13 @@ export interface Host {
 
 /** The host apps of a bundle's components that have examples. */
 export function componentHosts(bundleText: string, bundle: App): Host[] {
-  // A language 2 bundle is read in its core form: the same lines, so every diagnostic still points into the bundle.
+  // A bundle is read in the compiler's own lines: the same lines, so every diagnostic still points into the bundle.
   const plain = isDsl(bundleText);
   if (plain) bundleText = lower(bundleText).text;
   return bundle.components.filter((c) => c.body?.examples.length).map((c) => host(bundleText, c, plain));
 }
 
-/** `plain`: the bundle's text has no braces (the core form of a language 2 bundle), so the host's own lines have none either. */
+/** `plain`: the bundle's text has no braces (the compiler's own lines of a bundle), so the host's own lines have none either. */
 function host(bundleText: string, comp: Component, plain = false): Host {
   const name = `${comp.name}Examples`;
   // The instance is named after the component, unless that is a word of the language (`table`, `list`).

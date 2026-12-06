@@ -1,29 +1,24 @@
-// Language 2: a spec written in dsl-lang (`*.intent.dsl`): every statement is `keyword(arguments) { block }`,
-// and `.dsl/intent.json` (schema.ts) says which keyword stands where. This module reads such a spec and
-// lowers it to the core form the parser reads (parse.ts), one statement for one line, so every diagnostic,
-// source map and trace keeps the line of the spec. The core form is also what the compiler prints and the
-// LLM reads (print.ts), so a language 2 spec builds the same app as its language 1 twin.
+// A spec is written in dsl-lang (`*.intent.dsl`): every statement is `keyword(arguments) { block }`, and
+// `.dsl/intent.json` (schema.ts) says which keyword stands where. This module reads a spec and lowers it to
+// the compiler's own lines, which parse.ts turns into the app: one statement for one line, so every
+// diagnostic, source map and trace keeps the line of the spec. Those lines are never shown.
 import type { Diagnostic } from "../ast.ts";
 import { checkSchema, parseDsl, type DslArgument, type DslCall, type DslValue } from "./syntax.ts";
 import { FAULTS, ROOTS, SCHEMA, STATES, USAGE } from "./schema.ts";
 
-/**
- * The editions of this form, and the line each is read as in the core form. A language 2 spec may use
- * every form of the language (the parser marks it, `edition`), so the core line is the plain `language 1`:
- * the canonical spec then names a newer version only when a form in it needs one, as its language 1 twin does.
- */
+/** The versions of the language (`language(2)`), and the version line each has in the compiler's own lines. */
 export const CORE_LANGUAGE: Record<string, string> = { "2": "1.1" };
 
-/** Is this text a language 2 spec? Its first statement is a root keyword with its name in parentheses: `app(Counter) {`. */
+/** Is this text a spec? Its first statement is a root keyword with its name in parentheses: `app(Counter) {`. */
 export function isDsl(src: string): boolean {
   return new RegExp(`^(?:\\s|//[^\\n]*|/\\*[\\s\\S]*?\\*/)*(?:${ROOTS.join("|")})\\s*\\(`).test(src);
 }
 
-/** A text as the core form writes it. */
+/** A text as the compiler's lines write it. */
 export const q = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\t/g, "\\t")}"`;
 
 /**
- * A sentence as the core form writes it. In a language 2 spec a sentence is a string, and a text inside it
+ * A sentence as the compiler's lines write it. In a spec a sentence is a string, and a text inside it
  * stands between single quotes: `"set @toast to 'Reply sent'"`. A `'` opens a text at the start of the
  * sentence or after a space, `(`, `[`, `{`, `,`, `:` or `=`, and the text ends at the next `'` that no letter
  * or digit follows (so `that chore's @steps` and `'Don't stop'` read as they should). A text between
@@ -61,7 +56,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     diagnostics.push({ level: "error", code, line: v?.range.start.line ?? 1, col: v?.range.start.column ?? 1, message });
   // The parser may say one thing twice of one place: say it once.
   for (const p of file.problems.filter((p, i, all) => all.findIndex((o) => o.range.start.line === p.range.start.line && o.message === p.message) === i)) err(p, p.message);
-  /** The column each line's statement starts at: where a diagnostic of the core form points. */
+  /** The column each line's statement starts at: where a diagnostic on that line points. */
   const columns = new Map<number, number>();
   if (file.problems.length) return { text: "", diagnostics, fatal: true, columns };
   // The statements the schema does not allow are not lowered: one mistake, one error.
@@ -76,7 +71,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
   const emit = (s: DslValue, indent: number, text: string) => {
     const i = s.range.start.line - 1;
     if (out[i] !== undefined) return void err(s, "one statement per line: a statement starts on a line of its own");
-    // A `#` outside a text would start a comment in the core form.
+    // A `#` outside a text would start a comment in the compiler's lines.
     let inStr = false;
     for (let k = 0; k < text.length; k++) {
       if (inStr && text[k] === "\\") k++;
@@ -252,7 +247,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     if (!values.length) a.fail(s, "`set` needs a value");
     if (n !== undefined && a.done() && values.every((x) => x !== undefined)) emit(s, indent, `${n} = ${values.join(", ")}`);
   };
-  /** `has(name, Type, default)`, with `key`, `stored` or `param` before it in the core form. */
+  /** `has(name, Type, default)`, with `key`, `stored` or `param` before it in the compiler's lines. */
   const field = (s: DslCall, indent: number, prefix = "", needsDefault = false) => {
     const a = new Args(s);
     const n = name(a.need("a name"), a);
@@ -898,7 +893,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     }
   }
 
-  // A comment at the end of a statement's line is its note, as `# …` is in the core form.
+  // A comment at the end of a statement's line is its note, as `# …` is in the compiler's lines.
   for (const c of file.comments) {
     const i = c.range.start.line - 1;
     if (!c.block && out[i] !== undefined && c.text) out[i] += `  # ${c.text}`;

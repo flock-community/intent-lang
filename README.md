@@ -64,31 +64,28 @@ todo list, `always` rules, reusable components and designs, improving someone el
 HTTP API with a contract, layers for CORS and API keys, a screen that talks to the API and
 follows other people's changes, and signing in with a key. Every snippet is from a real spec.
 
-What the language covers (Intent 1):
+What the language covers:
 
 | | |
 |---|---|
-| Screens | state, derived values, lists of records and of plain values, lists inside list rows, records that refer to each other (`ref`, followed with `'s`), `T or nothing` with checked handling, several screens, templates, handlers, a clock, random values drawn from a type |
+| Screens | state, derived values, lists of records and of plain values, lists inside list rows, records that refer to each other (`ref(T)`, followed with `'s`), `Maybe(T)` with checked handling, several screens, templates, handlers, a clock, random values drawn from a type |
 | Rules | examples, `always` rules on the screen, sentences over the data, rules over changes (`never goes down`, `only changes from @A to @B`) |
-| Looks | a `design`, presentations (`as table`, `as sidebar`), `look "…"` in words, styled builds checked in a browser |
-| Reuse | bundles, behaviour components (`use pager = Pager`), refinement (`extends`, `override`), a registry with computed versions |
-| APIs | `profile api`, endpoints, contracts with every answer and event, layers (`std.http.cors`, `std.http.apiKey`, `std.http.secure`), `access` rules the harness enforces and audits, effects that happen once |
-| Screens + APIs | `uses <contract>`, calls and answers, events from other clients, client layers (`through std.http.sendKey`), agreement (`through std.actions`) |
-| Hosts | jobs without a screen (`profile job`), `sizes`, a manifest of what an app uses |
+| Looks | a `design`, presentations (`as = table`, `as = sidebar`), `look("…")` in words, styled builds checked in a browser |
+| Reuse | bundles, behaviour components (`use(pager, Pager)`), refinement (`extends`, `override`), a registry with computed versions |
+| APIs | `profile(api)`, endpoints, contracts with every answer and event, layers (`std.http.cors`, `std.http.apiKey`, `std.http.secure`), `access` rules the harness enforces and audits, effects that happen once |
+| Screens + APIs | `uses(<contract>)`, calls and answers, events from other clients, client layers (`through(std.http.sendKey)`), agreement (`through(std.actions)`) |
+| Hosts | jobs without a screen (`profile(job)`), `sizes`, a manifest of what an app uses |
 
-**The language is language 2**: a spec is a file `<name>.intent.dsl` that says `language(2)`. It is
-what Intent 1 (`language 1`, the first stable version) meant, written in dsl-lang: language 1 itself
-is no longer read, and `intent upgrade old.intent` writes a language 1 spec as language 2, keeping
-the rewrite only when it means the same. A spec that checks and passes its examples keeps doing so,
-with the same meaning: [`docs/STABILITY.md`](docs/STABILITY.md) is the promise. The versions v1–v73
-and language 1 are the history in [`docs/CHANGELOG.md`](docs/CHANGELOG.md); the phases below tell it,
-and quote the spellings of their time.
+**The language is language 2**: a spec is a file `<name>.intent.dsl`, written in dsl-lang, that
+says `language(2)` after its `purpose`. It is the only version. A spec that checks and passes its
+examples keeps doing so, with the same meaning: [`docs/STABILITY.md`](docs/STABILITY.md) is the
+promise. How the language got here is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md); the phases below
+tell it, and quote sentences and names in the spelling of their time.
 
-- How a spec is written, keyword by keyword: [`docs/LANGUAGE2.md`](docs/LANGUAGE2.md).
-- What a spec means (the defaults, the checks, what a sentence may say):
-  [`docs/LANGUAGE.md`](docs/LANGUAGE.md). It is also the compiler's prompt, so it shows the form the
-  compiler lowers a spec to and the model reads (`intent expand` prints it).
-  The commands, locking, the registry and the checker's codes: [`docs/TOOLS.md`](docs/TOOLS.md).
+- The reference, [`docs/LANGUAGE.md`](docs/LANGUAGE.md): how a spec is written (§10 lists every
+  keyword) and what it means (the defaults, the checks, what a sentence may say). It is also the
+  compiler's prompt.
+- The commands, locking, the registry and the checker's codes: [`docs/TOOLS.md`](docs/TOOLS.md).
 - Example specs of increasing difficulty: [`apps/`](apps) (37 screens and jobs) and [`apps/api/`](apps/api) (12 APIs).
 - `language.md` is the earlier, broader v0.1 design (in Dutch). This project is its app profile.
 
@@ -107,7 +104,6 @@ npm ci                                              # Node 22+; the compiler's t
 npx playwright install chromium                     # the browser the examples and browser tests run in
 node compiler/cli.ts doctor                         # is this machine and project ready to build?
 node compiler/cli.ts check apps/*.intent.dsl            # syntax + consistency checker (add --json for editors)
-node compiler/cli.ts upgrade old.intent              # a language 1 spec, written as language 2 (old.intent.dsl)
 node compiler/cli.ts review apps/09-board.intent.dsl    # what does the spec leave to defaults? (1 LLM call)
 node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec exactly as the compiler reads it
 node compiler/cli.ts build apps/02-todo.intent.dsl      # → runs/single/02-todo/{elm,ts}/index.html
@@ -153,7 +149,7 @@ compiler {
 }
 ```
 
-`intent.lock` pins the language (`@language 1 sha256:…`, the reference's hash) and the model. A
+`intent.lock` pins the language (`@language 2 sha256:…`, the reference's hash) and the model. A
 changed model is a `LOCK` warning for `intent check`, and `intent build` and `intent converge`
 refuse until `intent lock` has pinned it again.
 
@@ -176,7 +172,7 @@ The idea: **take away every degree of freedom that does not need judgement**, an
 the rest.
 
 ```
- .intent ──► parse + check ──► IR ──► generated per target (deterministic, not LLM):
+ .intent.dsl ─► parse + check ─► IR ─► generated per target (deterministic, not LLM):
              (errors with            • domain types, Screen record, Event type
               line:col and           • toNode / fromWire, renderer, test driver
               suggestions)           • Fmt helpers (formatting, parsing, rounding)
@@ -210,7 +206,7 @@ the rest.
 
 `converge` builds every spec N times per target, independently, then replays user
 sessions on every build and compares the screens after every action. Screens, screens that call an
-API, APIs (`profile api`) and layers all converge: an API's sessions are random calls from its
+API, APIs (`profile(api)`) and layers all converge: an API's sessions are random calls from its
 contract, a layer's random requests, and all of them compare the answers they get.
 
 - **Blind sessions** are generated from the spec alone, before any build exists.
@@ -316,32 +312,34 @@ dropped. The pipeline showed the drop, and counting Kit references per build exp
 
 ## Phase 3: reuse — bundles, behaviour components, lockfile, source map
 
-Specs can now reuse specs. A **bundle** (`lib/std/list.intent.dsl`, starting with `bundle std.list`)
-holds records, choices, components and a design. An app pulls it in with `import std.list`.
+Specs can now reuse specs. A **bundle** (`lib/std/list.intent.dsl`, starting with `bundle(std.list)`)
+holds records, choices, components and a design. An app pulls it in with `import(std.list)`.
 
 ```
-component Pager as footer "The page info on the left; previous and next on the right." {
-  param items "the list to show one page at a time"
-  param size = 5
-  state {
-    page: Int = 1
-  }
-  derive {
-    visible = the @items on page @page, @size per page
-  }
-  screen {
-    text pageInfo = "Page {page} of {pageCount}"
-    button next "Next" as secondary {
-      enabled when @page is below @pageCount
+component(Pager, "The page info on the left; the previous and next buttons on the right.", as = footer) {
+    param(items, doc = "the list to show one page at a time: a state or derived list")
+    param(size, default = 5)
+    state {
+        has(page, Int, 1)
     }
-  }
-  on click next {
-    - increase @page by 1
-  }
+    derive {
+        let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
+        let(current, "the smaller of @page and @pageCount")
+        let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
+    }
+    screen {
+        text(pageInfo, "Page {current} of {pageCount}")
+        button(next, "Next", as = secondary) {
+            enabledWhen("@current is below @pageCount")
+        }
+    }
+    on(click, next) {
+        step("set @page to @current + 1")
+    }
 }
 ```
 
-An app uses it with `use pager = Pager` and bindings in its block (`items = sorted`). The
+An app uses it with `use(pager, Pager)` and bindings in its block (`set(items, sorted)`). The
 compiler expands this deterministically: names become `pager.next`, `pager.page`, and the
 DOM gets `data-el="pager.next"`.
 
@@ -656,7 +654,7 @@ request that differed), which is fixed.
 ## Phase 7: toward language 1 (v59–v73)
 
 Two reviews (v59 of v38–v58, v73 before the freeze) cut the language to one spelling per form.
-Every old spelling still reads, as a `SPELLING` warning that `intent fix` rewrites. What came in:
+What came in:
 
 - **Typed references** (v49, reworked in v59; followed since v66). `ticket: ref Ticket` holds the
   key of another record (its field marked `key`, or `id`); `its @ticket's @subject` follows it.
@@ -682,13 +680,14 @@ Every old spelling still reads, as a `SPELLING` warning that `intent fix` rewrit
   in turn and names the rules no example misses. An api whose key layer says who calls but that
   has no `access` block is `NO_ACCESS`, an error.
 - **Security and robustness** (v71, v72): an independent review of the compiler, harness and
-  runtime closed access and key holes; fuzzed and mutated specs no longer crash or hang the checker,
-  `intent fix` or the printer.
+  runtime closed access and key holes; fuzzed and mutated specs no longer crash or hang the checker
+  or the printer.
 - **Tools apart** (v73): the reference says only what the language is (106 KB as a prompt); the
   commands, locking and the checker's codes moved to [`docs/TOOLS.md`](docs/TOOLS.md).
 
-**Language 1** stamps v73 as the first stable version (see the top of this file and
-[`docs/STABILITY.md`](docs/STABILITY.md)). The final measurements on language 1:
+**Language 1** stamped v73 as the first stable version; language 2 is that language, written in
+dsl-lang (see the top of this file and [`docs/STABILITY.md`](docs/STABILITY.md)). The final
+measurements on language 1:
 
 | Round | Result |
 |---|---|
@@ -700,7 +699,7 @@ Every old spelling still reads, as a `SPELLING` warning that `intent fix` rewrit
 
 Round 4's authors found a harness bug (a screen could not be tested against an api that draws),
 nine checker bugs and a set of reference gaps; they are fixed in language 1 (see the changelog),
-and the larger wishes are candidates for 1.x.
+and the larger wishes are candidates for a later version.
 
 **Reviews** (`docs/reviews/`): the language review at v10 (`language-review.md`, the source of the
 structured grammar, references, invariants and versioned bundles), openouros as a real app at v21
@@ -712,9 +711,8 @@ at v36 (`scores/`).
 ## Layout
 
 ```
-docs/LANGUAGE.md      what the language means, in the compiler's own form (also sent to the LLM)
-docs/LANGUAGE2.md     the language as it is written: dsl-lang (`*.intent.dsl`), keyword by keyword
-.dsl/intent.json      the schema of language 2 (dsl-lang's; made by `intent schema`)
+docs/LANGUAGE.md      the reference: how a spec is written (dsl-lang, `*.intent.dsl`) and what it means (also sent to the LLM)
+.dsl/intent.json      the schema of the language (dsl-lang's; made by `intent schema --write`)
 docs/TOOLS.md         commands, locking, the registry, the checker's codes
 docs/STABILITY.md     what the language promises
 docs/CHANGELOG.md     v1–v73 and the next candidates
@@ -740,18 +738,17 @@ compiler/
   look.ts             stage 2: the LLM writes the Look; checked in the browser
   browser.ts          Playwright driver: DOM contract, fidelity, screenshots, boxes
   visual.ts           pixel diff, box agreement, contact sheets
-  dsl/                the language as written: the schema (schema.ts) and its check (syntax.ts; the parser is
-                      `@flock/dsl-lang`), a spec to the compiler's form line for line (lower.ts), and
-                      language 1 to language 2 (raise.ts, upgrade.ts: `intent upgrade`)
+  dsl/                the language as written: the grammar (schema.ts), the parser from `@flock/dsl-lang` plus
+                      the schema check (syntax.ts), each statement, line for line, to the compiler's internal
+                      representation (lower.ts), and the printer's step back to dsl-lang (raise.ts)
   load.ts             imports, bundles, intent.lock, source map
-  expand.ts           instantiating behaviour components (`use x = Component`)
+  expand.ts           instantiating behaviour components (`use(x, Component)`)
   print.ts            canonical printer (`intent expand`): what the LLM reads
   twin.ts             `intent build`: twin compilation, the build cache, providers first
   api.ts              api profile: the test driver (examples, random requests, restarts)
   calls.ts            screens that call APIs: endpoints, events, client layers (targets write the types)
   layer.ts            layers: binding params, the driver around a stub app, random requests
   quality.ts          quality rule sets (`std.quality` in quality/std.ts), apart from the checks
-  fix.ts              `intent fix`: rewrites of language 1 specs (older spellings), before `intent upgrade`
   changes.ts          rules over changes (`never goes down`, `only changes from`), checked by the harness
   draws.ts            random values: the draw forms, where they are, their checks
   access.ts           an api's `access` block: the rule grammar, its checks, the plan the harness enforces
@@ -783,6 +780,6 @@ runs/                 build outputs and reports (history.jsonl is kept)
 - Incremental builds (rebuild only what changed) are off by default. Measured on four apps, 10 of 10
   recorded edits kept a verified build (`runs/incremental-edits.md`), but on a larger app the model
   did not mark every handler and the build fell back to a full one. Every result above is from scratch.
-- What may come next, for `1.x` or `language 2`, is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md),
+- What may come next, as an addition to language 2 or in a next edition, is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md),
   "Next candidates": a terminal renderer of the same screens, trees and a third level of rows, access
   beyond v1 (field-level access, tenants, bearer tokens) and weighted draws.

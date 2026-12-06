@@ -3,7 +3,7 @@
 // sentences become `{pager.local}`; `{param}` anchors become the bound value.
 import { mapBody, mapRefs } from "./refs.ts";
 import type { App, Component, Element, Handler, Step, Type } from "./ast.ts";
-import { typeToString } from "./words.ts";
+import { lineType } from "./words.ts";
 
 type Err = (l: number, c: string, m: string, col?: number) => void;
 
@@ -85,7 +85,7 @@ function instantiate(app: App, comp: Component, use: Element, err: Err): Element
     if (!b || v === undefined || !QN.test(v)) continue;
     const t = typeOfName(v);
     if (!t) continue; // a type the expansion cannot see yet: the checker reads the expanded sentences
-    const said = typeToString(t);
+    const said = lineType(t);
     const holes: string[] = [];
     const re = new RegExp(`^${p.type.replace(/[.*+?^$()|[\]\\]/g, "\\$&").split(/\b/).map((w) => ((comp.typeParams ?? []).includes(w) ? (holes.push(w), "([A-Z][A-Za-z0-9]*)") : w)).join("")}$`);
     const m = said.match(re);

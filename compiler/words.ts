@@ -40,12 +40,25 @@ export function canonicalJson(v: unknown): unknown {
   return v;
 }
 
+/** A type as a spec writes it: `Text`, `List(Item)`, `Maybe(Text)`, `Map(Int)`, `ref(Ticket, in = tickets)`. */
 export function typeToString(t: Type): string {
   switch (t.k) {
-    case "List": return `List ${typeToString(t.of)}`;
+    case "List": return `List(${typeToString(t.of)})`;
+    case "Maybe": return `Maybe(${typeToString(t.of)})`;
+    case "Map": return `Map(${typeToString(t.of)})`;
+    case "Named": return t.name;
+    case "Ref": return `ref(${t.name}${t.in ? `, in = ${t.in}` : ""})`;
+    default: return t.k;
+  }
+}
+
+/** A type in the compiler's own lines (what the lowering writes and the printer raises). */
+export function lineType(t: Type): string {
+  switch (t.k) {
+    case "List": return `List ${lineType(t.of)}`;
     // An optional list is `Maybe List T`: `List T or nothing` reads as a list of optional values.
-    case "Maybe": return t.of.k === "List" || t.of.k === "Map" ? `Maybe ${typeToString(t.of)}` : `${typeToString(t.of)} or nothing`;
-    case "Map": return `Map ${typeToString(t.of)}`;
+    case "Maybe": return t.of.k === "List" || t.of.k === "Map" ? `Maybe ${lineType(t.of)}` : `${lineType(t.of)} or nothing`;
+    case "Map": return `Map ${lineType(t.of)}`;
     case "Named": return t.name;
     case "Ref": return `ref ${t.name}${t.in ? ` in ${t.in}` : ""}`;
     default: return t.k;

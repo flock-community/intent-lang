@@ -1,8 +1,7 @@
-// A language 1 spec written again as language 2 (dsl-lang), statement for statement: `intent upgrade`.
-// It reads the lines of the spec as the parser does (parse.ts), so a spec has to check before it is
-// rewritten; a line it cannot read is an error that names the line, never a guess. The rewrite is right
-// when the new spec lowers (lower.ts) to the app the old one was: tests/dsl.test.ts holds every spec of
-// this repository to that.
+// The printer's last step: the compiler's own lines (print.ts) written as a spec, statement for statement.
+// It is the opposite of lower.ts; a line it cannot write is an error that names the line, never a guess.
+// It is right when what it writes lowers to the same app: tests/dsl.test.ts holds every spec of this
+// repository to that.
 import { fromBraces, splitComment } from "../braces.ts";
 import { COLOR_ROLES, PRESENTATIONS } from "../parse.ts";
 import { parseString } from "../words.ts";
@@ -28,7 +27,7 @@ const BUNDLE = `${LOWER}(?:\\.${LOWER})*`;
 const HEADER = "[a-z0-9][a-z0-9-]*";
 const re = (s: string) => new RegExp(`^${s}$`);
 
-export class CannotUpgrade extends Error {
+export class CannotPrint extends Error {
   line: number;
   constructor(line: number, message: string) {
     super(message);
@@ -58,7 +57,7 @@ export function sentenceToDsl(s: string, line = 0): string {
   }
   if (sentenceToCore(out) === s) return dq(out);
   if (sentenceToCore(s) === s) return dq(s);
-  throw new CannotUpgrade(line, `this sentence has a \`'\` that would read as the start of a text: ${s}`);
+  throw new CannotPrint(line, `this sentence has a \`'\` that would read as the start of a text: ${s}`);
 }
 
 /** A name, with the parts that are not plain names between backticks: `audit[1].caller`, `header.x-api-key`. */
@@ -93,7 +92,7 @@ function splitTop(s: string, sep = ","): string[] {
 
 export function raise(source: string): string {
   const braces = fromBraces(source);
-  if (braces.errors.length) throw new CannotUpgrade(braces.errors[0].line, braces.errors[0].message);
+  if (braces.errors.length) throw new CannotPrint(braces.errors[0].line, braces.errors[0].message);
 
   // The lines as a tree, by their indentation, with the comments that stand above each.
   const roots: Line[] = [];
@@ -121,7 +120,7 @@ export function raise(source: string): string {
 
   const out: string[] = [];
   const fail = (n: Line, what: string): never => {
-    throw new CannotUpgrade(n.line, `${what}: \`${n.text}\``);
+    throw new CannotPrint(n.line, `${what}: \`${n.text}\``);
   };
   const flat = (n: Line): string => n.children.map((c) => " " + c.text + flat(c)).join("");
   const full = (n: Line, t: string) => (t + flat(n)).trim();
@@ -595,7 +594,7 @@ export function raise(source: string): string {
 
   const [head, ...restNodes] = roots;
   const hm = head?.text.match(/^(app|bundle|contract|layer|platform)\s+(\S+)$/);
-  if (!head || !hm) throw new CannotUpgrade(head?.line ?? 1, "a spec starts with `app Name` (or `bundle`, `contract`, `layer`, `platform`)");
+  if (!head || !hm) throw new CannotPrint(head?.line ?? 1, "a spec starts with `app Name` (or `bundle`, `contract`, `layer`, `platform`)");
   lead(head, 0, true);
   out.push(`${hm[1]}(${hm[2]}) {${head.note ? `  // ${head.note}` : ""}`);
   for (const c of head.children) {
