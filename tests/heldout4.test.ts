@@ -14,102 +14,104 @@ import { renderReport } from "../compiler/converge.ts";
 type D = { level: string; code: string; line: number; message: string; file?: string };
 const lineOf = (src: string, text: string) => src.split("\n").findIndex((l) => l.includes(text)) + 1;
 const at = (ds: D[], code: string, line: number) => ds.filter((d) => d.code === code && d.line === line);
-const head = (name: string, purpose = "x") => `app ${name} {\n  "${purpose}"\n}\nlanguage 1\n`;
+const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${purpose}")\n    language(2)\n`;
 
 // ---------------------------------------------------------------- K1: the hint names the working form
 {
   const src = `${head("K1")}
-record Item {
-  id: Int
-  due: Date or nothing = nothing
-}
-
-state {
-  items: List Item = []
-}
-
-screen {
-  list items of Item {
-    text due = "{its @due as a date}" {
-      visible when its @due exists
+    record(Item) {
+        has(id, Int)
+        has(due, Maybe(Date), nothing)
     }
-    text due2 = "{its @due as a date}" {
-      visible when there is a @due
+
+    state {
+        has(items, List(Item), listOf())
     }
-  }
+
+    screen {
+        list(items, of = Item) {
+            text(due, "{its @due as a date}") {
+                visibleWhen("its @due exists")
+            }
+            text(due2, "{its @due as a date}") {
+                visibleWhen("there is a @due")
+            }
+        }
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
-  const [k1] = at(ds, "TYPE", lineOf(src, "text due = "));
+  const [k1] = at(ds, "TYPE", lineOf(src, "text(due, "));
   assert.ok(k1, "`its @due exists` on a `Date or nothing` is refused");
   assert.match(k1.message, /write `there is a @due`/, "and the hint names the form that works");
   assert.doesNotMatch(k1.message, /there is a its/, "never `there is a its @due`");
-  assert.equal(at(ds, "TYPE", lineOf(src, "text due2 = ")).length + at(ds, "NOTHING", lineOf(src, "text due2 = ")).length, 0, "`there is a @due` in a row: the row's field, cast");
+  assert.equal(at(ds, "TYPE", lineOf(src, "text(due2, ")).length + at(ds, "NOTHING", lineOf(src, "text(due2, ")).length, 0, "`there is a @due` in a row: the row's field, cast");
 }
 
 // ---------------------------------------------------------------- K2 / R1: a disabled button is not clicked in an example
 {
   const src = `${head("K2")}
-record Item {
-  id: Int
-  title: Text
-  done: Bool = false
-}
-
-state {
-  draft: Text = ""
-  items: List Item = table {
-    id | title | done
-    1  | "A"   | false
-    2  | "B"   | true
-  }
-}
-
-screen {
-  field draft "New"
-  button add "Add" {
-    enabled when @draft is not blank
-  }
-  list items of Item {
-    checkbox done
-    text title
-    button remove "Remove" {
-      enabled when its @done is false
+    record(Item) {
+        has(id, Int)
+        has(title, Text)
+        has(done, Bool, false)
     }
-  }
-}
 
-on click add {
-  - add an @Item to the end of @items with @id = 9, @title = @draft
-  - clear @draft
-}
+    state {
+        has(draft, Text, "")
+        has(items, List(Item)) {
+            columns(id, title, done)
+            row(1, "A", false)
+            row(2, "B", true)
+        }
+    }
 
-on click remove {
-  - remove that item from @items
-}
+    screen {
+        field(draft, "New")
+        button(add, "Add") {
+            enabledWhen("@draft is not blank")
+        }
+        list(items, of = Item) {
+            checkbox(done)
+            text(title)
+            button(remove, "Remove") {
+                enabledWhen("its @done is false")
+            }
+        }
+    }
 
-example "nothing typed" {
-  click add
-}
+    on(click, add) {
+        step("add an @Item to the end of @items with @id = 9, @title = @draft")
+        step("clear @draft")
+    }
 
-example "typed, then again" {
-  type "C" into draft
-  click add
-  click add
-}
+    on(click, remove) {
+        step("remove that item from @items")
+    }
 
-example "a done row" {
-  click remove on row with "B"
-}
+    example("nothing typed") {
+        click(add)
+    }
 
-example "ticked, then removed" {
-  toggle done on row 1
-  click remove on row 1
-}
+    example("typed, then again") {
+        type("C", into = draft)
+        click(add)
+        click(add)
+    }
 
-example "an open row" {
-  see remove on row 2 is disabled
-  click remove on row 1
+    example("a done row") {
+        click(remove, row = "B")
+    }
+
+    example("ticked, then removed") {
+        toggle(done, row = 1)
+        click(remove, row = 1)
+    }
+
+    example("an open row") {
+        see(remove, disabled, row = 2)
+        click(remove, row = 1)
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
@@ -118,7 +120,7 @@ example "an open row" {
     const start = lineOf(src, from);
     return lines.slice(start).map((l, i) => ({ l: l.trim(), n: start + i + 1 })).filter((x) => x.l.startsWith("click"));
   };
-  const step = (ex: string, k: number) => clicks(`example "${ex}"`)[k].n;
+  const step = (ex: string, k: number) => clicks(`example("${ex}")`)[k].n;
   assert.equal(at(ds, "STEP", step("nothing typed", 0)).length, 1, "clicking Add with nothing typed: the button is disabled");
   assert.match(at(ds, "STEP", step("nothing typed", 0))[0].message, /see add is disabled/, "and the message says how to prove it");
   assert.equal(at(ds, "STEP", step("typed, then again", 0)).length, 0, "typed: enabled");
@@ -131,99 +133,101 @@ example "an open row" {
 // ---------------------------------------------------------------- K9: `was` outside `always`; an order on nothing in a filter
 {
   const src = `${head("K9")}
-record Item {
-  id: Int
-  due: Date or nothing = nothing
-  done: Bool = false
-}
-
-state {
-  items: List Item = []
-  flag: Bool = false
-}
-
-derive {
-  overdue = the @items whose @done is false and @due is before @today
-  asked = the @items whose there is a @due and @due is before @today
-}
-
-screen {
-  button go "Go"
-  list items of Item {
-    button finish "Finish" {
-      enabled when its @done used to be false
+    record(Item) {
+        has(id, Int)
+        has(due, Maybe(Date), nothing)
+        has(done, Bool, false)
     }
-  }
-}
 
-on click go {
-  if the previous @flag is true {
-    stop
-  }
-  - set @flag to true
-}
+    state {
+        has(items, List(Item), listOf())
+        has(flag, Bool, false)
+    }
 
-on click finish {
-  if that item was done {
-    stop
-  }
-  if that item's done was true {
-    stop
-  }
-  - set that item's @done to true
+    derive {
+        let(overdue, "the @items whose @done is false and @due is before @today")
+        let(asked, "the @items whose there is a @due and @due is before @today")
+    }
+
+    screen {
+        button(go, "Go")
+        list(items, of = Item) {
+            button(finish, "Finish") {
+                enabledWhen("its @done used to be false")
+            }
+        }
+    }
+
+    on(click, go) {
+        if("the previous @flag is true") {
+            stop
+        }
+        step("set @flag to true")
+    }
+
+    on(click, finish) {
+        if("that item was done") {
+            stop
+        }
+        if("that item's done was true") {
+            stop
+        }
+        step("set that item's @done to true")
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
-  assert.equal(at(ds, "NOTHING", lineOf(src, "overdue =")).length, 1, "an order on a `Date or nothing` in a filter is NOTHING");
-  assert.match(at(ds, "NOTHING", lineOf(src, "overdue ="))[0].message, /whose there is a @due and @due is before @today/);
-  assert.equal(at(ds, "NOTHING", lineOf(src, "asked =")).length, 0, "asked first in the filter: typed");
-  for (const t of ["button finish", "the previous @flag", "that item was done", "that item's done was true"]) assert.equal(at(ds, "CHANGE", lineOf(src, t)).length, 1, `\`${t}\` outside \`always\` is CHANGE`);
+  assert.equal(at(ds, "NOTHING", lineOf(src, "let(overdue, ")).length, 1, "an order on a `Date or nothing` in a filter is NOTHING");
+  assert.match(at(ds, "NOTHING", lineOf(src, "let(overdue, "))[0].message, /whose there is a @due and @due is before @today/);
+  assert.equal(at(ds, "NOTHING", lineOf(src, "let(asked, ")).length, 0, "asked first in the filter: typed");
+  for (const t of ["button(finish", "the previous @flag", "that item was done", "that item's done was true"]) assert.equal(at(ds, "CHANGE", lineOf(src, t)).length, 1, `\`${t}\` outside \`always\` is CHANGE`);
 }
 
 // ---------------------------------------------------------------- K8, G6: time in words, typed
 {
   const src = `${head("K8")}
-record Booking {
-  id: Int
-  start: DateTime
-  day: Date
-  ends: DateTime or nothing = nothing
-}
+    record(Booking) {
+        has(id, Int)
+        has(start, DateTime)
+        has(day, Date)
+        has(ends, Maybe(DateTime), nothing)
+    }
 
-state {
-  bookings: List Booking = table {
-    id | start            | day
-    1  | 2026-01-06 09:00 | 2026-01-06
-  }
-  late: Bool = false
-  n: Int = 0
-  when: DateTime = 2026-01-05 09:00
-}
+    state {
+        has(bookings, List(Booking)) {
+            columns(id, start, day)
+            row(1, date("2026-01-06 09:00"), date("2026-01-06"))
+        }
+        has(late, Bool, false)
+        has(n, Int, 0)
+        has(when, DateTime, date("2026-01-05 09:00"))
+    }
 
-screen {
-  button check "Check"
-  list bookings of Booking {
-    button cancel "Cancel"
-  }
-}
+    screen {
+        button(check, "Check")
+        list(bookings, of = Booking) {
+            button(cancel, "Cancel")
+        }
+    }
 
-on click check {
-  - set @n to the minutes between @now and @when
-  - set @n to the hours between @now and @when
-  - set @n to the days between @today and @when
-  - set @when to 3 hours after @now
-  - set @when to 2 hours after @today
-  - set @when to 2 days after @now
-}
+    on(click, check) {
+        step("set @n to the minutes between @now and @when")
+        step("set @n to the hours between @now and @when")
+        step("set @n to the days between @today and @when")
+        step("set @when to 3 hours after @now")
+        step("set @when to 2 hours after @today")
+        step("set @when to 2 days after @now")
+    }
 
-on click cancel {
-  if the minutes between @now and that booking's @start is below 1440 {
-    - set @late to true
-  }
-  if the hours between @now and that booking's @ends is below 24 {
-    - set @late to true
-  }
-  - set @n to the days between @today and that booking's @day
+    on(click, cancel) {
+        if("the minutes between @now and that booking's @start is below 1440") {
+            step("set @late to true")
+        }
+        if("the hours between @now and that booking's @ends is below 24") {
+            step("set @late to true")
+        }
+        step("set @n to the days between @today and that booking's @day")
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
@@ -241,42 +245,43 @@ on click cancel {
 // ---------------------------------------------------------------- G3: an order, typed (`sorted by`); the other spelling rewritten
 {
   const src = `${head("G3")}
-record Item {
-  id: Int
-  title: Text
-  due: Date or nothing = nothing
-}
+    record(Item) {
+        has(id, Int)
+        has(title, Text)
+        has(due, Maybe(Date), nothing)
+    }
 
-state {
-  items: List Item = []
-}
+    state {
+        has(items, List(Item), listOf())
+    }
 
-derive {
-  a = @items sorted by @due, earliest first, then by @id
-  b = @items sorted by @title, earliest first
-  c = @items sorted by @title, A to Z, then by @id, highest first
-  e = @items sorted by @id, Z to A
-  g = @items sorted by @size
-  f = the @items, earliest @due first, then lowest @id first
-}
+    derive {
+        let(a, "@items sorted by @due, earliest first, then by @id")
+        let(b, "@items sorted by @title, earliest first")
+        let(c, "@items sorted by @title, A to Z, then by @id, highest first")
+        let(e, "@items sorted by @id, Z to A")
+        let(g, "@items sorted by @size")
+        let(f, "the @items, earliest @due first, then lowest @id first")
+    }
 
-screen {
-  list a of Item {
-    text title
-  }
-}
+    screen {
+        list(a, of = Item) {
+            text(title)
+        }
+    }
 
-example "x" {
-  see a has 0 rows
+    example("x") {
+        see(a, rows = 0)
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
   const l = (t: string) => lineOf(src, t);
-  assert.equal(ds.filter((d) => d.level === "error" && [l("  a = "), l("  c = ")].includes(d.line)).length, 0, "a typed order; a field that may be nothing sorts it last");
-  assert.match(at(ds, "TYPE", l("  b = "))[0]?.message ?? "", /earliest \/ latest order days and moments.*sorted by @title, A to Z/);
-  assert.match(at(ds, "TYPE", l("  e = "))[0]?.message ?? "", /A to Z orders text/);
-  assert.ok(ds.some((d) => d.level === "error" && d.line === l("  g = ")), `a key that is no field of the rows: ${JSON.stringify(ds.map((d) => `${d.line}:${d.code}`))} ${l("  g = ")}`);
-  const sp = at(ds, "SPELLING", l("  f = "))[0];
+  assert.equal(ds.filter((d) => d.level === "error" && [l("let(a, "), l("let(c, ")].includes(d.line)).length, 0, "a typed order; a field that may be nothing sorts it last");
+  assert.match(at(ds, "TYPE", l("let(b, "))[0]?.message ?? "", /earliest \/ latest order days and moments.*sorted by @title, A to Z/);
+  assert.match(at(ds, "TYPE", l("let(e, "))[0]?.message ?? "", /A to Z orders text/);
+  assert.ok(ds.some((d) => d.level === "error" && d.line === l("let(g, ")), `a key that is no field of the rows: ${JSON.stringify(ds.map((d) => `${d.line}:${d.code}`))} ${l("let(g, ")}`);
+  const sp = at(ds, "SPELLING", l("let(f, "))[0];
   assert.match(sp?.message ?? "", /is written ` sorted by @due, earliest first, then by @id, lowest first`/);
   const fixed = fixText(src.replace(/  [beg] = .*\n/g, ""));
   assert.match(fixed.out, /f = the @items sorted by @due, earliest first, then by @id, lowest first\n/, "`intent fix` rewrites it");
@@ -285,48 +290,49 @@ example "x" {
 // ---------------------------------------------------------------- G4: `for each` at the top of an endpoint, over a row's inner list
 {
   const src = `${head("G4")}
-profile api
+    profile(api)
 
-record Step {
-  id: Int
-  done: Bool = false
-}
+    record(Step) {
+        has(id, Int)
+        has(done, Bool, false)
+    }
 
-record Chore {
-  id: Int
-  steps: List Step = []
-}
+    record(Chore) {
+        has(id, Int)
+        has(steps, List(Step), listOf())
+    }
 
-state {
-  stored chores: List Chore = []
-}
+    state {
+        stored(chores, List(Chore), listOf())
+    }
 
-endpoint reset POST "/chores/{id}/reset" {
-  path id: ref Chore
-  answers 200 Chore
-  answers 404 Problem
-  if that chore does not exist {
-    answer 404 "No such chore"
-  }
-  for each @step in that chore's @steps {
-    - set @step's @done to false
-  }
-  answer 200 with that chore
-}
+    endpoint(reset, POST, "/chores/{id}/reset") {
+        path(id, ref(Chore))
+        answers(200, Chore)
+        answers(404, Problem)
+        if("that chore does not exist") {
+            answer("404 'No such chore'")
+        }
+        forEach(step, in = "that chore's @steps") {
+            step("set @step's @done to false")
+        }
+        answer("200 with that chore")
+    }
 
-endpoint finishAll POST "/finish" {
-  answers 200 List Chore
-  for each @chore in @chores {
-    - set the @done of every step in @chore's @steps to true
-  }
-  answer 200 with @chores
-}
+    endpoint(finishAll, POST, "/finish") {
+        answers(200, List(Chore))
+        forEach(chore, in = chores) {
+            step("set the @done of every step in @chore's @steps to true")
+        }
+        answer("200 with @chores")
+    }
 
-example "x" {
-  call reset with id = 1
-  see reset.status = 404
-  call finishAll
-  see finishAll.status = 200
+    example("x") {
+        call(reset, id = 1)
+        see(reset.status, 404)
+        call(finishAll)
+        see(finishAll.status, 200)
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
@@ -340,78 +346,80 @@ example "x" {
   const g = clinic.diagnostics.find((d) => d.code === "GUESSABLE");
   assert.ok(g && /in the contract of endpoint/.test(g.message), "a drawn code the contract takes back as input: GUESSABLE at the implementation's endpoint");
   const src = `${head("K6")}
-profile api
+    profile(api)
 
-type Code = Text of 6 digits
+    refined(Code, Text, count = 6, alphabet = "digits")
 
-record Ticket {
-  key code: Code
-  owner: Text
-}
+    record(Ticket) {
+        key(code, Code)
+        has(owner, Text)
+    }
 
-state {
-  stored tickets: List Ticket = table {
-    code     | owner
-    "111111" | "Ann"
-  }
-}
+    state {
+        stored(tickets, List(Ticket)) {
+            columns(code, owner)
+            row("111111", "Ann")
+        }
+    }
 
-derive {
-  freeCode = a random @Code not among the @code of @tickets
-}
+    derive {
+        let(freeCode, "a random @Code not among the @code of @tickets")
+    }
 
-endpoint issue POST "/tickets" {
-  body owner: Text
-  answers 201 Ticket
-  answers 409 Problem
-  if there is no @freeCode {
-    answer 409 "No code is free"
-  }
-  - add a @Ticket to the end of @tickets with @code = @freeCode, @owner = @owner
-  answer 201 with the new ticket
-}
+    endpoint(issue, POST, "/tickets") {
+        body(owner, Text)
+        answers(201, Ticket)
+        answers(409, Problem)
+        if("there is no @freeCode") {
+            answer("409 'No code is free'")
+        }
+        step("add a @Ticket to the end of @tickets with @code = @freeCode, @owner = @owner")
+        answer("201 with the new ticket")
+    }
 
-endpoint list GET "/tickets" {
-  answers 200 List Ticket
-  answer 200 with @tickets
-}
+    endpoint(list, GET, "/tickets") {
+        answers(200, List(Ticket))
+        answer("200 with @tickets")
+    }
 
-example "the seeded ticket, then a new one" {
-  call list
-  see list.body[1].code = "111111"
-  call issue with owner = "Bob"
-  see issue.body.code = "222222"
+    example("the seeded ticket, then a new one") {
+        call(list)
+        see(list.\`body[1]\`.code, "111111")
+        call(issue, owner = "Bob")
+        see(issue.body.code, "222222")
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
-  assert.equal(at(ds, "UNSTEERED", lineOf(src, 'see list.body[1].code = "111111"')).length, 0, "a seeded code: not UNSTEERED");
-  assert.equal(at(ds, "UNSTEERED", lineOf(src, 'see issue.body.code = "222222"')).length, 1, "a drawn one compared with a literal: UNSTEERED");
+  assert.equal(at(ds, "UNSTEERED", lineOf(src, 'see(list.`body[1]`.code, "111111")')).length, 0, "a seeded code: not UNSTEERED");
+  assert.equal(at(ds, "UNSTEERED", lineOf(src, 'see(issue.body.code, "222222")')).length, 1, "a drawn one compared with a literal: UNSTEERED");
 }
 
 // ---------------------------------------------------------------- K7: UNENFORCED reads a marked role
 {
   const src = `${head("K7", "A list of items.")}
-record Item {
-  id: Int
-  owner: Text
-}
+    record(Item) {
+        has(id, Int)
+        has(owner, Text)
+    }
 
-state {
-  items: List Item = []
-}
+    state {
+        has(items, List(Item), listOf())
+    }
 
-screen {
-  list items of Item {
-    text owner
-  }
-}
+    screen {
+        list(items, of = Item) {
+            text(owner)
+        }
+    }
 
-rules {
-  - only the @owner of an item may delete it
-}
+    rules {
+        rule("only the @owner of an item may delete it")
+    }
 
-example "x" {
-  see items has 0 rows
+    example("x") {
+        see(items, rows = 0)
+    }
 }
 `;
   assert.ok((parse(src).diagnostics as D[]).some((d) => d.code === "UNENFORCED"), "`only the @owner … may` in rules is a promise a screen cannot keep");
@@ -420,78 +428,80 @@ example "x" {
 // ---------------------------------------------------------------- G14: a key never reused
 {
   const src = `${head("G14")}
-record Item {
-  id: Int
-  title: Text
-}
+    record(Item) {
+        has(id, Int)
+        has(title, Text)
+    }
 
-state {
-  items: List Item = []
-  lastDeleted: Item or nothing = nothing
-}
+    state {
+        has(items, List(Item), listOf())
+        has(lastDeleted, Maybe(Item), nothing)
+    }
 
-screen {
-  button add "Add"
-  list items of Item {
-    button remove "Remove"
-  }
-}
+    screen {
+        button(add, "Add")
+        list(items, of = Item) {
+            button(remove, "Remove")
+        }
+    }
 
-on click add {
-  - add an @Item to the end of @items with @id = the highest @id in @items + 1, or 1 when there is none, @title = "x"
-}
+    on(click, add) {
+        step("add an @Item to the end of @items with @id = the highest @id in @items + 1, or 1 when there is none, @title = 'x'")
+    }
 
-on click remove {
-  - set @lastDeleted to that item
-  - remove that item from @items
-}
+    on(click, remove) {
+        step("set @lastDeleted to that item")
+        step("remove that item from @items")
+    }
 
-example "x" {
-  click add
-  see items has 1 row
+    example("x") {
+        click(add)
+        see(items, rows = 1)
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
   assert.match(at(ds, "REUSED_KEY", lineOf(src, "the highest @id in @items + 1"))[0]?.message ?? "", /Keep a counter/, "a removed row's id handed out again, while an undo keeps the row: REUSED_KEY");
-  const quiet = parse(src.replace("  lastDeleted: Item or nothing = nothing\n", "").replace("  - set @lastDeleted to that item\n", "")).diagnostics as D[];
+  const quiet = parse(src.replace("        has(lastDeleted, Maybe(Item), nothing)\n", "").replace('        step("set @lastDeleted to that item")\n', "")).diagnostics as D[];
   assert.ok(!quiet.some((d) => d.code === "REUSED_KEY"), "nothing keeps a removed row's id: quiet");
 }
 
 // ---------------------------------------------------------------- G13: every case of `A when C; B when D` is said; one namespace for values and types
 {
   const src = `${head("G13")}
-choice F: A | B | C
+    choice(F, A, B, C)
 
-type Level = Int from 1 to 3
+    refined(Level, Int, min = 1, max = 3)
 
-choice Role: Member | Level
+    choice(Role, Member, Level)
 
-state {
-  f: F = A
-  n: Int = 0
-}
+    state {
+        has(f, F, A)
+        has(n, Int, 0)
+    }
 
-derive {
-  x: Int = 1 when @f is @A; 2 when @f is @B
-  all = 1 when @f is @A; 2 when @f is @B; 3 when @f is @C
-  y = 1 when @n is above 3; 2 when @n is below 1
-  z = 1 when @n is above 3, otherwise 2
-}
+    derive {
+        let(x, Int, "1 when @f is @A; 2 when @f is @B")
+        let(all, "1 when @f is @A; 2 when @f is @B; 3 when @f is @C")
+        let(y, "1 when @n is above 3; 2 when @n is below 1")
+        let(z, "1 when @n is above 3, otherwise 2")
+    }
 
-screen {
-  text x
-  text all
-  text y
-  text z
+    screen {
+        text(x)
+        text(all)
+        text(y)
+        text(z)
+    }
 }
 `;
   const ds = parse(src).diagnostics as D[];
   const l = (t: string) => lineOf(src, t);
-  assert.match(at(ds, "TYPE", l("  x: Int = "))[0]?.message ?? "", /say nothing for @C/, "a choice's value left out");
-  assert.equal(at(ds, "TYPE", l("  all = ")).length, 0, "every value named: complete");
-  assert.match(at(ds, "TYPE", l("  y = "))[0]?.message ?? "", /end with `, otherwise …`/, "conditions that need not cover every case");
-  assert.equal(at(ds, "TYPE", l("  z = ")).length, 0);
-  assert.match(at(ds, "DUPLICATE", l("choice Role"))[0]?.message ?? "", /`Level` clashes with a type name/, "a choice value named like a refined type");
+  assert.match(at(ds, "TYPE", l("let(x, Int, "))[0]?.message ?? "", /say nothing for @C/, "a choice's value left out");
+  assert.equal(at(ds, "TYPE", l("let(all, ")).length, 0, "every value named: complete");
+  assert.match(at(ds, "TYPE", l("let(y, "))[0]?.message ?? "", /end with `, otherwise …`/, "conditions that need not cover every case");
+  assert.equal(at(ds, "TYPE", l("let(z, ")).length, 0);
+  assert.match(at(ds, "DUPLICATE", l("choice(Role"))[0]?.message ?? "", /`Level` clashes with a type name/, "a choice value named like a refined type");
 }
 
 // ---------------------------------------------------------------- G11: `any caller with a role`

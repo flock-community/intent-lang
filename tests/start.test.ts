@@ -22,96 +22,96 @@ import { drawTable } from "../compiler/drawer.ts";
 import { usesDraws } from "../compiler/draws.ts";
 import { usesClock } from "../compiler/refs.ts";
 
-const WELCOME = `app Welcome {
-  "Greets the person back by name after a restart, and counts how often it was opened."
-}
-language 1
+const WELCOME = `app(Welcome) {
+    purpose("Greets the person back by name after a restart, and counts how often it was opened.")
+    language(2)
 
-type Die = Int from 1 to 6
+    refined(Die, Int, min = 1, max = 6)
 
-state {
-  die: Die = 1
-  draft: Text = ""
-  stored name: Text = ""
-  stored opened: Int = 0
-  greeting: Text = ""
-}
+    state {
+        has(die, Die, 1)
+        has(draft, Text, "")
+        stored(name, Text, "")
+        stored(opened, Int, 0)
+        has(greeting, Text, "")
+    }
 
-screen {
-  field draft "Your name"
-  button save "Save"
-  text greeting
-  text count = "Opened {@opened} times"
-  button roll "Roll"
-  text rolled = "{@die}"
-}
+    screen {
+        field(draft, "Your name")
+        button(save, "Save")
+        text(greeting)
+        text(count, "Opened {@opened} times")
+        button(roll, "Roll")
+        text(rolled, "{@die}")
+    }
 
-on start {
-  - increase @opened by 1
-  if @name is blank {
-    stop
-  }
-  - set @greeting to "Welcome back, {@name}"
-}
+    on(start) {
+        step("increase @opened by 1")
+        if("@name is blank") {
+            stop
+        }
+        step("set @greeting to 'Welcome back, {@name}'")
+    }
 
-on click save {
-  - set @name to @draft
-}
+    on(click, save) {
+        step("set @name to @draft")
+    }
 
-on click roll {
-  - set @die to a random @Die
-}
+    on(click, roll) {
+        step("set @die to a random @Die")
+    }
 
-example "welcomed back by name after a restart" {
-  see count = "Opened 1 times"
-  type "Ann" into draft
-  click save
-  restart
-  see greeting = "Welcome back, Ann"
-  see count = "Opened 2 times"
+    example("welcomed back by name after a restart") {
+        see(count, "Opened 1 times")
+        type("Ann", into = draft)
+        click(save)
+        restart
+        see(greeting, "Welcome back, Ann")
+        see(count, "Opened 2 times")
+    }
 }
 `;
 
-const RECENT = `app Recent {
-  "Remembers the status filter and loads the tickets with it when it starts again."
-}
-language 1
-import support.tickets
+const RECENT = `app(Recent) {
+    purpose("Remembers the status filter and loads the tickets with it when it starts again.")
+    language(2)
+    import(support.tickets)
 
-uses support.ticketsApi as tickets only listTickets {
-  tested with "apps/api/tickets-api.intent.dsl"
-}
+    uses(support.ticketsApi, as = tickets, only = listTickets) {
+        testedWith("apps/api/tickets-api.intent.dsl")
+    }
 
-examples start at 2026-01-05 09:00
+    examplesStartAt("2026-01-05 09:00")
 
-state {
-  stored status: Status or nothing = nothing
-  rows: List Ticket = []
-}
+    state {
+        stored(status, Maybe(Status), nothing)
+        has(rows, List(Ticket), listOf())
+    }
 
-screen {
-  button onlyOpen "Only open"
-  text today = "Today is {@today as a date}"
-  list rows of Ticket {
-    text subject
-  }
-}
+    screen {
+        button(onlyOpen, "Only open")
+        text(today, "Today is {@today as a date}")
+        list(rows, of = Ticket) {
+            text(subject)
+        }
+    }
 
-on start {
-  if there is no @status {
-    stop
-  }
-  - call @tickets.listTickets with @status = @status
-}
+    on(start) {
+        if("there is no @status") {
+            stop
+        }
+        step("call @tickets.listTickets with @status = @status")
+    }
 
-on click onlyOpen {
-  - set @status to @Open
-}
+    on(click, onlyOpen) {
+        step("set @status to @Open")
+    }
 
-on answer tickets.listTickets {
-  if its status is 200 {
-    - set @rows to its body
-  }
+    on(answer, tickets.listTickets) {
+        if("its status is 200") {
+            step("set @rows to its body")
+        }
+    }
 }
 `;
 
@@ -386,7 +386,7 @@ try {
 
   // Styled builds keep nothing yet, but `on start` still runs: the harness sends Started after init.
   // (A styled page draws nothing yet: Welcome without its die.)
-  const plain = loadSpec("welcome-plain", WELCOME.replace(/\ntype Die[^\n]*\n/, "\n").replace("  die: Die = 1\n", "").replace(/  button roll[^\n]*\n  text rolled[^\n]*\n/, "").replace(/\non click roll \{[^}]*\}\n/, ""));
+  const plain = loadSpec("welcome-plain", WELCOME.replace(/\n    refined\(Die[^\n]*\n/, "\n").replace("        has(die, Die, 1)\n", "").replace(/        button\(roll[^\n]*\n        text\(rolled[^\n]*\n/, "").replace(/\n    on\(click, roll\) \{[^}]*\}\n/, ""));
   assert.ok(!usesDraws(plain) && startsAfterRestore(plain));
   for (const target of ["ts", "elm"] as const) {
     const dir = temp(`styled-${target}`);
