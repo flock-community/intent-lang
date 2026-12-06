@@ -6,52 +6,58 @@ You write **what an app must be** in a small, readable language. The harness tur
 *the same app*.
 
 ```
-app Board {
-  "A tiny kanban board with three columns and at most three cards in progress."
-}
+app(Board) {
+    purpose("A tiny kanban board with three columns and at most three cards in progress.")
+    language(2)
 
-choice Column: Todo | Doing | Done
+    choice(Column, Todo, Doing, Done)
 
-record Card {
-  title: Text
-  column: Column
-}
-
-state {
-  cards: List Card = []
-  draft: Text = ""
-}
-
-screen {
-  field draft "New card"
-  button add "Add" {
-    enabled when @draft is not blank
-  }
-  list todo of Card = the @cards in @Todo {
-    text title
-    button start "Start" {
-      enabled when not @full
+    record(Card) {
+        has(title, Text)
+        has(column, Column)
     }
-  }
-  …
-}
 
-on click add {
-  - add a card with the @draft, trimmed, as @title to @Todo
-  - clear @draft
-}
+    state {
+        has(cards, List(Card), listOf())
+        has(draft, Text, "")
+    }
 
-always {
-  see doing has at most 3 rows
-}
+    screen {
+        field(draft, "New card")
+        button(add, "Add") {
+            enabledWhen("@draft is not blank")
+        }
+        list(todo, of = Card, is = "the @cards in @Todo") {
+            text(title)
+            button(start, "Start") {
+                enabledWhen("not @full")
+            }
+        }
+        …
+    }
 
-example "the limit" {
-  type "A" into draft
-  click add
-  …
-  see start on row with "D" is disabled
+    on(click, add) {
+        step("add a card with the @draft, trimmed, as @title to @Todo")
+        step("clear @draft")
+    }
+
+    always {
+        see(doing, rows = atMost(3))
+    }
+
+    example("the limit") {
+        type("A", into = draft)
+        click(add)
+        …
+        see(start, disabled, row = "D")
+    }
 }
 ```
+
+A spec is written in [dsl-lang](https://dsl-lang.io), the syntax of Kotlin and nothing more: every
+statement is a keyword called with values, and a block if it has parts. One schema,
+[`.dsl/intent.json`](.dsl/intent.json), says which keyword may stand where; the compiler checks
+against it, and an editor with dsl-lang support completes and checks a spec as you type.
 
 **New here? Start with [`docs/GUIDE.md`](docs/GUIDE.md), Intent by example:** a counter, a
 todo list, `always` rules, reusable components and designs, improving someone else's app, an
@@ -70,15 +76,18 @@ What the language covers (Intent 1):
 | Screens + APIs | `uses <contract>`, calls and answers, events from other clients, client layers (`through std.http.sendKey`), agreement (`through std.actions`) |
 | Hosts | jobs without a screen (`profile job`), `sizes`, a manifest of what an app uses |
 
-**Intent 1 is the first stable version.** A spec says `language 1` (a spec without the line means
-the same). A spec that checks and passes its examples under `language 1` keeps doing so, with the
-same meaning, under every `1.x` compiler: [`docs/STABILITY.md`](docs/STABILITY.md) is the promise.
-The pre-1 versions v1–v73 are the development history in [`docs/CHANGELOG.md`](docs/CHANGELOG.md);
-a pre-1 `language vNN` line still reads, as `language 1`, and `intent fix` rewrites it.
+**The language is language 2**: a spec is a file `<name>.intent.dsl` that says `language(2)`. It is
+what Intent 1 (`language 1`, the first stable version) meant, written in dsl-lang: language 1 itself
+is no longer read, and `intent upgrade old.intent` writes a language 1 spec as language 2, keeping
+the rewrite only when it means the same. A spec that checks and passes its examples keeps doing so,
+with the same meaning: [`docs/STABILITY.md`](docs/STABILITY.md) is the promise. The versions v1–v73
+and language 1 are the history in [`docs/CHANGELOG.md`](docs/CHANGELOG.md); the phases below tell it,
+and quote the spellings of their time.
 
-- Language reference: [`docs/LANGUAGE.md`](docs/LANGUAGE.md) (also the compiler's prompt: one source of truth).
-- Language 2, the same language written in [dsl-lang](https://dsl-lang.io) with one schema
-  (`.dsl/intent.json`): [`docs/LANGUAGE2.md`](docs/LANGUAGE2.md); examples in `apps/dsl/`.
+- How a spec is written, keyword by keyword: [`docs/LANGUAGE2.md`](docs/LANGUAGE2.md).
+- What a spec means (the defaults, the checks, what a sentence may say):
+  [`docs/LANGUAGE.md`](docs/LANGUAGE.md). It is also the compiler's prompt, so it shows the form the
+  compiler lowers a spec to and the model reads (`intent expand` prints it).
   The commands, locking, the registry and the checker's codes: [`docs/TOOLS.md`](docs/TOOLS.md).
 - Example specs of increasing difficulty: [`apps/`](apps) (37 screens and jobs) and [`apps/api/`](apps/api) (12 APIs).
 - `language.md` is the earlier, broader v0.1 design (in Dutch). This project is its app profile.
@@ -97,14 +106,14 @@ reference on purpose: whoever changes the language updates the skill in the same
 npm ci                                              # Node 22+; the compiler's tools (elm, esbuild, tsc, playwright)
 npx playwright install chromium                     # the browser the examples and browser tests run in
 node compiler/cli.ts doctor                         # is this machine and project ready to build?
-node compiler/cli.ts check apps/*.intent            # syntax + consistency checker (add --json for editors)
-node compiler/cli.ts fix apps/03-tipsplit.intent     # the checker's mechanical fixes (adds `language 1`)
-node compiler/cli.ts review apps/09-board.intent    # what does the spec leave to defaults? (1 LLM call)
-node compiler/cli.ts expand apps/14-supportdesk.intent   # the spec exactly as the compiler reads it
-node compiler/cli.ts build apps/02-todo.intent      # → runs/single/02-todo/{elm,ts}/index.html
-node compiler/cli.ts build apps/16-desk-ui.intent   # builds the desk API (and its layers) first, then the screen
-node compiler/cli.ts converge apps/*.intent --builds 5 --tag my-run
-node compiler/cli.ts converge apps/10-helpdesk.intent --styled --kit --builds 3   # styled, in Chromium
+node compiler/cli.ts check apps/*.intent.dsl            # syntax + consistency checker (add --json for editors)
+node compiler/cli.ts upgrade old.intent              # a language 1 spec, written as language 2 (old.intent.dsl)
+node compiler/cli.ts review apps/09-board.intent.dsl    # what does the spec leave to defaults? (1 LLM call)
+node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec exactly as the compiler reads it
+node compiler/cli.ts build apps/02-todo.intent.dsl      # → runs/single/02-todo/{elm,ts}/index.html
+node compiler/cli.ts build apps/16-desk-ui.intent.dsl   # builds the desk API (and its layers) first, then the screen
+node compiler/cli.ts converge apps/*.intent.dsl --builds 5 --tag my-run
+node compiler/cli.ts converge apps/10-helpdesk.intent.dsl --styled --kit --builds 3   # styled, in Chromium
 npm test                                            # checker regression + Elm/TS Fmt parity
 ```
 
@@ -307,7 +316,7 @@ dropped. The pipeline showed the drop, and counting Kit references per build exp
 
 ## Phase 3: reuse — bundles, behaviour components, lockfile, source map
 
-Specs can now reuse specs. A **bundle** (`lib/std/list.intent`, starting with `bundle std.list`)
+Specs can now reuse specs. A **bundle** (`lib/std/list.intent.dsl`, starting with `bundle std.list`)
 holds records, choices, components and a design. An app pulls it in with `import std.list`.
 
 ```
@@ -339,7 +348,7 @@ DOM gets `data-el="pager.next"`.
 - `intent.lock` pins every bundle by content hash. A bundle that changes without being re-locked
   fails the check.
 - `intent expand` prints the canonical, expanded spec. The LLM always reads this form, with the
-  origin of each line (`# from lib/std/list.intent:13`). End-of-line comments are kept as notes.
+  origin of each line (`# from lib/std/list.intent.dsl:13`). End-of-line comments are kept as notes.
 - Each build writes `sourcemap.json`: every element, handler, state field and derived value →
   spec file:line, plus the component instance and bundle when it came from one. Pointing at a
   button in the app leads to the spec line that made it.
@@ -423,7 +432,7 @@ lockers made a pickup code from the digits of a hash) and access rules (v70: the
 
 A spec can `extends` a published app and name its changes: `override`, `add to … after …`,
 `drop` (v13, §4e). Test: the bundled helpdesk was published as
-`lib/support/helpdesk.intent`, and `apps/14-supportdesk.intent` refines it. It gets a
+`lib/support/helpdesk.intent.dsl`, and `apps/14-supportdesk.intent.dsl` refines it. It gets a
 different title, triages by priority by default, and adds an SLA note.
 
 - **The base's proofs run on the child.** The first version of the child changed the default
@@ -483,13 +492,13 @@ the typed handlers and a run-time check on every answer in every test hold imple
 it. **Refined types** (v19, `type Email = Text matching /…/`) get generated checks on every target.
 
 **Screens call APIs through contracts** (v20). `uses support.ticketsApi as tickets` plus
-`tested with "apps/api/tickets-api.intent"`; handlers `call tickets.createTicket with …`, and
+`tested with "apps/api/tickets-api.intent.dsl"`; handlers `call tickets.createTicket with …`, and
 `on answer tickets.createTicket` handles the typed answer. The harness generates the call and
 answer types (with JSON decoders for Elm), performs calls with `fetch` in the browser, and in
 tests answers them from the **real provider build**, not mocks. After each step the calls are
 answered until nothing is pending, so the observed screen is settled and the same in every
 build. The call log is part of the observation, so two builds that call differently count as
-different apps. First run of `apps/15-tickets-ui.intent`: the provider and the screen built on
+different apps. First run of `apps/15-tickets-ui.intent.dsl`: the provider and the screen built on
 the first attempt in Elm and TypeScript, both twin-verified (24 sessions each), and 60 of 60
 sessions identical across the two targets (801 steps made calls).
 
@@ -497,7 +506,7 @@ sessions identical across the two targets (801 steps made calls).
 `event ticketCreated: Ticket`, the service's steps `publish` it, and a screen handles it with
 `on event tickets.ticketCreated`. A screen's example can let *another client* call the provider
 (`call tickets.createTicket with …`) and check that the screen follows. In the browser, events
-arrive over Server-Sent Events. `apps/15-tickets-ui.intent` now keeps its list up to date from
+arrive over Server-Sent Events. `apps/15-tickets-ui.intent.dsl` now keeps its list up to date from
 events. It built on the first attempt in Elm and TypeScript, twin-verified, and 60 of 60 random
 sessions (with 286 calls by another client) were identical across the two targets. In
 Chromium, a second page showed a ticket added in the first.
@@ -513,24 +522,24 @@ twin-verified.
 control: every example starts at `examples start at …`, and `wait 1d` moves it on. Services get
 recurring work (`every 1m { … }`). Date arithmetic is in the standard helpers, identical in Elm
 and TypeScript (checked by the parity test, including leap years and dates before 1970).
-`apps/17-habits.intent` (streaks per day) and `apps/api/notices-api.intent` (notices that expire,
+`apps/17-habits.intent.dsl` (streaks per day) and `apps/api/notices-api.intent.dsl` (notices that expire,
 at most three an hour) built on the first attempt and twin-verified; the habits screen is the
 same in Elm and TypeScript in 60 of 60 random sessions with 286 waits.
 
 **Platform functions** (v37). Work that needs no judgement but can't be written well in sentences
 (a hash, running the checker) is declared in a `platform` file and implemented by the
 installation, never the compiler: `std.crypto.sha256` (checked against the standard's vectors and
-against Node on 501 inputs) and `intent.tools.check`. `apps/api/specs-api.intent` stores specs
+against Node on 501 inputs) and `intent.tools.check`. `apps/api/specs-api.intent.dsl` stores specs
 that pass the checker with the digest it computed itself; it built first try, twin-verified,
 and its server runs on its own, with the checker bundled in. Since v44 a **screen** can use a pure
-platform too, in both targets: `apps/22-hash.intent` shows the `@sha256` of what the user types, and
+platform too, in both targets: `apps/22-hash.intent.dsl` shows the `@sha256` of what the user types, and
 the Elm implementation is checked against the TypeScript one by a parity test.
 
 **Several screens** (v36, v48). `screen ticket "/tickets/{id}" { path id: Int … }`, `go to @ticket with
 @id = …`, `go back` and `on open ticket`. The harness owns where the app is: a generated `Route`, the
 address after `#` in the browser (with the back button), and a history the test driver keeps for
 every target. Since v48 a name is unique within a screen and two screens may reuse one (`back` on
-both), with the one handler serving both (`apps/23-tabs.intent`). `apps/19-ticket-pages.intent`
+both), with the one handler serving both (`apps/23-tabs.intent.dsl`). `apps/19-ticket-pages.intent.dsl`
 built on the first attempt in Elm and TypeScript,
 twin-verified, and converge found Elm and TypeScript the same app in every session. The first
 TypeScript build showed a gap in the interface (`update` did not get the route; the repaired code
@@ -565,7 +574,7 @@ new ticket across a restart, and the next id continued.
 **Effects** (v33). A contract says which endpoints reach outside the system and what takes them
 back: `effect external` and `undone by refund with id = @charge.body.id`. The design for the
 harness's part (`docs/design/effects.md`) follows the practice of Stripe, the IETF
-Idempotency-Key draft, AWS, sagas and Temporal. `lib/pay` and `apps/api/payments-api.intent`
+Idempotency-Key draft, AWS, sagas and Temporal. `lib/pay` and `apps/api/payments-api.intent.dsl`
 use it. The first build showed a trap in the runtime (`answer(204)` took its body type from the
 surrounding answers, and both compilers stumbled on it the same way); after the fix both built on
 the first attempt, twin-verified.
@@ -578,7 +587,7 @@ answer is lost, on a 5xx or a 429, up to three attempts; an external call that s
 answer is `unknown`, not failed. `steer pay lose answer` in an example makes the way to the api
 go wrong, and random sessions do it too; since v50 the same `steer` also injects `slow` (a retry
 while the first still runs), `restart after effect` (the service restarts with its keys kept) and
-`expire keys` (a late retry after the keys expired). `apps/18-checkout.intent` proves that a lost
+`expire keys` (a late retry after the keys expired). `apps/18-checkout.intent.dsl` proves that a lost
 answer does not charge twice. It and its payments API built on the first attempt, twin-verified. With
 the provider's replay switched off, that example failed at its line (charge 2 instead of 1).
 The tickets and desk screens and the notices and desk APIs rebuilt twin-verified with faults and
@@ -596,14 +605,14 @@ gates a screen's calls: an `effect external` endpoint goes out only when a `Perm
 service never sees it yet, and the screen can show it is waiting; Approve adds a permission and the
 harness sends the held call with its original key, Reject drops it, and none goes out while
 `stopped` is on. With `fourEyes` on, a permission the `requester` granted themselves does not count.
-`apps/20-approval.intent` proves held → approved (a one-time permission), held → rejected, the stop,
+`apps/20-approval.intent.dsl` proves held → approved (a one-time permission), held → rejected, the stop,
 a lost answer on the approved call, and a restart, on both targets (6/6 examples, 25/25 sessions
 identical); `tests/gate.test.ts` covers the gate's decisions and bounds.
 
 **Undo** (v38). A screen takes an effect back with `undo @pay.charge`: it keeps the original
 answer in state (`charge: Charge or nothing`), and the harness calls the contract's `undone by`
 endpoint with the arguments bound from that answer, through the effectively-once path with its
-own key. `apps/18-checkout.intent` gained a Refund button and a `on answer pay.refund` handler,
+own key. `apps/18-checkout.intent.dsl` gained a Refund button and a `on answer pay.refund` handler,
 and proves on both targets that a lost answer refunds once. Checker errors point at an `undo`
 whose endpoint has no `undone by`, and the undo's answer is required to be handled. When the
 provider's replay was switched off, the lost-answer example failed at its line (409, "Already
@@ -615,14 +624,14 @@ which had differed from TypeScript's).
 **Loops** (v39). Running steps once per row is structure, not prose: `for each @notice in @notices
 where @notice.expiresAt is at or before @now { … }` in a handler, an endpoint or an `every` block.
 The loop's name and its record's fields are in scope inside it; an empty list runs the block no
-times. `apps/api/notices-api.intent` replaced its one long sentence ("every notice whose … is
+times. `apps/api/notices-api.intent.dsl` replaced its one long sentence ("every notice whose … is
 removed …, and for each one publish …") with the form and built twin-verified, 4/4 examples; the
 generated service builds a keep-list instead of removing while reading.
 
 **Client layers** (v23) let a screen call a key-protected API. `through std.http.sendKey`
 under `uses`, with `key = apiKey` bound to the screen's state, adds the key to every call and
 to the event stream. The layer is a verified spec of its own, run by the runtime for both
-targets. `apps/16-desk-ui.intent` signs in to the desk API, shows the agent's tickets, and
+targets. `apps/16-desk-ui.intent.dsl` signs in to the desk API, shows the agent's tickets, and
 follows changes made in another tab. Before signing in, the provider's key layer refuses the
 screen's event stream, in tests as in the browser. The contract declares
 `every endpoint answers 401 Problem`, so a wrong key shows the service's message. Each api
@@ -633,7 +642,7 @@ has its own address in the browser (the page's `<meta name="intent-api" content=
 `std.http.apiKey` (who calls; provides `caller` to every endpoint). Each is a spec of its own
 with examples, compiled once, twin-verified and cached. An api uses one with
 `layer cors = std.http.cors` and binds its params, and the verified module is copied in, not
-recompiled. `apps/api/desk-api.intent` runs behind all three, and what an agent may do depends
+recompiled. `apps/api/desk-api.intent.dsl` runs behind all three, and what an agent may do depends
 on the caller. All three layers and the desk API built on the first attempt and were
 twin-verified. Random sessions reached every status the spec names (401, 403, 404, 409 and the
 successes). Eight planted bugs (any origin allowed, keys matched ignoring case or spaces, a
@@ -703,14 +712,13 @@ at v36 (`scores/`).
 ## Layout
 
 ```
-docs/LANGUAGE.md      language reference (also sent to the LLM)
-docs/LANGUAGE2.md     language 2: the spec in dsl-lang (`*.intent.dsl`), keyword by keyword
+docs/LANGUAGE.md      what the language means, in the compiler's own form (also sent to the LLM)
+docs/LANGUAGE2.md     the language as it is written: dsl-lang (`*.intent.dsl`), keyword by keyword
 .dsl/intent.json      the schema of language 2 (dsl-lang's; made by `intent schema`)
 docs/TOOLS.md         commands, locking, the registry, the checker's codes
-docs/STABILITY.md     what language 1 promises
+docs/STABILITY.md     what the language promises
 docs/CHANGELOG.md     v1–v73 and the next candidates
-apps/*.intent         example specs, easy → hard
-apps/dsl/             the same specs in language 2
+apps/*.intent.dsl     example specs, easy → hard
 compiler/
   parse.ts            parser + checker (syntax checker, lints)
   gen.ts              deterministic codegen: the door to the targets
@@ -732,8 +740,9 @@ compiler/
   look.ts             stage 2: the LLM writes the Look; checked in the browser
   browser.ts          Playwright driver: DOM contract, fidelity, screenshots, boxes
   visual.ts           pixel diff, box agreement, contact sheets
-  dsl/                language 2: dsl-lang's parser (syntax.ts), the schema (schema.ts), language 2 → 1
-                      line for line (lower.ts), 1 → 2 (raise.ts) and `intent upgrade` (upgrade.ts)
+  dsl/                the language as written: the schema (schema.ts) and its check (syntax.ts; the parser is
+                      `@flock/dsl-lang`), a spec to the compiler's form line for line (lower.ts), and
+                      language 1 to language 2 (raise.ts, upgrade.ts: `intent upgrade`)
   load.ts             imports, bundles, intent.lock, source map
   expand.ts           instantiating behaviour components (`use x = Component`)
   print.ts            canonical printer (`intent expand`): what the LLM reads
@@ -742,7 +751,7 @@ compiler/
   calls.ts            screens that call APIs: endpoints, events, client layers (targets write the types)
   layer.ts            layers: binding params, the driver around a stub app, random requests
   quality.ts          quality rule sets (`std.quality` in quality/std.ts), apart from the checks
-  fix.ts              `intent fix`: the checker's mechanical rewrites, kept only when they add no error
+  fix.ts              `intent fix`: rewrites of language 1 specs (older spellings), before `intent upgrade`
   changes.ts          rules over changes (`never goes down`, `only changes from`), checked by the harness
   draws.ts            random values: the draw forms, where they are, their checks
   access.ts           an api's `access` block: the rule grammar, its checks, the plan the harness enforces

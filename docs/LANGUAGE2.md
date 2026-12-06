@@ -1,15 +1,15 @@
-# Intent, language 2: the spec in dsl-lang
+# Intent: how a spec is written
 
-Language 2 is an edition of Intent with one syntax rule: **every statement is a keyword called with
-values, and a block if it has parts**. It is written in [dsl-lang](https://dsl-lang.io) (the syntax
-of Kotlin, nothing more), in files named `<name>.intent.dsl`, and one schema says which keyword may
-stand where: `.dsl/intent.json`.
+An Intent spec has one syntax rule: **every statement is a keyword called with values, and a block if
+it has parts**. It is written in [dsl-lang](https://dsl-lang.io) (the syntax of Kotlin, nothing
+more), in a file named `<name>.intent.dsl`, and one schema says which keyword may stand where:
+`.dsl/intent.json`. This is language 2; a spec says so with `language(2)`.
 
-It is the same language. A language 2 spec means exactly what its language 1 spelling means
-(`docs/LANGUAGE.md` says what that is: the defaults, the checks, what a sentence may say), builds to
-the same app, and imports and is imported by language 1 specs. Only the way it is written changes.
+This page is how a spec is written. What it means (the defaults, the checks, what a sentence may
+say) is `docs/LANGUAGE.md`, which shows each construct in the form the compiler lowers a spec to
+(§4 below).
 
-```
+```intent
 app(Counter) {
     purpose("Count clicks.")
     language(2)
@@ -265,19 +265,20 @@ compiler checks a spec against the same schema before it reads one word.
 | `steer` | `steer(tickets, loseAnswer) or steer(tickets, fail, 2)` | Makes an api misbehave: loseRequest, loseAnswer, duplicate, slow, restartAfterEffect, expireKeys, fail. |
 | `steerRandom` | `steerRandom(PickupCode, "123456"), steerRandom(shuffle, keeps) or steerRandom(pick, 2)` | The next draws: a type's values, a shuffle's order, a pick. |
 
-## 4. From language 1 to language 2, and together
+## 4. The compiler's form, and language 1
 
-- `intent upgrade app.intent` writes `app.intent.dsl` next to it; `--replace` also removes the
-  language 1 file, `--check` only says what would change, `--stdout` prints it. The rewrite is kept
-  only when the new file reads back as the same spec; otherwise nothing is written and the line is
-  named.
-- Editions compose: a language 2 app imports a language 1 bundle, and the other way round. An
-  import names the bundle (`import(std.list)`), not its file; the loader finds `list.intent` or
-  `list.intent.dsl`.
-- `language(2)` is the edition. Additions of 1.x that a spec uses (`Map`, `Instant`, `union`, …) need
-  no line of their own in language 2.
-- `intent check`, `lock`, `build`, `expand`, `converge` and `publish` take either form. `intent
-  expand` and the compiler's prompt show the canonical form, which is the same for both editions,
-  so a build of the same spec in either spelling is the same build.
-- Not yet in language 2: `intent fmt` and `intent fix` (they rewrite language 1 text), and themes
-  (`theme x { "…" }`), which keep their own form.
+- **The compiler's form.** A spec is lowered, line for line, to the form the compiler checks and the
+  model reads: `has(count, Int, 0)` in `state` is `count: Int = 0`, `step("increase @count by 1")`
+  is `- increase @count by 1`, `see(count, 2)` is `see count = 2`. `intent expand` prints a spec in
+  that form, `docs/LANGUAGE.md` describes it, and a checker message quotes it, on the line of the
+  `.intent.dsl` file that the statement stands on. It is not a form to write a spec in: only what
+  `intent expand` printed reads back.
+- **Language 1** was that form as the language: files `<name>.intent`. It is no longer read. `intent
+  upgrade app.intent` writes `app.intent.dsl` next to it; `--replace` also removes the old file,
+  `--check` only says what would change, `--stdout` prints it. The rewrite is kept only when it
+  reads back as the same spec; otherwise nothing is written and the line is named. A spec from
+  before language 1 goes through `intent fix` first.
+- `language(2)` is all a spec says of its version: what 1.1 added (`Map`, `Instant`, `union`, `Json`)
+  is part of it.
+- Not in dsl-lang: profiles (`lib/profile/`) and themes (`theme x { "…" }`), which are not specs and
+  keep their own form.

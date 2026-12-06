@@ -53,7 +53,7 @@ thread, toast), a design system, an API resource.
 
 ## Direction
 
-**Intent 1 is stamped:** `language 1`, the first stable version (the language of v73). It covers
+**Intent 1 is stamped** (the language of v73), and since language 2 it is written in dsl-lang. It covers
 screens (several, with lists inside rows, typed references, `T or nothing`, time, stored state,
 random values), rules (examples, `always`, rules over the data and over changes), reuse (bundles,
 components, refinement, a registry with computed versions), APIs (contracts, events, layers,
@@ -99,18 +99,22 @@ goes there first.
 ## Where things are
 
 `README.md` covers usage, architecture and results. `docs/LANGUAGE.md` is the reference;
-it is also the compiler's prompt, so keep it accurate. Language 2 (`docs/LANGUAGE2.md`) is the same
-language written in dsl-lang (`*.intent.dsl`): `compiler/dsl/` lowers it line for line to the
-language 1 form, and `compiler/dsl/schema.ts` is its grammar (`.dsl/intent.json`, `intent schema
---write`). A new construct gets its keyword there, in `lower.ts` and in `raise.ts`;
-`tests/dsl.test.ts` writes every spec of the repository in language 2 and reads it back. `apps/` holds the example specs.
+it is also the compiler's prompt, so keep it accurate. **A spec is written in dsl-lang**
+(`*.intent.dsl`, `language(2)`; `docs/LANGUAGE2.md` is how): every statement is a keyword called
+with values. `compiler/dsl/` lowers it line for line to the compiler's own form, which is what the
+checker reads, `intent expand` prints, the model reads and `docs/LANGUAGE.md` shows; it was
+language 1, which is no longer a language to write a spec in (`intent upgrade` moves an old spec).
+`compiler/dsl/schema.ts` is the grammar (`.dsl/intent.json`; `intent schema --write` after a change).
+A new construct gets its keyword there, in `lower.ts` and in `raise.ts`; `tests/dsl.test.ts` reads
+every spec of the repository and writes it again. The compiler's tests write small specs in the
+compiler's form: `npm test` sets `INTENT_CORE_FORM=1` for that, and a test run on its own needs it. `apps/` holds the example specs.
 `compiler/` holds the parser/checker (references and types in `fit.ts`), code generation, the LLM
 stages, the drivers and the pipeline; quality rule sets live apart from the compiler's checks
 (`compiler/quality.ts`, `std.quality` in `compiler/quality/std.ts`). Target languages are modules in `compiler/targets/` (one interface, `target.ts`) and
 LLM providers in `compiler/providers/` (`llm.ts`): a new language or provider is a module and a
 line in a registry, and must pass the same examples, `always` rules and twin builds, with a
 converge run recorded for it. `runs/history.jsonl` holds every measured round.
-Checks: `npm test`, `npx tsc --noEmit -p .`, `node compiler/cli.ts check apps/*.intent`.
+Checks: `npm test`, `npx tsc --noEmit -p .`, `node compiler/cli.ts check apps/*.intent.dsl`.
 `npm test` includes the harness snapshot (`tests/harness/snapshot.ts`): every generated file and
 prompt for every spec and target. A refactor must leave it unchanged; a deliberate change updates
 it (`--update`) and the diff shows what builds will now get.

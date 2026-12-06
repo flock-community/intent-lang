@@ -8,38 +8,42 @@ like "§4f" point into the reference.
 ## 1. Commands
 
 ```
-intent check <file.intent>... [--json] [--typed]   syntax and consistency check; --typed: how much is typed
-intent lock <file.intent>...             pin the bundles these specs import (intent.lock)
-intent install [<file.intent>...]        download intent.project's requirements (minimal version selection)
-intent publish <lib/x/y.intent> [--registry dir]   publish with a computed version (needs its demo app)
-intent client <contract.intent> [--out file.ts]    a typed client for a contract
-intent fmt <file.intent>... [--check]    rewrite specs in the canonical layout (braces)
-intent fix <file.intent>... [--check]    apply the mechanical fixes the checker names
-intent upgrade <file.intent>... [--check] [--replace] [--stdout]   write the spec as language 2 (<name>.intent.dsl)
+intent check <file.intent.dsl>... [--json] [--typed]   syntax and consistency check; --typed: how much is typed
+intent lock <file.intent.dsl>...             pin the bundles these specs import (intent.lock)
+intent install [<file.intent.dsl>...]        download intent.project's requirements (minimal version selection)
+intent publish <lib/x/y.intent.dsl> [--registry dir]   publish with a computed version (needs its demo app)
+intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
+intent fmt <file.intent>... [--check]    language 1: rewrite a spec in its canonical layout
+intent fix <file.intent>... [--check]    language 1: apply the mechanical fixes the checker names
+intent upgrade <file.intent>... [--check] [--replace] [--stdout]   write a language 1 spec as language 2 (<name>.intent.dsl)
 intent schema [--write]                  the schema of language 2 (.dsl/intent.json)
-intent expand <file.intent>              print the canonical, expanded spec the compiler reads
-intent review <file.intent>              list what the spec leaves to defaults (one LLM call)
-intent build <file.intent> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off] [--skin skin.css] [--json]
-intent converge <file.intent>... [--builds N] [--targets elm,ts] [--traces N] [--length N]
+intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
+intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
+intent build <file.intent.dsl> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off] [--skin skin.css] [--json]
+intent converge <file.intent.dsl>... [--builds N] [--targets elm,ts] [--traces N] [--length N]
 intent config                            the compiler's options for this project, and where each came from
 ```
 
 - `intent fmt <file>` lays a file out in the canonical form: blocks with braces, two spaces per
   level. A file written by indentation alone is turned into braces.
-- `intent upgrade <file>` writes a language 1 spec as language 2 (`docs/LANGUAGE2.md`): the same
-  spec in dsl-lang, next to it as `<name>.intent.dsl`. It is written only when it reads back as the
-  same spec; otherwise the line that could not be written is named and nothing changes. `--replace`
-  removes the language 1 file, `--check` writes nothing and exits 1 when a file would change,
-  `--stdout` prints. Every command that takes a spec takes either form, except `fmt` and `fix`.
-- `intent schema` prints the schema of language 2 as dsl-lang reads it; `--write` puts it in
-  `.dsl/intent.json` of the project, where the dsl-lang language server looks for it.
+- `intent upgrade <file.intent>` writes a language 1 spec as the language is written now
+  (`docs/LANGUAGE2.md`): the same spec in dsl-lang, next to it as `<name>.intent.dsl`. It is written
+  only when it reads back as the same spec; otherwise the line that could not be written is named
+  and nothing changes. `--replace` removes the language 1 file, `--check` writes nothing and exits
+  1 when a file would change, `--stdout` prints. Every other command reads `.intent.dsl` specs only
+  and refuses a language 1 spec (`LANGUAGE`).
+- `intent fmt` and `intent fix` (§4) work on language 1 files: they bring an older spec to
+  language 1, from where `intent upgrade` takes it.
+- `intent schema` prints the schema of the language as dsl-lang reads it; `--write` puts it in
+  `.dsl/intent.json` of the project, where the dsl-lang language server finds it for every
+  `*.intent.dsl` (dsl-lang 0.0.10 or later).
 - `intent expand <app>` prints the app as the compiler reads it: imports resolved, components
   expanded, and each line marked with where it came from. Its first line says the spec is expanded
   (`# expanded by intent expand: …`): only such a spec may declare a component's qualified names
   (`pager.page: Int = 1`, `button pager.next`), so the expanded spec reads back as it is printed.
   An author who writes one gets a `SYNTAX` error.
 - A **theme** (`theme stad { "…" }`, its look in words; `language 1.1`; optionally `tokens
-  "stad.tokens.json"`, W3C design tokens): `intent build themes/stad.intent` has the model write its
+  "stad.tokens.json"`, W3C design tokens): `intent build themes/stad.intent.dsl` has the model write its
   skin, one stylesheet for the plain renderer's DOM keyed only on the contract of
   docs/design/look.md, and verifies it on a gallery of every element kind, presentation, tone and
   state in a real browser (everything drawn, text contrast per WCAG 1.4.3, presentations and tones
@@ -51,7 +55,7 @@ intent config                            the compiler's options for this project
   the terminal: Tab and the arrows move, Enter and Space act, typing edits a field, ← → choose,
   Escape closes a dialog, Ctrl+C quits (stored data is kept next to the build). Calls are listed,
   not performed.
-- A **bundle** whose components have examples: `intent build lib/x/y.intent` builds each component's
+- A **bundle** whose components have examples: `intent build lib/x/y.intent.dsl` builds each component's
   host app (its examples, its random sessions) on every target.
 - `--json` (`check`, `build`): stdout is one JSON report and nothing else; a build's log goes to
   stderr. `check --json`: `[{ file, diagnostics: [{ level, code, line, col, message, file }] }]`.
@@ -87,7 +91,7 @@ or that folder itself when there is none yet (`intent lock` starts its lock ther
 lock and `.intent/` cache are its own. A bundle comes from the project's `lib/`, else the version
 pinned in its lock, else, for `std.*`, the standard library of the Intent installation (shown
 as `intent:lib/std/…`). A contract, a layer and a published app are found the same way: `support.ticketsApi`
-is `lib/support/ticketsApi.intent`, and its first line says `contract support.ticketsApi`. Only a
+is `lib/support/ticketsApi.intent.dsl`, and its first line says `contract support.ticketsApi`. Only a
 file in `lib/` has a name; apps, services and their tests live anywhere else in the project, and
 `tested with "…"` gives a service's file from the project's root. After writing or changing a file
 in `lib/`, run `intent lock` on the specs that use it (`LOCK` until then).
@@ -109,7 +113,7 @@ the same major version. It never picks a release that nobody asked for. Download
 `.intent/deps/`, and `intent.lock` pins each version with its hash. A bundle in the project's
 own `lib/` always wins, so bundles can be developed in place.
 
-`intent publish lib/x/y.intent` publishes a bundle with a **computed** version:
+`intent publish lib/x/y.intent.dsl` publishes a bundle with a **computed** version:
 
 - **major:** a name, field, choice value, param, element, state or derived value is removed or
   changed: a record field's type, a choice value's wire name, a bundle's `always` or change rule,
@@ -118,7 +122,7 @@ own `lib/` always wins, so bundles can be developed in place.
 - **minor:** something is added;
 - **patch:** anything else.
 
-A bundle is published together with its demo app (`lib/x/y.demo.intent`), which must pass the
+A bundle is published together with its demo app (`lib/x/y.demo.intent.dsl`), which must pass the
 checker. A published app is its own demo. A published spec says its `language` line: without one,
 `intent publish` refuses (`intent fix` adds it). The registry is static files (`index.json` plus one
 file per version), so any file server can host it.
@@ -244,7 +248,7 @@ project's levels; `intent check` also runs the project's own rule sets. It adds 
 
 | Code | Level | When |
 |---|---|---|
-| `SYNTAX` | error | a line does not match any form; a `}` without its `{`, or a `{` that is never closed; a qualified declared name (`pager.page: Int = 1`, `button pager.next`) in a spec that is not an expanded one; a file where a name belongs (`implements "./x.intent"`, `uses "lib/…"`: a contract is named, `implements area.name`, and lives in `lib/area/name.intent`); `uses area.name` without `as <alias>` |
+| `SYNTAX` | error | a line does not match any form; a `}` without its `{`, or a `{` that is never closed; a qualified declared name (`pager.page: Int = 1`, `button pager.next`) in a spec that is not an expanded one; a file where a name belongs (`implements "./x.intent"`, `uses "lib/…"`: a contract is named, `implements area.name`, and lives in `lib/area/name.intent.dsl`); `uses area.name` without `as <alias>` |
 | `INDENT` | error | a block under a line that takes none (a state field, a binding, an example step); in a file without braces also tabs, odd indentation, or a line indented more than one step |
 | `UNKNOWN_NAME` | error | a reference to an undeclared element, field, type or value; a contract or bundle that is not in `lib/` (the message says the file it looked for, and what it must start with) |
 | `NO_ROW` | error | "that ticket", "this habit", "the new charge" or "its @f" with no such row before it (the clicked row, a loop row, a lookup, a new record); in an access rule, "that ticket" for an endpoint without a `ref Ticket` param (or with two), or in a rule about an event |

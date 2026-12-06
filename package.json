@@ -26,6 +26,6 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@flock/dsl-lang": "^0.0.9"
+    "@flock/dsl-lang": "^0.0.10"
   }
 }

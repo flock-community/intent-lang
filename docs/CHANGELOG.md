@@ -61,7 +61,7 @@ Versions v1–v73 are the development history before the first stable version: s
 `language vNN`, and any version could change what a spec meant. From language 1 on, versions are
 `1`, `1.1`, `1.2`, … (additions only) and editions (`language 2`); docs/STABILITY.md is the promise.
 
-- 2 (in progress) — **an edition written in dsl-lang.** A spec may be written as
+- 2 — **the language is written in dsl-lang, and language 1 is no longer read.** A spec is
   `<name>.intent.dsl`: one statement (`app(Name) { … }`, `bundle`, `contract`, `layer`, `platform`)
   in which every statement is a keyword called with values and a block (`has(count, Int, 0)`,
   `button(add, "Add") { enabledWhen("@draft is not blank") }`, `on(click, add) { step("…") }`,
@@ -69,19 +69,28 @@ Versions v1–v73 are the development history before the first stable version: s
   names, types and values are calls (`List(T)`, `Maybe(T)`, `listOf()`, `recordOf(…)`, `minus(5)`),
   tables are `columns`/`row`. One schema, `.dsl/intent.json` (110 keywords: what each block may
   hold, what is required, what stands once), is the grammar: the dsl-lang language server uses it
-  in the editor and the compiler checks against it first (`intent schema [--write]`). The meaning
-  does not change: a language 2 spec is lowered line for line to the language 1 form and read by
-  the same parser and checker, so diagnostics keep their line, the canonical spec (`intent expand`,
-  the compiler's prompt) is the same, the reference `docs/LANGUAGE.md` and the harness snapshot are
-  unchanged, and editions compose (an import finds `x.intent` or `x.intent.dsl`). `intent upgrade
-  <file.intent>... [--check] [--replace] [--stdout]` writes the language 2 file and keeps it only
-  when it reads back as the same spec: all 198 specs of `apps/`, `lib/` and the fixtures that check
-  are upgraded and read back the same, 117 through the loader with the same canonical text
-  (`tests/dsl.test.ts`). Examples: `apps/dsl/`. Reference: `docs/LANGUAGE2.md`. Not yet: `intent
-  fmt` and `intent fix` on language 2, themes, checker messages that quote the language 2 spelling
-  (they name the construct in its language 1 form), and negative numbers other than `minus(n)`
-  (dsl-lang has no `-`). The parser of dsl-lang is carried in `compiler/dsl/syntax.ts` with the
-  shape of the `@flock/dsl-lang` package, to be replaced by it.
+  in the editor (dsl-lang 0.0.10 finds it for every `*.intent.dsl`) and the compiler checks against
+  it first (`intent schema [--write]`). The parser is dsl-lang's own (`@flock/dsl-lang`).
+  **What a spec means does not change.** A spec is lowered line for line to the form language 1 had,
+  which stays the compiler's own form: the checker reads it, `intent expand` prints it, the model
+  reads it and `docs/LANGUAGE.md` describes it, so diagnostics keep their line and generated code is
+  the same. The harness snapshot changed in 447 of 2,321 entries, all of them prompts and the files
+  that carry a spec's file name, its lines or its language line (`Spec.elm`, `spec.ts`,
+  `accessPlan.ts`, `layers.ts`, the navigation); every other generated file is byte for byte the
+  same. A spec lowers to `language 1.1`, so `NEEDS_LANGUAGE` no longer arises for a spec.
+  **Moved:** all 195 specs of `apps/`, `lib/`, `examples/`, `registry/` and the fixtures, with
+  `intent upgrade <file.intent>... [--check] [--replace] [--stdout]`, which keeps a rewrite only
+  when it reads back as the same spec; `intent.lock` is locked again (file names and hashes).
+  The loader refuses a language 1 spec with `LANGUAGE` and names `intent upgrade`. `intent fix` and
+  `intent fmt` remain for language 1 files on their way to `intent upgrade`. Left in the compiler's
+  form: profiles and themes (not specs), `tests/fix/` (what `intent fix` migrates), twelve checker
+  fixtures that are about that form's own layout or cannot be written in dsl-lang because they are
+  broken on purpose, and the specs the compiler's tests write inline (`INTENT_CORE_FORM=1`, set by
+  `npm test`). Reference: `docs/LANGUAGE2.md`. **Not measured:** no build was run with a model
+  for this change; the prompts differ from before only where the snapshot says, and a converge
+  round has to confirm it. Not yet: checker messages that quote the dsl-lang spelling (they quote
+  the compiler's form), `docs/LANGUAGE.md` in the dsl-lang spelling, `intent fix` for dsl-lang
+  specs, and a number below zero other than `minus(n)` (dsl-lang has no `-`).
 - 1.1 (in progress) — from OurOS building on language 1 (its decision 0070: intentlang builds
   OurOS). **Forms:** a record without fields (`record Ping`, its value `{}`), a choice with one
   value (`choice Station: Main`), and an api or contract with only events (a source that announces

@@ -133,9 +133,12 @@ example the Decimal display in §9.2) needs an edition.
    together. The rule RFC 2052 sets for Rust holds here too: a spec with no deprecation warnings
    under the last 1.x checks under `language 2` and behaves the same.
    Language 2 changes how a spec is written, not what it means (`docs/LANGUAGE2.md`): it is the
-   same spec in dsl-lang, in a file `<name>.intent.dsl`, and `intent upgrade` writes it, keeping
-   the rewrite only when it reads back as the same spec. It removes nothing: a language 1 spec
-   keeps working as it is, and nobody has to move.
+   same spec in dsl-lang, in a file `<name>.intent.dsl`. It is the one exception to composing: with
+   it the language 1 spelling is no longer read, in an app or in a bundle, because two syntaxes
+   for one language is what this edition removes. `intent upgrade` is its rewrite, and it meets
+   the bar of point 2: a rewrite is kept only when it reads back as the same spec, and what cannot
+   be rewritten is named with its line and left alone. Every spec of the compatibility suite was
+   moved with it.
 5. **Security and soundness are the exception.** A fix for a security hole in the harness or the
    access checks, or for a checker that accepted a spec with two meanings, may break specs in a
    1.x release without a deprecation period. Go and Rust make the same exception. As RFC 1122
