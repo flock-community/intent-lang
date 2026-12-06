@@ -7,13 +7,13 @@ description: Write, refine, review and debug Intent specs (.intent.dsl files) an
 
 Intent describes **what an app must be**; the compiler (an LLM held in place by a harness)
 makes the code. You never edit generated code: every change is a spec change. A spec is written
-in language 2 (dsl-lang, files `<name>.intent.dsl`): `docs/LANGUAGE2.md` is how it is written, and
-`docs/LANGUAGE.md` is what it means (the defaults in §9, the checks, what a sentence may say); it
-is also exactly what the compiler reads. Read both before writing. This skill is about using the
+in language 2 (dsl-lang, files `<name>.intent.dsl`): `docs/LANGUAGE.md` is the reference, how a
+spec is written and what it means (every keyword in §10, the defaults in §9, the checks, what a
+sentence may say); it is also exactly what the compiler reads. Read it before writing. This skill is about using the
 language *well*.
 
-This skill matches **language 2** (dsl-lang, `docs/LANGUAGE2.md`): every statement is
-`keyword(values) { block }` (§3), and a spec just says `language(2)` (`docs/STABILITY.md` says
+This skill matches **language 2** (dsl-lang, `docs/LANGUAGE.md`): every statement is
+`keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
 what stays the same; `docs/CHANGELOG.md` holds the history). Besides the core it has a record
 without fields, a choice with one value, a contract with only events and `Map(T)` (values by text
 keys not known ahead, such as a theme's colour per role; prefer a record whenever the keys are
@@ -30,7 +30,7 @@ what it contains. Prove a component with examples inside it (`examplesWith { …
 run with), written in its own names; build the bundle (`intent build lib/x/y.intent.dsl`) to run
 them. A dialog says what Escape does (`on(dismiss, ask) { … }`) and proves it with
 `press(Escape)`. How an app looks is a theme's, never the app's: a theme is its own spec
-(`theme stad { "…" }`, which keeps its own form), built into a skin any app can wear. If the
+(`theme(stad) { look("…") }`), built into a skin any app can wear. If the
 changelog shows a newer version, read what it adds first.
 
 ## 1. Understand the intent (interview)
@@ -162,14 +162,10 @@ Order: `app(Name) {` → `purpose("…")` → `language(2)` → `import` → `de
 Every spec says `purpose("…")` first in its block and `language(2)` right after it; that is the
 whole version line, whatever the spec uses.
 
-The schema (`.dsl/intent.json`, the keyword tables of `docs/LANGUAGE2.md` §3) says which keyword
+The schema (`.dsl/intent.json`, the keyword tables of `docs/LANGUAGE.md` §10) says which keyword
 may stand where: the checker reports a keyword it does not know or that stands in the wrong block
-as a `SYNTAX` error that names the keyword and what is allowed in that block. Checker messages
-still name a construct in the compiler's internal spelling (the form `intent expand` prints,
-described in `docs/LANGUAGE.md`), on the right line of the `.intent.dsl` file. When the checker
-marks a sentence `SPELLING`, write the spelling the message names. An old language 1 spec
-(`old.intent`) is converted with `intent upgrade old.intent`, which refuses when the result would
-not mean the same; `intent fmt` and `intent fix` work on such old files only, never on a spec.
+as a `SYNTAX` error that names the keyword and what is allowed in that block. When the checker
+marks a sentence `SPELLING`, write the spelling the message names.
 Every command and diagnostic code is in `docs/TOOLS.md`.
 
 In every sentence, mark what you refer to with `@`: `step("set @count to 0")`,

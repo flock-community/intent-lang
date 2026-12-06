@@ -30,7 +30,7 @@ export interface Loaded {
   sources: { file: string; text: string }[];
   bundles: { name: string; file: string; sha: string }[];
   base?: App; // the published app this spec extends
-  read?: App; // the app as read, with its errors (\`intent fix\` asks it what a name is); never built
+  read?: App; // the app as read, with its errors; never built
 }
 
 /**

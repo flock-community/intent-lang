@@ -54,7 +54,7 @@ thread, toast), a design system, an API resource.
 ## Direction
 
 **The language is language 2**, written in dsl-lang (`language(2)`, the only version). It covers
-screens (several, with lists inside rows, typed references, `T or nothing`, time, stored state,
+screens (several, with lists inside rows, typed references, `Maybe(T)`, time, stored state,
 random values), rules (examples, `always`, rules over the data and over changes), reuse (bundles,
 components, refinement, a registry with computed versions), APIs (contracts, events, layers,
 effects that happen once, `access`), screens that call them, and jobs. The promise is

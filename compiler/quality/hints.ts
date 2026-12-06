@@ -709,7 +709,7 @@ export function languageSpelling(app: App, warn: Warn) {
   // Lines of the file itself: types, sizes.
   own.forEach((raw, i) => {
     const line = i + 1;
-    const t = codeOf(raw);
+    const t = codeOf(raw).replace(/\/\/.*$/, ""); // a comment is not the spec's words
     // `Maybe List T` / `Maybe Map T` stay: they are the spelling of a list (map) that may be absent;
     // `List T or nothing` is a list of `T or nothing` (`or nothing` binds to the word before it).
     for (const m of t.matchAll(/\bMaybe\s+(?!(?:List|Map)\b)([A-Z]\w*)/g)) says(line, m[0], `${m[1]} or nothing`, "a value that may be absent is `T or nothing`");

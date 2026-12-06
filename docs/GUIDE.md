@@ -4,9 +4,9 @@ This guide walks through the language with real specs from this repository, from
 to a screen that signs in to an API and follows changes made by other people. Every snippet
 is taken from a file that passes the checker; the file name is given with each one.
 
-The full reference for what the language means is [`LANGUAGE.md`](LANGUAGE.md). It is complete
-but dense, because it is also what the compiler reads. How a spec is written (the seven rules and
-every keyword) is in [`LANGUAGE2.md`](LANGUAGE2.md). Read this guide first.
+The full reference is [`LANGUAGE.md`](LANGUAGE.md): how a spec is written, what it means, and
+every keyword (its §10). It is complete but dense, because it is also what the compiler reads. Read
+this guide first.
 
 ## The idea in one minute
 
@@ -98,10 +98,7 @@ Reading it top to bottom:
 - **`app`** gives the app a name, and **`purpose`** says what it is for. It comes first in the
   block, and the compiler reads it too.
 - **`language(2)`** says which edition of Intent the spec is written in, and comes right after the
-  purpose. Language 2 is the language of Intent 1 with a new spelling: what a spec means is
-  stable ([`STABILITY.md`](STABILITY.md)). A spec from an older version (a `.intent` file) is
-  brought over with `intent fix` and then `intent upgrade <file.intent> [--replace]`, which writes
-  it as `<name>.intent.dsl`.
+  purpose. What a spec means is stable ([`STABILITY.md`](STABILITY.md)).
 - **`state`** is what the app remembers: `has(name, Type, start value)`.
 - **`screen`** lists what the user sees. `text(count)` shows the state `count`. A button has a
   name (`down`) and a label (`"−"`). `enabledWhen("…")` is a condition, written as a sentence.
@@ -868,7 +865,7 @@ a literal compiler turns a vague spec into consistent, *unintended* behaviour.
 ```sh
 npm install
 node compiler/cli.ts check apps/02-todo.intent.dsl     # the checker: names, types, bindings, examples
-node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec as the compiler reads it, in its own internal form
+node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec as the compiler reads it: imports resolved, components expanded
 node compiler/cli.ts build apps/02-todo.intent.dsl     # twin build → runs/single/02-todo/{elm,ts}/index.html
 node compiler/cli.ts build apps/api/desk-api.intent.dsl  # → runs/single/desk-api/ts/server.mjs
 node compiler/cli.ts schema --write                    # .dsl/intent.json: which keyword may stand where
@@ -876,9 +873,7 @@ node compiler/cli.ts schema --write                    # .dsl/intent.json: which
 
 - **The checker** runs in milliseconds and catches most mistakes with a file and line: an
   unknown name, a button without a handler, an element no example checks, a call to an
-  endpoint the contract does not have. A message names a construct in the compiler's internal
-  spelling (the form `intent expand` prints, described in [`LANGUAGE.md`](LANGUAGE.md)), on the
-  right line of your `.intent.dsl` file.
+  endpoint the contract does not have.
 - **The schema** `.dsl/intent.json` (`intent schema --write`) says which keyword may stand where.
   With the dsl-lang editor support it gives completion and checking while you type.
 - **A build** compiles twice, runs every example and `always` rule, and compares the two apps
@@ -913,9 +908,8 @@ node compiler/cli.ts schema --write                    # .dsl/intent.json: which
 | `apps/15-tickets-ui.intent.dsl` | a screen calling an API, following events |
 | `apps/16-desk-ui.intent.dsl` | signing in with a key through a client layer |
 | `lib/` | bundles, contracts and layers to reuse |
-| [`LANGUAGE.md`](LANGUAGE.md) | the full reference for what the language means (also the compiler's prompt) |
-| [`LANGUAGE2.md`](LANGUAGE2.md) | how a spec is written: the seven rules and every keyword |
+| [`LANGUAGE.md`](LANGUAGE.md) | the full reference: how a spec is written, what it means, and every keyword in §10 (also the compiler's prompt) |
 | [`TOOLS.md`](TOOLS.md) | the commands, locking, the registry and the checker's codes |
-| [`STABILITY.md`](STABILITY.md) | what language 1 promises |
+| [`STABILITY.md`](STABILITY.md) | what the language promises |
 | [`CHANGELOG.md`](CHANGELOG.md) | how the language grew, and the next candidates |
 | [`../skills/intent-spec/SKILL.md`](../skills/intent-spec/SKILL.md) | how an LLM should write specs with you |
