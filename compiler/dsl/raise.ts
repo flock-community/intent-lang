@@ -594,7 +594,7 @@ export function raise(source: string): string {
 
   const [head, ...restNodes] = roots;
   const hm = head?.text.match(/^(app|bundle|contract|layer|platform)\s+(\S+)$/);
-  if (!head || !hm) throw new CannotPrint(head?.line ?? 1, "a spec starts with `app Name` (or `bundle`, `contract`, `layer`, `platform`)");
+  if (!head || !hm) throw new CannotPrint(head?.line ?? 1, "a spec starts with `app(Name)` (or `bundle`, `contract`, `layer`, `platform`)");
   lead(head, 0, true);
   out.push(`${hm[1]}(${hm[2]}) {${head.note ? `  // ${head.note}` : ""}`);
   for (const c of head.children) {

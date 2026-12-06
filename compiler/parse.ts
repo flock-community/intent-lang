@@ -121,7 +121,7 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       if (i !== 0) err(node.line, "SYNTAX", `\`${m[1]}\` must be the first block`);
       if (app.name) err(node.line, "DUPLICATE", "only one `app` or `bundle` per file");
       const ok = m[1] === "app" ? new RegExp(`^${UPPER}$`).test(m[2]) : new RegExp(`^${BUNDLE_NAME}$`).test(m[2]);
-      if (!ok) err(node.line, "SYNTAX", m[1] === "app" ? "an app name is UpperCamel: `app Helpdesk`" : `a ${m[1]} name is lower case with dots: \`${m[1]} std.list\``);
+      if (!ok) err(node.line, "SYNTAX", m[1] === "app" ? "an app name is UpperCamel: `app(Helpdesk)`" : `a ${m[1]} name is lower case with dots: \`${m[1]}(std.list)\``);
       app.kind = m[1] as "app" | "bundle" | "contract" | "layer" | "platform";
       if (app.kind === "layer") app.profile = "api";
       app.name = m[2];
@@ -131,12 +131,12 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
         else app.purpose.push(str);
       }
     } else if ((m = t.match(new RegExp(`^import\\s+(${BUNDLE_NAME})(?:\\.(${UPPER}))?(?:\\s+as\\s+(${UPPER}))?$`)))) {
-      if (m[3] && !m[2]) err(node.line, "SYNTAX", "`as` renames one imported name: `import std.list.Pager as TicketPager`");
+      if (m[3] && !m[2]) err(node.line, "SYNTAX", "`as =` renames one imported name: `import(std.list.Pager, as = TicketPager)`");
       app.imports!.push({ bundle: m[1], name: m[2], alias: m[3], line: node.line });
     } else if ((m = t.match(new RegExp(`^uses\\s+(${BUNDLE_NAME})\\s+as\\s+(${LOWER})(?:\\s+only\\s+(.+))?$`)))) {
       // `only listNotes, noteCreated`: the endpoints and events this app may use (its manifest).
       const only = m[3]?.split(/\s*,\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
-      if (only?.some((x) => !new RegExp(`^${LOWER}$`).test(x))) err(node.line, "SYNTAX", "`only` lists endpoint and event names of the contract: `uses ouros.notes as notes only listNotes, noteCreated`");
+      if (only?.some((x) => !new RegExp(`^${LOWER}$`).test(x))) err(node.line, "SYNTAX", "`only =` lists endpoint and event names of the contract: `uses(ouros.notes, as = notes, only = listOf(listNotes, noteCreated))`");
       // A client of a contract; `tested with "<provider spec>"` names the implementation examples run against.
       let testedWith: string | undefined;
       let through: LayerUse | undefined;
@@ -148,7 +148,7 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
           // A client's layer: every call (and the event stream) goes through it; params bind to state or literals.
           if (through) err(c.line, "DUPLICATE", "one `through` per `uses`");
           through = { alias: m[2], layer: lm[1], bindings: c.children.map((b) => parseBinding(b, err, true)).filter((b): b is Binding => !!b), line: c.line };
-        } else err(c.line, "SYNTAX", 'under `uses`: `tested with "path/to/provider.intent.dsl"` or `through <client layer>`', c.indent + 1);
+        } else err(c.line, "SYNTAX", 'in the block of `uses`: `testedWith("path/to/provider.intent.dsl")` or `through(<client layer>)`', c.indent + 1);
       }
       (app.uses ??= []).push({ contract: m[1], alias: m[2], testedWith, through, ...(only ? { only } : {}), line: node.line });
     } else if ((m = t.match(new RegExp(`^(use|layer)\\s+(${LOWER})\\s*=\\s*(${LOWER}(?:\\.${LOWER})+)$`)))) {
@@ -159,18 +159,18 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       const def = m[3] !== undefined ? parseBinding({ ...node, text: `${m[1]} = ${m[3]}` }, err) : undefined;
       if (f) (app.params ??= []).push({ name: f.name, type: f.type, default: def?.value, line: node.line, note: node.note });
     } else if (app.kind === "layer" && t.startsWith("param")) {
-      err(node.line, "SYNTAX", 'expected `param name: Type` or `param name: Type = default` (a list: `= "a", "b"`)');
+      err(node.line, "SYNTAX", 'expected `param(name, Type)` or `param(name, Type, default = value)` (a list: `default = listOf("a", "b")`)');
     } else if (app.kind === "layer" && (m = t.match(/^provides\s+(.+)$/))) {
       const f = parseField({ ...node, text: m[1] }, err, false);
       if (f) (app.provides ??= []).push(f);
     } else if (app.kind === "layer" && /^before\s+every\s+request$/.test(t)) {
-      if (app.before) err(node.line, "DUPLICATE", "one `before every request` per layer");
+      if (app.before) err(node.line, "DUPLICATE", "one `beforeEveryRequest` per layer");
       app.before = { ...parseBody(node, err), line: node.line };
     } else if (app.kind === "layer" && /^after\s+every\s+answer$/.test(t)) {
-      if (app.after) err(node.line, "DUPLICATE", "one `after every answer` per layer");
+      if (app.after) err(node.line, "DUPLICATE", "one `afterEveryAnswer` per layer");
       app.after = { ...parseBody(node, err), line: node.line };
     } else if (app.kind === "layer" && /^before\s+every\s+call$/.test(t)) {
-      if (app.beforeCall) err(node.line, "DUPLICATE", "one `before every call` per layer");
+      if (app.beforeCall) err(node.line, "DUPLICATE", "one `beforeEveryCall` per layer");
       app.beforeCall = { ...parseBody(node, err), line: node.line };
     } else if (app.kind === "platform" && (m = t.match(new RegExp(`^function\\s+(${LOWER})\\s*\\(([^)]*)\\)\\s*:\\s*(.+)$`)))) {
       // \`function sha256(text: Text): Text\`: a signature; the installation implements it.
@@ -178,7 +178,7 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       for (const part of m[2].split(",").map((x) => x.trim()).filter(Boolean)) {
         const pm = part.match(new RegExp(`^(${LOWER})\\s*:\\s*(.+)$`));
         const type = pm ? parseType(pm[2]) : undefined;
-        if (!pm || !type) err(node.line, "SYNTAX", `\`${part}\`: a param looks like \`name: Type\``);
+        if (!pm || !type) err(node.line, "SYNTAX", `\`${part}\`: a param looks like \`name = Type\` (\`function(sha256, Text, text = Text)\`)`);
         else params.push({ name: pm[1], type });
       }
       const returns = parseType(m[3]);
@@ -187,8 +187,8 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     } else if (app.kind === "layer" && /^acts\s+as\b/.test(t)) {
       // How a test acts as a caller (\`call x as "Ann"\`): the typed form the harness reads, never built.
       const am = t.match(/^acts\s+as\s+@caller\s+with\s+header\s+@([a-z]\w*)\s*=\s*the\s+@([a-z]\w*)\s+of\s+the\s+[a-z]\w*\s+in\s+@([a-z]\w*)\s+whose\s+@([a-z]\w*)\s+is\s+@caller$/);
-      if (!am) err(node.line, "SYNTAX", "`acts as @caller with header @keyHeader = the @secret of the key in @keys whose @owner is @caller`: the header a test sends to act as a caller, and the key that is theirs");
-      else if (app.actsAs) err(node.line, "DUPLICATE", "one `acts as` per layer");
+      if (!am) err(node.line, "SYNTAX", "`actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)`: the header a test sends to act as a caller, and the key that is theirs");
+      else if (app.actsAs) err(node.line, "DUPLICATE", "one `actsAs` per layer");
       else app.actsAs = { header: am[1], secret: am[2], list: am[3], owner: am[4], line: node.line };
     } else if (t === "access") {
       // Who may call which endpoint and hear which event (v70): \`roles = grants\` and \`- rule\` lines.
@@ -197,15 +197,15 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       for (const c of node.children) {
         let rm: RegExpMatchArray | null;
         if ((rm = c.text.match(new RegExp(`^roles\\s*=\\s*(${LOWER})$`)))) {
-          if (block.roles) err(c.line, "DUPLICATE", "one `roles = …` line per `access` block");
+          if (block.roles) err(c.line, "DUPLICATE", "one `roles(…)` per `access` block");
           block.roles = { list: rm[1], line: c.line };
         } else if (c.text.startsWith("- ")) {
           const r = parseRule(c.text.slice(2) + flattenChildren(c), c.line);
           if ("rule" in r) block.rules.push(r.rule);
           else err(c.line, r.code, r.message, c.indent + 1);
-        } else err(c.line, "SYNTAX", "inside `access`: `roles = <state list of grants>` and `- <who> may call <endpoints> [when …]` rules", c.indent + 1);
+        } else err(c.line, "SYNTAX", "inside `access`: `roles(<state list of grants>)` and rules, `rule(\"<who> may call <endpoints> [when …]\")`", c.indent + 1);
       }
-      if (!block.rules.length) err(node.line, "SYNTAX", "an `access` block holds its rules: `- an @Agent may call @myTickets`");
+      if (!block.rules.length) err(node.line, "SYNTAX", "an `access` block holds its rules: `rule(\"an @Agent may call @myTickets\")`");
       app.access ??= block;
     } else if (app.kind === "layer" && /^examples\s+with$/.test(t)) {
       app.exampleConfig = node.children.map((c) => parseBinding(c, err)).filter((b): b is Binding => !!b);
@@ -239,8 +239,8 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       // The sizes a host shows the screen at, smallest first: \`sizes Compact | Standard\` (choice values; the older lower-case spelling still reads). The app
       // reads \`@size\` (a value of the choice \`Size\`: \`@Compact\`) like it reads \`@now\`.
       const words = m[1].split(/\s*\|\s*/).map((w) => w.trim());
-      if (words.length < 2 || words.some((w) => !/^[A-Za-z][a-zA-Z0-9]*$/.test(w))) err(node.line, "SYNTAX", "`sizes Compact | Standard`: two or more sizes, written like choice values, the default first");
-      else if (app.sizes) err(node.line, "DUPLICATE", "one `sizes` line per app");
+      if (words.length < 2 || words.some((w) => !/^[A-Za-z][a-zA-Z0-9]*$/.test(w))) err(node.line, "SYNTAX", "`sizes(Compact, Standard)`: two or more sizes, written like choice values, the default first");
+      else if (app.sizes) err(node.line, "DUPLICATE", "one `sizes` per app");
       else {
         app.sizes = words.map((w) => w[0].toUpperCase() + w.slice(1));
         app.choices.push({ name: "Size", values: app.sizes, labels: Object.fromEntries(app.sizes.map((v) => [v, v])), line: node.line });
@@ -252,7 +252,7 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     } else if ((m = t.match(/^every\s+(\d+(?:ms|s|m|h|d))$/))) {
       // An api's recurring work: `every 15m { - … }`, run by the clock (and by `wait` in tests).
       const ms = parseDuration(m[1])!;
-      if (ms < 60000) err(node.line, "SYNTAX", "recurring work runs at most once a minute: `every 1m` or more");
+      if (ms < 60000) err(node.line, "SYNTAX", "recurring work runs at most once a minute: `every(1m)` or more");
       (app.jobs ??= []).push({ every: ms, name: `every${m[1]}`, ...parseBody(node, err), line: node.line });
     } else if ((m = t.match(/^every\s+endpoint\s+answers\s+([1-5]\d\d)(?:\s+(.+))?$/))) {
       // What any endpoint may answer (a layer's 401, a 429): \`every endpoint answers 401 Problem\`.
@@ -261,11 +261,11 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       else (app.everyAnswer ??= []).push({ status: Number(m[1]), type, line: node.line });
     } else if (t.startsWith("every ")) {
       const unit = t.match(/^every\s+(\d+)\s*(minutes?|hours?|days?|seconds?)$/);
-      err(node.line, "SYNTAX", unit ? `write the interval as \`every ${unit[1]}${unit[2][0] === "s" ? "s" : unit[2][0]}\` (s, m, h or d)` : "expected `every 15m { … }` (recurring work) or `every endpoint answers 401 Problem`");
+      err(node.line, "SYNTAX", unit ? `write the interval as \`every(${unit[1]}${unit[2][0] === "s" ? "s" : unit[2][0]})\` (s, m, h or d)` : "expected `every(15m) { … }` (recurring work) or `everyEndpoint { answers(401, Problem) }`");
     } else if (t.startsWith("event ")) {
-      err(node.line, "SYNTAX", "expected `event name: Type` (the payload), for example `event ticketCreated: Ticket`");
+      err(node.line, "SYNTAX", "expected `event(name, Type)` (the payload), for example `event(ticketCreated, Ticket)`");
     } else if (t.startsWith("endpoint")) {
-      err(node.line, "SYNTAX", 'expected `endpoint name GET|POST|PUT|PATCH|DELETE "/path/{id}"`, or `endpoint name` when the app implements a contract');
+      err(node.line, "SYNTAX", 'expected `endpoint(name, METHOD, "/path/{id}")` (the method one of GET, POST, PUT, PATCH, DELETE), or `endpoint(name)` when the app implements a contract');
     } else if ((m = t.match(/^language\s+(\d+(?:\.\d+)?|v\d+)$/))) {
       // The lowest language version the spec needs (`language 1`, `language 1.2`). A pre-1 line
       // (`language v73`) reads as `language 1`; the checker warns and `intent fix` rewrites it.
@@ -273,18 +273,18 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       languageLine = node.line;
       app.language = m[1].startsWith("v") ? "1" : m[1];
     } else if (t.startsWith("language")) {
-      err(node.line, "SYNTAX", "expected `language 1` (or `language 1.2`: the lowest version the spec needs)");
+      err(node.line, "SYNTAX", "expected `language(2)`");
     } else if ((m = t.match(/^(implements|uses|import|extends)\s+"([^"]*)"/))) {
       // A file where a name belongs (held-out round 4): say where the file lives and how it is named.
       const file = m[2].replace(/^\.\//, "").replace(/\.intent.dsl$/, "");
       const name = /^lib\/[a-z]\w*\/[a-z]\w*$/i.test(file) ? file.slice(4).replace("/", ".") : "<area>.<name>";
       const what = m[1] === "implements" || m[1] === "uses" ? "contract" : m[1] === "extends" ? "published app" : "bundle";
-      const how = m[1] === "uses" ? `uses ${name} as <alias>` : `${m[1]} ${name}`;
-      err(node.line, "SYNTAX", `\`${m[1]}\` takes a ${what}'s name, not a file: \`${how}\`. A ${what} lives in \`lib/<area>/<name>.intent.dsl\` and starts with \`${what === "contract" ? "contract" : what === "bundle" ? "bundle" : "app"} <area>.<name>\` (a name is found only there); run \`intent lock\` after writing it`);
+      const how = m[1] === "uses" ? `uses(${name}, as = <alias>)` : `${m[1]}(${name})`;
+      err(node.line, "SYNTAX", `\`${m[1]}\` takes a ${what}'s name, not a file: \`${how}\`. A ${what} lives in \`lib/<area>/<name>.intent.dsl\` and starts with \`${what === "contract" ? "contract" : what === "bundle" ? "bundle" : "app"}(<area>.<name>)\` (a name is found only there); run \`intent lock\` after writing it`);
     } else if ((m = t.match(new RegExp(`^uses\\s+(${BUNDLE_NAME})$`)))) {
-      err(node.line, "SYNTAX", `\`uses\` names the contract and the name you call it by: \`uses ${m[1]} as <alias>\` (then \`call @<alias>.<endpoint>\`)`);
+      err(node.line, "SYNTAX", `\`uses\` names the contract and the name you call it by: \`uses(${m[1]}, as = <alias>)\` (then \`call @<alias>.<endpoint>\`)`);
     } else if (t.startsWith("import")) {
-      err(node.line, "SYNTAX", "expected `import std.list` or `import std.list.Pager [as Alias]`");
+      err(node.line, "SYNTAX", "expected `import(std.list)` or `import(std.list.Pager, as = Alias)`");
     } else if (!parseBlock(node, app, ctx, "top")) {
       const word = t.split(/\s+/)[0];
       const hint = suggest(word, ["app", "bundle", "contract", "layer", "event", "implements", "uses", "import", "language", "profile", "endpoint", "extends", "override", "add", "drop", "design", "component", "record", "choice", "state", "clock", "derive", "screen", "on", "rules", "always", "example", "access"]);
@@ -292,7 +292,7 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     }
   });
 
-  if (!app.name) err(1, "SYNTAX", "a spec starts with `app Name` (or a library with `bundle name`)");
+  if (!app.name) err(1, "SYNTAX", "a spec starts with `app(Name)` (or a library with `bundle(name)`)");
   // A qualified declared name (`pager.page: Int = 1`, `button pager.next`) is what `intent expand` prints
   // for a component's own names; it reads back only in an expanded spec, which says so on a line of its own.
   if (!EXPANDED.test(src)) {
@@ -313,26 +313,26 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     // A platform declares functions, and the records they take and give; its examples prove the implementation.
     const other = app.state.length || app.derive.length || app.screen.length || app.handlers.length || app.components.length || app.endpoints?.length || app.layers?.length || app.rules.length;
     if (other) err(1, "SYNTAX", "a platform holds records, choices, `function` signatures and examples; behaviour is in the installation's code");
-    if (!app.functions?.length) err(1, "SYNTAX", "a platform declares at least one `function name(param: Type): Type`");
+    if (!app.functions?.length) err(1, "SYNTAX", "a platform declares at least one `function(name, Type, param = Type)`");
     const fns = new Map((app.functions ?? []).map((f) => [f.name, f]));
     for (const ex of app.examples)
       for (const s of ex.steps) {
         if (s.do === "call") {
           const f = fns.get(s.endpoint);
-          if (!f) err(s.line, "UNKNOWN_NAME", fns.size ? `no function \`${s.endpoint}\`${suggest(s.endpoint, [...fns.keys()])}` : `no function \`${s.endpoint}\`: the platform declares none (\`function ${s.endpoint}(…): …\`)`);
+          if (!f) err(s.line, "UNKNOWN_NAME", fns.size ? `no function \`${s.endpoint}\`${suggest(s.endpoint, [...fns.keys()])}` : `no function \`${s.endpoint}\`: the platform declares none (\`function(${s.endpoint}, …)\`)`);
           else for (const a of s.args) if (!f.params.some((p) => p.name === a.name)) err(s.line, "UNKNOWN_NAME", `\`${s.endpoint}\` has no param \`${a.name}\``);
         } else if (s.do === "see") {
           // With no function declared, the example has nothing to see (the missing `function` line is the error).
-          if (fns.size && !fns.has(s.target.split(/[.[]/)[0])) err(s.line, "UNKNOWN_NAME", `\`see ${s.target}\`: see a function's latest result (\`see ${[...fns.keys()][0]} = …\`, \`see ${[...fns.keys()][0]}.field = …\`)`);
-        } else err(s.line, "STEP", "a platform's example calls its functions (`call f with x = …`) and sees their results (`see f = …`)");
+          if (fns.size && !fns.has(s.target.split(/[.[]/)[0])) err(s.line, "UNKNOWN_NAME", `\`see(${s.target}, …)\`: see a function's latest result (\`see(${[...fns.keys()][0]}, …)\`, \`see(${[...fns.keys()][0]}.field, …)\`)`);
+        } else err(s.line, "STEP", "a platform's example calls its functions (`call(f, x = …)`) and sees their results (`see(f, …)`)");
       }
   }
   if (app.kind === "layer") {
     // A layer wraps every request of an api: no state, no endpoints, no screen.
     const other = app.state.length || app.derive.length || app.screen.length || app.handlers.length || app.components.length || app.endpoints?.length || app.layers?.length;
-    if (other) err(1, "SYNTAX", "a layer holds records, choices, `param`, `provides`, `before every request`, `after every answer`, `examples with` and examples");
-    if (!app.before && !app.after && !app.beforeCall) err(1, "SYNTAX", "a layer needs `before every request` or `after every answer` (a service's layer), or `before every call` (a client's layer)");
-    if (app.beforeCall && (app.before || app.after)) err(app.beforeCall.line, "SYNTAX", "a layer wraps either a service (`before every request`, `after every answer`) or a client (`before every call`), not both");
+    if (other) err(1, "SYNTAX", "a layer holds records, choices, `param`, `provides`, `beforeEveryRequest`, `afterEveryAnswer`, `examplesWith` and examples");
+    if (!app.before && !app.after && !app.beforeCall) err(1, "SYNTAX", "a layer needs `beforeEveryRequest` or `afterEveryAnswer` (a service's layer), or `beforeEveryCall` (a client's layer)");
+    if (app.beforeCall && (app.before || app.after)) err(app.beforeCall.line, "SYNTAX", "a layer wraps either a service (`beforeEveryRequest`, `afterEveryAnswer`) or a client (`beforeEveryCall`), not both");
     if (app.beforeCall && app.provides?.length) err(1, "SYNTAX", "a client's layer provides nothing; it changes the calls that go out");
   }
   if (app.kind === "contract") {
@@ -341,7 +341,7 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     if (behaviour) err(1, "SYNTAX", "a contract holds records, choices, endpoint signatures (with `answers`) and examples; behaviour belongs in the app that `implements` it");
     for (const ep of app.endpoints ?? []) {
       if (ep.steps.length) err(ep.line, "SYNTAX", `endpoint ${ep.name}: a contract has no steps; the implementing app says what happens`);
-      if (!ep.answers?.length) err(ep.line, "SYNTAX", `endpoint ${ep.name}: a contract lists every status it may answer (\`answers 200 Ticket\`)`);
+      if (!ep.answers?.length) err(ep.line, "SYNTAX", `endpoint ${ep.name}: a contract lists every status it may answer (\`answers(200, Ticket)\`)`);
     }
   }
   for (const w of ctx.pendingWaits) {
@@ -419,24 +419,24 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
       const from = words.match(/^from\s+("(?:[^"\\]|\\.)*")$/);
       const chars = from ? parseString(from[1])! : ALPHABETS[words];
       if (chars === undefined) {
-        err(node.line, "SYNTAX", `\`${words}\` is not an alphabet: a code is \`Text of <n> ${ALPHABET_NAMES.slice().reverse().join(" | ")}\`, or \`Text of <n> from "…"\` (the characters it may use)`);
+        err(node.line, "SYNTAX", `\`${words}\` is not an alphabet: a code is \`refined(Name, Text, count = <n>, alphabet = "…")\` with ${ALPHABET_NAMES.slice().reverse().map((x) => `"${x}"`).join(", ")}, or \`refined(Name, Text, count = <n>, chars = "…")\` (the characters it may use)`);
         return true;
       }
       if (n < 1) err(node.line, "BAD_BINDING", `${name}: a code has at least 1 character, not ${n}`);
-      if (from && new Set([...chars]).size !== [...chars].length) err(node.line, "BAD_BINDING", `${name}: \`from ${from[1]}\` lists a character twice (${[...chars].filter((c, i, a) => a.indexOf(c) !== i).map((c) => JSON.stringify(c)).join(", ")}): each character once, so each is as likely`);
-      else if (from && [...chars].length < 2) err(node.line, "BAD_BINDING", `${name}: \`from ${from[1]}\` has ${[...chars].length === 1 ? "one character" : "no characters"}: a code needs at least two to choose from`);
+      if (from && new Set([...chars]).size !== [...chars].length) err(node.line, "BAD_BINDING", `${name}: \`chars = ${from[1]}\` lists a character twice (${[...chars].filter((c, i, a) => a.indexOf(c) !== i).map((c) => JSON.stringify(c)).join(", ")}): each character once, so each is as likely`);
+      else if (from && [...chars].length < 2) err(node.line, "BAD_BINDING", `${name}: \`chars = ${from[1]}\` has ${[...chars].length === 1 ? "one character" : "no characters"}: a code needs at least two to choose from`);
       r.code = { n, alphabet: from ? "from" : words, chars };
     } else if (base === "Text" && (rm = rule.match(/^of\s+length\s+(?:(\d+)\s+to\s+(\d+)|at\s+most\s+(\d+)|at\s+least\s+(\d+))$/))) {
       const lo = rm[1] ?? rm[4];
       const hi = rm[2] ?? rm[3];
       if (lo !== undefined) r.minLength = Number(lo);
       if (hi !== undefined) r.maxLength = Number(hi);
-      if (r.minLength !== undefined && r.maxLength !== undefined && r.minLength > r.maxLength) err(node.line, "BAD_BINDING", `${name}: a length from ${r.minLength} is above to ${r.maxLength}`);
+      if (r.minLength !== undefined && r.maxLength !== undefined && r.minLength > r.maxLength) err(node.line, "BAD_BINDING", `${name}: \`minLength = ${r.minLength}\` is above \`maxLength = ${r.maxLength}\``);
     } else if (base !== "Text" && (rm = rule.match(/^(?:from\s+(-?\d+(?:\.\d+)?))?\s*(?:to\s+(-?\d+(?:\.\d+)?))?$/)) && (rm[1] || rm[2])) {
       if (rm[1]) r.min = Number(rm[1]);
       if (rm[2]) r.max = Number(rm[2]);
     } else {
-      err(node.line, "SYNTAX", base === "Text" ? "a refined text looks like `type Email = Text matching /…/`, `type Title = Text of length 1 to 80` or `type PickupCode = Text of 6 digits`" : `a refined number looks like \`type Age = ${base} from 0 to 150\``);
+      err(node.line, "SYNTAX", base === "Text" ? "a refined text looks like `refined(Email, Text, matching = \"…\")`, `refined(Title, Text, minLength = 1, maxLength = 80)` or `refined(PickupCode, Text, count = 6)`" : `a refined number looks like \`refined(Age, ${base}, min = 0, max = 150)\``);
       return true;
     }
     (app.refined ??= []).push(r);
@@ -468,7 +468,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
         // Said once per line and text (`Paid | |` has two empty values: one mistake).
         if (badValues.has(`${line}|${raw.trim()}`)) return;
         badValues.add(`${line}|${raw.trim()}`);
-        return err(line, "SYNTAX", raw.trim() ? `choice value \`${raw.trim()}\` must be an UpperCamel name, optionally followed by a "label" and \`= "wire name"\`` : "a choice value is empty: remove the extra `|`", col);
+        return err(line, "SYNTAX", raw.trim() ? `choice value \`${raw.trim()}\` must be an UpperCamel name, optionally with a label and a wire name: \`Name("label", wire = "wire name")\`` : "a choice value is empty", col);
       }
       values.push(vm[1]);
       labels[vm[1]] = vm[2] !== undefined ? parseString(vm[2])! : vm[1];
@@ -480,7 +480,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
     };
     if (m[2] !== undefined && m[2].trim()) for (const v of splitCells(m[2])) addValue(v, node.line);
     for (const c of node.children) addValue(c.text, c.line, c.indent + 1);
-    if (!values.length) err(node.line, "SYNTAX", `choice ${m[1]} needs a value, e.g. \`choice ${m[1]}: A | B\``);
+    if (!values.length) err(node.line, "SYNTAX", `choice ${m[1]} needs a value, e.g. \`choice(${m[1]}, A, B)\``);
     if (values.length === 1) (app.since ??= []).push({ line: node.line, version: "1.1", what: `a choice with one value (\`choice ${m[1]}\`)` });
     const some = Object.keys(wire).length;
     if (some && some < values.length) err(node.line, "SYNTAX", `choice ${m[1]}: give every value a wire name, or none (${values.filter((v) => !(v in wire)).join(", ")} has none)`);
@@ -493,7 +493,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
     for (const raw of splitCells(m[3])) {
       const vm = raw.trim().match(new RegExp(`^(${UPPER})(?:\\s*=\\s*(${STR}))?$`));
       if (!vm) {
-        err(node.line, "SYNTAX", `union variant \`${raw.trim()}\` must be a record's name, optionally followed by \`= "wire name"\``);
+        err(node.line, "SYNTAX", `union variant \`${raw.trim()}\` must be a record's name, optionally with a wire name: \`Name(wire = "wire name")\``);
         continue;
       }
       if (variants.includes(vm[1])) err(node.line, "DUPLICATE", `union ${m[1]} lists \`${vm[1]}\` twice`);
@@ -504,7 +504,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
         wire[vm[1]] = w;
       }
     }
-    if (!variants.length) err(node.line, "SYNTAX", `union ${m[1]} needs its records: \`union ${m[1]}: Daily | Weekly\``);
+    if (!variants.length) err(node.line, "SYNTAX", `union ${m[1]} needs its records: \`union(${m[1]}, Daily, Weekly)\``);
     const some = Object.keys(wire).length;
     if (some && some < variants.length) err(node.line, "SYNTAX", `union ${m[1]}: give every variant a wire name, or none`);
     app.records.push({ name: m[1], fields: [], line: node.line, union: { tag: m[2] ?? "kind", variants, ...(some ? { wire } : {}) } });
@@ -538,7 +538,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
     for (const c of node.children) {
       // `name = sentence`, or with its type declared: `total: Decimal = the sum of …` (then checked).
       const dm = c.text.match(new RegExp(`^(${DECL})\\s*(?::\\s*([^=]+?))?\\s*=\\s*(.+)$`));
-      if (!dm) err(c.line, "SYNTAX", "a derived value looks like `name = sentence` (or `name: Type = sentence`)", c.indent + 1);
+      if (!dm) err(c.line, "SYNTAX", "a derived value looks like `let(name, \"sentence\")` (or `let(name, Type, \"sentence\")`)", c.indent + 1);
       else {
         const type = dm[2] ? parseType(dm[2].trim()) : undefined;
         if (dm[2] && !type) err(c.line, "SYNTAX", `\`${dm[2].trim()}\` is not a type`, c.indent + 1);
@@ -546,7 +546,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
       }
     }
   } else if (t === "screen") {
-    if (app.screens?.length) err(node.line, "SYNTAX", "this app has named screens: give this one a name and a path too (`screen <name> \"/path\"`)");
+    if (app.screens?.length) err(node.line, "SYNTAX", "this app has named screens: give this one a name and a path too (`screen(<name>, \"/path\") { … }`)");
     app.screen = node.children.map((c) => parseElement(c, err, 0)).filter((e): e is Element => !!e);
   } else if ((m = t.match(new RegExp(`^screen\\s+(${LOWER})\\s+(${STR})$`)))) {
     // One of several screens, with its address; `path x: T` lines are its params.
@@ -575,7 +575,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
     const h: Handler = { verb: m[1] as Verb, target: m[2] ?? "", ...parseBody(node, err), line: node.line, note: node.note };
     app.handlers.push(h);
   } else if (t.startsWith("on ")) {
-    err(node.line, "SYNTAX", `expected \`on ${VERBS} <element>\` or \`on ${CLOCK_VERBS}\``);
+    err(node.line, "SYNTAX", `expected \`on(<${VERBS}>, <element>)\` or \`on(${CLOCK_VERBS})\``);
   } else if (t === "always") {
     for (const c of node.children) {
       if (c.text.startsWith("- ")) {
@@ -585,14 +585,14 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
       }
       const r = parseStep(c, err, where === "component");
       if (!r) continue;
-      if (r.step.do !== "see") err(c.line, "SYNTAX", "`always` holds `see` checks (the screen) and `- sentence` lines (the data)", c.indent + 1);
+      if (r.step.do !== "see") err(c.line, "SYNTAX", "`always` holds `see` checks (the screen) and `rule(\"sentence\")` lines (the data)", c.indent + 1);
       else if (r.step.at) err(c.line, "SYNTAX", "`always` checks cannot point at a row", c.indent + 1);
       else app.always.push(r.step);
     }
-    if (!node.children.length) err(node.line, "SYNTAX", "expected `see …` checks or `- sentence` lines");
+    if (!node.children.length) err(node.line, "SYNTAX", "expected `see(…)` checks or `rule(\"sentence\")` lines");
   } else if ((m = t.match(/^rules(?:\s+by\s+(\S+))?$/))) {
     // `rules by ai { … }`: rules an LLM wrote (and may revise); plain `rules` are the person's.
-    if (m[1] && m[1] !== "ai" && m[1] !== "human") err(node.line, "SYNTAX", "`rules by ai` or `rules by human` (who wrote them; without `by`, a person did)");
+    if (m[1] && m[1] !== "ai" && m[1] !== "human") err(node.line, "SYNTAX", "`rules(by = ai)` or `rules(by = human)` (who wrote them; without `by =`, a person did)");
     const by = m[1] === "ai" ? "ai" : "human";
     const lines: number[] = [];
     const texts = parseBullets(node, err, lines);
@@ -600,7 +600,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
     app.rules.push(...texts);
     (app.ruleLines ??= []).push(...lines);
   } else if (t === "relations") {
-    err(node.line, "SYNTAX", "a relation is said on the field that holds the key: `ticket: ref Ticket` in the record (the `relations` block is gone since v59)");
+    err(node.line, "SYNTAX", "a relation is said on the field that holds the key: `has(ticket, ref(Ticket))` in the record");
   } else if ((m = t.match(new RegExp(`^example\\s+(${STR})$`)))) {
     const ex: Example = { name: parseString(m[1])!, steps: [], line: node.line };
     for (const c of node.children) {
@@ -634,17 +634,17 @@ function parseEndpoint(node: Line, name: string, method: Endpoint["method"], pat
       const type = m[2] ? parseType(m[2]) : undefined;
       if (m[2] && !type) err(c.line, "SYNTAX", `\`${m[2]}\` is not a type`, c.indent + 1);
       // One body type per status: a second `answers 201` is a mistake, not another answer.
-      if (ep.answers?.some((a) => a.status === Number(m![1]))) err(c.line, "DUPLICATE", `endpoint ${ep.name} already answers ${m[1]}; give each status one \`answers\` line`, c.indent + 1);
+      if (ep.answers?.some((a) => a.status === Number(m![1]))) err(c.line, "DUPLICATE", `endpoint ${ep.name} already answers ${m[1]}; give each status one \`answers(…)\``, c.indent + 1);
       else (ep.answers ??= []).push({ status: Number(m[1]), type, line: c.line });
     } else if ((m = c.text.match(new RegExp(`^effect\\s+(\\S+)(?:\\s+of\\s+@(${LOWER}))?$`)))) {
       if (m[1] === "external") ep.effect = { kind: "external", ...(m[2] ? { of: m[2] } : {}), line: c.line };
-      else err(c.line, "SYNTAX", `the only effect is \`effect external\` (it reaches outside the system: money, mail, another company's service), optionally \`effect external of @amount\` (the param that says how much). Keys and retries follow from the method, so there is no other kind to declare`, c.indent + 1);
+      else err(c.line, "SYNTAX", `the only effect is \`effect(external)\` (it reaches outside the system: money, mail, another company's service), optionally \`effect(external, of = amount)\` (the param that says how much). Keys and retries follow from the method, so there is no other kind to declare`, c.indent + 1);
     } else if ((m = c.text.match(new RegExp(`^undone\\s+by\\s+(${LOWER})(?:\\s+with\\s+(.+))?$`)))) {
       const args: { name: string; value: string }[] = [];
       for (const part of m[2] ? m[2].split(/\s*,\s*/) : []) {
         const a = part.match(new RegExp(`^(${LOWER})\\s*=\\s*(@[a-z][\\w.]*)$`));
         if (a) args.push({ name: a[1], value: a[2] });
-        else err(c.line, "SYNTAX", `\`${part}\`: write \`name = @${name}.body.field\` (from this call's answer) or \`name = @param\` (from this call)`, c.indent + 1);
+        else err(c.line, "SYNTAX", `\`${part}\`: write \`name = "@${name}.body.field"\` (from this call's answer) or \`name = "@param"\` (from this call)`, c.indent + 1);
       }
       ep.undoneBy = { endpoint: m[1], args, line: c.line };
     } else if ((m = c.text.match(/^returns\s+(.+)$/))) {
@@ -652,7 +652,7 @@ function parseEndpoint(node: Line, name: string, method: Endpoint["method"], pat
       if (!type) err(c.line, "SYNTAX", `\`${m[1]}\` is not a type`, c.indent + 1);
       else ep.returns = type;
     } else if (/^(- |if\s|else\b|for\s+each\s|answer\s|stop$)/.test(c.text)) stmts.push(c);
-    else err(c.line, "SYNTAX", "inside an endpoint: `path|query|body name: Type`, `answers 201 Type`, `effect external`, `undone by …`, `- step`, `if … {`, `for each @x in @xs whose … {`, `answer …` or `stop`", c.indent + 1);
+    else err(c.line, "SYNTAX", "inside an endpoint: `path(name, Type)` (or `query`, `body`), `answers(201, Type)`, `effect(external)`, `undoneBy(…)`, `step(\"…\")`, `if(\"…\") { … }`, `forEach(x, in = xs, whose = \"…\") { … }`, `answer(\"…\")` or `stop`", c.indent + 1);
   }
   if (stmts.length) {
     ep.body = parseStmts(stmts, err);
@@ -675,13 +675,13 @@ function parseRefinement(node: Line, ctx: Ctx): Refinement | undefined {
   if (t === "override derive") {
     const c = node.children[0];
     const dm = c?.text.match(new RegExp(`^(${LOWER})\\s*=\\s*(.+)$`));
-    if (!dm || node.children.length !== 1) return void err(node.line, "SYNTAX", "`override derive` holds exactly one indented `name = sentence`");
+    if (!dm || node.children.length !== 1) return void err(node.line, "SYNTAX", "`override` of a derived value holds exactly one `let(name, \"sentence\")`");
     return { op: "override-derive", name: dm[1], sentence: dm[2] + flattenChildren(c), note: c.note, line: c.line };
   }
   if (t === "override state") {
     const c = node.children[0];
     const f = c && node.children.length === 1 ? parseField(c, err, true) : undefined;
-    if (!f) return void err(node.line, "SYNTAX", "`override state` holds exactly one indented `name: Type = default`");
+    if (!f) return void err(node.line, "SYNTAX", "`override` of a state value holds exactly one `has(name, Type, default)`");
     return { op: "override-state", field: f, line: c.line };
   }
   if ((m = t.match(new RegExp(`^override\\s+on\\s+(${VERBS})\\s+(${QN})$`)))) {
@@ -694,13 +694,13 @@ function parseRefinement(node: Line, ctx: Ctx): Refinement | undefined {
   }
   if ((m = t.match(new RegExp(`^add\\s+to\\s+(${QN})(?:\\s+after\\s+(${QN}))?$`)))) {
     const elements = node.children.map((c) => parseElement(c, err, 0)).filter((e): e is Element => !!e);
-    if (!elements.length) err(node.line, "SYNTAX", "`add to …` needs indented elements");
+    if (!elements.length) err(node.line, "SYNTAX", "`addTo(…)` needs elements in its block");
     return { op: "add-elements", into: m[1], after: m[2], elements, line: node.line };
   }
   if ((m = t.match(new RegExp(`^drop\\s+element\\s+(${QN})$`)))) return { op: "drop-element", name: m[1], line: node.line };
   if ((m = t.match(new RegExp(`^drop\\s+example\\s+(${STR})$`)))) return { op: "drop-example", name: parseString(m[1])!, line: node.line };
   if ((m = t.match(new RegExp(`^drop\\s+on\\s+(${VERBS})\\s+(${QN})$`)))) return { op: "drop-handler", verb: m[1], target: m[2], line: node.line };
-  err(node.line, "SYNTAX", 'expected `override <element|derive|state|on …|component> …`, `add to <section> [after <element>]`, or `drop element x | drop example "…" | drop on click x`');
+  err(node.line, "SYNTAX", 'expected `override { … }` (one element, `let(…)`, `has(…)`, `on(…) { … }` or `component(…) { … }`), `addTo(<section>, after = <element>) { … }`, `dropElement(x)`, `dropExample("…")` or `dropHandler(click, x)`');
 }
 
 /**
@@ -727,25 +727,25 @@ function parseComponent(node: Line, name: string, base: string | undefined, look
       const text = (l: Line, ind: string): string[] => (l.children.length ? [`${ind}${l.text} {`, ...l.children.flatMap((x) => text(x, ind + "  ")), `${ind}}`] : [`${ind}${l.text}`]);
       examplesWith = { lines: c.children.flatMap((x) => text(x, "")), line: c.line };
     } else if (parseBlock(c, body, ctx, "component")) hasBody = true;
-    else err(c.line, "SYNTAX", 'inside a component: a "look" string, `param name`, or a block (state, derive, screen, on, always, rules)', c.indent + 1);
+    else err(c.line, "SYNTAX", 'inside a component: `look("…")`, `param(name)`, or a block (state, derive, screen, on, always, rules)', c.indent + 1);
   }
   const look = looks.filter(Boolean).join(" ");
-  if (!look && !hasBody) err(node.line, "SYNTAX", `component ${name} needs a look: \`component ${name} "…"\`, or behaviour blocks`);
+  if (!look && !hasBody) err(node.line, "SYNTAX", `component ${name} needs a look: \`component(${name}, "…")\`, or behaviour blocks`);
   if (base && !Object.values(PRESENTATIONS).some((ps) => ps.includes(base))) err(node.line, "UNKNOWN_NAME", `\`${base}\` is not a built-in presentation`);
   if (hasBody && !body.screen.length) err(node.line, "SYNTAX", `component ${name} has behaviour but no \`screen\``);
-  if (examplesWith && !body.examples.length) err(examplesWith.line, "SYNTAX", `component ${name} has \`examples with\` but no \`example\``);
+  if (examplesWith && !body.examples.length) err(examplesWith.line, "SYNTAX", `component ${name} has \`examplesWith\` but no \`example\``);
   return { name, base, look, line: node.line, params: hasBody ? params : undefined, body: hasBody ? body : undefined, ...(examplesWith ? { examplesWith } : {}) };
 }
 
 /**
- * A job (`profile job`) has no screen: it works on events, answers and the clock. The harness shows
+ * A job (`profile(job)`) has no screen: it works on events, answers and the clock. The harness shows
  * its state instead — a text per value, a list per list (its rows' plain fields) — so examples
  * (`see sent has 2 rows`), twin builds and random sessions work as for any app, and nobody writes
  * a screen for it. A job with a screen, or with endpoints, is a mistake.
  */
 export function jobScreen(app: App, err: Err) {
   if (app.profile !== "job") return;
-  if (app.screen.length) return err(app.screen[0].line, "SYNTAX", "a job has no screen: the harness shows its state (`profile job`)");
+  if (app.screen.length) return err(app.screen[0].line, "SYNTAX", "a job has no screen: the harness shows its state (`profile(job)`)");
   if (app.endpoints?.length) return err(app.endpoints[0].line, "SYNTAX", "a job has no endpoints: it calls apis (`uses`) and handles their events");
   if (app.sizes) return err(1, "SYNTAX", "a job is not shown, so it has no `sizes`");
   const records = new Map(app.records.map((r) => [r.name, r]));
@@ -822,10 +822,10 @@ function checkScreens(app: App, err: Err) {
   for (const s of screens) {
     if (s.line >= LINE_BASE) continue;
     const holes = [...s.path.matchAll(/\{([a-z]\w*)\}/gi)].map((x) => x[1]);
-    for (const h of holes) if (!s.params.some((p) => p.name === h)) err(s.line, "UNKNOWN_NAME", `path \`${s.path}\` has \`{${h}}\`: declare it in the screen as \`path ${h}: Type\``);
+    for (const h of holes) if (!s.params.some((p) => p.name === h)) err(s.line, "UNKNOWN_NAME", `path \`${s.path}\` has \`{${h}}\`: declare it in the screen as \`path(${h}, Type)\``);
     for (const p of s.params) {
       if (!["Int", "Text", "Date", "DateTime"].includes(p.type.k)) err(p.line, "NOT_YET", `a path param is an Int, a Text, a Date or a DateTime (so far), not ${typeToString(p.type)}`);
-      if (!holes.includes(p.name)) err(p.line, "UNKNOWN_NAME", `\`path ${p.name}\` is not in the path \`${s.path}\`: write \`{${p.name}}\` where it goes`);
+      if (!holes.includes(p.name)) err(p.line, "UNKNOWN_NAME", `\`path(${p.name}, …)\` is not in the path \`${s.path}\`: write \`{${p.name}}\` where it goes`);
       if (taken.has(p.name)) err(p.line, "DUPLICATE", `\`${p.name}\` is already a name in this app (state, derived value or element); give the path param another name`);
     }
     // Two paths are the same address when they differ only in their params' names.
@@ -881,7 +881,7 @@ function checkEffects(app: App, err: Err) {
       const p = ep.params.find((x) => x.name === of);
       const t = p?.type.k === "Maybe" ? p.type.of : p?.type;
       if (!p) err(ep.effect!.line, "UNKNOWN_NAME", `endpoint ${ep.name} has no param \`${of}\` to measure its effect by${suggest(of, ep.params.map((x) => x.name))}`);
-      else if (!(t?.k === "Int" || t?.k === "Decimal" || (t?.k === "Named" && (app.refined ?? []).some((r) => r.name === t.name && r.base !== "Text")))) err(ep.effect!.line, "TYPE", `\`effect external of @${of}\`: \`${of}\` is ${typeToString(p.type)}; an amount is an Int or a Decimal`);
+      else if (!(t?.k === "Int" || t?.k === "Decimal" || (t?.k === "Named" && (app.refined ?? []).some((r) => r.name === t.name && r.base !== "Text")))) err(ep.effect!.line, "TYPE", `\`effect(external, of = ${of})\`: \`${of}\` is ${typeToString(p.type)}; an amount is an Int or a Decimal`);
     }
     const u = ep.undoneBy;
     if (!u || !own(u.line)) continue;
@@ -895,7 +895,7 @@ function checkEffects(app: App, err: Err) {
       continue;
     }
     if (undo === ep) err(u.line, "EFFECT", `endpoint ${ep.name} cannot undo itself`);
-    else if (undo.undoneBy) err(u.line, "EFFECT", `\`${undo.name}\` has an \`undone by\` of its own: an undo is the last step back, it is not undone again`);
+    else if (undo.undoneBy) err(u.line, "EFFECT", `\`${undo.name}\` has an \`undoneBy\` of its own: an undo is the last step back, it is not undone again`);
     const ok = ep.answers?.find((a) => a.status < 300 && a.type)?.type ?? ep.returns;
     for (const a of u.args) {
       if (!undo.params.some((p) => p.name === a.name)) err(u.line, "UNKNOWN_NAME", `\`${undo.name}\` has no param \`${a.name}\`${suggest(a.name, undo.params.map((p) => p.name))}`);
@@ -905,7 +905,7 @@ function checkEffects(app: App, err: Err) {
         else if (path.length > 2 && !fieldPath(ok, path.slice(2))) err(u.line, "UNKNOWN_NAME", `${a.value}: ${ep.name}'s answer (${typeToString(ok)}) has no \`${path.slice(2).join(".")}\``);
       } else if (!(path.length === 1 && ep.params.some((p) => p.name === path[0]))) err(u.line, "UNKNOWN_NAME", `${a.value}: bind to \`@${ep.name}.body.<field>\` (this call's answer) or to one of its params (${ep.params.map((p) => `@${p.name}`).join(", ") || "it has none"})`);
     }
-    for (const p of undo.params) if (p.type.k !== "Maybe" && !u.args.some((a) => a.name === p.name)) err(u.line, "EFFECT", `\`${undo.name}\` needs \`${p.name}\`: bind it (\`with ${p.name} = …\`)`);
+    for (const p of undo.params) if (p.type.k !== "Maybe" && !u.args.some((a) => a.name === p.name)) err(u.line, "EFFECT", `\`${undo.name}\` needs \`${p.name}\`: bind it (\`${p.name} = "@…"\`)`);
   }
 }
 
@@ -945,15 +945,15 @@ function checkLoops(app: App, err: Err) {
       const line = st.k === "if" ? st.branches[0].line : st.line;
       if (line >= LINE_BASE) continue;
       const texts = st.k === "if" ? st.branches.map((br) => br.cond ?? "") : st.k === "for" ? [st.list] : "text" in st ? [st.text as string] : [];
-      for (const t of texts) for (const r of roots(t)) if (stray.includes(r) && !scope.has(r)) err(line, "UNKNOWN_NAME", `\`@${r}\` is the row of a \`for each\` elsewhere: it names nothing outside its own block`);
+      for (const t of texts) for (const r of roots(t)) if (stray.includes(r) && !scope.has(r)) err(line, "UNKNOWN_NAME", `\`@${r}\` is the row of a \`forEach\` elsewhere: it names nothing outside its own block`);
       if (st.k === "if") st.branches.forEach((br) => walk(br.body, scope));
       if (st.k === "for") {
         if (own.has(st.name)) err(st.line, "DUPLICATE", `the loop's row \`@${st.name}\` would hide the app's own \`${st.name}\`: give the row another name`);
         const list = st.list.replace(/^@/, "").split(".")[0];
         const t = typeOf.get(list);
-        if (t && !st.list.includes(".") && t.k !== "List") err(st.line, "TYPE", `\`for each … in @${list}\`: \`${list}\` is ${typeToString(t)}, not a list`);
+        if (t && !st.list.includes(".") && t.k !== "List") err(st.line, "TYPE", `\`forEach(…, in = ${list})\`: \`${list}\` is ${typeToString(t)}, not a list`);
         const inner = new Set([...scope, st.name]);
-        for (const r of roots(st.where ?? "")) if (stray.includes(r) && !inner.has(r)) err(st.line, "UNKNOWN_NAME", `\`@${r}\` is the row of a \`for each\` elsewhere: it names nothing outside its own block`);
+        for (const r of roots(st.where ?? "")) if (stray.includes(r) && !inner.has(r)) err(st.line, "UNKNOWN_NAME", `\`@${r}\` is the row of a \`forEach\` elsewhere: it names nothing outside its own block`);
         walk(st.body, inner);
       }
     }
@@ -975,21 +975,21 @@ function checkBodies(app: App, err: Err) {
   const walk = (b: Stmt[], where: string, canAnswer: boolean) => {
     b.forEach((s, i) => {
       if (i > 0 && ends(b[i - 1], true)) err(lineOf(s), "UNREACHABLE", `this never runs: the step before it ${b[i - 1].k === "stop" ? "stops" : "answers"} (${where})`);
-      if (s.k === "answer" && !canAnswer) err(s.line, "STEP", `\`answer\` is for an endpoint (or a layer's \`before every request\`); ${where} has no request to answer`);
-      if (s.k === "stop" && where.startsWith("endpoint")) err(s.line, "STEP", "an endpoint ends a path with `answer …`, not `stop`: a path that stops answers nothing");
+      if (s.k === "answer" && !canAnswer) err(s.line, "STEP", `\`answer\` is for an endpoint (or a layer's \`beforeEveryRequest\`); ${where} has no request to answer`);
+      if (s.k === "stop" && where.startsWith("endpoint")) err(s.line, "STEP", "an endpoint ends a path with `answer(\"…\")`, not `stop`: a path that stops answers nothing");
       if (s.k === "if") s.branches.forEach((br) => walk(br.body, where, canAnswer));
       if (s.k === "for") walk(s.body, where, canAnswer);
     });
   };
-  for (const h of app.handlers) if (h.body) walk(h.body, `on ${h.verb}${h.target ? " " + h.target : ""}`, false);
-  for (const j of app.jobs ?? []) if (j.body) walk(j.body, `every ${j.name.slice(5)}`, false);
-  if (app.before?.body) walk(app.before.body, "before every request", true);
-  if (app.after?.body) walk(app.after.body, "after every answer", false);
-  if (app.beforeCall?.body) walk(app.beforeCall.body, "before every call", false);
+  for (const h of app.handlers) if (h.body) walk(h.body, `on(${h.verb}${h.target ? ", " + h.target : ""})`, false);
+  for (const j of app.jobs ?? []) if (j.body) walk(j.body, `every(${j.name.slice(5)})`, false);
+  if (app.before?.body) walk(app.before.body, "beforeEveryRequest", true);
+  if (app.after?.body) walk(app.after.body, "afterEveryAnswer", false);
+  if (app.beforeCall?.body) walk(app.beforeCall.body, "beforeEveryCall", false);
   for (const ep of app.endpoints ?? []) {
     if (!ep.body) continue;
     walk(ep.body, `endpoint ${ep.name}`, true);
-    if (ep.line < LINE_BASE && !endsBlock(ep.body, false)) err(ep.line, "NO_ANSWER", `endpoint ${ep.name} does not answer on every path: end it with \`answer …\`, or give every \`if\` an \`else\` that answers`);
+    if (ep.line < LINE_BASE && !endsBlock(ep.body, false)) err(ep.line, "NO_ANSWER", `endpoint ${ep.name} does not answer on every path: end it with \`answer("…")\`, or give every \`if\` an \`else\` that answers`);
   }
 }
 
@@ -1097,20 +1097,20 @@ function parseStmts(children: Line[], err: (l: number, c: string, m: string, col
     let m: RegExpMatchArray | null;
     if (c.text.startsWith("- ")) out.push({ k: "step", text: (c.text.slice(2) + flattenChildren(c)).trim(), line: c.line });
     else if ((m = c.text.match(/^if\s+(.+)$/))) {
-      if (!c.children.length) err(c.line, "SYNTAX", "`if …` needs a block: `if <condition> {` with the steps inside, then `}`", c.indent + 1);
+      if (!c.children.length) err(c.line, "SYNTAX", "`if` needs a block: `if(\"<condition>\") { … }` with the steps inside", c.indent + 1);
       out.push({ k: "if", branches: [{ cond: m[1], body: parseStmts(c.children, err), line: c.line }] });
     } else if ((m = c.text.match(/^else(?:\s+if\s+(.+))?$/))) {
       const prev = out[out.length - 1];
-      if (!prev || prev.k !== "if" || prev.branches[prev.branches.length - 1].cond === undefined) err(c.line, "SYNTAX", "`else` belongs right after an `if` block: `} else {`", c.indent + 1);
+      if (!prev || prev.k !== "if" || prev.branches[prev.branches.length - 1].cond === undefined) err(c.line, "SYNTAX", "`else` (and `elseIf`) belongs right after the block of an `if`: `if(\"…\") { … }`, then `else { … }`", c.indent + 1);
       else prev.branches.push({ cond: m[1], body: parseStmts(c.children, err), line: c.line });
     } else if ((m = c.text.match(/^for\s+each\s+@?([a-z]\w*)\s+in\s+((?:its\s+@|(?:that|this)\s+[a-z]\w*['’]s\s+@|@)?[a-z]\w*(?:\.[a-z]\w*)*(?:['’]s\s+@[a-z]\w*)*)(?:\s+(where|whose)\s+(.+))?$/))) {
       // The list: a state list or a derived one (\`@xs\`), or a row's inner list (\`that chore's @steps\`, \`its @items\`).
-      if (!c.children.length) err(c.line, "SYNTAX", "`for each …` needs a block: `for each @x in @xs whose … {` with the steps inside, then `}`", c.indent + 1);
+      if (!c.children.length) err(c.line, "SYNTAX", "`forEach` needs a block: `forEach(x, in = xs, whose = \"…\") { … }` with the steps inside", c.indent + 1);
       const list = /^[a-z]/.test(m[2]) && !/^(?:its|that|this)\s/.test(m[2]) ? `@${m[2]}` : m[2];
       out.push({ k: "for", name: m[1], list, where: m[4], ...(m[3] === "whose" ? { whose: true } : {}), body: parseStmts(c.children, err), line: c.line });
     } else if ((m = c.text.match(/^answer\s+(.+)$/))) out.push({ k: "answer", text: m[1], line: c.line });
     else if (c.text === "stop") out.push({ k: "stop", line: c.line });
-    else err(c.line, "SYNTAX", "a step is `- sentence`, `if <condition> {`, `for each @x in @xs whose … {`, `} else {`, `answer …` or `stop`", c.indent + 1);
+    else err(c.line, "SYNTAX", "a step is `step(\"sentence\")`, `if(\"<condition>\") { … }`, `forEach(x, in = xs, whose = \"…\") { … }`, `else { … }`, `answer(\"…\")` or `stop`", c.indent + 1);
   }
   return out;
 }
@@ -1139,13 +1139,13 @@ export function flattenBody(body: Stmt[]): { steps: string[]; lines: number[] } 
 function parseBullets(node: Line, err: (l: number, c: string, m: string, col?: number) => void, lines?: number[]): string[] {
   const out: string[] = [];
   for (const c of node.children) {
-    if (!c.text.startsWith("- ")) err(c.line, "SYNTAX", "each step is a line starting with `- `", c.indent + 1);
+    if (!c.text.startsWith("- ")) err(c.line, "SYNTAX", "each line here is a sentence: `rule(\"…\")`", c.indent + 1);
     else {
       out.push((c.text.slice(2) + flattenChildren(c)).trim());
       lines?.push(c.line);
     }
   }
-  if (!out.length) err(node.line, "SYNTAX", "expected at least one `- sentence` line");
+  if (!out.length) err(node.line, "SYNTAX", "expected at least one sentence: `rule(\"…\")`");
   return out;
 }
 
@@ -1300,12 +1300,12 @@ function parseLiteral(s: string): Literal | undefined {
 function parseField(c: Line, err: (l: number, c: string, m: string, col?: number) => void, needDefault: boolean, qualified = false): Field | undefined {
   const m = c.text.match(new RegExp(`^(${qualified ? DECL : LOWER})\\s*:\\s*([^=]+?)\\s*(?:=\\s*(.+))?$`));
   if (!m) {
-    err(c.line, "SYNTAX", "a field looks like `name: Type` or `name: Type = default`", c.indent + 1);
+    err(c.line, "SYNTAX", "a field looks like `has(name, Type)` or `has(name, Type, default)`", c.indent + 1);
     return;
   }
   const type = parseType(m[2]);
   if (!type) {
-    err(c.line, "SYNTAX", `\`${m[2]}\` is not a type (Text, Int, Decimal, Bool, List T, T or nothing, or a record/choice name)`, c.indent + 1);
+    err(c.line, "SYNTAX", `\`${m[2]}\` is not a type (Text, Int, Decimal, Bool, List(T), Maybe(T), or a record/choice name)`, c.indent + 1);
     return;
   }
   let def: Literal | undefined;
@@ -1316,33 +1316,33 @@ function parseField(c: Line, err: (l: number, c: string, m: string, col?: number
     def = /^[[{]/.test(m[3].trim()) ? parseArgValue(m[3]) : parseLiteral(m[3]);
     if (!def) err(c.line, "SYNTAX", `\`${m[3]}\` is not a literal`, c.indent + 1);
   } else if (needDefault) {
-    err(c.line, "SYNTAX", `state field \`${m[1]}\` needs a default: \`${m[1]}: ${m[2]} = …\``, c.indent + 1);
+    err(c.line, "SYNTAX", `state field \`${m[1]}\` needs a default: \`has(${m[1]}, <Type>, …)\``, c.indent + 1);
   }
-  if (c.children.length && def?.k !== "table") err(c.children[0].line, "INDENT", "a field has no indented lines");
+  if (c.children.length && def?.k !== "table") err(c.children[0].line, "INDENT", "a field has no block (except the rows of a list: `columns(…)`, `row(…)`)");
   return { name: m[1], type, default: def, line: c.line, note: c.note };
 }
 
 // `= table` followed by a header row and data rows, cells separated by `|`.
 function parseTable(c: Line, err: (l: number, c: string, m: string, col?: number) => void): Literal | undefined {
   if (!c.children.length) {
-    err(c.line, "SYNTAX", "`table` needs a header row and data rows, indented below it", c.indent + 1);
+    err(c.line, "SYNTAX", "the rows of a list are `columns(…)` and then a `row(…)` each, in the block", c.indent + 1);
     return;
   }
   const [head, ...body] = c.children;
   const columns = splitCells(head.text);
-  for (const col of columns) if (!new RegExp(`^${LOWER}$`).test(col)) err(head.line, "SYNTAX", `table header \`${col}\` must be a field name`, head.indent + 1);
+  for (const col of columns) if (!new RegExp(`^${LOWER}$`).test(col)) err(head.line, "SYNTAX", `\`columns(…)\`: \`${col}\` must be a field name`, head.indent + 1);
   const rows: Literal[][] = [];
   for (const r of body) {
     const cells = splitCells(r.text);
     if (cells.length !== columns.length) {
-      err(r.line, "SYNTAX", `this row has ${cells.length} cells; the header has ${columns.length}`, r.indent + 1);
+      err(r.line, "SYNTAX", `this row has ${cells.length} values; \`columns(…)\` names ${columns.length}`, r.indent + 1);
       continue;
     }
     // A cell holds one value, or a row's inner list: `[{ id = 1, label = "Milk" }, …]` (the literal of call arguments).
     const lits = cells.map((cell) => ((cell.trim().startsWith("[") && cell.trim() !== "[]") || /^\{.*=/.test(cell.trim()) ? parseArgValue(cell) : parseLiteral(cell)));
     const bad = lits.findIndex((l) => !l);
     if (bad >= 0)
-      err(r.line, "SYNTAX", cells[bad].trim().startsWith("[") ? `\`${cells[bad]}\` is not a list: write the row's inner list as \`[{ id = 1, label = "Milk" }, { … }]\` (records with \`field = value\`), or \`[]\`` : `\`${cells[bad]}\` is not a literal: use a "text", a number, true/false, nothing or a choice value`, r.indent + 1);
+      err(r.line, "SYNTAX", cells[bad].trim().startsWith("[") ? `\`${cells[bad]}\` is not a list: write the row's inner list as \`listOf(recordOf(id = 1, label = "Milk"), recordOf(…))\` (records with \`field = value\`), or \`listOf()\`` : `\`${cells[bad]}\` is not a literal: use a "text", a number, true/false, nothing or a choice value`, r.indent + 1);
     else rows.push(lits as Literal[]);
   }
   return { k: "table", columns, rows };
@@ -1352,14 +1352,14 @@ function parseTable(c: Line, err: (l: number, c: string, m: string, col?: number
 function parseBinding(c: Line, err: (l: number, c: string, m: string, col?: number) => void, stateAllowed = false): Binding | undefined {
   const m = c.text.match(new RegExp(`^(${LOWER})\\s*=\\s*(.+)$`));
   if (!m) {
-    err(c.line, "SYNTAX", "a binding looks like `name = value` (a literal, literals separated by commas, or `table`)", c.indent + 1);
+    err(c.line, "SYNTAX", "a binding looks like `set(name, value)` (a value, several values, or with a block its rows)", c.indent + 1);
     return;
   }
   if (m[2].trim() === "table") {
     const t = parseTable(c, err);
     return t && { name: m[1], value: t, line: c.line };
   }
-  if (c.children.length) err(c.children[0].line, "INDENT", "a binding has no indented lines (except a `table`)");
+  if (c.children.length) err(c.children[0].line, "INDENT", "a binding has no block (except the rows of a list: `columns(…)`, `row(…)`)");
   if (stateAllowed && new RegExp(`^${LOWER}$`).test(m[2].trim()) && !["true", "false", "nothing"].includes(m[2].trim())) return { name: m[1], value: { k: "nothing" }, state: m[2].trim(), line: c.line };
   const parts = splitArgs(m[2]).map((p) => parseLiteral(p));
   if (parts.some((p) => !p) || !parts.length) {
@@ -2487,7 +2487,7 @@ function checkApi(
   for (const ep of [...eps.values(), ...(app.jobs ?? [])])
     for (const [i, st] of ep.steps.entries())
       for (const m of st.matchAll(/\bpublish(?:es)?\s+@?([a-z]\w*)/gi))
-        if (!events.has(m[1])) err(ep.stepLines?.[i] ?? ep.line, "UNKNOWN_NAME", `${"every" in ep ? `every ${ep.name.slice(5)}` : `endpoint ${ep.name}`} publishes \`${m[1]}\`, which is not a declared event${suggest(m[1], [...events.keys()])}; declare it with \`event(${m[1]}, <Type>)\``);
+        if (!events.has(m[1])) err(ep.stepLines?.[i] ?? ep.line, "UNKNOWN_NAME", `${"every" in ep ? `every(${ep.name.slice(5)})` : `endpoint ${ep.name}`} publishes \`${m[1]}\`, which is not a declared event${suggest(m[1], [...events.keys()])}; declare it with \`event(${m[1]}, <Type>)\``);
   // A path into an answer or event body: `body.items[1].id`. Returns the type it lands on, or what is wrong.
   const bodyWalk = (t: Type, ps: string[], listNeeded: boolean): string | Type => {
     let cur: Type = t;

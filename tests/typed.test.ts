@@ -134,5 +134,5 @@ const wrong = parse(nested.app ? `app(W) {
     }
 }
 ` : "");
-assert.ok(wrong.diagnostics.some((d) => d.code === "TYPE" && /List Line, but it is Text/.test(d.message)), `a flattened chain is a List Line, not a List (List Line): ${wrong.diagnostics.map((d) => d.message).join("; ")}`);
+assert.ok(wrong.diagnostics.some((d) => d.code === "TYPE" && /List\(Line\), but it is Text/.test(d.message)), `a flattened chain is a List Line, not a List (List Line): ${wrong.diagnostics.map((d) => d.message).join("; ")}`);
 console.log(`ok typed (lists inside rows): ${ncov.filter((c) => c.typed).length}/${ncov.length} typed`);

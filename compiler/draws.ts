@@ -319,7 +319,9 @@ const spaceWords = (sp: Space) => (sp.k === "int" ? `a whole number from ${sp.lo
 
 const codeSizeOf = (sp: Space) => (sp.k === "text" ? codeSize(sp.n, sp.chars) : `${count(spaceSize(sp))} values`);
 
-const showT = (t: Type): string => (t.k === "List" ? `a List ${showT(t.of)}` : t.k === "Maybe" ? `${showT(t.of)} or nothing` : t.k === "Map" ? `a Map ${showT(t.of)}` : t.k === "Json" ? "a Json" : t.k === "Named" || t.k === "Ref" ? t.name : t.k);
+/** A type in a message, as a spec writes it: `a List(Card)`, `Maybe(Card)`. */
+const typeText = (t: Type): string => (t.k === "List" || t.k === "Map" || t.k === "Maybe" ? `${t.k}(${typeText(t.of)})` : t.k === "Named" || t.k === "Ref" ? t.name : t.k);
+const showT = (t: Type): string => (t.k === "List" || t.k === "Map" || t.k === "Json" ? `a ${typeText(t)}` : typeText(t));
 
 function baseKind(app: App, t: Type): string {
   const inner = t.k === "Maybe" ? t.of : t;

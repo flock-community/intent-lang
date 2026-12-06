@@ -164,7 +164,7 @@ switch (cmd) {
     const file = resolve(args[0]);
     // A published spec says the language it needs (checked before its demo is loaded).
     if (!parseSyntax(readFileSync(file, "utf8")).language) {
-      console.log(`${args[0]} has no \`language\` line: a published spec says the language version it needs`);
+      console.log(`${args[0]} does not say its language: a published spec says the language version it needs (\`language(2)\`)`);
       process.exit(1);
     }
     // A bundle is proven by its demo app; a published app or contract is its own proof.
