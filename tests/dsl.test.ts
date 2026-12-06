@@ -45,7 +45,7 @@ assert.deepEqual(Object.keys(SCHEMA.keywords).filter((k) => !reached.has(k)), []
   assert.ok(service.kind === "call" && service.name === "service" && service.block);
   const [replicas, strict, uses, retry] = service.block.statements;
   assert.ok(replicas.kind === "call" && replicas.arguments[0].value.kind === "number" && replicas.arguments[0].value.value === 3);
-  assert.ok(strict.kind === "call" && strict.name === "strict" && !strict.parenthesized);
+  assert.ok(strict.kind === "call" && strict.name === "strict" && strict.arguments.length === 0);
   assert.ok(uses.kind === "call" && uses.arguments[0].value.kind === "qualified" && uses.arguments[0].value.path === "a.b.Client");
   assert.ok(uses.kind === "call" && uses.arguments[1].name === "auth" && uses.arguments[1].value.kind === "boolean" && uses.arguments[2].value.kind === "null");
   assert.ok(retry.kind === "call" && retry.arguments[0].value.kind === "call" && retry.arguments[1].name === "x-key");
