@@ -271,7 +271,8 @@ switch (cmd) {
   }
   case "wireframe": {
     // Rough wireframes of the screens and a replay of the examples, in one HTML file: no build, no model.
-    if (!args.length) (console.error("usage: intent wireframe <file.intent.dsl>… [--out <file.html or folder>] [--stdout]"), process.exit(2));
+    if (!args.length) (console.error("usage: intent wireframe <file.intent.dsl>… [--out <file.html or folder>] [--look sketch|polished] [--stdout]"), process.exit(2));
+    if (flags.look && !["sketch", "polished"].includes(flags.look)) (console.error(`--look ${flags.look}: the looks are sketch and polished`), process.exit(2));
     if (flags.stdout && args.length !== 1) (console.error("intent wireframe --stdout takes one spec"), process.exit(2));
     const { hasScreen, wireframeHtml } = await import("./wireframe.ts");
     const say = flags.stdout ? console.error : console.log;
@@ -287,7 +288,7 @@ switch (cmd) {
         failed = true;
         continue;
       }
-      const html = wireframeHtml(app);
+      const html = wireframeHtml(app, flags.look === "sketch" ? "sketch" : "ui");
       if (flags.stdout) {
         process.stdout.write(html, () => process.exit(0));
         break;

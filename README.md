@@ -106,7 +106,7 @@ node compiler/cli.ts doctor                         # is this machine and projec
 node compiler/cli.ts check apps/*.intent.dsl            # syntax + consistency checker (add --json for editors)
 node compiler/cli.ts review apps/09-board.intent.dsl    # what does the spec leave to defaults? (1 LLM call)
 node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec exactly as the compiler reads it
-node compiler/cli.ts wireframe apps/02-todo.intent.dsl  # → .intent/wireframes/02-todo.html: rough screens, examples to click through (no LLM)
+node compiler/cli.ts wireframe apps/02-todo.intent.dsl  # → .intent/wireframes/02-todo.html: the screens as a sketch or in a polished look, examples to click through (no LLM)
 node compiler/cli.ts build apps/02-todo.intent.dsl      # → runs/single/02-todo/{elm,ts}/index.html
 node compiler/cli.ts build apps/16-desk-ui.intent.dsl   # builds the desk API (and its layers) first, then the screen
 node compiler/cli.ts converge apps/*.intent.dsl --builds 5 --tag my-run

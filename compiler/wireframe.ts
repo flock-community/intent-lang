@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { App, Element, Example, Field, Literal, RecordDecl, RowRef, Step, Type } from "./ast.ts";
 import { where } from "./load.ts";
 import { screenMatch } from "./parse.ts";
+import { colorRoles } from "./styled.ts";
 import { ROOT } from "./targets/shared.ts";
 
 /** A piece of a text: literal characters, or a `{…}` the app computes. */
@@ -31,6 +32,9 @@ export interface WNode {
   enabledWhen?: string;
   tones?: string[]; // the tones it may take
   look?: string;
+  align?: string; // `align(…)`: start, center, end, between
+  width?: string; // `width(…)`: narrow, medium, wide, full (shares of the width there is)
+  tone?: string; // the tone it always has (its one `tone(…)` without a condition)
   spec: Source; // where it is declared
   handlers?: (Source & { on: string })[]; // what the app does with it
   children?: WNode[];
@@ -75,6 +79,8 @@ export interface WireDoc {
   purpose: string[];
   file: string;
   screens: { name: string; path?: string; nodes: WNode[] }[];
+  look: "sketch" | "ui"; // the look the page opens in
+  design: { vars: Record<string, string> }; // the spec's `design`, as the polished look's variables
   start: Facts;
   examples: { name: string; line: number; moments: Moment[] }[];
   always: Source[];
@@ -173,6 +179,9 @@ function nodes(app: App, shape: Shape): void {
     if (e.enabledWhen) n.enabledWhen = e.enabledWhen;
     if (e.tones?.length) n.tones = e.tones.map((t) => (t.when ? `${t.tone} when ${t.when}` : t.tone));
     if (e.look) n.look = e.look;
+    if (e.align) n.align = e.align;
+    if (e.width) n.width = e.width;
+    if (e.tones?.length === 1 && !e.tones[0].when) n.tone = e.tones[0].tone;
     const field: Field | undefined = (row?.fields ?? app.state).find((f) => f.name === e.name);
     if (e.kind === "text" || e.kind === "progress" || (e.kind === "button" && e.expr)) {
       const parts = e.expr ? template(e.expr) : undefined;
@@ -298,6 +307,7 @@ function play(app: App, shape: Shape, ex: Example): Moment[] {
       // A step: what was known is from before it, and the step's own doing is known now.
       // The element the step is taken on is there before the step (its row too), so the moment before can point at it.
       const on = s.do === "type" || s.do === "click" || s.do === "toggle" || s.do === "choose" ? address(s.target, s.at) : undefined;
+      if (s.do === "type" || s.do === "click" || s.do === "toggle" || s.do === "choose") reveal(s.target);
       facts = Object.fromEntries(Object.entries(facts).map(([a, f]) => [a, { ...f, ...(ACTS.has(s.do) ? { age: "before" as const } : {}) }]));
       const m: Moment = { step: { ...source(s), kind: s.do }, sees: [], screen, path, facts };
       moments.push(m);
@@ -368,9 +378,36 @@ function play(app: App, shape: Shape, ex: Example): Moment[] {
 
 // ---------------------------------------------------------------- the document and its page
 
+// Tailwind's palettes at 50, 100, 500, 600 and 700: what a `design`'s colour roles name.
+const PALETTES: Record<string, string> = {
+  slate: "f8fafc f1f5f9 64748b 475569 334155", gray: "f9fafb f3f4f6 6b7280 4b5563 374151", zinc: "fafafa f4f4f5 71717a 52525b 3f3f46",
+  neutral: "fafafa f5f5f5 737373 525252 404040", stone: "fafaf9 f5f5f4 78716c 57534e 44403c", red: "fef2f2 fee2e2 ef4444 dc2626 b91c1c",
+  orange: "fff7ed ffedd5 f97316 ea580c c2410c", amber: "fffbeb fef3c7 f59e0b d97706 b45309", yellow: "fefce8 fef9c3 eab308 ca8a04 a16207",
+  lime: "f7fee7 ecfccb 84cc16 65a30d 4d7c0f", green: "f0fdf4 dcfce7 22c55e 16a34a 15803d", emerald: "ecfdf5 d1fae5 10b981 059669 047857",
+  teal: "f0fdfa ccfbf1 14b8a6 0d9488 0f766e", cyan: "ecfeff cffafe 06b6d4 0891b2 0e7490", sky: "f0f9ff e0f2fe 0ea5e9 0284c7 0369a1",
+  blue: "eff6ff dbeafe 3b82f6 2563eb 1d4ed8", indigo: "eef2ff e0e7ff 6366f1 4f46e5 4338ca", violet: "f5f3ff ede9fe 8b5cf6 7c3aed 6d28d9",
+  purple: "faf5ff f3e8ff a855f7 9333ea 7e22ce", fuchsia: "fdf4ff fae8ff d946ef c026d3 a21caf", pink: "fdf2f8 fce7f3 ec4899 db2777 be185d",
+  rose: "fff1f2 ffe4e6 f43f5e e11d48 be123c",
+};
+const RADII: Record<string, string> = { none: "0", small: "0.25rem", medium: "0.375rem", large: "0.5rem", xl: "0.75rem", full: "1rem" };
+const FONT: Record<string, string> = {
+  sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  serif: 'ui-serif, Georgia, Cambria, "Times New Roman", serif',
+  mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+};
+
+/** The spec's `design` (colour roles, radius, font) as the variables the polished look is drawn with. */
+function design(app: App): WireDoc["design"] {
+  const vars: Record<string, string> = {};
+  for (const [role, palette] of Object.entries(colorRoles(app))) (PALETTES[palette] ?? PALETTES.gray).split(" ").forEach((hex, i) => (vars[`${role}-${[50, 100, 500, 600, 700][i]}`] = `#${hex}`));
+  vars.radius = RADII[app.design?.radius ?? "medium"] ?? RADII.medium;
+  vars.font = FONT[app.design?.font ?? "sans"] ?? FONT.sans;
+  return { vars };
+}
+
 /** The wireframe of an app: its screens, what they show at the start, and each example as moments. */
-export function wireframe(app: App): WireDoc {
-  const doc: WireDoc = { app: app.name, purpose: app.purpose, file: app.sources?.[0]?.file ?? "", screens: [], start: {}, examples: [], always: app.always.map((s) => where(app, s.line)) };
+export function wireframe(app: App, look: WireDoc["look"] = "ui"): WireDoc {
+  const doc: WireDoc = { app: app.name, purpose: app.purpose, file: app.sources?.[0]?.file ?? "", screens: [], look, design: design(app), start: {}, examples: [], always: app.always.map((s) => where(app, s.line)) };
   const shape: Shape = { doc, homes: new Map() };
   nodes(app, shape);
   doc.start = startFacts(app, doc);
@@ -385,9 +422,9 @@ export const hasScreen = (app: App): boolean => app.screen.length > 0;
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** One self-contained page: the document as data, and the viewer (runtime/wireframe) that draws and plays it. */
-export function wireframeHtml(app: App): string {
+export function wireframeHtml(app: App, look: WireDoc["look"] = "ui"): string {
   const dir = join(ROOT, "runtime/wireframe");
-  const data = JSON.stringify(wireframe(app)).replace(/</g, "\\u003c");
+  const data = JSON.stringify(wireframe(app, look)).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(app.name)}: wireframe</title>

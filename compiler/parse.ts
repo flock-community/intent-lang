@@ -43,6 +43,9 @@ export const RESERVED = new Set([
 const PROFILE = uiProfile();
 /** The tones an element may have (1.1): what its state means, the same words as OurOS's primitives. */
 export const TONES = ["neutral", "muted", "info", "success", "warning", "danger"];
+/** Layout words (`align(…)`, `width(…)`): a closed set, one meaning each (docs/LANGUAGE.md §4c). */
+export const ALIGNS = ["start", "center", "end", "between"];
+export const WIDTHS = ["narrow", "medium", "wide", "full"];
 
 export const PRESENTATIONS: Record<ElementKind, string[]> = Object.fromEntries(
   PROFILE.elements.map((e) => [e.kind, e.presentations.map((x) => x.name)]),
@@ -1525,7 +1528,15 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
       else if (!mm[2] && el.tones?.some((t) => !t.when)) err(k.line, "DUPLICATE", "an element has one default tone (a `tone(…)` without `when =`)", k.indent + 1);
       else (el.tones ??= []).push({ tone: mm[1], ...(mm[2] ? { when: mm[2] + flattenChildren(k) } : {}), line: k.line });
     } else if ((mm = k.text.match(new RegExp(`^look\\s+(${STR})$`)))) el.look = [el.look, parseString(mm[1])].filter(Boolean).join(" ");
-    else if ((mm = k.text.match(/^as\s+([A-Za-z][A-Za-z0-9]*)$/))) el.as = mm[1]; // for long `= …` lines
+    else if ((mm = k.text.match(/^(align|width)\s+([A-Za-z]+)$/))) {
+      // Layout in a closed vocabulary: one meaning per word, for every host and every build.
+      const what = mm[1] as "align" | "width";
+      const words = what === "align" ? ALIGNS : WIDTHS;
+      if (!words.includes(mm[2])) err(k.line, "UNKNOWN_NAME", `\`${mm[2]}\` is not ${what === "align" ? "a place to align to" : "a width"} (${words.join(", ")})`, k.indent + 1);
+      else if (what === "align" && mm[2] === "between" && kind !== "section") err(k.line, "SYNTAX", "`align(between)` is for a section: its first element at the start, the others at the end", k.indent + 1);
+      else if (el[what] !== undefined) err(k.line, "DUPLICATE", `an element has one \`${what}(…)\``, k.indent + 1);
+      else el[what] = mm[2];
+    } else if ((mm = k.text.match(/^as\s+([A-Za-z][A-Za-z0-9]*)$/))) el.as = mm[1]; // for long `= …` lines
     else if ((mm = k.text.match(/^enabled\s+when\s+(.+)$/))) {
       if (kind !== "button") err(k.line, "SYNTAX", "`enabledWhen` is only for buttons", k.indent + 1);
       el.enabledWhen = mm[1] + flattenChildren(k);
@@ -1540,7 +1551,7 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
       const child = parseElement(k, err, inner);
       if (child) el.children.push(child);
     } else {
-      err(k.line, "SYNTAX", 'expected `visibleWhen("…")`, `enabledWhen("…")`, `tone(…)` or `look("…")`', k.indent + 1);
+      err(k.line, "SYNTAX", 'expected `visibleWhen("…")`, `enabledWhen("…")`, `tone(…)`, `look("…")`, `align(…)` or `width(…)`', k.indent + 1);
     }
   }
   if (kind === "list" && !["Text", "Int", "Decimal", "Bool", "Date", "DateTime"].includes(el.of ?? "") && !el.children.some((e) => e.kind !== "heading")) err(c.line, "SYNTAX", "a list needs row elements, in its block", col);

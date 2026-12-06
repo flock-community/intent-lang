@@ -31,8 +31,12 @@ run with), written in its own names; build the bundle (`intent build lib/x/y.int
 them. A dialog says what Escape does (`on(dismiss, ask) { … }`) and proves it with
 `press(Escape)`. How an app looks is a theme's, never the app's: a theme is its own spec
 (`theme(stad) { look("…") }`), built into a skin any app can wear. If the
-changelog shows a newer version, read what it adds first. Tools since then: `intent wireframe`
-(§4), rough screens and examples to click through, from the spec alone.
+changelog shows a newer version, read what it adds first. Where something sits and how wide it is
+are layout words, never `look` sentences and never sizes: `align(start | center | end)` (a section
+also `between`) and `width(narrow | medium | wide | full)`, shares of the width there is. That a
+group is a card, a modal or a drawer is its presentation (`as = card`, `as = dialog`, `as =
+drawer`). Tools: `intent wireframe` (§4), the screens as a sketch or in a polished look and the
+examples to click through, from the spec alone.
 
 ## 1. Understand the intent (interview)
 
@@ -381,8 +385,13 @@ node compiler/cli.ts converge <spec> --styled --kit --builds 3   # does it build
 ```
 
 **Show the user a wireframe before you build.** `intent wireframe <spec>` writes one HTML file
-(`.intent/wireframes/<name>.html`) in a moment: every screen as rough boxes, and every example as
-steps the user clicks through (the highlighted element is the next step). Use it during the
+(`.intent/wireframes/<name>.html`) in a moment: every screen, and every example as steps the user
+clicks through (the highlighted element is the next step; ▶ plays it). It has two looks, switched
+at the top: **Sketch** for talking about structure (what is on the screen, in which groups), and
+**Polished** for an idea of the finished app, in the spec's `design`. A screen that looks flat in
+either has no structure in the spec: give its groups presentations (`section(…, as = card)`,
+`as = toolbar`, `as = dialog` with `visibleWhen`), its lists one (`as = table`, `as = cards`), its
+main button `as = primary`, and say where things sit with `align` and `width`. Use it during the
 interview and after each change: "is this the screen you meant, is this what should happen?" is
 answered before a build costs anything. It draws only what the spec states. A hatched box is a
 value the app computes, and it stays hatched until an example says what it shows: when the user

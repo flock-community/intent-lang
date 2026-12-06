@@ -657,6 +657,8 @@ Modifiers, in the element's block:
   that it is disabled with `see(add, disabled)` and never clicks it: the harness refuses the click,
   so no build could pass the step, and the checker refuses it first wherever it can tell (`STEP`).
 - `look("<sentence>")` — how this element looks, in words (§4c).
+- `align(<where>)`, `width(<how wide>)` — where it sits and how wide it is, in a closed set of
+  words (§4c, "Layout words").
 
 Any element can take `as = <presentation>`: a built-in presentation (below) or a declared
 `component`. Presentation changes the look, never the behaviour.
@@ -913,6 +915,46 @@ text(level, "{left} left", as = badge) {
 Presentations and tones are what a host renders an element by: the screen tree carries them (`as`,
 `tone`), and each host's theme gives them their look. Prefer them over `look` words, which only a
 styled build reads.
+
+**Layout words.** Where an element sits and how wide it is are said in two closed sets of words,
+one per line inside the element, each with one meaning. Use them instead of `look` sentences about
+left, right, centred or wide.
+
+- `align(start)`, `align(center)`, `align(end)` — where the element's content sits across the
+  width the element has: a text's lines, a button or a field in its line, a section's elements
+  (across the page in a stacking section; along the row in a `row`, `header`, `toolbar` or
+  `footer`). A section also takes `align(between)`: its first element at the start, the others
+  together at the end. `start` is where reading starts (left, in a left-to-right language).
+- `width(narrow)`, `width(medium)`, `width(wide)`, `width(full)` — how much of the width there
+  is the element takes, always as a share and never as a fixed size: about a third, about half,
+  about two thirds, or all of it. "The width there is" is that of what the element is in (the
+  screen for a `dialog` or `drawer`, the section or row for anything else), so the same word
+  gives the same proportions on a phone and on a wide screen. A host may keep an element wide
+  enough to read and use on a small screen. Inside a `row`, `header`, `toolbar` or `footer`,
+  `full` takes the room the other elements leave.
+
+```intent-excerpt
+section(bar, as = toolbar) {
+    align(between)
+    field(search, "Search", as = search)
+    button(add, "Add", as = primary)
+}
+section(ask, as = dialog) {
+    visibleWhen("@asking")
+    width(narrow)
+    text(question, "Remove this ticket?")
+    section(actions, as = row) {
+        align(end)
+        button(cancel, "Cancel")
+        button(remove, "Remove", as = danger)
+    }
+}
+```
+
+An element has one `align` and one `width` at most. Without them the defaults of §9.5 hold: a
+word changes only what it names. Like `look`, they are for hosts that lay a screen out themselves
+(a styled build, a wireframe); they never change what an element shows or does, and an example
+does not check them.
 
 ## 4d. Reuse: bundles, imports and behaviour components
 
@@ -2406,6 +2448,8 @@ Every keyword, with an example and the section that says what it means in full:
 |---|---|---|
 | `design` | `design { look("…") color(brand, indigo) font(sans) }` | The design of the app. |
 | `look` | `look("A calm, modern admin.")` | How it looks, in words. |
+| `align` | `align(end)` | Where the element's content sits across its width: start, center or end; a section also between (the first element at the start, the others at the end). |
+| `width` | `width(narrow)` | The share of the width there is that the element takes: narrow (about a third), medium (about half), wide (about two thirds) or full. Never a fixed size. |
 | `color` | `color(brand, indigo)` | A palette for a role: brand, neutral, accent, success, warning, danger, info. |
 | `font` | `font(sans)` | sans, serif or mono. |
 | `radius` | `radius(large)` | none, small, medium, large, xl or full. |

@@ -463,6 +463,11 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         if (text !== undefined && a.done()) emit(c, indent, `look ${q(text)}`);
         return true;
       }
+      case "align": case "width": {
+        const v = name(a.need(c.name === "align" ? "where: start, center, end or between" : "how wide, as a share of the width there is: narrow, medium, wide or full"), a);
+        if (v !== undefined && a.done()) emit(c, indent, `${c.name} ${v}`);
+        return true;
+      }
     }
     void el;
     return false;

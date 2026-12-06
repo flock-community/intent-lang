@@ -385,6 +385,7 @@ export function raise(source: string): string {
         else if ((mm = k.text.match(/^enabled\s+when\s+(.+)$/))) say(k, depth + 1, `enabledWhen(${sent(k, mm[1])})`);
         else if ((mm = k.text.match(/^tone\s+([a-z]+)(?:\s+when\s+(.+))?$/))) say(k, depth + 1, `tone(${mm[1]}${mm[2] ? `, when = ${sent(k, mm[2])}` : ""})`);
         else if ((mm = k.text.match(re(`look\\s+(${STR})`)))) say(k, depth + 1, `look(${text(mm[1])})`);
+        else if ((mm = k.text.match(/^(align|width)\s+([A-Za-z]+)$/))) say(k, depth + 1, `${mm[1]}(${mm[2]})`);
         else element(k, depth + 1);
       }
     });

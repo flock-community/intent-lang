@@ -132,6 +132,8 @@ function element(app: App, el: Element, ind: string): string[] {
   if (el.enabledWhen) out.push(`${ind}  enabled when ${el.enabledWhen}`);
   for (const t of el.tones ?? []) out.push(`${ind}  tone ${t.tone}${t.when ? ` when ${t.when}` : ""}`);
   if (el.look) out.push(`${ind}  look ${q(el.look)}`);
+  if (el.align) out.push(`${ind}  align ${el.align}`);
+  if (el.width) out.push(`${ind}  width ${el.width}`);
   for (const c of el.children) out.push(...element(app, c, ind + "  "));
   return out;
 }

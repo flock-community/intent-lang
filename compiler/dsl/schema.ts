@@ -14,7 +14,7 @@ export const STATES = ["disabled", "enabled", "hidden", "shown", "checked", "unc
 /** What `steer(api, fault)` makes an api do, and how the compiler's lines write it. */
 export const FAULTS: Record<string, string> = { loseRequest: "lose request", loseAnswer: "lose answer", duplicate: "duplicate", slow: "slow", restartAfterEffect: "restart after effect", expireKeys: "expire keys", fail: "fail" };
 
-const FACTS = ["visibleWhen", "enabledWhen", "tone", "look"];
+const FACTS = ["visibleWhen", "enabledWhen", "tone", "look", "align", "width"];
 const BODY = ["step", "if", "elseIf", "else", "forEach", "answer", "stop"];
 const STEPS = ["type", "click", "toggle", "choose", "press", "open", "goBack", "restart", "snapshot", "size", "tick", "wait", "see", "call", "given", "request", "steer", "steerRandom"];
 const BLOCKS = ["state", "derive", "screen", "on", "always", "rules", "example"];
@@ -97,6 +97,8 @@ const KEYWORDS: Record<string, Entry> = {
   // ---- the look
   design: k("design { look(\"…\") color(brand, indigo) font(sans) }", "The design of the app.", { block: ["look", "color", "font", "radius", "density"], single: ["font", "radius", "density"] }),
   look: k('look("A calm, modern admin.")', "How it looks, in words.", { arguments: [S] }),
+  align: k("align(end)", "Where the element's content sits across its width: start, center or end; a section also between (the first element at the start, the others at the end).", { arguments: [A] }),
+  width: k("width(narrow)", "The share of the width there is that the element takes: narrow (about a third), medium (about half), wide (about two thirds) or full. Never a fixed size.", { arguments: [A] }),
   color: k("color(brand, indigo)", "A palette for a role: brand, neutral, accent, success, warning, danger, info.", { arguments: [A, A] }),
   font: k("font(sans)", "sans, serif or mono.", { arguments: [A] }),
   radius: k("radius(large)", "none, small, medium, large, xl or full.", { arguments: [A] }),

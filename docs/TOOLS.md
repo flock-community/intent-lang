@@ -15,7 +15,7 @@ intent publish <lib/x/y.intent.dsl> [--registry dir]   publish with a computed v
 intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
 intent schema [--write]                  the schema of the language (.dsl/intent.json)
 intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
-intent wireframe <file.intent.dsl>... [--out file.html|dir] [--stdout]   rough wireframes and a replay of the examples (no build, no LLM)
+intent wireframe <file.intent.dsl>... [--out file.html|dir] [--look sketch|polished] [--stdout]   wireframes and a replay of the examples (no build, no LLM)
 intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
 intent build <file.intent.dsl> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off] [--skin skin.css] [--json]
 intent converge <file.intent.dsl>... [--builds N] [--targets elm,ts] [--traces N] [--length N] [--out dir] [--tag name]
@@ -46,6 +46,16 @@ intent config                            the compiler's options for this project
   shows its spec lines (file and line), its conditions and the handlers on it; every box carries
   its spec name as `data-el`. `#example=2&step=3` in the address opens that moment. A wireframe
   shows what the spec promises, never how a build behaves between the promises: for that, build.
+  The page has **two looks** of the same boxes, switched at the top (`--look` says which one it
+  opens in, `polished` unless said): `sketch`, a rough drawing in ink with each section labelled
+  by its name and presentation, for talking about structure; and `polished`, the look of a common
+  UI kit (the spec's `design`: its colour roles, radius and font; cards, tables, tabs, badges,
+  tones in colour), for an idea of the finished app. Both follow the presentations (`as = card`,
+  `as = dialog`, …), the layout words (`align`, `width`) and the reference's layout defaults. A
+  dialog, a drawer and a toast lie over the screen: among all screens each is drawn in a window of
+  its own, as a state the screen can be in; while an example plays, one lies over the screen from
+  the moment a `see` says it is shown (or the next step is taken inside it) until a step later
+  than that, unless a `see` says it is still there. ▶ plays an example by itself.
 - A **theme** (`theme(stad) { look("…") }`, its look in words; optionally `tokens("stad.tokens.json")`,
   W3C design tokens): `intent build themes/stad.theme.dsl` has the model write its
   skin, one stylesheet for the plain renderer's DOM keyed only on the contract of

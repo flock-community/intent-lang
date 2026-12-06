@@ -3,6 +3,8 @@
 // what the spec states is drawn as known; what the app computes stays a placeholder with its sentence.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { load } from "../compiler/load.ts";
@@ -80,18 +82,44 @@ assert.match(first, /data-el="add"/, "every box keeps its spec name");
 assert.match(first, /class="hole" title="number of @items not @done"/, "a computed value is a placeholder with its sentence");
 assert.match(first, /class="[^"]*maybe[^"]*" data-id="\d+" data-el="empty"/, "an element with a condition is drawn as maybe");
 const played = viewer.page(todo, { ex: 0, at: 1, pick: null }) as string;
-assert.match(played, /class="el-button next"[^>]*data-el="add"/, "the next step's element is the one to click");
+assert.match(played, /class="el el-button next"[^>]*data-el="add"/, "the next step's element is the one to click");
 assert.match(played, /next: click\(add\)/);
 const after = viewer.page(todo, { ex: 0, at: 2, pick: null }) as string;
-assert.match(after, /data-addr="shown#1\/title">Milk</, "a seen value is drawn");
+assert.match(after, /data-addr="shown#1\/title"><span class="val">Milk</, "a seen value is drawn");
 assert.match(after, />1 left</);
 assert.match(viewer.page(todo, { ex: 4, at: 2, pick: null }), /^(?![\s\S]*data-el="empty")/, "a hidden element is not drawn");
+
+// Two looks of the same boxes: a rough sketch, and the look of a common UI kit with the spec's design.
+assert.match(first, /class="canvas look-ui" style="[^"]*--brand-600:#4f46e5/, "the polished look, in the design's colours (indigo without a design)");
+const sketch = viewer.page(todo, { ex: -1, at: 0, pick: null, look: "sketch" }) as string;
+assert.match(sketch, /class="canvas look-sketch"/);
+const boxes = (h: string) => [...h.matchAll(/data-addr="([^"]*)"/g)].map((m) => m[1]);
+assert.deepEqual(boxes(sketch), boxes(first), "both looks draw the same elements");
+assert.equal(wireframe(load(join(ROOT, "apps/12-helpdesk-bundled.intent.dsl")).app!).design.vars["neutral-500"], "#64748b", "a design's colour roles are its palettes");
+
+// Layout words (`align`, `width`), and what lies over a screen (a dialog, a drawer, a toast).
+const dir = mkdtempSync(join(tmpdir(), "intent-wireframe-"));
+const spec = join(dir, "layout.intent.dsl");
+writeFileSync(spec, readFileSync(join(ROOT, "tests/checker/layout.intent.dsl"), "utf8").split("\n").filter((l) => !/expect: /.test(l)).join("\n"));
+const layout = wireframe(load(spec, { ignoreLock: true }).app!);
+rmSync(dir, { recursive: true, force: true });
+assert.equal(find(layout.screens[0].nodes, "bar")!.align, "between");
+assert.equal(find(layout.screens[0].nodes, "ask")!.width, "narrow");
+const all = viewer.page(layout, { ex: -1, at: 0, pick: null }) as string;
+assert.match(all, /class="el el-section as-toolbar al-between rowish"/);
+assert.match(all, /class="el el-text al-center[^"]*"[^>]*data-el="hint"/);
+assert.match(all, /class="frame state"[\s\S]*dialog when @open[\s\S]*class="layer layer-dialog"><section class="el el-section as-dialog w-narrow/, "among all screens a dialog is a state of its own, in its own window");
+assert.ok(!/layer-dialog/.test(viewer.page(layout, { ex: 0, at: 0, pick: null })), "while an example plays, a dialog nobody has seen is not drawn");
+assert.match(viewer.page(layout, { ex: 0, at: 1, pick: null }), /class="layer layer-dialog">[\s\S]*data-el="name"/, "it lies over the screen once a see says it is shown");
+assert.match(viewer.page(layout, { ex: 0, at: 2, pick: null }), /class="layer layer-dialog">[\s\S]*class="el el-button as-primary al-end next"/, "and while the next step is taken inside it");
+assert.ok(!/layer-dialog/.test(viewer.page(layout, { ex: 0, at: 3, pick: null })), "and is gone when a see says hidden");
 
 // The command: a file per spec; a spec without a screen has nothing to draw.
 const intent = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, "compiler/cli.ts"), ...args], { cwd: ROOT, encoding: "utf8" });
 const out = intent("wireframe", "apps/02-todo.intent.dsl", "--stdout");
 assert.equal(out.status, 0, out.stderr);
 assert.equal(out.stdout, html, "stdout is the page; the check's report goes to stderr");
+assert.match(intent("wireframe", "apps/02-todo.intent.dsl", "--stdout", "--look", "sketch").stdout, /"look":"sketch"/, "--look says which look the page opens in");
 const api = intent("wireframe", "apps/api/desk-api.intent.dsl", "--stdout");
 assert.notEqual(api.status, 0);
 assert.match(api.stderr, /nothing to draw: it has no screen/);

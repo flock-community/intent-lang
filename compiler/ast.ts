@@ -91,6 +91,10 @@ export interface Element {
   from?: { list: string; field: string }; // dynamic select options
   as?: string; // presentation: a built-in (dialog, table, tabs, badge, …) or a declared component
   look?: string; // styling intent in words
+  // Layout in a closed vocabulary (next to `look`'s words): where the element's content sits across
+  // its width (`start`, `center`, `end`; a section also `between`), and the share of the width there is that it takes (never a fixed size).
+  align?: string;
+  width?: string;
   // 1.1: what the element's state means, for a host to render by (`tone danger when @overdue`):
   // the first tone whose condition holds; one without `when` is the default.
   tones?: { tone: string; when?: string; line: number }[];
