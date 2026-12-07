@@ -1,4 +1,4 @@
-contract(pay.paymentsApi) {
+contract("pay.paymentsApi") {
     purpose("Taking payments and giving them back, over HTTP. Money leaves the customer: every charge reaches outside, and a refund is how it is undone.")
     language(2)
 
@@ -7,31 +7,31 @@ contract(pay.paymentsApi) {
     everyEndpoint { answers(401, Problem) }  // without a known key, where one is needed (std.http.apiKey)
     everyEndpoint { answers(403, Problem) }  // a caller the service's access rules do not permit
 
-    endpoint(charge, POST, "/charges") {
-        body(amount, Int)  // in cents
-        body(description, Text)
+    endpoint("charge", POST, "/charges") {
+        body("amount", Int)  // in cents
+        body("description", Text)
         answers(201, Charge)
         answers(400, Problem)
         effect(external, of = amount)
         undoneBy(refund, id = "@charge.body.id")
     }
 
-    endpoint(refund, POST, "/charges/{id}/refund") {
-        path(id, ref(Charge))
+    endpoint("refund", POST, "/charges/{id}/refund") {
+        path("id", ref(Charge))
         answers(200, Charge)
         answers(404, Problem)
         answers(409, Problem)  // already refunded
     }
 
-    endpoint(getCharge, GET, "/charges/{id}") {
-        path(id, ref(Charge))
+    endpoint("getCharge", GET, "/charges/{id}") {
+        path("id", ref(Charge))
         answers(200, Charge)
         answers(404, Problem)
     }
 
-    endpoint(sendReceipt, POST, "/charges/{id}/receipt") {
-        path(id, ref(Charge))
-        body(email, Text)
+    endpoint("sendReceipt", POST, "/charges/{id}/receipt") {
+        path("id", ref(Charge))
+        body("email", Text)
         answers(204)
         answers(404, Problem)
         effect(external)  // an email cannot be unsent

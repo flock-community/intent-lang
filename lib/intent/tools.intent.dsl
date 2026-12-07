@@ -1,18 +1,18 @@
-platform(intent.tools) {
+platform("intent.tools") {
     purpose("The Intent toolchain for services about specs, such as a registry: check a spec and compute what publishing it would record.")
     language(2)
 
-    record(Checked) {
-        has(ok, Bool)  // it passes the checker
-        has(problems, List(Text))  // the checker's errors, as "line: message"
-        has(kind, Text)  // "app", "bundle", "contract", "layer" or "platform"; "" when it does not say
-        has(name, Text)
-        has(api, List(Text))  // its public names, as `intent publish` computes them
-        has(examples, List(Text))  // a fingerprint per example: behaviour is part of a version
-        has(sha, Text)  // the digest `intent publish` and intent.lock record
+    record("Checked") {
+        has("ok", Bool)  // it passes the checker
+        has("problems", List(Text))  // the checker's errors, as "line: message"
+        has("kind", Text)  // "app", "bundle", "contract", "layer" or "platform"; "" when it does not say
+        has("name", Text)
+        has("api", List(Text))  // its public names, as `intent publish` computes them
+        has("examples", List(Text))  // a fingerprint per example: behaviour is part of a version
+        has("sha", Text)  // the digest `intent publish` and intent.lock record
     }
 
-    function(check, Checked, source = Text)  // a spec without imports; one with imports is not ok, with that as its problem
+    function("check", Checked, source = Text)  // a spec without imports; one with imports is not ok, with that as its problem
 
     example("a spec that checks") {
         call(check, source = "app Tiny {\n  \"One button.\"\n}\n\nstate {\n  count: Int = 0\n}\n\nscreen {\n  text count\n  button up \"+\"\n}\n\non click up {\n  - increase @count by 1\n}\n\nexample \"up\" {\n  click up\n  see count = \"1\"\n}\n")

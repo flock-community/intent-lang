@@ -1,8 +1,8 @@
-platform(std.crypto) {
+platform("std.crypto") {
     purpose("Hashes that need exact, reviewed code: never written per app.")
     language(2)
 
-    function(sha256, Text, text = Text)  // the SHA-256 of the text's UTF-8 bytes, as 64 lower-case hex digits
+    function("sha256", Text, text = Text)  // the SHA-256 of the text's UTF-8 bytes, as 64 lower-case hex digits
 
     example("the standard's test vectors") {
         call(sha256, text = "")

@@ -36,21 +36,21 @@ So the same spec gives the same app, and a vague spec is caught instead of guess
 `apps/01-counter.intent.dsl`, complete:
 
 ```intent
-app(Counter) {
+app("Counter") {
     purpose("Count things up and down, never below zero.")
     language(2)
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(count)
-        button(down, "−") {
+        text("count")
+        button("down", "−") {
             enabledWhen("@count is above 0")
         }
-        button(up, "+")
-        button(reset, "Reset")
+        button("up", "+")
+        button("reset", "Reset")
     }
 
     on(click, up) {
@@ -88,7 +88,7 @@ Reading it top to bottom:
 
 - **Every statement** is a keyword called with values, and a block if it has parts:
   `keyword(values) { block }`. One statement per line, four spaces of indent. The whole spec is
-  one statement, `app(Counter) { … }`, with everything else in its block.
+  one statement, `app("Counter") { … }`, with everything else in its block.
 - **Blocks** open with `{` at the end of a line and close with `}`. What is inside belongs to
   that line: the steps of a handler, the modifiers of a button, the rows of a list.
 - **What you name is a bare name** (`count`, `up`); **what you say is a string**: a label, a
@@ -99,8 +99,8 @@ Reading it top to bottom:
   block, and the compiler reads it too.
 - **`language(2)`** says which edition of Intent the spec is written in, and comes right after the
   purpose. What a spec means is stable ([`STABILITY.md`](STABILITY.md)).
-- **`state`** is what the app remembers: `has(name, Type, start value)`.
-- **`screen`** lists what the user sees. `text(count)` shows the state `count`. A button has a
+- **`state`** is what the app remembers: `has("name", Type, start value)`.
+- **`screen`** lists what the user sees. `text("count")` shows the state `count`. A button has a
   name (`down`) and a label (`"−"`). `enabledWhen("…")` is a condition, written as a sentence.
 - **`on(click, up)`** says what a click does. Each `step("…")` is one step, in plain English,
   using the names you declared. Choices are structure: `if("<condition>") { … }`, followed by
@@ -116,43 +116,43 @@ in the app leads back to its line in the spec.
 `apps/02-todo.intent.dsl`:
 
 ```intent
-app(Todo) {
+app("Todo") {
     purpose("A short list of things to do today.")
     language(2)
 
-    record(Item) {
-        has(title, Text)
-        has(done, Bool, false)
+    record("Item") {
+        has("title", Text)
+        has("done", Bool, false)
     }
 
-    choice(Filter, All, Open, Finished)
+    choice("Filter", All, Open, Finished)
 
     state {
-        has(items, List(Item), listOf())
-        has(draft, Text, "")
-        has(filter, Filter, All)
+        has("items", List(Item), listOf())
+        has("draft", Text, "")
+        has("filter", Filter, All)
     }
 
     derive {
-        let(shown, "the @items that match @filter: @All shows every item, @Open the @items not @done, @Finished the @items that are @done")
+        let("shown", "the @items that match @filter: @All shows every item, @Open the @items not @done, @Finished the @items that are @done")
     }
 
     screen {
         heading("Today")
-        field(draft, "New item")
-        button(add, "Add") {
+        field("draft", "New item")
+        button("add", "Add") {
             enabledWhen("@draft is not blank")
         }
-        select(filter, "Show")
-        list(shown, of = Item) {
-            checkbox(done)
-            text(title)
-            button(remove, "Delete")
+        select("filter", "Show")
+        list("shown", of = Item) {
+            checkbox("done")
+            text("title")
+            button("remove", "Delete")
         }
-        text(empty, "Nothing here") {
+        text("empty", "Nothing here") {
             visibleWhen("@shown is empty")
         }
-        text(remaining, "{number of @items not @done} left")
+        text("remaining", "{number of @items not @done} left")
     }
 
     on(click, add) {
@@ -184,11 +184,11 @@ app(Todo) {
 - **`record`** is a kind of thing with fields; **`choice`** is a closed set of values.
 - **`derive`** names a value that is computed from state, never stored. `shown` is always
   "the items that match filter".
-- **`list(shown, of = Item)`** shows one row per item. The elements in its block (`checkbox(done)`,
-  `text(title)`, `button(remove, …)`) appear in every row. In a row's handler, "that item" is the
+- **`list("shown", of = Item)`** shows one row per item. The elements in its block (`checkbox("done")`,
+  `text("title")`, `button("remove", …)`) appear in every row. In a row's handler, "that item" is the
   row's item.
-- Some behaviour is **built in**: typing into `field(draft, …)` sets `draft`, choosing in
-  `select(filter, …)` sets `filter`, and toggling `checkbox(done)` flips that item's `done`.
+- Some behaviour is **built in**: typing into `field("draft", …)` sets `draft`, choosing in
+  `select("filter", …)` sets `filter`, and toggling `checkbox("done")` flips that item's `done`.
 - **Templates** such as `"{number of items not done} left"` are exact: every character outside
   the braces is kept.
 - **`visibleWhen`** hides an element. Examples check it with `see(empty, hidden)`.
@@ -251,27 +251,27 @@ Specs reuse specs. A **bundle** is a library under `lib/`. `lib/std/list.intent.
 pager as a **behaviour component**: it has params, its own state, a screen and handlers.
 
 ```intent
-bundle(std.list) {
+bundle("std.list") {
     purpose("Showing long lists in pieces.")
     language(2)
 
-    component(Pager, "The page info on the left; the previous and next buttons on the right.", as = footer) {
-        param(items, doc = "the list to show one page at a time: a state or derived list")
-        param(size, default = 5)
+    component("Pager", "The page info on the left; the previous and next buttons on the right.", as = footer) {
+        param("items", doc = "the list to show one page at a time: a state or derived list")
+        param("size", default = 5)
         state {
-            has(page, Int, 1)
+            has("page", Int, 1)
         }
         derive {
-            let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
-            let(current, "the smaller of @page and @pageCount")
-            let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
+            let("pageCount", "the number of @items divided by @size, rounded up, but at least 1")
+            let("current", "the smaller of @page and @pageCount")
+            let("visible", "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
         }
         screen {
-            text(pageInfo, "Page {current} of {pageCount}")
-            button(previous, "Previous", as = secondary) {
+            text("pageInfo", "Page {current} of {pageCount}")
+            button("previous", "Previous", as = secondary) {
                 enabledWhen("@current is above 1")
             }
-            button(next, "Next", as = secondary) {
+            button("next", "Next", as = secondary) {
                 enabledWhen("@current is below @pageCount")
             }
         }
@@ -294,13 +294,13 @@ An app imports the bundle and places the component with `use`, binding its param
     import(std.feedback)
     import(support.tickets)
 …
-                use(pager, Pager) {
+                use("pager", Pager) {
                     set(items, sorted)
                     set(size, 5)
                 }
 ```
 
-Everything inside is then called `pager.…`: an example says `click(pager.next)` and
+Everything inside is then called `pager.…`: an example says `click(pager, part = "next")` and
 `see(pager.pageInfo, "Page 2 of 2")`.
 
 **Looks** are words too. A bundle can carry a `design` (`lib/ui/admin.intent.dsl`):
@@ -320,7 +320,7 @@ Elements take a presentation (`as = table`, `as = sidebar`, `as = secondary`) an
 **Refined types** give a kind of text or number one precise rule (`lib/std/text.intent.dsl`):
 
 ```
-refined(Email, Text, matching = "[^@\s]+@[^@\s]+\.[^@\s]+")
+refined("Email", Text, matching = "[^@\s]+@[^@\s]+\.[^@\s]+")
 ```
 
 "is a valid Email" in any sentence then means exactly that rule, in every target.
@@ -331,22 +331,22 @@ refined(Email, Text, matching = "[^@\s]+@[^@\s]+\.[^@\s]+")
 `apps/14-supportdesk.intent.dsl` tunes the standard helpdesk:
 
 ```intent
-app(SupportDesk) {
+app("SupportDesk") {
     purpose("Our support desk: the standard helpdesk, tuned to how we triage.")
     language(2)
 
     extends(support.helpdesk)
 
     override {
-        text(pageTitle, is = "the text users see for @page: 'Queue', 'Reports' or 'Settings'", as = title)
+        text("pageTitle", is = "the text users see for @page: 'Queue', 'Reports' or 'Settings'", as = title)
     }
 
     override {
-        has(sort, Sort, ByPriority)  // we triage by priority first
+        has("sort", Sort, ByPriority)  // we triage by priority first
     }
 
     addTo(header, after = pageTitle) {
-        text(slaNote, "Urgent tickets are answered within the hour.", as = caption) {
+        text("slaNote", "Urgent tickets are answered within the hour.", as = caption) {
             visibleWhen("@page is @Inbox")
         }
     }
@@ -388,7 +388,7 @@ new major version.
 `profile(api)` describes an HTTP service. From `apps/api/tickets-api.intent.dsl`:
 
 ```
-app(TicketsApi) {
+app("TicketsApi") {
     purpose("The support desk's tickets and comments, as an HTTP API.")
     language(2)
 
@@ -397,7 +397,7 @@ app(TicketsApi) {
     implements(support.ticketsApi)
 
     state {
-        stored(tickets, List(Ticket)) {
+        stored("tickets", List(Ticket)) {
             columns(id, subject, customer, priority, status, assignee)
             row(1, "Cannot log in after reset", "Mara Jansen", Urgent, Open, "Sam")
             …
@@ -405,7 +405,7 @@ app(TicketsApi) {
         }
     }
 
-    endpoint(createTicket) {
+    endpoint("createTicket") {
         if("@subject, trimmed, is blank") {
             answer("400 'Subject is required'")
         }
@@ -417,7 +417,7 @@ app(TicketsApi) {
         answer("201 with the new ticket")
     }
 
-    endpoint(solveTicket) {
+    endpoint("solveTicket") {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -445,7 +445,7 @@ app(TicketsApi) {
   `if("<condition>") { … } else { … }` and `answer("400 '…'")`, which ends the endpoint. A refusal's
   body is always `{ "error": "…" }`, and the checker reports an endpoint that does not answer
   on every path.
-- **"That ticket"** is the row the request names: the contract says `path(id, ref(Ticket))`, so
+- **"That ticket"** is the row the request names: the contract says `path("id", ref(Ticket))`, so
   `if("that ticket does not exist") { … }` asks for it, and after that check the steps may use it.
 - **Nothing** is a value: a ticket nobody has taken has `assignee` nothing (`Maybe(Text)` in
   the record), and `the highest @id …, or 1 when there is none` says what happens when a lookup
@@ -461,25 +461,25 @@ The endpoint above has no method or path: they come from a **contract**, a file 
 the service accepts and answers, and nothing about how (`lib/support/ticketsApi.intent.dsl`):
 
 ```intent
-contract(support.ticketsApi) {
+contract("support.ticketsApi") {
     purpose("The support desk's tickets and comments over HTTP: what clients send, and what they get back.")
     language(2)
 
     import(support.tickets)
 
-    event(ticketCreated, Ticket)  // a ticket was created, by anyone
-    event(ticketSolved, Ticket)  // a ticket was solved, by anyone
+    event("ticketCreated", Ticket)  // a ticket was created, by anyone
+    event("ticketSolved", Ticket)  // a ticket was solved, by anyone
 
-    endpoint(createTicket, POST, "/tickets") {
-        body(subject, Text)
-        body(customer, Text)
-        body(priority, Priority)
+    endpoint("createTicket", POST, "/tickets") {
+        body("subject", Text)
+        body("customer", Text)
+        body("priority", Priority)
         answers(201, Ticket)
         answers(400, Problem)
     }
 
-    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
+    endpoint("solveTicket", POST, "/tickets/{id}/solve") {
+        path("id", ref(Ticket))
         answers(200, Ticket)
         answers(404, Problem)
         answers(409, Problem)  // already solved
@@ -499,7 +499,7 @@ their own in `lib/std/http/`, built and verified once, reused by every API that 
 (`apps/api/desk-api.intent.dsl`):
 
 ```
-app(DeskApi) {
+app("DeskApi") {
     purpose("The support desk's API for agents, called from the desk's web pages.")
     language(2)
 
@@ -508,12 +508,12 @@ app(DeskApi) {
     implements(support.deskApi)
 
     // The first layer sees every request first and every answer last.
-    behind(secure, std.http.secure)
-    behind(cors, std.http.cors) {
+    behind("secure", std.http.secure)
+    behind("cors", std.http.cors) {
         set(origins, "https://desk.example")
         set(headers, "content-type", "x-api-key")
     }
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-7f3a", "Ann")
@@ -523,11 +523,11 @@ app(DeskApi) {
         }
     }
 
-    choice(Role, Agent, Lead)
+    choice("Role", Agent, Lead)
 
-    record(Grant) {
-        has(who, Text)  // a caller, as the key layer names them
-        has(role, Role)
+    record("Grant") {
+        has("who", Text)  // a caller, as the key layer names them
+        has("role", Role)
     }
     …
     access {
@@ -554,7 +554,7 @@ every endpoint. Examples call as someone: `call(solveTicket, as("Ann"), id = 4)`
 A layer is a small spec too. The whole of `lib/std/http/secure.intent.dsl`:
 
 ```intent
-layer(std.http.secure) {
+layer("std.http.secure") {
     purpose("Safe headers for a JSON API: answers are not sniffed, framed, cached, or leak where a request came from.")
     language(2)
 
@@ -583,7 +583,7 @@ A screen `uses` a contract, calls its endpoints, and handles the answers and eve
 (`apps/15-tickets-ui.intent.dsl`):
 
 ```
-app(TicketsUi) {
+app("TicketsUi") {
     purpose("A small front end for the tickets API: list, add and solve tickets.")
     language(2)
 
@@ -594,16 +594,16 @@ app(TicketsUi) {
     }
 
     state {
-        has(rows, List(Ticket), listOf())  // the tickets, newest first
-        has(draft, Text, "")
-        has(problem, Text, "")
+        has("rows", List(Ticket), listOf())  // the tickets, newest first
+        has("draft", Text, "")
+        has("problem", Text, "")
     }
     …
     on(start) {
         step("call @tickets.listTickets")
     }
 
-    on(answer, tickets.listTickets) {
+    on(answer, of = tickets.listTickets) {
         if("its status is 200") {
             step("set @rows to its body")
         }
@@ -613,7 +613,7 @@ app(TicketsUi) {
         step("call @tickets.createTicket with @subject = @draft, @customer = 'Web' and @priority = @Normal")
     }
 
-    on(answer, tickets.createTicket) {
+    on(answer, of = tickets.createTicket) {
         if("its status is 201") {
             step("clear @draft and @problem")
         }
@@ -622,7 +622,7 @@ app(TicketsUi) {
         }
     }
 
-    on(event, tickets.ticketCreated) {
+    on(event, of = tickets.ticketCreated) {
         if("no row in @rows has its body's @id") {
             step("add its body at the start of @rows")
         }
@@ -653,7 +653,7 @@ A screen sends the user's key through a **client layer**, bound to its state
 (`apps/16-desk-ui.intent.dsl`):
 
 ```
-app(DeskUi) {
+app("DeskUi") {
     purpose("An agent's own tickets, after signing in with their API key.")
     language(2)
 
@@ -667,20 +667,20 @@ app(DeskUi) {
     }
 
     state {
-        has(apiKey, Text, "")  // the key the agent signed in with
-        has(mine, List(Ticket), listOf())
-        has(problem, Text, "")
+        has("apiKey", Text, "")  // the key the agent signed in with
+        has("mine", List(Ticket), listOf())
+        has("problem", Text, "")
     }
 
     screen {
-        field(apiKey, "API key")
-        button(signIn, "Show my tickets") {
+        field("apiKey", "API key")
+        button("signIn", "Show my tickets") {
             enabledWhen("@apiKey is not blank")
         }
         …
     }
 
-    on(answer, desk.myTickets) {
+    on(answer, of = desk.myTickets) {
         if("its status is 200") {
             step("set @mine to its body and clear @problem")
         }
@@ -721,12 +721,12 @@ layer refuses its event stream, in tests as in the browser.
 ```
     examplesStartAt("2026-09-24 08:00")
 
-    record(Done) {
-        has(habit, Int)  // the id of the habit
-        has(day, Date)
+    record("Done") {
+        has("habit", Int)  // the id of the habit
+        has("day", Date)
     }
 …
-            button(done, "Done today") {
+            button("done", "Done today") {
                 enabledWhen("this habit has no @Done on @today")
             }
 …
@@ -746,7 +746,7 @@ when its time is up:
 
 ```
 every(1m) {
-    forEach(notice, in = notices, whose = "@expiresAt is at or before @now") {
+    forEach("notice", in = notices, whose = "@expiresAt is at or before @now") {
         step("remove @notice from @notices")
         step("publish @noticeExpired with @notice")
     }
@@ -779,18 +779,18 @@ be upset to lose, not what belongs to one visit. From `apps/17-habits.intent.dsl
 
 ```
     state {
-        stored(habits, List(Habit)) {
+        stored("habits", List(Habit)) {
             columns(id, name)
             row(1, "Walk")
             row(2, "Read")
         }
-        stored(dones, List(Done)) {
+        stored("dones", List(Done)) {
             columns(habit, day)
             row(1, date("2026-09-22"))
             row(1, date("2026-09-23"))
             row(2, date("2026-09-20"))
         }
-        has(draft, Text, "")
+        has("draft", Text, "")
     }
 …
     example("kept after a restart") {
@@ -816,14 +816,14 @@ the next id.
 An app with pages gives each screen a name and an address. From `apps/19-ticket-pages.intent.dsl`:
 
 ```
-screen(ticket, "/tickets/{id}") {
-    path(id, Int)
-    text(title, is = "\"#{@id} {the @subject of the ticket whose @id is @id, or \"No such ticket\" when there is none}\"")
-    text(seen, "Ticket pages opened: {@visits}")
-    button(solve, "Solve") {
+screen("ticket", "/tickets/{id}") {
+    path("id", Int)
+    text("title", is = "\"#{@id} {the @subject of the ticket whose @id is @id, or \"No such ticket\" when there is none}\"")
+    text("seen", "Ticket pages opened: {@visits}")
+    button("solve", "Solve") {
         enabledWhen("there is a ticket whose @id is @id and that ticket is @Open")
     }
-    button(back, "Back")
+    button("back", "Back")
 }
 
 on(click, open) {

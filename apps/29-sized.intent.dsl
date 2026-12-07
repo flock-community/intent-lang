@@ -1,16 +1,16 @@
-app(Sized) {
+app("Sized") {
     purpose("A notes widget a host shows compact (the count only) or standard (the count and the list).")
     language(2)
 
     sizes(Compact, Standard)
 
-    record(Note) {
-        has(id, Int)
-        has(text, Text)
+    record("Note") {
+        has("id", Int)
+        has("text", Text)
     }
 
     state {
-        has(notes, List(Note)) {
+        has("notes", List(Note)) {
             columns(id, text)
             row(1, "Buy milk")
             row(2, "Call Ann")
@@ -18,12 +18,12 @@ app(Sized) {
     }
 
     screen {
-        text(count, "{the number of @notes} notes")
-        list(notes, of = Note) {
+        text("count", "{the number of @notes} notes")
+        list("notes", of = Note) {
             visibleWhen("@size is @Standard")
-            text(text)
+            text("text")
         }
-        text(more, "Open for more") {
+        text("more", "Open for more") {
             visibleWhen("@size is @Compact")
         }
     }

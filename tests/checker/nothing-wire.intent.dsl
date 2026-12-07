@@ -1,30 +1,30 @@
-app(NothingOnTheWire) {
+app("NothingOnTheWire") {
     purpose("Nothing on the wire is null: a declared `T or nothing` is in every answer, so an example asks `= nothing`.")
     language(2)
 
     profile(api)
 
-    record(Note) {
-        has(id, Int)
-        has(text, Text)
-        has(due, Maybe(Date))
+    record("Note") {
+        has("id", Int)
+        has("text", Text)
+        has("due", Maybe(Date))
     }
 
-    record(Refusal) {
-        has(error, Text)
+    record("Refusal") {
+        has("error", Text)
     }
 
-    event(noteMade, Note)
+    event("noteMade", Note)
 
     state {
-        has(notes, List(Note)) {
+        has("notes", List(Note)) {
             columns(id, text)
             row(1, "Milk")
         }
     }
 
-    endpoint(note, GET, "/notes/{id}") {
-        path(id, Int)
+    endpoint("note", GET, "/notes/{id}") {
+        path("id", Int)
         answers(200, Note)
         answers(404, Refusal)
         if("there is no note in @notes whose @id is @id") {

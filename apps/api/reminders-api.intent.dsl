@@ -1,14 +1,14 @@
-app(RemindersApi) {
+app("RemindersApi") {
     purpose("Keeps reminders at moments on the world's clock, earliest first.")
     language(2)
 
     implements(notes.remindersApi)
 
     state {
-        stored(reminders, List(Reminder), listOf())
+        stored("reminders", List(Reminder), listOf())
     }
 
-    endpoint(remind) {
+    endpoint("remind") {
         if("@text, trimmed, is blank") {
             answer("400 'Text is required'")
         }
@@ -16,7 +16,7 @@ app(RemindersApi) {
         answer("201 with the new reminder")
     }
 
-    endpoint(due) {
+    endpoint("due") {
         if("there is an @until") {
             answer("200 with the @reminders whose @at is before @query.until, the earliest @at first, and on the same @at the lowest @id first")
         }

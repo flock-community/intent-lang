@@ -1,4 +1,4 @@
-app(LedgerApi) {
+app("LedgerApi") {
     purpose("A ledger: only deposits and withdrawals change the balance, and a recorded deposit or withdrawal is never removed and never changes.")
     purpose("Once a day a fee of 1.00 is withdrawn, while the balance allows it.")
     language(2)
@@ -7,31 +7,31 @@ app(LedgerApi) {
 
     examplesStartAt("2026-09-24 09:00")
 
-    refined(Amount, Decimal, min = 0.01, max = 10000)  // euros with cents
+    refined("Amount", Decimal, min = 0.01, max = 10000)  // euros with cents
 
-    record(Deposit) {
-        has(id, Int)
-        has(amount, Decimal)
+    record("Deposit") {
+        has("id", Int)
+        has("amount", Decimal)
     }
 
-    record(Withdrawal) {
-        has(id, Int)
-        has(amount, Decimal)
-        has(fee, Bool)  // the daily fee, not a request
+    record("Withdrawal") {
+        has("id", Int)
+        has("amount", Decimal)
+        has("fee", Bool)  // the daily fee, not a request
     }
 
-    record(Balance) {
-        has(amount, Decimal)
+    record("Balance") {
+        has("amount", Decimal)
     }
 
     state {
-        stored(balance, Decimal, 0)
-        stored(deposits, List(Deposit), listOf())
-        stored(withdrawals, List(Withdrawal), listOf())
+        stored("balance", Decimal, 0)
+        stored("deposits", List(Deposit), listOf())
+        stored("withdrawals", List(Withdrawal), listOf())
     }
 
-    endpoint(deposit, POST, "/deposits") {
-        body(amount, Decimal)
+    endpoint("deposit", POST, "/deposits") {
+        body("amount", Decimal)
         answers(201, Deposit)
         answers(400, Problem)
         if("@amount is not a valid @Amount") {
@@ -42,8 +42,8 @@ app(LedgerApi) {
         answer("201 with the new deposit")
     }
 
-    endpoint(withdraw, POST, "/withdrawals") {
-        body(amount, Decimal)
+    endpoint("withdraw", POST, "/withdrawals") {
+        body("amount", Decimal)
         answers(201, Withdrawal)
         answers(400, Problem)
         answers(409, Problem)
@@ -58,12 +58,12 @@ app(LedgerApi) {
         answer("201 with the new withdrawal")
     }
 
-    endpoint(showBalance, GET, "/balance") {
+    endpoint("showBalance", GET, "/balance") {
         answers(200, Balance)
         answer("200 with a @Balance with @amount = @balance")
     }
 
-    endpoint(listWithdrawals, GET, "/withdrawals") {
+    endpoint("listWithdrawals", GET, "/withdrawals") {
         answers(200, List(Withdrawal))
         answer("200 with @withdrawals")
     }
@@ -131,8 +131,8 @@ app(LedgerApi) {
         see(showBalance.body.amount, 4)
         call(listWithdrawals)
         see(listWithdrawals.body, rows = 1)
-        see(listWithdrawals.`body[1]`.amount, 1)
-        see(listWithdrawals.`body[1]`.fee, true)
+        see(listWithdrawals.body[1].amount, 1)
+        see(listWithdrawals.body[1].fee, true)
     }
 
     example("no fee while the balance is below 1.00") {

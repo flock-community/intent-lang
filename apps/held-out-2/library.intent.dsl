@@ -1,4 +1,4 @@
-app(Library) {
+app("Library") {
     purpose("A neighbourhood library desk. The librarian picks a member, sees their loans, and lends or takes back books.")
     purpose("A member can borrow a book when a copy is available and they have fewer than 3 books out; otherwise the loan is refused with the reason.")
     purpose("There is no real clock: the librarian advances the day number by one. Loans are due 14 days after they were made; overdue loans stand out and are counted at the top.")
@@ -8,31 +8,31 @@ app(Library) {
     import(std.list)
     import(std.feedback)
 
-    component(DueBadge, "Tinted per text: a text that starts with \"Overdue\" in danger, any other text in neutral.", as = badge)
-    component(MemberCard, "The member's name as a semibold line, the member number and the loan count as muted lines below it.", as = card)
+    component("DueBadge", "Tinted per text: a text that starts with \"Overdue\" in danger, any other text in neutral.", as = badge)
+    component("MemberCard", "The member's name as a semibold line, the member number and the loan count as muted lines below it.", as = card)
 
-    record(Book) {
-        has(title, Text)  // unique; loans refer to a book by its title
-        has(author, Text)
-        has(copies, Int)  // copies the library owns
+    record("Book") {
+        has("title", Text)  // unique; loans refer to a book by its title
+        has("author", Text)
+        has("copies", Int)  // copies the library owns
     }
 
-    record(Member) {
-        has(number, Int)  // the member number, unique; loans refer to a member by it
-        has(name, Text)  // unique; the member picker shows names
+    record("Member") {
+        has("number", Int)  // the member number, unique; loans refer to a member by it
+        has("name", Text)  // unique; the member picker shows names
     }
 
-    record(Loan) {
-        has(id, Int)
-        has(book, Text)  // the title of the lent book
-        has(member, Int)  // the number of the member who has it
-        has(lentOn, Int)  // the day number the loan was made
-        has(due, Int)  // lentOn + 14
+    record("Loan") {
+        has("id", Int)
+        has("book", Text)  // the title of the lent book
+        has("member", Int)  // the number of the member who has it
+        has("lentOn", Int)  // the day number the loan was made
+        has("due", Int)  // lentOn + 14
     }
 
     state {
-        has(today, Int, 20)  // the current day number; only the "Next day" button changes it
-        has(books, List(Book)) {
+        has("today", Int, 20)  // the current day number; only the "Next day" button changes it
+        has("books", List(Book)) {
             columns(title, author, copies)
             row("Beloved", "Toni Morrison", 2)
             row("Dune", "Frank Herbert", 2)
@@ -47,7 +47,7 @@ app(Library) {
             row("Ulysses", "James Joyce", 1)
             row("Wuthering Heights", "Emily Bronte", 2)
         }
-        has(members, List(Member)) {
+        has("members", List(Member)) {
             columns(number, name)
             row(101, "Ann Jansen")
             row(102, "Ben de Vries")
@@ -55,7 +55,7 @@ app(Library) {
             row(104, "Daan Bakker")
             row(105, "Eva Visser")
         }
-        has(loans, List(Loan)) {
+        has("loans", List(Loan)) {
             columns(id, book, member, lentOn, due)
             row(1, "Dune", 101, 8, 22)
             row(2, "Emma", 101, 15, 29)
@@ -64,113 +64,113 @@ app(Library) {
             row(5, "Ulysses", 102, 19, 33)
             row(6, "Middlemarch", 103, 10, 24)
         }
-        has(nextLoanId, Int, 7)
-        has(search, Text, "")
-        has(chosen, Maybe(Text), nothing)  // the name of the picked member; nothing: nobody is picked
+        has("nextLoanId", Int, 7)
+        has("search", Text, "")
+        has("chosen", Maybe(Text), nothing)  // the name of the picked member; nothing: nobody is picked
     }
 
     derive {
-        let(matching, "the @books whose @title or @author contains @search trimmed, ignoring upper and lower case, in list order; all @books when @search is blank")
-        let(chosenMember, "the member whose @name is @chosen")
-        let(chosenLoans, "the @loans whose member is the @number of @chosenMember, earliest @due first, ties by lowest @id")
-        let(chosenCount, "the number of @chosenLoans")
-        let(overdueLoans, "the @loans whose @due is below @today, earliest @due first, ties by lowest @id")
-        let(overdueCount, "the number of @overdueLoans")
-        let(onLoanCount, "the number of @loans")
+        let("matching", "the @books whose @title or @author contains @search trimmed, ignoring upper and lower case, in list order; all @books when @search is blank")
+        let("chosenMember", "the member whose @name is @chosen")
+        let("chosenLoans", "the @loans whose member is the @number of @chosenMember, earliest @due first, ties by lowest @id")
+        let("chosenCount", "the number of @chosenLoans")
+        let("overdueLoans", "the @loans whose @due is below @today, earliest @due first, ties by lowest @id")
+        let("overdueCount", "the number of @overdueLoans")
+        let("onLoanCount", "the number of @loans")
     }
 
     screen {
-        section(top, as = header) {
+        section("top", as = header) {
             heading("Neighbourhood library")
-            text(todayLabel, "Day {today}", as = badge)
-            button(nextDay, "Next day", as = secondary)
+            text("todayLabel", "Day {today}", as = badge)
+            button("nextDay", "Next day", as = secondary)
         }
 
-        section(stats, as = grid) {
-            section(overdueStat, as = StatCard) {
-                text(overdueLabel, "Overdue loans")
-                text(overdueValue, is = "@overdueCount", as = stat) {
+        section("stats", as = grid) {
+            section("overdueStat", as = StatCard) {
+                text("overdueLabel", "Overdue loans")
+                text("overdueValue", is = "@overdueCount", as = stat) {
                     look("In the danger colour when it is above 0, otherwise in the normal heading colour.")
                 }
             }
-            section(onLoanStat, as = StatCard) {
-                text(onLoanLabel, "Books on loan")
-                text(onLoanValue, is = "@onLoanCount", as = stat)
+            section("onLoanStat", as = StatCard) {
+                text("onLoanLabel", "Books on loan")
+                text("onLoanValue", is = "@onLoanCount", as = stat)
             }
         }
 
-        section(desk, as = row) {
-            section(catalogue, as = card) {
-                section(catalogueBar, as = toolbar) {
-                    text(catalogueTitle, "Books", as = title)
-                    field(search, "Search title or author", as = search)
+        section("desk", as = row) {
+            section("catalogue", as = card) {
+                section("catalogueBar", as = toolbar) {
+                    text("catalogueTitle", "Books", as = title)
+                    field("search", "Search title or author", as = search)
                 }
-                list(shown, of = Book, is = "@pager.visible", as = table) {
-                    text(title)
-                    text(author) {
+                list("shown", of = Book, is = "@pager.visible", as = table) {
+                    text("title")
+                    text("author") {
                         look("Muted.")
                     }
-                    text(availability, is = "'{a} of {its @copies} available', where a is its @copies minus the number of @loans whose book is its @title", as = badge) {
+                    text("availability", is = "'{a} of {its @copies} available', where a is its @copies minus the number of @loans whose book is its @title", as = badge) {
                         look("Success-tinted when at least one copy is available; neutral when none are.")
                     }
-                    button(lend, "Lend", as = secondary) {
+                    button("lend", "Lend", as = secondary) {
                         visibleWhen("there is a @chosen")
                     }
                 }
-                section(noBooks, as = EmptyState) {
+                section("noBooks", as = EmptyState) {
                     visibleWhen("@matching is empty")
-                    text(noBooksTitle, "No books found")
-                    text(noBooksHint, "Try another title or author.")
+                    text("noBooksTitle", "No books found")
+                    text("noBooksHint", "Try another title or author.")
                 }
-                use(pager, Pager) {
+                use("pager", Pager) {
                     set(items, matching)
                     set(size, 5)
                     visibleWhen("@matching is not empty")
                 }
             }
 
-            section(memberPanel, as = card) {
-                text(memberPanelTitle, "Member", as = title)
-                select(chosen, from = members.name, as = dropdown)
-                button(clearMember, "Clear", as = ghost) {
+            section("memberPanel", as = card) {
+                text("memberPanelTitle", "Member", as = title)
+                select("chosen", from = members.name, as = dropdown)
+                button("clearMember", "Clear", as = ghost) {
                     visibleWhen("there is a @chosen")
                 }
-                section(noMember, as = EmptyState) {
+                section("noMember", as = EmptyState) {
                     visibleWhen("there is no @chosen")
-                    text(noMemberTitle, "No member picked")
-                    text(noMemberHint, "Pick a member to see their loans and lend books.")
+                    text("noMemberTitle", "No member picked")
+                    text("noMemberHint", "Pick a member to see their loans and lend books.")
                 }
-                section(memberInfo, as = MemberCard) {
+                section("memberInfo", as = MemberCard) {
                     visibleWhen("there is a @chosenMember")
-                    text(memberName, is = "the @name of @chosenMember")
-                    text(memberNumber, is = "'Member #{number}', where @number is the @number of @chosenMember")
-                    text(memberCount, "{chosenCount} of 3 books out")
+                    text("memberName", is = "the @name of @chosenMember")
+                    text("memberNumber", is = "'Member #{number}', where @number is the @number of @chosenMember")
+                    text("memberCount", "{chosenCount} of 3 books out")
                 }
-                list(memberLoans, of = Loan, is = "@chosenLoans", as = table) {
+                list("memberLoans", of = Loan, is = "@chosenLoans", as = table) {
                     visibleWhen("there is a @chosen")
                     look("Rows of overdue loans (its due below today) have a light danger background.")
-                    text(book)
-                    text(loanDue, is = "'Overdue, was due day {its @due}' when its @due is below @today, otherwise 'Due day {its @due}'", as = DueBadge)
-                    button(takeBack, "Take back", as = secondary)
+                    text("book")
+                    text("loanDue", is = "'Overdue, was due day {its @due}' when its @due is below @today, otherwise 'Due day {its @due}'", as = DueBadge)
+                    button("takeBack", "Take back", as = secondary)
                 }
-                text(noLoans, "No books out.", as = caption) {
+                text("noLoans", "No books out.", as = caption) {
                     visibleWhen("there is a @chosen and @chosenLoans is empty")
                 }
             }
         }
 
-        section(overdue, as = card) {
+        section("overdue", as = card) {
             visibleWhen("@overdueLoans is not empty")
-            text(overdueTitle, "Overdue loans", as = title)
-            list(overdueList, of = Loan, is = "@overdueLoans", as = table) {
+            text("overdueTitle", "Overdue loans", as = title)
+            list("overdueList", of = Loan, is = "@overdueLoans", as = table) {
                 look("Every row has a light danger background.")
-                text(overdueBook, is = "its book")
-                text(overdueWho, is = "the @name of the member whose @number is its member, or '' when there is none")
-                text(overdueDue, "Overdue, was due day {its @due}", as = DueBadge)
+                text("overdueBook", is = "its book")
+                text("overdueWho", is = "the @name of the member whose @number is its member, or '' when there is none")
+                text("overdueDue", "Overdue, was due day {its @due}", as = DueBadge)
             }
         }
 
-        use(toast, Toast)
+        use("toast", Toast)
     }
 
     on(click, nextDay) {
@@ -249,15 +249,15 @@ app(Library) {
     }
 
     example("paging through twelve books") {
-        click(pager.next)
+        click(pager, part = "next")
         see(title, "Middlemarch", row = 1)
         see(pager.pageInfo, "Page 2 of 3")
-        click(pager.next)
+        click(pager, part = "next")
         see(shown, rows = 2)
         see(title, "Wuthering Heights", row = 2)
         see(availability, "0 of 1 available", row = 1)
         see(pager.next, disabled)
-        click(pager.previous)
+        click(pager, part = "previous")
         see(pager.pageInfo, "Page 2 of 3")
     }
 
@@ -277,7 +277,7 @@ app(Library) {
     }
 
     example("search by title jumps back to page 1") {
-        click(pager.next)
+        click(pager, part = "next")
         type("Hobbit", into = search)
         see(shown, rows = 1)
         see(title, "The Hobbit", row = 1)
@@ -442,7 +442,7 @@ app(Library) {
     example("dismissing the message") {
         click(nextDay)
         see(toast.message, "It is now day 21")
-        click(toast.dismiss)
+        click(toast, part = "dismiss")
         see(toast.message, hidden)
     }
 }

@@ -1,72 +1,72 @@
-app(Shop) {
+app("Shop") {
     purpose("A small shop: put products in the cart and see deals, discount and total.")
     language(2)
-    record(Product) {
-        has(name, Text)
-        has(price, Decimal)
-        has(stock, Int)
+    record("Product") {
+        has("name", Text)
+        has("price", Decimal)
+        has("stock", Int)
     }
 
-    record(Line) {
-        has(name, Text)
-        has(qty, Int)
+    record("Line") {
+        has("name", Text)
+        has("qty", Int)
     }
 
     state {
-        has(products, List(Product)) {
+        has("products", List(Product)) {
             columns(name, price, stock)
             row("Apple", 0.40, 10)
             row("Bread", 2.35, 3)
             row("Cheese", 6.90, 2)
             row("Coffee", 8.50, 5)
         }
-        has(cart, List(Line), listOf())
-        has(code, Text, "")
-        has(appliedCode, Text, "")
-        has(codeMessage, Text, "")
+        has("cart", List(Line), listOf())
+        has("code", Text, "")
+        has("appliedCode", Text, "")
+        has("codeMessage", Text, "")
     }
 
     derive {
-        let(left, Int, "for a product: its @stock minus the @qty of its line in @cart (its full @stock when it is not in @cart)")
-        let(lineTotal, Decimal, "for a line: @price of the product whose @name is the @name of that line, or 0 when there is none × the number of items paid for; for Apple every third apple is free, so you pay for @qty minus (@qty divided by 3, rounded down); for other @products you pay for @qty")
-        let(subtotal, Decimal, "sum of all line totals")
-        let(discount, Decimal, "when @appliedCode is 'SAVE10' and @subtotal is at least 20.00: 10% of @subtotal, rounded to cents; when @appliedCode is 'FIVER' and @subtotal is at least 30.00: 5.00; otherwise 0")
-        let(total, Decimal, "@subtotal minus @discount")
+        let("left", Int, "for a product: its @stock minus the @qty of its line in @cart (its full @stock when it is not in @cart)")
+        let("lineTotal", Decimal, "for a line: @price of the product whose @name is the @name of that line, or 0 when there is none × the number of items paid for; for Apple every third apple is free, so you pay for @qty minus (@qty divided by 3, rounded down); for other @products you pay for @qty")
+        let("subtotal", Decimal, "sum of all line totals")
+        let("discount", Decimal, "when @appliedCode is 'SAVE10' and @subtotal is at least 20.00: 10% of @subtotal, rounded to cents; when @appliedCode is 'FIVER' and @subtotal is at least 30.00: 5.00; otherwise 0")
+        let("total", Decimal, "@subtotal minus @discount")
     }
 
     screen {
         heading("Products")
-        list(products, of = Product) {
-            text(name)
-            text(price, is = "@price as money")
-            text(left, "{left} left")
-            button(add, "Add") {
+        list("products", of = Product) {
+            text("name")
+            text("price", is = "@price as money")
+            text("left", "{left} left")
+            button("add", "Add") {
                 enabledWhen("@left is above 0")
             }
         }
         heading("Cart")
-        list(cart, of = Line) {
-            text(name)
-            text(qty, "× {qty}")
-            text(lineTotal, is = "@lineTotal as money")
-            button(plus, "+") {
+        list("cart", of = Line) {
+            text("cartName", is = "@name")
+            text("qty", "× {qty}")
+            text("lineTotal", is = "@lineTotal as money")
+            button("plus", "+") {
                 enabledWhen("the product of that line has something @left")
             }
-            button(minus, "−")
+            button("minus", "−")
         }
-        text(empty, "Your cart is empty") {
+        text("empty", "Your cart is empty") {
             visibleWhen("@cart is empty")
         }
-        field(code, "Discount code")
-        button(apply, "Apply") {
+        field("code", "Discount code")
+        button("apply", "Apply") {
             enabledWhen("@code is not blank")
         }
-        text(codeMessage)
-        text(subtotalLine, "Subtotal {@subtotal as money}")
-        text(discountLine, "Discount -{@discount as money}") {
+        text("codeMessage")
+        text("subtotalLine", "Subtotal {@subtotal as money}")
+        text("discountLine", "Discount -{@discount as money}") {
             visibleWhen("@discount is above 0")
         }
-        text(totalLine, "Total {@total as money}")
+        text("totalLine", "Total {@total as money}")
     }
 
     on(click, add) {
@@ -119,13 +119,13 @@ app(Shop) {
         click(add, row = 2)
         click(add, row = 2)
         see(cart, rows = 1)
-        see(name, "Bread", row = 1, of = cart)
+        see(cartName, "Bread", row = 1, of = cart)
         see(qty, "× 2", row = 1)
         see(lineTotal, "4.70", row = 1)
         see(left, "1 left", row = 2)
         click(add, row = 1)
         see(cart, rows = 2)
-        see(name, "Apple", row = 2, of = cart)
+        see(cartName, "Apple", row = 2, of = cart)
         see(empty, hidden)
         see(subtotalLine, "Subtotal 5.10")
     }

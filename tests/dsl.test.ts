@@ -16,7 +16,7 @@ import { printApp } from "../compiler/print.ts";
 import { isDsl, lower, sentenceToCore } from "../compiler/dsl/lower.ts";
 import { raise, sentenceToDsl } from "../compiler/dsl/raise.ts";
 import { SCHEMA, schemaJson } from "../compiler/dsl/schema.ts";
-import { checkSchema, parseDsl } from "../compiler/dsl/syntax.ts";
+import { checkSchema, invalidSchema, parseDsl } from "../compiler/dsl/syntax.ts";
 import type { App } from "../compiler/ast.ts";
 import { actionText, makeTraces } from "../compiler/fuzz.ts";
 import { apiTraces, callText } from "../compiler/api.ts";
@@ -33,11 +33,12 @@ process.chdir(ROOT);
 
 // ---- 1. the schema
 assert.equal(readFileSync(".dsl/intent.json", "utf8"), schemaJson(), ".dsl/intent.json is not the schema of compiler/dsl/schema.ts: run `intent schema --write`");
+assert.deepEqual(invalidSchema(SCHEMA), [], "the schema is one dsl-lang can use");
 for (const r of SCHEMA.root) assert.ok(SCHEMA.keywords[r], `root \`${r}\` is not a keyword`);
 for (const [name, k] of Object.entries(SCHEMA.keywords)) {
   for (const b of k.block ?? []) assert.ok(SCHEMA.keywords[b], `\`${b}\`, in the block of \`${name}\`, is not a keyword`);
   for (const b of [...(k.required ?? []), ...(k.single ?? [])]) assert.ok(k.block?.includes(b), `\`${b}\` is required or single in \`${name}\`, but not in its block`);
-  for (const a of k.arguments ?? []) assert.ok(["string", "number", "boolean", "any"].includes(a), `\`${name}\`: \`${a}\` is not a kind of argument`);
+
   assert.ok(k.description, `\`${name}\` has no description`);
 }
 // Every keyword can be reached from a root: none is declared and then allowed nowhere.
@@ -109,7 +110,7 @@ assert.deepEqual(old("."), [], "a spec is a `.intent.dsl` file");
 {
   const d = parseSyntax('app Old {\n  "An app in the line form."\n}\nstate {\n  n: Int = 0\n}\nscreen {\n  text n\n}\n').diagnostics;
   assert.deepEqual(d.map((x) => `${x.line}:${x.code}`), ["1:LANGUAGE"]);
-  assert.match(d[0].message, /a spec is one statement, `app\(Name\) \{ … \}`/);
+  assert.match(d[0].message, /a spec is one statement, `app\("Name"\) \{ … \}`/);
 }
 
 // ---- 4. a wrong spec is told so, on the line that is wrong
@@ -120,9 +121,9 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   assert.deepEqual([...new Set(got)].sort(), [...new Set(expected)].sort(), `tests/dsl/${f}`);
 }
 // A language 2 spec says so, and a language 1 spec is not read as one.
-assert.ok(parseSyntax("app(A) {\n    language(1)\n}\n").diagnostics.some((d) => d.line === 2 && /language\(2\)/.test(d.message)));
-assert.ok(parseSyntax("app(A) {\n    purpose(\"x\")\n}\n").diagnostics.some((d) => /requires `language`/.test(d.message)));
-assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(Counter) {\n}\n") && !isDsl("# app(Counter)\napp Counter\n"));
+assert.ok(parseSyntax("app(\"A\") {\n    language(1)\n}\n").diagnostics.some((d) => d.line === 2 && /language\(2\)/.test(d.message)));
+assert.ok(parseSyntax("app(\"A\") {\n    purpose(\"x\")\n}\n").diagnostics.some((d) => /requires `language`/.test(d.message)));
+assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(\"Counter\") {\n}\n") && !isDsl("# app(\"Counter\")\napp Counter\n"));
 
 // What the harness writes down of a session (a rule broken, builds that differ) is a step to paste into a spec:
 // every step of random sessions of every app reads as one. (A choice by position has no spelling: its value is on the screen.)
@@ -137,7 +138,7 @@ assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(Counter) {\n}\n"
         const shape = t.replace(/"[^"]*"/g, '""').replace(/\d+/g, "0");
         if (shapes.has(shape) || t.startsWith("choose(…")) continue;
         shapes.add(shape);
-        const problems = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${t}\n    }\n}\n`).diagnostics.filter((d) => d.code === "SYNTAX");
+        const problems = parseSyntax(`app("X") {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${t}\n    }\n}\n`).diagnostics.filter((d) => d.code === "SYNTAX");
         assert.deepEqual(problems.map((d) => d.message), [], `${f}: the written step \`${t}\` is not a step of a spec`);
       }
     }
@@ -146,8 +147,8 @@ assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(Counter) {\n}\n"
 
 // An optional list and a list of optional values are printed as they were written.
 {
-  const printed = printApp(parseSyntax('app(A) {\n    purpose("x")\n    language(2)\n    state {\n        has(a, Maybe(List(Text)), nothing)\n        has(b, List(Maybe(Text)), listOf())\n        has(c, Maybe(Map(Int)), nothing)\n    }\n    screen {\n        heading("x")\n    }\n}\n').app!);
-  for (const line of ["has(a, Maybe(List(Text)), nothing)", "has(b, List(Maybe(Text)), listOf())", "has(c, Maybe(Map(Int)), nothing)"]) assert.ok(printed.includes(line), `printed: ${printed}`);
+  const printed = printApp(parseSyntax('app("A") {\n    purpose("x")\n    language(2)\n    state {\n        has("a", Maybe(List(Text)), nothing)\n        has("b", List(Maybe(Text)), listOf())\n        has("c", Maybe(Map(Int)), nothing)\n    }\n    screen {\n        heading("x")\n    }\n}\n').app!);
+  for (const line of ["has(\"a\", Maybe(List(Text)), nothing)", "has(\"b\", List(Maybe(Text)), listOf())", "has(\"c\", Maybe(Map(Int)), nothing)"]) assert.ok(printed.includes(line), `printed: ${printed}`);
 }
 
 const reference = readFileSync("docs/LANGUAGE.md", "utf8");

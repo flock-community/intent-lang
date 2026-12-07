@@ -1,4 +1,4 @@
-app(SpecsApi) {
+app("SpecsApi") {
     purpose("Keeps specs that pass the Intent checker; what it records about each is computed here, never taken from the sender.")
     language(2)
 
@@ -7,26 +7,26 @@ app(SpecsApi) {
     import(std.crypto)
     import(intent.tools)
 
-    record(Entry) {
-        has(name, Text)
-        has(kind, Text)
-        has(digest, Text)  // the SHA-256 of the source
-        has(sha, Text)  // the digest intent publish records
-        has(names, Int)  // how many public names it has
-        has(examples, Int)
+    record("Entry") {
+        has("name", Text)
+        has("kind", Text)
+        has("digest", Text)  // the SHA-256 of the source
+        has("sha", Text)  // the digest intent publish records
+        has("names", Int)  // how many public names it has
+        has("examples", Int)
     }
 
-    record(Refusal) {
-        has(error, Text)
-        has(problems, List(Text))
+    record("Refusal") {
+        has("error", Text)
+        has("problems", List(Text))
     }
 
     state {
-        stored(entries, List(Entry), listOf())
+        stored("entries", List(Entry), listOf())
     }
 
-    endpoint(submit, POST, "/specs") {
-        body(source, Text)
+    endpoint("submit", POST, "/specs") {
+        body("source", Text)
         answers(201, Entry)
         answers(422, Refusal)
         if("the @check of the given @source is not @ok") {
@@ -39,8 +39,8 @@ app(SpecsApi) {
         answer("201 with the new entry")
     }
 
-    endpoint(get, GET, "/specs/{name}") {
-        path(name, Text)
+    endpoint("get", GET, "/specs/{name}") {
+        path("name", Text)
         answers(200, Entry)
         answers(404, Problem)
         if("no entry in @entries has that @name") {

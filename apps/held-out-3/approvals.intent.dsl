@@ -1,4 +1,4 @@
-app(ExpenseApprovals) {
+app("ExpenseApprovals") {
     purpose("Team expense approvals: an employee submits an expense, a manager approves or rejects it while it is pending.")
     purpose("The screen shows the pending expenses, newest first, and per category the total of the approved ones.")
     language(2)
@@ -6,22 +6,22 @@ app(ExpenseApprovals) {
     import(std.feedback)
     import(ui.admin)
 
-    choice(Category, Travel, Meals, Equipment, Other)
-    choice(Status, Pending, Approved, Rejected)
+    choice("Category", Travel, Meals, Equipment, Other)
+    choice("Status", Pending, Approved, Rejected)
 
-    refined(Amount, Decimal, min = 0.01, max = 5000)  // more than zero (in whole cents) and at most 5000.00 euros
-    refined(AmountText, Text, matching = "\s*\d{1,4}([.,]\d{1,2})?\s*")  // euros, optionally with one or two digits of cents
+    refined("Amount", Decimal, min = 0.01, max = 5000)  // more than zero (in whole cents) and at most 5000.00 euros
+    refined("AmountText", Text, matching = "\s*\d{1,4}([.,]\d{1,2})?\s*")  // euros, optionally with one or two digits of cents
 
-    record(Expense) {
-        has(id, Int)
-        has(description, Text)
-        has(amount, Decimal)  // euros with cents
-        has(category, Category)
-        has(status, Status)
+    record("Expense") {
+        has("id", Int)
+        has("description", Text)
+        has("amount", Decimal)  // euros with cents
+        has("category", Category)
+        has("status", Status)
     }
 
     state {
-        stored(expenses, List(Expense)) {
+        stored("expenses", List(Expense)) {
             columns(id, description, amount, category, status)
             row(1, "Train to Utrecht", 120.50, Travel, Pending)
             row(2, "Team lunch", 45.00, Meals, Approved)
@@ -30,64 +30,64 @@ app(ExpenseApprovals) {
             row(5, "Printer paper", 12.00, Other, Pending)
             row(6, "Conference flights", 5000.00, Travel, Approved)
         }
-        has(descriptionDraft, Text, "")
-        has(amountDraft, Text, "")
-        has(categoryDraft, Category, Travel)
+        has("descriptionDraft", Text, "")
+        has("amountDraft", Text, "")
+        has("categoryDraft", Category, Travel)
     }
 
     derive {
-        let(pending, "the @expenses whose @status is @Pending sorted by @id, highest first")
-        let(amountValue, Decimal, "@amountDraft read as a decimal")
-        let(travelTotal, Decimal, "the sum of @amount over the @expenses whose @category is @Travel and whose @status is @Approved")
-        let(mealsTotal, Decimal, "the sum of @amount over the @expenses whose @category is @Meals and whose @status is @Approved")
-        let(equipmentTotal, Decimal, "the sum of @amount over the @expenses whose @category is @Equipment and whose @status is @Approved")
-        let(otherTotal, Decimal, "the sum of @amount over the @expenses whose @category is @Other and whose @status is @Approved")
+        let("pending", "the @expenses whose @status is @Pending sorted by @id, highest first")
+        let("amountValue", Decimal, "@amountDraft read as a decimal")
+        let("travelTotal", Decimal, "the sum of @amount over the @expenses whose @category is @Travel and whose @status is @Approved")
+        let("mealsTotal", Decimal, "the sum of @amount over the @expenses whose @category is @Meals and whose @status is @Approved")
+        let("equipmentTotal", Decimal, "the sum of @amount over the @expenses whose @category is @Equipment and whose @status is @Approved")
+        let("otherTotal", Decimal, "the sum of @amount over the @expenses whose @category is @Other and whose @status is @Approved")
     }
 
     screen {
         heading("Expense approvals", as = title)
 
-        section(submitForm, "Submit an expense", as = card) {
-            field(descriptionDraft, "Description")
-            field(amountDraft, "Amount (EUR)")
-            select(categoryDraft, "Category")
-            button(submit, "Submit", as = primary)
+        section("submitForm", "Submit an expense", as = card) {
+            field("descriptionDraft", "Description")
+            field("amountDraft", "Amount (EUR)")
+            select("categoryDraft", "Category")
+            button("submit", "Submit", as = primary)
         }
 
-        section(pendingCard, "Pending", as = card) {
-            list(pending, of = Expense, as = table) {
-                text(description)
-                text(category)
-                text(amountShown, "€ {amount as money}")
-                button(approve, "Approve", as = primary)
-                button(reject, "Reject", as = danger)
+        section("pendingCard", "Pending", as = card) {
+            list("pending", of = Expense, as = table) {
+                text("description")
+                text("category")
+                text("amountShown", "€ {amount as money}")
+                button("approve", "Approve", as = primary)
+                button("reject", "Reject", as = danger)
             }
-            section(nonePending, as = EmptyState) {
+            section("nonePending", as = EmptyState) {
                 visibleWhen("@pending is empty")
-                text(nonePendingTitle, "Nothing to approve")
+                text("nonePendingTitle", "Nothing to approve")
             }
         }
 
-        section(totals, as = grid) {
-            section(travelCard, as = StatCard) {
-                text(travelLabel, "Travel")
-                text(travelShown, "€ {travelTotal as money}")
+        section("totals", as = grid) {
+            section("travelCard", as = StatCard) {
+                text("travelLabel", "Travel")
+                text("travelShown", "€ {travelTotal as money}")
             }
-            section(mealsCard, as = StatCard) {
-                text(mealsLabel, "Meals")
-                text(mealsShown, "€ {mealsTotal as money}")
+            section("mealsCard", as = StatCard) {
+                text("mealsLabel", "Meals")
+                text("mealsShown", "€ {mealsTotal as money}")
             }
-            section(equipmentCard, as = StatCard) {
-                text(equipmentLabel, "Equipment")
-                text(equipmentShown, "€ {equipmentTotal as money}")
+            section("equipmentCard", as = StatCard) {
+                text("equipmentLabel", "Equipment")
+                text("equipmentShown", "€ {equipmentTotal as money}")
             }
-            section(otherCard, as = StatCard) {
-                text(otherLabel, "Other")
-                text(otherShown, "€ {otherTotal as money}")
+            section("otherCard", as = StatCard) {
+                text("otherLabel", "Other")
+                text("otherShown", "€ {otherTotal as money}")
             }
         }
 
-        use(toast, Toast)
+        use("toast", Toast)
     }
 
     on(click, submit) {

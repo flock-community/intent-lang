@@ -1,64 +1,64 @@
-app(Team) {
+app("Team") {
     purpose("A team in a table whose cells the app chooses, and a dialog that asks before someone is removed.")
     language(2)
 
-    record(Person) {
-        has(id, Int)
-        has(name, Text)
-        has(role, Text)
+    record("Person") {
+        has("id", Int)
+        has("name", Text)
+        has("role", Text)
     }
 
-    component(Table, of = T) {
+    component("Table", of = T) {
         look("Rows of any record, with a count below them; what each row shows is the app's.")
-        param(rows, List(T), doc = "the rows to show")
+        param("rows", List(T), doc = "the rows to show")
         screen {
-            list(shown, of = T, is = "@rows", as = table) {
-                slot(cells, "what each row shows")
+            list("shown", of = T, is = "@rows", as = table) {
+                slot("cells", "what each row shows")
             }
-            text(count, "{the number of @rows} rows", as = caption)
+            text("count", "{the number of @rows} rows", as = caption)
         }
     }
 
-    component(Dialog, as = dialog) {
+    component("Dialog", as = dialog) {
         look("A question over the page: its content and its actions are the app's.")
-        param(question, doc = "what the dialog asks")
+        param("question", doc = "what the dialog asks")
         screen {
-            text(title, "{question}", as = title)
-            slot(body, "what the dialog says or asks for")
-            slot(actions, "its buttons")
+            text("title", "{question}", as = title)
+            slot("body", "what the dialog says or asks for")
+            slot("actions", "its buttons")
         }
     }
 
     state {
-        has(people, List(Person)) {
+        has("people", List(Person)) {
             columns(id, name, role)
             row(1, "Ann", "Lead")
             row(2, "Bob", "Dev")
         }
-        has(leaving, Maybe(Int), nothing)
-        has(reason, Text, "")
+        has("leaving", Maybe(Int), nothing)
+        has("reason", Text, "")
     }
 
     screen {
         heading("Team")
-        use(team, Table) {
+        use("team", Table) {
             set(rows, people)
             fill(cells) {
-                text(name)
-                text(role, as = badge)
-                button(remove, "Remove", as = danger)
+                text("name")
+                text("role", as = badge)
+                button("remove", "Remove", as = danger)
             }
         }
-        use(ask, Dialog) {
+        use("ask", Dialog) {
             set(question, "Remove this person?")
             fill(body) {
-                field(reason, "Reason")
+                field("reason", "Reason")
             }
             fill(actions) {
-                button(confirm, "Remove", as = danger) {
+                button("confirm", "Remove", as = danger) {
                     enabledWhen("@reason is not blank")
                 }
-                button(cancel, "Keep", as = secondary)
+                button("cancel", "Keep", as = secondary)
             }
             visibleWhen("there is a @leaving")
         }

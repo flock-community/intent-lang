@@ -1,4 +1,4 @@
-app(Helpdesk) {
+app("Helpdesk") {
     purpose("A support desk for a small team: see what needs attention, triage tickets and answer customers.")
     language(2)
 
@@ -7,19 +7,19 @@ app(Helpdesk) {
     import(std.feedback)
     import(support.tickets)
 
-    choice(Page, Inbox, Reports, Settings)
-    choice(StatusFilter, AllTickets("All"), OnlyOpen("Open"), OnlyPending("Pending"), OnlySolved("Solved"))
-    choice(Sort, Newest("Newest first"), Oldest("Oldest first"), ByPriority("Priority"))
+    choice("Page", Inbox, Reports, Settings)
+    choice("StatusFilter", AllTickets("All"), OnlyOpen("Open"), OnlyPending("Pending"), OnlySolved("Solved"))
+    choice("Sort", Newest("Newest first"), Oldest("Oldest first"), ByPriority("Priority"))
 
-    record(Bar) {
-        has(label, Text)
-        has(count, Int)
-        has(share, Int)
+    record("Bar") {
+        has("label", Text)
+        has("count", Int)
+        has("share", Int)
     }
 
     state {
-        has(page, Page, Inbox)
-        has(tickets, List(Ticket)) {
+        has("page", Page, Inbox)
+        has("tickets", List(Ticket)) {
             columns(id, subject, customer, priority, status, assignee)
             row(1, "Cannot log in after reset", "Mara Jansen", Urgent, Open, "Sam")
             row(2, "Invoice shows wrong VAT", "Piet de Vries", High, Open, "Alex")
@@ -30,152 +30,152 @@ app(Helpdesk) {
             row(7, "Password rules unclear", "Iris de Boer", Normal, Open, "Alex")
             row(8, "Refund for double charge", "Noah Peters", Urgent, Open, "")
         }
-        has(comments, List(Comment)) {
+        has("comments", List(Comment)) {
             columns(ticket, author, body)
             row(1, "Mara Jansen", "I reset my password but the login page keeps rejecting it.")
             row(1, "Sam", "Thanks Mara, looking into it now.")
             row(4, "Joost Bakker", "It happens with every file larger than 10 MB.")
         }
-        has(search, Text, "")
-        has(statusFilter, StatusFilter, AllTickets)
-        has(sort, Sort, Newest)
-        has(selected, Int, 0)  // id of the ticket open in the drawer; 0 for none
-        has(reply, Text, "")
-        has(showNew, Bool, false)
-        has(newSubject, Text, "")
-        has(newCustomer, Text, "")
-        has(newPriority, Priority, Normal)
-        has(notifyCustomer, Bool, true)
-        has(compactRows, Bool, false)
-        has(signature, Text, "The Support Team")
+        has("search", Text, "")
+        has("statusFilter", StatusFilter, AllTickets)
+        has("sort", Sort, Newest)
+        has("selected", Int, 0)  // id of the ticket open in the drawer; 0 for none
+        has("reply", Text, "")
+        has("showNew", Bool, false)
+        has("newSubject", Text, "")
+        has("newCustomer", Text, "")
+        has("newPriority", Priority, Normal)
+        has("notifyCustomer", Bool, true)
+        has("compactRows", Bool, false)
+        has("signature", Text, "The Support Team")
     }
 
     derive {
-        let(matching, "the tickets whose subject or customer contains search (trimmed, ignoring case), and whose status fits statusFilter (AllTickets fits every status)")
-        let(sorted, "matching in the order of sort: Newest is highest id first; Oldest is lowest id first; ByPriority is Urgent, High, Normal, Low, and within one priority highest id first")
-        let(urgentOpen, "the number of Urgent tickets that are not Solved")
-        let(current, "the ticket whose id is selected")
-        let(thread, "the comments whose ticket is selected, in their order")
-        let(byPriority, "one Bar per priority, in the order Urgent, High, Normal, Low: label is the priority's name, count is the number of tickets with that priority that are not Solved, and share is count × 100 divided by the largest count of the four, rounded down (0 when all counts are 0)")
+        let("matching", "the tickets whose subject or customer contains search (trimmed, ignoring case), and whose status fits statusFilter (AllTickets fits every status)")
+        let("sorted", "matching in the order of sort: Newest is highest id first; Oldest is lowest id first; ByPriority is Urgent, High, Normal, Low, and within one priority highest id first")
+        let("urgentOpen", "the number of Urgent tickets that are not Solved")
+        let("current", "the ticket whose id is selected")
+        let("thread", "the comments whose ticket is selected, in their order")
+        let("byPriority", "one Bar per priority, in the order Urgent, High, Normal, Low: label is the priority's name, count is the number of tickets with that priority that are not Solved, and share is count × 100 divided by the largest count of the four, rounded down (0 when all counts are 0)")
     }
 
     screen {
-        section(sidebar, as = sidebar) {
+        section("sidebar", as = sidebar) {
             heading("Helpdesk", as = title)
-            select(page, as = nav)
-            section(account, as = footer) {
-                text(userInitials, "ST", as = avatar)
-                text(userName, "Sam Taylor", as = caption)
+            select("page", as = nav)
+            section("account", as = footer) {
+                text("userInitials", "ST", as = avatar)
+                text("userName", "Sam Taylor", as = caption)
             }
         }
-        section(content, as = main) {
-            section(header, as = header) {
-                text(pageTitle, is = "the label of page: 'Inbox', 'Reports' or 'Settings'", as = title)
-                field(search, "Search tickets", as = search) {
+        section("content", as = main) {
+            section("header", as = header) {
+                text("pageTitle", is = "the label of page: 'Inbox', 'Reports' or 'Settings'", as = title)
+                field("search", "Search tickets", as = search) {
                     visibleWhen("page is Inbox")
                 }
-                button(newTicket, "New ticket", as = primary)
+                button("newTicket", "New ticket", as = primary)
             }
-            text(urgentAlert, "{urgentOpen} urgent tickets need attention", as = alert) {
+            text("urgentAlert", "{urgentOpen} urgent tickets need attention", as = alert) {
                 visibleWhen("page is Inbox and urgentOpen is at least 3")
             }
-            section(stats, as = grid) {
+            section("stats", as = grid) {
                 visibleWhen("page is Inbox")
                 look("four cards in one row on wide screens, two per row on small screens")
-                section(openStat, as = StatCard) {
-                    text(openLabel, "Open")
-                    text(openValue, is = "the number of Open tickets")
+                section("openStat", as = StatCard) {
+                    text("openLabel", "Open")
+                    text("openValue", is = "the number of Open tickets")
                 }
-                section(pendingStat, as = StatCard) {
-                    text(pendingLabel, "Pending")
-                    text(pendingValue, is = "the number of Pending tickets")
+                section("pendingStat", as = StatCard) {
+                    text("pendingLabel", "Pending")
+                    text("pendingValue", is = "the number of Pending tickets")
                 }
-                section(solvedStat, as = StatCard) {
-                    text(solvedLabel, "Solved")
-                    text(solvedValue, is = "the number of Solved tickets")
+                section("solvedStat", as = StatCard) {
+                    text("solvedLabel", "Solved")
+                    text("solvedValue", is = "the number of Solved tickets")
                 }
-                section(unassignedStat, as = StatCard) {
-                    text(unassignedLabel, "Unassigned")
-                    text(unassignedValue, is = "the number of tickets that are not Solved and have no assignee")
+                section("unassignedStat", as = StatCard) {
+                    text("unassignedLabel", "Unassigned")
+                    text("unassignedValue", is = "the number of tickets that are not Solved and have no assignee")
                 }
             }
-            section(inbox, as = card) {
+            section("inbox", as = card) {
                 visibleWhen("page is Inbox")
-                section(filters, as = toolbar) {
-                    select(statusFilter, as = chips)
-                    select(sort, "Sort by", as = dropdown)
+                section("filters", as = toolbar) {
+                    select("statusFilter", as = chips)
+                    select("sort", "Sort by", as = dropdown)
                 }
-                list(shown, of = Ticket, is = "{pager.visible}", as = table) {
+                list("shown", of = Ticket, is = "{pager.visible}", as = table) {
                     look("columns: ticket, subject, customer, priority, status, assignee, and the action on the right; rows are tighter when compactRows is on")
-                    text(ticketId, "#{id}")
-                    text(subject)
-                    text(customer)
-                    text(priority, as = PriorityBadge)
-                    text(status, as = StatusBadge)
-                    text(assignee, is = "the assignee, or 'Unassigned' when it is empty")
-                    button(open, "View", as = link)
+                    text("ticketId", "#{id}")
+                    text("subject")
+                    text("customer")
+                    text("priority", as = PriorityBadge)
+                    text("status", as = StatusBadge)
+                    text("assignee", is = "the assignee, or 'Unassigned' when it is empty")
+                    button("open", "View", as = link)
                 }
-                section(empty, as = EmptyState) {
+                section("empty", as = EmptyState) {
                     visibleWhen("shown is empty")
-                    text(emptyTitle, "No tickets found")
-                    text(emptyHint, "Try another search or filter.")
+                    text("emptyTitle", "No tickets found")
+                    text("emptyHint", "Try another search or filter.")
                 }
-                use(pager, Pager) {
+                use("pager", Pager) {
                     set(items, sorted)
                     set(size, 5)
                 }
             }
-            section(reports, as = card) {
+            section("reports", as = card) {
                 visibleWhen("page is Reports")
                 heading("Resolution")
-                progress(solvedShare, "Solved", is = "the share of tickets that are Solved, in percent, rounded down")
-                text(solvedLine, "{number of Solved tickets} of {number of tickets} tickets solved")
+                progress("solvedShare", "Solved", is = "the share of tickets that are Solved, in percent, rounded down")
+                text("solvedLine", "{number of Solved tickets} of {number of tickets} tickets solved")
                 heading("Open work by priority")
-                list(byPriority, of = Bar, as = bars) {
+                list("byPriority", of = Bar, as = bars) {
                     look("a horizontal bar chart: label on the left, a bar whose length is the share, the count on the right")
-                    text(label)
-                    progress(share)
-                    text(count)
+                    text("label")
+                    progress("share")
+                    text("count")
                 }
             }
-            section(settings, as = form) {
+            section("settings", as = form) {
                 visibleWhen("page is Settings")
-                checkbox(compactRows, "Compact table rows", as = toggle)
-                field(signature, "Reply signature", as = textarea)
-                text(preview, "Preview: {signature}", as = caption)
+                checkbox("compactRows", "Compact table rows", as = toggle)
+                field("signature", "Reply signature", as = textarea)
+                text("preview", "Preview: {signature}", as = caption)
             }
         }
-        section(detail, as = drawer) {
+        section("detail", as = drawer) {
             visibleWhen("selected is not 0")
-            text(detailSubject, is = "the subject of current", as = title)
-            text(detailMeta, "#{id of current} · {customer of current}", as = caption)
-            text(detailPriority, is = "the priority of current", as = PriorityBadge)
-            text(detailStatus, is = "the status of current", as = StatusBadge)
-            list(thread, of = Comment, as = timeline) {
-                text(author)
-                text(body)
+            text("detailSubject", is = "the subject of current", as = title)
+            text("detailMeta", "#{id of current} · {customer of current}", as = caption)
+            text("detailPriority", is = "the priority of current", as = PriorityBadge)
+            text("detailStatus", is = "the status of current", as = StatusBadge)
+            list("thread", of = Comment, as = timeline) {
+                text("author")
+                text("body")
             }
-            field(reply, "Reply", as = textarea)
-            button(send, "Send reply", as = primary) {
+            field("reply", "Reply", as = textarea)
+            button("send", "Send reply", as = primary) {
                 enabledWhen("reply is not blank")
             }
-            button(solve, "Mark as solved", as = secondary) {
+            button("solve", "Mark as solved", as = secondary) {
                 enabledWhen("current is not Solved")
             }
-            button(close, "Close", as = ghost)
+            button("close", "Close", as = ghost)
         }
-        section(newDialog, "New ticket", as = dialog) {
+        section("newDialog", "New ticket", as = dialog) {
             visibleWhen("showNew")
-            field(newSubject, "Subject")
-            field(newCustomer, "Customer")
-            select(newPriority, "Priority", as = segmented)
-            checkbox(notifyCustomer, "Email the customer a confirmation", as = toggle)
-            button(create, "Create ticket", as = primary) {
+            field("newSubject", "Subject")
+            field("newCustomer", "Customer")
+            select("newPriority", "Priority", as = segmented)
+            checkbox("notifyCustomer", "Email the customer a confirmation", as = toggle)
+            button("create", "Create ticket", as = primary) {
                 enabledWhen("newSubject is not blank and newCustomer is not blank")
             }
-            button(cancel, "Cancel", as = secondary)
+            button("cancel", "Cancel", as = secondary)
         }
-        use(toast, Toast)
+        use("toast", Toast)
     }
 
     on(type, search) {
@@ -260,17 +260,17 @@ app(Helpdesk) {
     }
 
     example("paging") {
-        click(pager.next)
+        click(pager, part = "next")
         see(pager.pageInfo, "Page 2 of 2")
         see(shown, rows = 3)
         see(ticketId, "#3", row = 1)
         see(pager.next, disabled)
-        click(pager.previous)
+        click(pager, part = "previous")
         see(ticketId, "#8", row = 1)
     }
 
     example("search and filters") {
-        click(pager.next)
+        click(pager, part = "next")
         type("invoice", into = search)
         see(pager.pageInfo, "Page 1 of 1")
         see(shown, rows = 1)
@@ -336,13 +336,13 @@ app(Helpdesk) {
         see(toast.message, "Ticket #8 solved")
         see(solvedValue, "2")
         see(urgentAlert, hidden)
-        click(toast.dismiss)
+        click(toast, part = "dismiss")
         see(toast.message, hidden)
         see(toast.dismiss, hidden)
     }
 
     example("creating a ticket") {
-        click(pager.next)
+        click(pager, part = "next")
         click(newTicket)
         see(newDialog, shown)
         see(create, disabled)

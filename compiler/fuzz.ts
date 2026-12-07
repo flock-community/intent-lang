@@ -178,13 +178,18 @@ export function makeTraces(app: App, count: number, length: number, seed = 1): A
 export function actionText(a: Action): string {
   const at = rowsText(a);
   const target = specName(a.target ?? "");
+  // An element of a component is named in `part =`: `click(pager, part = "next")`.
+  const el = (arg = "") => {
+    const dot = target.indexOf(".");
+    return `${arg ? `${arg} = ` : ""}${dot < 0 ? target : `${target.slice(0, dot)}, part = ${JSON.stringify(target.slice(dot + 1))}`}`;
+  };
   switch (a.on) {
-    case "input": return `type(${JSON.stringify(a.text)}, into = ${target}${at})`;
-    case "click": return `click(${target}${at})`;
-    case "toggle": return `toggle(${target}${at})`;
-    case "dismiss": return `press(Escape${a.target ? `, in = ${target}` : ""})`;
+    case "input": return `type(${JSON.stringify(a.text)}, ${el("into")}${at})`;
+    case "click": return `click(${el()}${at})`;
+    case "toggle": return `toggle(${el()}${at})`;
+    case "dismiss": return `press(Escape${a.target ? `, ${el("in")}` : ""})`;
     // A random session chooses by position; the value is on the screen it was chosen from.
-    case "choose": return a.pick !== undefined ? `choose(…, in = ${target}${at})  // option ${a.pick + 1}` : `choose(${a.value}, in = ${target}${at})`;
+    case "choose": return a.pick !== undefined ? `choose(…, ${el("in")}${at})  // option ${a.pick + 1}` : `choose(${a.value}, ${el("in")}${at})`;
     case "tick": return a.times === 0 && a.ms ? `wait(${specDuration(a.ms)})` : `tick(${a.times})`;
     case "restart": return "restart";
     case "size": return `size(${target})`;

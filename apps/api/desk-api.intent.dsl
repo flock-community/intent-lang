@@ -1,4 +1,4 @@
-app(DeskApi) {
+app("DeskApi") {
     purpose("The support desk's API for agents, called from the desk's web pages.")
     purpose("Every request carries an agent's API key; what an agent may do depends on who they are: an agent works on their own tickets, a lead on every ticket.")
     language(2)
@@ -8,12 +8,12 @@ app(DeskApi) {
     implements(support.deskApi)
 
     // The first layer sees every request first and every answer last.
-    behind(secure, std.http.secure)
-    behind(cors, std.http.cors) {
+    behind("secure", std.http.secure)
+    behind("cors", std.http.cors) {
         set(origins, "https://desk.example")
         set(headers, "content-type", "x-api-key")
     }
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-7f3a", "Ann")
@@ -23,21 +23,21 @@ app(DeskApi) {
         }
     }
 
-    choice(Role, Agent, Lead)
+    choice("Role", Agent, Lead)
 
-    record(Grant) {
-        has(who, Text)  // a caller, as the key layer names them
-        has(role, Role)
+    record("Grant") {
+        has("who", Text)  // a caller, as the key layer names them
+        has("role", Role)
     }
 
     state {
-        stored(grants, List(Grant)) {
+        stored("grants", List(Grant)) {
             columns(who, role)
             row("Ann", Agent)
             row("Sam", Agent)
             row("Lin", Lead)
         }
-        has(tickets, List(Ticket)) {
+        has("tickets", List(Ticket)) {
             columns(id, subject, customer, priority, status, assignee)
             row(1, "Cannot log in after reset", "Mara Jansen", Urgent, Open, "Sam")
             row(2, "Invoice shows wrong VAT", "Piet de Vries", High, Open, "Ann")
@@ -45,7 +45,7 @@ app(DeskApi) {
             row(4, "Export to CSV is empty", "Tom Mulder", High, Open, nothing)
             row(5, "Refund for double charge", "Noah Peters", Urgent, Solved, "Ann")
         }
-        has(comments, List(Comment), listOf())
+        has("comments", List(Comment), listOf())
     }
 
     access {
@@ -58,15 +58,15 @@ app(DeskApi) {
         rule("a @Lead may hear every event")
     }
 
-    endpoint(health) {
+    endpoint("health") {
         answer("200 with a @Health whose @status is 'ok'")
     }
 
-    endpoint(myTickets) {
+    endpoint("myTickets") {
         answer("200 with the @tickets whose @assignee is the @caller sorted by @id, highest first")
     }
 
-    endpoint(takeTicket) {
+    endpoint("takeTicket") {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -78,7 +78,7 @@ app(DeskApi) {
         answer("200 with the ticket")
     }
 
-    endpoint(solveTicket) {
+    endpoint("solveTicket") {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -90,7 +90,7 @@ app(DeskApi) {
         answer("200 with the ticket")
     }
 
-    endpoint(addComment) {
+    endpoint("addComment") {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -127,10 +127,10 @@ app(DeskApi) {
         call(myTickets, as("Ann"))
         see(myTickets.status, 200)
         see(myTickets.body, rows = 2)
-        see(myTickets.`body[1]`.id, 5)
+        see(myTickets.body[1].id, 5)
         call(myTickets, as("Sam"))
         see(myTickets.body, rows = 2)
-        see(myTickets.`body[1]`.subject, "Feature request: dark mode")
+        see(myTickets.body[1].subject, "Feature request: dark mode")
     }
 
     example("taking and solving: only the assignee solves; a lead solves any ticket") {
@@ -141,11 +141,11 @@ app(DeskApi) {
         call(solveTicket, as("Ann"), id = 4)
         see(solveTicket.status, 403)
         see(solveTicket.body.error, "Only the assignee can solve this ticket")
-        see(`audit[1]`.caller, "Sam")
-        see(`audit[1]`.decision, "allowed")
-        see(`audit[2]`.caller, "Ann")
-        see(`audit[2]`.decision, "refused")
-        see(`audit[2]`.status, 403)
+        see(audit[1].caller, "Sam")
+        see(audit[1].decision, "allowed")
+        see(audit[2].caller, "Ann")
+        see(audit[2].decision, "refused")
+        see(audit[2].status, 403)
         call(takeTicket, as("Ann"), id = 1)
         see(takeTicket.status, 409)
         see(takeTicket.body.error, "Already taken by Sam")
@@ -173,8 +173,8 @@ app(DeskApi) {
         call(myTickets, as("Eve"))
         see(myTickets.status, 403)
         see(myTickets.body.error, "Not allowed")
-        see(`audit[1]`.caller, "Eve")
-        see(`audit[1]`.decision, "refused")
+        see(audit[1].caller, "Eve")
+        see(audit[1].decision, "refused")
         call(takeTicket, as("Eve"), id = 4)
         see(takeTicket.status, 403)
         see(audit, rows = 2)

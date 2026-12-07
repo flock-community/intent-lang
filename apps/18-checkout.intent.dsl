@@ -1,4 +1,4 @@
-app(Checkout) {
+app("Checkout") {
     purpose("Buy a class pass: one payment per click, never two, even when the connection drops.")
     purpose("Anyone pays; a refund is given by a member of staff, who types the shop's key.")
     language(2)
@@ -12,23 +12,23 @@ app(Checkout) {
     }
 
     state {
-        has(staffKey, Text, "")  // the key a member of staff types to give a refund
-        has(message, Text, "")
-        has(paying, Bool, false)
-        has(refunding, Bool, false)
-        has(charge, Maybe(Charge), nothing)
+        has("staffKey", Text, "")  // the key a member of staff types to give a refund
+        has("message", Text, "")
+        has("paying", Bool, false)
+        has("refunding", Bool, false)
+        has("charge", Maybe(Charge), nothing)
     }
 
     screen {
-        text(pass, "Yoga, 10 classes: € 125.00")
-        field(staffKey, "Staff key")
-        button(buy, "Pay") {
+        text("pass", "Yoga, 10 classes: € 125.00")
+        field("staffKey", "Staff key")
+        button("buy", "Pay") {
             enabledWhen("not @paying")
         }
-        button(refund, "Refund") {
+        button("refund", "Refund") {
             enabledWhen("there is a @charge and not @refunding")
         }
-        text(message) {
+        text("message") {
             visibleWhen("@message is not empty")
         }
     }
@@ -38,7 +38,7 @@ app(Checkout) {
         step("call @pay.charge with @amount = 12500 and @description = 'Yoga, 10 classes'")
     }
 
-    on(answer, pay.charge) {
+    on(answer, of = pay.charge) {
         step("set @paying to false")
         if("its status is 201") {
             step("set @charge to its body")
@@ -59,7 +59,7 @@ app(Checkout) {
         }
     }
 
-    on(answer, pay.refund) {
+    on(answer, of = pay.refund) {
         step("set @refunding to false")
         if("its status is 200") {
             step("set @charge to nothing")

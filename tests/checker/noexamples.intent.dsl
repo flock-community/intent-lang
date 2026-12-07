@@ -1,23 +1,23 @@
-app(NoExamples) {  // expect: NO_EXAMPLES
+app("NoExamples") {  // expect: NO_EXAMPLES
     purpose("An app with a clock and no examples: nothing proves it, and nothing handles the tick.")
     language(2)
 
-    record(Item) {
-        has(name, Text)
-        has(price, Decimal)
+    record("Item") {
+        has("name", Text)
+        has("price", Decimal)
     }
 
     state {
-        has(items, List(Item), listOf())
-        has(seconds, Int, 0)
-        has(picked, Maybe(Text), nothing)
+        has("items", List(Item), listOf())
+        has("seconds", Int, 0)
+        has("picked", Maybe(Text), nothing)
     }
 
     clock(1s)  // expect: NO_HANDLER
 
     screen {
-        text(seconds)
-        button(pick, "Pick")
+        text("seconds")
+        button("pick", "Pick")
     }
 
     on(click, pick) {

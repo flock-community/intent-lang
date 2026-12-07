@@ -5,7 +5,10 @@
   "keywords": {
     "profile": {
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "any"
+        }
       ],
       "block": [
         "purpose",
@@ -20,18 +23,27 @@
         "purpose",
         "clock"
       ],
-      "description": "A vocabulary: the kinds of element a kind of software has. As in: profile(ui) { \u2026 }"
+      "description": "A vocabulary: the kinds of element a kind of software has. As in: profile(ui) { … }"
     },
     "purpose": {
       "arguments": [
-        "string"
+        {
+          "name": "text",
+          "type": "string"
+        }
       ],
       "description": "What the profile is for. As in: purpose(\"Interactive screens.\")"
     },
     "element": {
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "any"
+        },
+        {
+          "name": "meaning",
+          "type": "string"
+        }
       ],
       "block": [
         "shows",
@@ -43,38 +55,62 @@
       "single": [
         "edits"
       ],
-      "description": "A kind of element and what it is. As in: element(button, \"a button\") { \u2026 }"
+      "description": "A kind of element and what it is. As in: element(button, \"a button\") { … }"
     },
     "shows": {
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "any"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        }
       ],
       "description": "Something an example can see of it, and its type. As in: shows(label, Text)"
     },
     "edits": {
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "any"
+        }
       ],
       "description": "The type of the state it edits. As in: edits(Text)"
     },
     "verb": {
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "any"
+        },
+        {
+          "name": "meaning",
+          "type": "string"
+        }
       ],
       "description": "What people do to it. As in: verb(click, \"the user clicks it\")"
     },
     "modifier": {
       "arguments": [
-        "string"
+        {
+          "name": "text",
+          "type": "string"
+        }
       ],
       "description": "A condition it takes. As in: modifier(\"enabled when\")"
     },
     "presentation": {
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "any"
+        },
+        {
+          "name": "meaning",
+          "type": "string"
+        }
       ],
       "description": "A way to show it, and what that means. As in: presentation(primary, \"filled with the brand colour\")"
     },
@@ -82,7 +118,7 @@
       "block": [
         "verb"
       ],
-      "description": "What the clock does. As in: clock { verb(tick, \"\u2026\") }"
+      "description": "What the clock does. As in: clock { verb(tick, \"…\") }"
     }
   }
 }

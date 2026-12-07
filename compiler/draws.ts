@@ -117,12 +117,12 @@ export const spaceBits = (sp: Space): number => (sp.k === "text" ? codeBits(sp.n
 /** Why a type cannot be drawn, and the form that works. */
 function notDrawable(app: App, name: string): string {
   const r = app.refined?.find((x) => x.name === name);
-  const works = "a choice, an Int with both bounds (`refined(Die, Int, min = 1, max = 6)`), or a code (`refined(PickupCode, Text, count = 6)`)";
+  const works = "a choice, an Int with both bounds (`refined(\"Die\", Int, min = 1, max = 6)`), or a code (`refined(\"PickupCode\", Text, count = 6)`)";
   if (r?.pattern !== undefined) return `${name} is a Text matching a pattern, which does not list its values: draw from ${works}`;
   if (r?.base === "Text") return `${name} is a Text of a length, which does not say which characters: draw from ${works}`;
-  if (r?.base === "Decimal") return `${name} is a Decimal: a random decimal is not in the language yet; draw a whole number (\`refined(Percent, Int, min = 0, max = 100)\`) or a choice`;
-  if (r?.base === "Int" && (r.min === undefined || r.max === undefined)) return `${name} is an Int with ${r.min === undefined ? "no lower" : "no upper"} bound, so it has no finite space: give both (\`refined(${name}, Int, min = 1, max = 6)\`)`;
-  if (r?.base === "Int") return `${name} has more than 2^32 values; a draw from it is not in the language yet: draw a code (\`refined(Code, Text, count = 12)\`)`;
+  if (r?.base === "Decimal") return `${name} is a Decimal: a random decimal is not in the language yet; draw a whole number (\`refined("Percent", Int, min = 0, max = 100)\`) or a choice`;
+  if (r?.base === "Int" && (r.min === undefined || r.max === undefined)) return `${name} is an Int with ${r.min === undefined ? "no lower" : "no upper"} bound, so it has no finite space: give both (\`refined("${name}", Int, min = 1, max = 6)\`)`;
+  if (r?.base === "Int") return `${name} has more than 2^32 values; a draw from it is not in the language yet: draw a code (\`refined("Code", Text, count = 12)\`)`;
   if (app.records.some((x) => x.name === name)) return `${name} is a record: draw its fields, or pick one row with \`a random one of @xs\``;
   return `${name} does not list its values: draw from ${works}`;
 }
@@ -242,7 +242,7 @@ export function checkDraws(app: App, err: Err) {
     }
     if (f.form === "pick" || f.form === "shuffle") {
       const what = f.form === "pick" ? "`a random one of`" : "`shuffled`";
-      if (!f.listType) say("RANDOM", `${what} needs a list whose type the checker knows, and it cannot tell what ${f.list} holds: name a state list, or declare the derived value's type (\`let(xs, List(Card), "…")\`)`);
+      if (!f.listType) say("RANDOM", `${what} needs a list whose type the checker knows, and it cannot tell what ${f.list} holds: name a state list, or declare the derived value's type (\`let("xs", List(Card), "…")\`)`);
       else if (!listItemOf(f.listType)) say("RANDOM", `${what} is for a list, and ${f.list} is ${showT(f.listType)}`);
     }
     if (f.form === "many") {

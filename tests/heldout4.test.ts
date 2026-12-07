@@ -13,26 +13,26 @@ import { renderReport } from "../compiler/converge.ts";
 type D = { level: string; code: string; line: number; message: string; file?: string };
 const lineOf = (src: string, text: string) => src.split("\n").findIndex((l) => l.includes(text)) + 1;
 const at = (ds: D[], code: string, line: number) => ds.filter((d) => d.code === code && d.line === line);
-const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${purpose}")\n    language(2)\n`;
+const head = (name: string, purpose = "x") => `app("${name}") {\n    purpose("${purpose}")\n    language(2)\n`;
 
 // ---------------------------------------------------------------- K1: the hint names the working form
 {
   const src = `${head("K1")}
-    record(Item) {
-        has(id, Int)
-        has(due, Maybe(Date), nothing)
+    record("Item") {
+        has("id", Int)
+        has("due", Maybe(Date), nothing)
     }
 
     state {
-        has(items, List(Item), listOf())
+        has("items", List(Item), listOf())
     }
 
     screen {
-        list(items, of = Item) {
-            text(due, "{its @due as a date}") {
+        list("items", of = Item) {
+            text("due", "{its @due as a date}") {
                 visibleWhen("its @due exists")
             }
-            text(due2, "{its @due as a date}") {
+            text("due2", "{its @due as a date}") {
                 visibleWhen("there is a @due")
             }
         }
@@ -40,25 +40,25 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 }
 `;
   const ds = parse(src).diagnostics as D[];
-  const [k1] = at(ds, "TYPE", lineOf(src, "text(due, "));
+  const [k1] = at(ds, "TYPE", lineOf(src, "text(\"due\", "));
   assert.ok(k1, "`its @due exists` on a `Date or nothing` is refused");
   assert.match(k1.message, /write `there is a @due`/, "and the hint names the form that works");
   assert.doesNotMatch(k1.message, /there is a its/, "never `there is a its @due`");
-  assert.equal(at(ds, "TYPE", lineOf(src, "text(due2, ")).length + at(ds, "NOTHING", lineOf(src, "text(due2, ")).length, 0, "`there is a @due` in a row: the row's field, cast");
+  assert.equal(at(ds, "TYPE", lineOf(src, "text(\"due2\", ")).length + at(ds, "NOTHING", lineOf(src, "text(\"due2\", ")).length, 0, "`there is a @due` in a row: the row's field, cast");
 }
 
 // ---------------------------------------------------------------- K2 / R1: a disabled button is not clicked in an example
 {
   const src = `${head("K2")}
-    record(Item) {
-        has(id, Int)
-        has(title, Text)
-        has(done, Bool, false)
+    record("Item") {
+        has("id", Int)
+        has("title", Text)
+        has("done", Bool, false)
     }
 
     state {
-        has(draft, Text, "")
-        has(items, List(Item)) {
+        has("draft", Text, "")
+        has("items", List(Item)) {
             columns(id, title, done)
             row(1, "A", false)
             row(2, "B", true)
@@ -66,14 +66,14 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
     }
 
     screen {
-        field(draft, "New")
-        button(add, "Add") {
+        field("draft", "New")
+        button("add", "Add") {
             enabledWhen("@draft is not blank")
         }
-        list(items, of = Item) {
-            checkbox(done)
-            text(title)
-            button(remove, "Remove") {
+        list("items", of = Item) {
+            checkbox("done")
+            text("title")
+            button("remove", "Remove") {
                 enabledWhen("its @done is false")
             }
         }
@@ -132,26 +132,26 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 // ---------------------------------------------------------------- K9: `was` outside `always`; an order on nothing in a filter
 {
   const src = `${head("K9")}
-    record(Item) {
-        has(id, Int)
-        has(due, Maybe(Date), nothing)
-        has(done, Bool, false)
+    record("Item") {
+        has("id", Int)
+        has("due", Maybe(Date), nothing)
+        has("done", Bool, false)
     }
 
     state {
-        has(items, List(Item), listOf())
-        has(flag, Bool, false)
+        has("items", List(Item), listOf())
+        has("flag", Bool, false)
     }
 
     derive {
-        let(overdue, "the @items whose @done is false and @due is before @today")
-        let(asked, "the @items whose there is a @due and @due is before @today")
+        let("overdue", "the @items whose @done is false and @due is before @today")
+        let("asked", "the @items whose there is a @due and @due is before @today")
     }
 
     screen {
-        button(go, "Go")
-        list(items, of = Item) {
-            button(finish, "Finish") {
+        button("go", "Go")
+        list("items", of = Item) {
+            button("finish", "Finish") {
                 enabledWhen("its @done used to be false")
             }
         }
@@ -176,36 +176,36 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 }
 `;
   const ds = parse(src).diagnostics as D[];
-  assert.equal(at(ds, "NOTHING", lineOf(src, "let(overdue, ")).length, 1, "an order on a `Date or nothing` in a filter is NOTHING");
-  assert.match(at(ds, "NOTHING", lineOf(src, "let(overdue, "))[0].message, /whose there is a @due and @due is before @today/);
-  assert.equal(at(ds, "NOTHING", lineOf(src, "let(asked, ")).length, 0, "asked first in the filter: typed");
-  for (const t of ["button(finish", "the previous @flag", "that item was done", "that item's done was true"]) assert.equal(at(ds, "CHANGE", lineOf(src, t)).length, 1, `\`${t}\` outside \`always\` is CHANGE`);
+  assert.equal(at(ds, "NOTHING", lineOf(src, "let(\"overdue\", ")).length, 1, "an order on a `Date or nothing` in a filter is NOTHING");
+  assert.match(at(ds, "NOTHING", lineOf(src, "let(\"overdue\", "))[0].message, /whose there is a @due and @due is before @today/);
+  assert.equal(at(ds, "NOTHING", lineOf(src, "let(\"asked\", ")).length, 0, "asked first in the filter: typed");
+  for (const t of ["button(\"finish\"", "the previous @flag", "that item was done", "that item's done was true"]) assert.equal(at(ds, "CHANGE", lineOf(src, t)).length, 1, `\`${t}\` outside \`always\` is CHANGE`);
 }
 
 // ---------------------------------------------------------------- K8, G6: time in words, typed
 {
   const src = `${head("K8")}
-    record(Booking) {
-        has(id, Int)
-        has(start, DateTime)
-        has(day, Date)
-        has(ends, Maybe(DateTime), nothing)
+    record("Booking") {
+        has("id", Int)
+        has("start", DateTime)
+        has("day", Date)
+        has("ends", Maybe(DateTime), nothing)
     }
 
     state {
-        has(bookings, List(Booking)) {
+        has("bookings", List(Booking)) {
             columns(id, start, day)
             row(1, date("2026-01-06 09:00"), date("2026-01-06"))
         }
-        has(late, Bool, false)
-        has(n, Int, 0)
-        has(when, DateTime, date("2026-01-05 09:00"))
+        has("late", Bool, false)
+        has("n", Int, 0)
+        has("when", DateTime, date("2026-01-05 09:00"))
     }
 
     screen {
-        button(check, "Check")
-        list(bookings, of = Booking) {
-            button(cancel, "Cancel")
+        button("check", "Check")
+        list("bookings", of = Booking) {
+            button("cancel", "Cancel")
         }
     }
 
@@ -244,28 +244,28 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 // ---------------------------------------------------------------- G3: an order, typed (`sorted by`); the other spelling rewritten
 {
   const src = `${head("G3")}
-    record(Item) {
-        has(id, Int)
-        has(title, Text)
-        has(due, Maybe(Date), nothing)
+    record("Item") {
+        has("id", Int)
+        has("title", Text)
+        has("due", Maybe(Date), nothing)
     }
 
     state {
-        has(items, List(Item), listOf())
+        has("items", List(Item), listOf())
     }
 
     derive {
-        let(a, "@items sorted by @due, earliest first, then by @id")
-        let(b, "@items sorted by @title, earliest first")
-        let(c, "@items sorted by @title, A to Z, then by @id, highest first")
-        let(e, "@items sorted by @id, Z to A")
-        let(g, "@items sorted by @size")
-        let(f, "the @items, earliest @due first, then lowest @id first")
+        let("a", "@items sorted by @due, earliest first, then by @id")
+        let("b", "@items sorted by @title, earliest first")
+        let("c", "@items sorted by @title, A to Z, then by @id, highest first")
+        let("e", "@items sorted by @id, Z to A")
+        let("g", "@items sorted by @size")
+        let("f", "the @items, earliest @due first, then lowest @id first")
     }
 
     screen {
-        list(a, of = Item) {
-            text(title)
+        list("a", of = Item) {
+            text("title")
         }
     }
 
@@ -276,11 +276,11 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 `;
   const ds = parse(src).diagnostics as D[];
   const l = (t: string) => lineOf(src, t);
-  assert.equal(ds.filter((d) => d.level === "error" && [l("let(a, "), l("let(c, ")].includes(d.line)).length, 0, "a typed order; a field that may be nothing sorts it last");
-  assert.match(at(ds, "TYPE", l("let(b, "))[0]?.message ?? "", /earliest \/ latest order days and moments.*sorted by @title, A to Z/);
-  assert.match(at(ds, "TYPE", l("let(e, "))[0]?.message ?? "", /A to Z orders text/);
-  assert.ok(ds.some((d) => d.level === "error" && d.line === l("let(g, ")), `a key that is no field of the rows: ${JSON.stringify(ds.map((d) => `${d.line}:${d.code}`))} ${l("let(g, ")}`);
-  const sp = at(ds, "SPELLING", l("let(f, "))[0];
+  assert.equal(ds.filter((d) => d.level === "error" && [l("let(\"a\", "), l("let(\"c\", ")].includes(d.line)).length, 0, "a typed order; a field that may be nothing sorts it last");
+  assert.match(at(ds, "TYPE", l("let(\"b\", "))[0]?.message ?? "", /earliest \/ latest order days and moments.*sorted by @title, A to Z/);
+  assert.match(at(ds, "TYPE", l("let(\"e\", "))[0]?.message ?? "", /A to Z orders text/);
+  assert.ok(ds.some((d) => d.level === "error" && d.line === l("let(\"g\", ")), `a key that is no field of the rows: ${JSON.stringify(ds.map((d) => `${d.line}:${d.code}`))} ${l("let(\"g\", ")}`);
+  const sp = at(ds, "SPELLING", l("let(\"f\", "))[0];
   assert.match(sp?.message ?? "", /is written ` sorted by @due, earliest first, then by @id, lowest first`/);
 }
 
@@ -289,36 +289,36 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
   const src = `${head("G4")}
     profile(api)
 
-    record(Step) {
-        has(id, Int)
-        has(done, Bool, false)
+    record("Step") {
+        has("id", Int)
+        has("done", Bool, false)
     }
 
-    record(Chore) {
-        has(id, Int)
-        has(steps, List(Step), listOf())
+    record("Chore") {
+        has("id", Int)
+        has("steps", List(Step), listOf())
     }
 
     state {
-        stored(chores, List(Chore), listOf())
+        stored("chores", List(Chore), listOf())
     }
 
-    endpoint(reset, POST, "/chores/{id}/reset") {
-        path(id, ref(Chore))
+    endpoint("reset", POST, "/chores/{id}/reset") {
+        path("id", ref(Chore))
         answers(200, Chore)
         answers(404, Problem)
         if("that chore does not exist") {
             answer("404 'No such chore'")
         }
-        forEach(step, in = "that chore's @steps") {
+        forEach("step", in = "that chore's @steps") {
             step("set @step's @done to false")
         }
         answer("200 with that chore")
     }
 
-    endpoint(finishAll, POST, "/finish") {
+    endpoint("finishAll", POST, "/finish") {
         answers(200, List(Chore))
-        forEach(chore, in = chores) {
+        forEach("chore", in = chores) {
             step("set the @done of every step in @chore's @steps to true")
         }
         answer("200 with @chores")
@@ -345,26 +345,26 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
   const src = `${head("K6")}
     profile(api)
 
-    refined(Code, Text, count = 6, alphabet = "digits")
+    refined("Code", Text, count = 6, alphabet = "digits")
 
-    record(Ticket) {
-        key(code, Code)
-        has(owner, Text)
+    record("Ticket") {
+        key("code", Code)
+        has("owner", Text)
     }
 
     state {
-        stored(tickets, List(Ticket)) {
+        stored("tickets", List(Ticket)) {
             columns(code, owner)
             row("111111", "Ann")
         }
     }
 
     derive {
-        let(freeCode, "a random @Code not among the @code of @tickets")
+        let("freeCode", "a random @Code not among the @code of @tickets")
     }
 
-    endpoint(issue, POST, "/tickets") {
-        body(owner, Text)
+    endpoint("issue", POST, "/tickets") {
+        body("owner", Text)
         answers(201, Ticket)
         answers(409, Problem)
         if("there is no @freeCode") {
@@ -374,7 +374,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
         answer("201 with the new ticket")
     }
 
-    endpoint(list, GET, "/tickets") {
+    endpoint("list", GET, "/tickets") {
         answers(200, List(Ticket))
         answer("200 with @tickets")
     }
@@ -388,25 +388,25 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 }
 `;
   const ds = parse(src).diagnostics as D[];
-  assert.equal(at(ds, "UNSTEERED", lineOf(src, 'see(list.`body[1]`.code, "111111")')).length, 0, "a seeded code: not UNSTEERED");
+  assert.equal(at(ds, "UNSTEERED", lineOf(src, 'see(list.body[1].code, "111111")')).length, 0, "a seeded code: not UNSTEERED");
   assert.equal(at(ds, "UNSTEERED", lineOf(src, 'see(issue.body.code, "222222")')).length, 1, "a drawn one compared with a literal: UNSTEERED");
 }
 
 // ---------------------------------------------------------------- K7: UNENFORCED reads a marked role
 {
   const src = `${head("K7", "A list of items.")}
-    record(Item) {
-        has(id, Int)
-        has(owner, Text)
+    record("Item") {
+        has("id", Int)
+        has("owner", Text)
     }
 
     state {
-        has(items, List(Item), listOf())
+        has("items", List(Item), listOf())
     }
 
     screen {
-        list(items, of = Item) {
-            text(owner)
+        list("items", of = Item) {
+            text("owner")
         }
     }
 
@@ -425,20 +425,20 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 // ---------------------------------------------------------------- G14: a key never reused
 {
   const src = `${head("G14")}
-    record(Item) {
-        has(id, Int)
-        has(title, Text)
+    record("Item") {
+        has("id", Int)
+        has("title", Text)
     }
 
     state {
-        has(items, List(Item), listOf())
-        has(lastDeleted, Maybe(Item), nothing)
+        has("items", List(Item), listOf())
+        has("lastDeleted", Maybe(Item), nothing)
     }
 
     screen {
-        button(add, "Add")
-        list(items, of = Item) {
-            button(remove, "Remove")
+        button("add", "Add")
+        list("items", of = Item) {
+            button("remove", "Remove")
         }
     }
 
@@ -459,46 +459,46 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 `;
   const ds = parse(src).diagnostics as D[];
   assert.match(at(ds, "REUSED_KEY", lineOf(src, "the highest @id in @items + 1"))[0]?.message ?? "", /Keep a counter/, "a removed row's id handed out again, while an undo keeps the row: REUSED_KEY");
-  const quiet = parse(src.replace("        has(lastDeleted, Maybe(Item), nothing)\n", "").replace('        step("set @lastDeleted to that item")\n', "")).diagnostics as D[];
+  const quiet = parse(src.replace("        has(\"lastDeleted\", Maybe(Item), nothing)\n", "").replace('        step("set @lastDeleted to that item")\n', "")).diagnostics as D[];
   assert.ok(!quiet.some((d) => d.code === "REUSED_KEY"), "nothing keeps a removed row's id: quiet");
 }
 
 // ---------------------------------------------------------------- G13: every case of `A when C; B when D` is said; one namespace for values and types
 {
   const src = `${head("G13")}
-    choice(F, A, B, C)
+    choice("F", A, B, C)
 
-    refined(Level, Int, min = 1, max = 3)
+    refined("Level", Int, min = 1, max = 3)
 
-    choice(Role, Member, Level)
+    choice("Role", Member, Level)
 
     state {
-        has(f, F, A)
-        has(n, Int, 0)
+        has("f", F, A)
+        has("n", Int, 0)
     }
 
     derive {
-        let(x, Int, "1 when @f is @A; 2 when @f is @B")
-        let(all, "1 when @f is @A; 2 when @f is @B; 3 when @f is @C")
-        let(y, "1 when @n is above 3; 2 when @n is below 1")
-        let(z, "1 when @n is above 3, otherwise 2")
+        let("x", Int, "1 when @f is @A; 2 when @f is @B")
+        let("all", "1 when @f is @A; 2 when @f is @B; 3 when @f is @C")
+        let("y", "1 when @n is above 3; 2 when @n is below 1")
+        let("z", "1 when @n is above 3, otherwise 2")
     }
 
     screen {
-        text(x)
-        text(all)
-        text(y)
-        text(z)
+        text("x")
+        text("all")
+        text("y")
+        text("z")
     }
 }
 `;
   const ds = parse(src).diagnostics as D[];
   const l = (t: string) => lineOf(src, t);
-  assert.match(at(ds, "TYPE", l("let(x, Int, "))[0]?.message ?? "", /say nothing for @C/, "a choice's value left out");
-  assert.equal(at(ds, "TYPE", l("let(all, ")).length, 0, "every value named: complete");
-  assert.match(at(ds, "TYPE", l("let(y, "))[0]?.message ?? "", /end with `, otherwise …`/, "conditions that need not cover every case");
-  assert.equal(at(ds, "TYPE", l("let(z, ")).length, 0);
-  assert.match(at(ds, "DUPLICATE", l("choice(Role"))[0]?.message ?? "", /`Level` clashes with a type name/, "a choice value named like a refined type");
+  assert.match(at(ds, "TYPE", l("let(\"x\", Int, "))[0]?.message ?? "", /say nothing for @C/, "a choice's value left out");
+  assert.equal(at(ds, "TYPE", l("let(\"all\", ")).length, 0, "every value named: complete");
+  assert.match(at(ds, "TYPE", l("let(\"y\", "))[0]?.message ?? "", /end with `, otherwise …`/, "conditions that need not cover every case");
+  assert.equal(at(ds, "TYPE", l("let(\"z\", ")).length, 0);
+  assert.match(at(ds, "DUPLICATE", l("choice(\"Role\""))[0]?.message ?? "", /`Level` clashes with a type name/, "a choice value named like a refined type");
 }
 
 // ---------------------------------------------------------------- G11: `any caller with a role`
@@ -510,7 +510,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
     const spec = (rule: string, roles = true) => `${head("Desk")}
     profile(api)
 
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-1", "Ann")
@@ -518,15 +518,15 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
         }
     }
 
-    choice(Role, Agent, Lead)
+    choice("Role", Agent, Lead)
 
-    record(Grant) {
-        has(who, Text)
-        has(role, Role)
+    record("Grant") {
+        has("who", Text)
+        has("role", Role)
     }
 
     state {
-        stored(grants, List(Grant)) {
+        stored("grants", List(Grant)) {
             columns(who, role)
             row("Ann", Agent)
         }
@@ -536,7 +536,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 ${roles ? "        roles(grants)\n" : ""}        rule("${rule}")
     }
 
-    endpoint(me, GET, "/me") {
+    endpoint("me", GET, "/me") {
         answers(200, Text)
         answers(401, Problem)
         answers(403, Problem)
@@ -573,12 +573,12 @@ try {
   const usesFile = synt(`${head("B")}\n    uses("lib/raffle/raffleApi.intent.dsl", as = raffle)\n}\n`);
   assert.match(usesFile.find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /`uses\(raffle\.raffleApi, as = alias\)`/, "a path in lib/ names the contract it would be");
   assert.match(synt(`${head("B2")}\n    uses(raffle.raffleApi)\n}\n`).find((d) => d.code === "SYNTAX" && d.message.startsWith("`uses`"))?.message ?? "", /`uses\(raffle\.raffleApi, as = alias\)`/);
-  const imported = load(write("imports-contract.intent.dsl", `${head("C")}\n    import(raffle.raffleApi)\n    uses(raffle.raffleApi, as = raffle)\n\n    state {\n        has(rows, List(Entry), listOf())\n    }\n\n    screen {\n        heading("x")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
+  const imported = load(write("imports-contract.intent.dsl", `${head("C")}\n    import(raffle.raffleApi)\n    uses(raffle.raffleApi, as = raffle)\n\n    state {\n        has("rows", List(Entry), listOf())\n    }\n\n    screen {\n        heading("x")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
   assert.match(imported.find((d) => d.code === "BAD_BINDING")?.message ?? "", /is a contract, not a bundle: .*`uses\(raffle\.raffleApi, as = <alias>\)`.*drop this `import`/);
   const missing = load(write("missing.intent.dsl", `${head("D")}\n    uses(home.chores, as = chores)\n\n    screen {\n        heading("x")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
   assert.match(missing.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /a contract lives in `lib\/<area>\/<name>\.intent.dsl` and starts with `contract\(home\.chores\)`/);
   // K3: a provider with errors: PROVIDER, and no ACCESS about keys that cannot be known.
-  write("bad-provider.intent.dsl", `${head("BadProvider")}\n    implements(raffle.raffleApi)\n\n    state {\n        stored(entries, List(Entry), listOf())\n    }\n\n    endpoint(listEntries) {\n        answer("200 with @nothingHere")\n    }\n}\n`);
+  write("bad-provider.intent.dsl", `${head("BadProvider")}\n    implements(raffle.raffleApi)\n\n    state {\n        stored("entries", List(Entry), listOf())\n    }\n\n    endpoint("listEntries") {\n        answer("200 with @nothingHere")\n    }\n}\n`);
   const screen = load(write("screen.intent.dsl", `${head("S")}\n    uses(raffle.raffleApi, as = raffle) {\n        testedWith("${tmp}/bad-provider.intent.dsl")\n    }\n\n    screen {\n        heading("x")\n    }\n\n    example("someone else enters") {\n        call(raffle.enter, as("Bob"), name = "Bob")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
   assert.ok(screen.some((d) => d.code === "PROVIDER"), "the provider's errors are said");
   assert.ok(!screen.some((d) => d.code === "ACCESS"), "and nothing about who the provider's keys belong to (K3)");

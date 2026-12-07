@@ -1,4 +1,4 @@
-app(WeatherApi) {
+app("WeatherApi") {
     purpose("A weather station for tests and demos: every quarter of an hour it publishes a reading, one degree warmer than the last, and a ping.")
     language(2)
 
@@ -9,7 +9,7 @@ app(WeatherApi) {
     examplesStartAt("2026-09-24 09:00")
 
     state {
-        has(degrees, Int, 12)
+        has("degrees", Int, 12)
     }
 
     every(15m) {

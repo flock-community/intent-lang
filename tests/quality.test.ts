@@ -10,24 +10,24 @@ import { readProject } from "../compiler/registry.ts";
 import { load } from "../compiler/load.ts";
 import stdQuality from "../compiler/quality/std.ts";
 
-const src = `app(Shop) {
+const src = `app("Shop") {
     purpose("A price list. A price is never below zero.")
     language(2)
 
-    record(Item) {
-        has(name, Text)
-        has(price, Decimal)
+    record("Item") {
+        has("name", Text)
+        has("price", Decimal)
     }
 
     state {
-        has(items, List(Item), listOf())
-        has(draft, Text, "")
+        has("items", List(Item), listOf())
+        has("draft", Text, "")
     }
 
     screen {
-        field(draft, "Name")
-        button(add, "Add")
-        text(count, "{the number of @items}")
+        field("draft", "Name")
+        button("add", "Add")
+        text("count", "{the number of @items}")
     }
 
     on(click, add) {
@@ -66,7 +66,7 @@ assert.deepEqual(readProject(join(dir, "intent.project"))?.quality, { use: ["std
 
 // The boundary: the compiler alone emits none of std.quality's codes; with it, the hints are back.
 const own = new Set(stdQuality.rules.map((r) => r.id));
-const specFile = new URL("../apps/06-expenses.intent.dsl", import.meta.url).pathname;
+const specFile = new URL("../apps/held-out/inventory.intent.dsl", import.meta.url).pathname;
 const bare = load(specFile, { quality: false }).diagnostics;
 assert.ok(!bare.some((d) => own.has(d.code)), `the compiler emits no quality codes (got ${bare.filter((d) => own.has(d.code)).map((d) => d.code).join(", ")})`);
 assert.ok(load(specFile).diagnostics.some((d) => d.code === "SHADOWED"), "a load applies std.quality by default");
@@ -74,47 +74,47 @@ assert.ok(load(specFile).diagnostics.some((d) => d.code === "SHADOWED"), "a load
 // Change rules (v67): a handler that writes what a rule freezes, with no condition before it that
 // could exclude the frozen rows (BREAKS_RULE); a declared transition no example makes (TRANSITION_UNPROVEN).
 {
-  const spec = `app(Desk) {
+  const spec = `app("Desk") {
     purpose("Tickets whose ids never change.")
     language(2)
 
-    choice(Status, Open, Solved, Closed)
-    choice(Decision, Pending, Approved)
+    choice("Status", Open, Solved, Closed)
+    choice("Decision", Pending, Approved)
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, Text)
-        has(status, Status)
+    record("Ticket") {
+        has("id", Int)
+        has("subject", Text)
+        has("status", Status)
     }
 
-    record(Expense) {
-        has(id, Int)
-        has(amount, Decimal)
-        has(status, Decision)
+    record("Expense") {
+        has("id", Int)
+        has("amount", Decimal)
+        has("status", Decision)
     }
 
     state {
-        has(tickets, List(Ticket)) {
+        has("tickets", List(Ticket)) {
             columns(id, subject, status)
             row(1, "A", Open)
         }
-        has(expenses, List(Expense)) {
+        has("expenses", List(Expense)) {
             columns(id, amount, status)
             row(1, 10, Pending)
         }
     }
 
     screen {
-        list(tickets, of = Ticket) {
-            text(subject)
-            button(renumber, "Renumber")
-            button(solve, "Solve")
+        list("tickets", of = Ticket) {
+            text("subject")
+            button("renumber", "Renumber")
+            button("solve", "Solve")
         }
-        list(expenses, of = Expense) {
-            text(amount)
-            button(bump, "Bump")
-            button(safeBump, "Bump safely")
-            button(approve, "Approve")
+        list("expenses", of = Expense) {
+            text("amount")
+            button("bump", "Bump")
+            button("safeBump", "Bump safely")
+            button("approve", "Approve")
         }
     }
 
@@ -177,12 +177,12 @@ assert.ok(load(specFile).diagnostics.some((d) => d.code === "SHADOWED"), "a load
   assert.equal(at("apps/api/members-api.intent.dsl", "NO_ACCESS").length + at("apps/api/members-api.intent.dsl", "ACCESS_UNPROVEN").length, 0, "members-api says what callers may do (keys in state count as callers)");
   assert.equal(at("apps/api/desk-api.intent.dsl", "NO_ACCESS").length + at("apps/api/desk-api.intent.dsl", "ACCESS_UNPROVEN").length + at("apps/api/desk-api.intent.dsl", "HAND_ACCESS").length, 0, "the desk api says what callers may do, proves every rule, and checks nothing by hand");
   const dir = mkdtempSync(join(tmpdir(), "access-quality-"));
-  const spec = (hand: string, extra = "", language = "    language(2)\n") => `app(Hand) {
+  const spec = (hand: string, extra = "", language = "    language(2)\n") => `app("Hand") {
     purpose("Tickets behind keys.")
 ${language}
     profile(api)
 
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-1", "Ann")
@@ -190,20 +190,20 @@ ${language}
         }
     }
 
-    record(Ticket) {
-        has(id, Int)
-        has(assignee, Text)
+    record("Ticket") {
+        has("id", Int)
+        has("assignee", Text)
     }
 
     state {
-        has(tickets, List(Ticket)) {
+        has("tickets", List(Ticket)) {
             columns(id, assignee)
             row(1, "Sam")
         }
     }
 ${extra}
-    endpoint(solve, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
+    endpoint("solve", POST, "/tickets/{id}/solve") {
+        path("id", ref(Ticket))
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }

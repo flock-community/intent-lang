@@ -1,4 +1,4 @@
-app(ExpensesUi) {
+app("ExpensesUi") {
     purpose("Team expenses after signing in with an API key: submit an expense, follow your own, and, as a manager, decide on the pending ones.")
     purpose("Who may decide is the expense service's to say: this screen shows what the service answers. It leaves out the pending list for someone who is not a manager, as a convenience: the service is what protects.")
     language(2)
@@ -13,54 +13,54 @@ app(ExpensesUi) {
     }
 
     state {
-        has(apiKey, Text, "")  // the key the user signed in with
-        has(name, Text, "")  // who the service says is signed in
-        has(employee, Bool, false)
-        has(manager, Bool, false)
-        has(mine, List(Expense), listOf())
-        has(pending, List(Expense), listOf())
-        has(decisions, List(Expense), listOf())  // the decisions this user heard about since signing in, oldest first
-        has(newDescription, Text, "")
-        has(newAmount, Text, "")
-        has(newCategory, Category, Travel)
-        has(problem, Text, "")
+        has("apiKey", Text, "")  // the key the user signed in with
+        has("name", Text, "")  // who the service says is signed in
+        has("employee", Bool, false)
+        has("manager", Bool, false)
+        has("mine", List(Expense), listOf())
+        has("pending", List(Expense), listOf())
+        has("decisions", List(Expense), listOf())  // the decisions this user heard about since signing in, oldest first
+        has("newDescription", Text, "")
+        has("newAmount", Text, "")
+        has("newCategory", Category, Travel)
+        has("problem", Text, "")
     }
 
     screen {
-        field(apiKey, "API key")
-        button(signIn, "Sign in") {
+        field("apiKey", "API key")
+        button("signIn", "Sign in") {
             enabledWhen("@apiKey is not blank")
         }
-        text(problem) {
+        text("problem") {
             visibleWhen("@problem is not empty")
         }
-        section(signedIn) {
+        section("signedIn") {
             visibleWhen("@name is not empty")
-            text(greeting, "Signed in as {name}")
-            section(form) {
+            text("greeting", "Signed in as {name}")
+            section("form") {
                 visibleWhen("@employee")
-                field(newDescription, "Description")
-                field(newAmount, "Amount")
-                select(newCategory)
-                button(submit, "Submit") {
+                field("newDescription", "Description")
+                field("newAmount", "Amount")
+                select("newCategory")
+                button("submit", "Submit") {
                     enabledWhen("@newDescription is not blank")
                 }
             }
-            list(mine, of = Expense) {
+            list("mine", of = Expense) {
                 visibleWhen("@employee")
-                text(description)
-                text(status)
+                text("description")
+                text("status")
             }
-            list(pending, of = Expense) {
+            list("pending", of = Expense) {
                 visibleWhen("@manager")
-                text(description)
-                text(submitter)
-                button(approve, "Approve")
-                button(reject, "Reject")
+                text("pendingDescription", is = "@description")
+                text("submitter")
+                button("approve", "Approve")
+                button("reject", "Reject")
             }
-            list(decisions, of = Expense) {
-                text(description)
-                text(status)
+            list("decisions", of = Expense) {
+                text("decidedDescription", is = "@description")
+                text("decidedStatus", is = "@status")
             }
         }
     }
@@ -72,7 +72,7 @@ app(ExpensesUi) {
         step("call @exp.me")
     }
 
-    on(answer, exp.me) {
+    on(answer, of = exp.me) {
         if("its status is 200") {
             step("set @name to its body's @name")
             if("its body's @roles contains @Employee") {
@@ -89,13 +89,13 @@ app(ExpensesUi) {
         }
     }
 
-    on(answer, exp.myExpenses) {
+    on(answer, of = exp.myExpenses) {
         if("its status is 200") {
             step("set @mine to its body")
         }
     }
 
-    on(answer, exp.pendingExpenses) {
+    on(answer, of = exp.pendingExpenses) {
         if("its status is 200") {
             step("set @pending to its body")
         }
@@ -109,7 +109,7 @@ app(ExpensesUi) {
         step("call @exp.submitExpense with @description = @newDescription, @amount = @newAmount read as a decimal and @category = @newCategory")
     }
 
-    on(answer, exp.submitExpense) {
+    on(answer, of = exp.submitExpense) {
         if("its status is 201") {
             step("clear @newDescription, @newAmount and @problem")
             step("call @exp.myExpenses")
@@ -130,7 +130,7 @@ app(ExpensesUi) {
         step("call @exp.rejectExpense with @id = the @id of that expense")
     }
 
-    on(answer, exp.approveExpense) {
+    on(answer, of = exp.approveExpense) {
         if("its status is 200") {
             step("clear @problem")
         }
@@ -140,7 +140,7 @@ app(ExpensesUi) {
         step("call @exp.pendingExpenses")
     }
 
-    on(answer, exp.rejectExpense) {
+    on(answer, of = exp.rejectExpense) {
         if("its status is 200") {
             step("clear @problem")
         }
@@ -150,7 +150,7 @@ app(ExpensesUi) {
         step("call @exp.pendingExpenses")
     }
 
-    on(event, exp.expenseDecided) {
+    on(event, of = exp.expenseDecided) {
         step("add its body to the end of @decisions")
         if("@employee") {
             step("call @exp.myExpenses")
@@ -172,7 +172,7 @@ app(ExpensesUi) {
         see(description, "Hotel", row = 1, of = mine)
         see(status, "Pending", row = 1, of = mine)
         see(pending, rows = 1)
-        see(description, "Hotel", row = 1, of = pending)
+        see(pendingDescription, "Hotel", row = 1, of = pending)
         click(approve, row = 1)
         see(problem, "Someone else must decide on your own expense")
         see(status, "Pending", row = 1, of = mine)
@@ -189,7 +189,7 @@ app(ExpensesUi) {
         see(status, "Approved", row = 1, of = mine)
         see(pending, rows = 0)
         see(decisions, rows = 1)
-        see(status, "Approved", row = 1, of = decisions)
+        see(decidedStatus, "Approved", row = 1, of = decisions)
     }
 
     example("an employee hears only about their own expenses") {
@@ -205,7 +205,7 @@ app(ExpensesUi) {
         click(submit)
         call(exp.rejectExpense, as("Kim"), id = 2)
         see(decisions, rows = 1)
-        see(description, "Train", row = 1, of = decisions)
+        see(decidedDescription, "Train", row = 1, of = decisions)
         see(status, "Rejected", row = 1, of = mine)
     }
 

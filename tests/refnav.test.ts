@@ -27,24 +27,24 @@ try {
 }
 
 // A reference that may be nothing: its lookup passes nothing through.
-const optional = `app(O) {
+const optional = `app("O") {
     purpose("x")
     language(2)
 
-    record(T) {
-        has(id, Int)
+    record("T") {
+        has("id", Int)
     }
 
-    record(C) {
-        has(t, Maybe(ref(T)))
+    record("C") {
+        has("t", Maybe(ref(T)))
     }
 
     state {
-        has(ts, List(T), listOf())
+        has("ts", List(T), listOf())
     }
 
     screen {
-        text(a, "a")
+        text("a", "a")
     }
 }
 `;

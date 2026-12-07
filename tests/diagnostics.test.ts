@@ -33,29 +33,29 @@ const codes = (ds: D[]) => ds.map((d) => `${d.file}:${d.line} ${d.code}`).join("
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "diagnostics-"))); // the real path: the project is where the child runs
 mkdirSync(join(dir, "lib/shop"), { recursive: true });
 writeFileSync(join(dir, "intent.project"), "project shop\n");
-writeFileSync(join(dir, "lib/shop/items.intent.dsl"), `bundle(shop.items) {
+writeFileSync(join(dir, "lib/shop/items.intent.dsl"), `bundle("shop.items") {
     purpose("Items for sale.")
     language(2)
 
-    record(Item) {
-        has(name, Text)
-        has(price, Int)
+    record("Item") {
+        has("name", Text)
+        has("price", Int)
     }
 }
 `);
-const base = (title: string, footer: string) => `app(Base) {
+const base = (title: string, footer: string) => `app("Base") {
     purpose("A shop page.")
     language(2)
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(title, "${title}")
-        text(footer, "${footer}")
-        text(count)
-        button(up, "Up")
+        text("title", "${title}")
+        text("footer", "${footer}")
+        text("count")
+        button("up", "Up")
     }
 
     on(click, up) {
@@ -70,23 +70,23 @@ const base = (title: string, footer: string) => `app(Base) {
 }
 `;
 writeFileSync(join(dir, "lib/shop/base.intent.dsl"), base("Shop", "Open daily"));
-writeFileSync(join(dir, "lib/shop/mid.intent.dsl"), `app(Mid) {
+writeFileSync(join(dir, "lib/shop/mid.intent.dsl"), `app("Mid") {
     purpose("A refinement that is published itself.")
     language(2)
     extends(shop.base)
 
     override {
-        text(title, "Mid")
+        text("title", "Mid")
     }
 }
 `);
-writeFileSync(join(dir, "child.intent.dsl"), `app(Child) {
+writeFileSync(join(dir, "child.intent.dsl"), `app("Child") {
     purpose("Our shop.")
     language(2)
     extends(shop.base)
 
     override {
-        text(title, "Our shop")
+        text("title", "Our shop")
     }
 
     dropExample("counting")
@@ -96,58 +96,58 @@ writeFileSync(join(dir, "child.intent.dsl"), `app(Child) {
     }
 }
 `);
-writeFileSync(join(dir, "grandchild.intent.dsl"), `app(Grandchild) {
+writeFileSync(join(dir, "grandchild.intent.dsl"), `app("Grandchild") {
     purpose("Two levels deep.")
     language(2)
     extends(shop.mid)
 
     override {
-        text(footer, "Closed")
+        text("footer", "Closed")
     }
 }
 `);
-writeFileSync(join(dir, "lib/shop/loopa.intent.dsl"), `app(LoopA) {
+writeFileSync(join(dir, "lib/shop/loopa.intent.dsl"), `app("LoopA") {
     purpose("A cycle.")
     language(2)
     extends(shop.loopb)
 
     override {
-        text(title, "A")
+        text("title", "A")
     }
 }
 `);
-writeFileSync(join(dir, "lib/shop/loopb.intent.dsl"), `app(LoopB) {
+writeFileSync(join(dir, "lib/shop/loopb.intent.dsl"), `app("LoopB") {
     purpose("A cycle.")
     language(2)
     extends(shop.loopa)
 
     override {
-        text(title, "B")
+        text("title", "B")
     }
 }
 `);
-writeFileSync(join(dir, "loop.intent.dsl"), `app(Loop) {
+writeFileSync(join(dir, "loop.intent.dsl"), `app("Loop") {
     purpose("Extends a cycle.")
     language(2)
     extends(shop.loopa)
 
     override {
-        text(footer, "C")
+        text("footer", "C")
     }
 }
 `);
-writeFileSync(join(dir, "uses.intent.dsl"), `app(UsesItems) {
+writeFileSync(join(dir, "uses.intent.dsl"), `app("UsesItems") {
     purpose("An app that imports a bundle.")
     language(2)
     import(shop.items)
 
     state {
-        has(items, List(Item), listOf())
+        has("items", List(Item), listOf())
     }
 
     screen {
-        list(items, of = Item) {
-            text(name)
+        list("items", of = Item) {
+            text("name")
         }
     }
 
@@ -158,17 +158,17 @@ writeFileSync(join(dir, "uses.intent.dsl"), `app(UsesItems) {
 `);
 
 // A base that imports a component, and a refinement that overrides that component.
-writeFileSync(join(dir, "lib/shop/page.intent.dsl"), `app(Page) {
+writeFileSync(join(dir, "lib/shop/page.intent.dsl"), `app("Page") {
     purpose("A paged list of numbers.")
     language(2)
     import(std.list)
 
-    record(Number) {
-        has(label, Text)
+    record("Number") {
+        has("label", Text)
     }
 
     state {
-        has(numbers, List(Number)) {
+        has("numbers", List(Number)) {
             columns(label)
             row("one")
             row("two")
@@ -181,10 +181,10 @@ writeFileSync(join(dir, "lib/shop/page.intent.dsl"), `app(Page) {
     }
 
     screen {
-        list(shown, of = Number, is = "@pager.visible") {
-            text(label)
+        list("shown", of = Number, is = "@pager.visible") {
+            text("label")
         }
-        use(pager, Pager) {
+        use("pager", Pager) {
             set(items, numbers)
             set(size, 5)
         }
@@ -196,29 +196,29 @@ writeFileSync(join(dir, "lib/shop/page.intent.dsl"), `app(Page) {
     }
 }
 `);
-writeFileSync(join(dir, "paged.intent.dsl"), `app(Child) {
+writeFileSync(join(dir, "paged.intent.dsl"), `app("Child") {
     purpose("The paged list, with the page info said shorter.")
     language(2)
     extends(shop.page)
 
     override {
-        component(Pager, "Compact.", as = footer) {
-            param(items, doc = "the list")
-            param(size, default = 3)
+        component("Pager", "Compact.", as = footer) {
+            param("items", doc = "the list")
+            param("size", default = 3)
             state {
-                has(page, Int, 1)
+                has("page", Int, 1)
             }
             derive {
-                let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
-                let(current, "the smaller of @page and @pageCount")
-                let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
+                let("pageCount", "the number of @items divided by @size, rounded up, but at least 1")
+                let("current", "the smaller of @page and @pageCount")
+                let("visible", "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
             }
             screen {
-                text(pageInfo, "{current}/{pageCount}")
-                button(previous, "Previous", as = secondary) {
+                text("pageInfo", "{current}/{pageCount}")
+                button("previous", "Previous", as = secondary) {
                     enabledWhen("@current is above 1")
                 }
-                button(next, "Next", as = secondary) {
+                button("next", "Next", as = secondary) {
                     enabledWhen("@current is below @pageCount")
                 }
             }
@@ -256,7 +256,7 @@ try {
   lock(dir, "uses.intent.dsl");
   ds = check(dir, "uses.intent.dsl");
   assert.ok(!has(ds, "LOCK"), `a locked, unchanged bundle is no LOCK (got ${codes(ds)})`);
-  writeFileSync(join(dir, "lib/shop/items.intent.dsl"), readFileSync(join(dir, "lib/shop/items.intent.dsl"), "utf8").replace("has(price, Int)", "has(price, Int)\n        has(stock, Int, 0)"));
+  writeFileSync(join(dir, "lib/shop/items.intent.dsl"), readFileSync(join(dir, "lib/shop/items.intent.dsl"), "utf8").replace("has(\"price\", Int)", "has(\"price\", Int)\n        has(\"stock\", Int, 0)"));
   ds = check(dir, "uses.intent.dsl");
   assert.ok(has(ds, "LOCK", 4) && /changed since it was locked/.test(ds.find((d) => d.code === "LOCK")!.message), `a changed bundle is a LOCK error (got ${codes(ds)})`);
   lock(dir, "uses.intent.dsl");
@@ -311,7 +311,7 @@ try {
   ds = check(dir, "paged.intent.dsl");
   assert.ok(!ds.some((d) => d.level === "error"), `an imported component is overridden (got ${codes(ds)})`);
   const expanded: string = inProject(dir, `import { printApp } from ${JSON.stringify(join(ROOT, "compiler/print.ts"))}; console.log(JSON.stringify(printApp(load(${JSON.stringify(join(dir, "paged.intent.dsl"))}).app)));`);
-  assert.match(expanded, /text\(pager\.pageInfo, "\{pager\.current\}\/\{pager\.pageCount\}"\)/, "the override's elements are the instance's");
+  assert.match(expanded, /text\("pager\.pageInfo", "\{pager\.current\}\/\{pager\.pageCount\}"\)/, "the override's elements are the instance's");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
@@ -320,7 +320,7 @@ try {
 const tmp = mkdtempSync(join(tmpdir(), "contract-"));
 try {
   const file = join(tmp, "partial.intent.dsl");
-  writeFileSync(file, `app(Partial) {
+  writeFileSync(file, `app("Partial") {
     purpose("Only half of the alerts api.")
     language(2)
 
@@ -329,10 +329,10 @@ try {
     implements(notify.alertsApi)
 
     state {
-        has(alerts, List(Alert), listOf())
+        has("alerts", List(Alert), listOf())
     }
 
-    endpoint(raise) {
+    endpoint("raise") {
         answer("201 with an @Alert with @id = 1, the given @text and the given @level")
     }
 }

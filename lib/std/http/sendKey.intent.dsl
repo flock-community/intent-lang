@@ -1,10 +1,10 @@
-layer(std.http.sendKey) {
+layer("std.http.sendKey") {
     purpose("Every call a screen makes carries the user's API key in a header, and so does its event stream.")
     purpose("The service side is std.http.apiKey.")
     language(2)
 
-    param(key, Text)  // the key; bind it to the screen's state (what the user signed in with)
-    param(keyHeader, Text, default = "x-api-key")  // the header the service reads the key from
+    param("key", Text)  // the key; bind it to the screen's state (what the user signed in with)
+    param("keyHeader", Text, default = "x-api-key")  // the header the service reads the key from
 
     beforeEveryCall {
         if("@key, trimmed, is not blank") {

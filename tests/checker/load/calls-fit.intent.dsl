@@ -1,4 +1,4 @@
-app(CallsFit) {
+app("CallsFit") {
     language(2)
 
     import(support.tickets)
@@ -8,17 +8,17 @@ app(CallsFit) {
     }
 
     state {
-        has(rows, List(Ticket), listOf())
-        has(draft, Text, "")
-        has(count, Int, 0)
-        has(last, Text, "")
+        has("rows", List(Ticket), listOf())
+        has("draft", Text, "")
+        has("count", Int, 0)
+        has("last", Text, "")
     }
 
     screen {
-        text(count)
-        button(add, "Add")
-        button(bad, "Bad")
-        button(add2, "Add 2")
+        text("count")
+        button("add", "Add")
+        button("bad", "Bad")
+        button("add2", "Add 2")
     }
 
     on(click, add) {
@@ -33,7 +33,7 @@ app(CallsFit) {
         step("call @tickets.createTicket with @subjekt = @draft, @customer = 'Web' and @priority = @Normal")  // expect: UNKNOWN_NAME
     }
 
-    on(answer, tickets.createTicket) {
+    on(answer, of = tickets.createTicket) {
         if("its status is 201") {
             step("set @last to its body's @subject")
             step("set @count to its body")  // expect: TYPE
@@ -42,7 +42,7 @@ app(CallsFit) {
         }
     }
 
-    on(event, tickets.ticketCreated) {
+    on(event, of = tickets.ticketCreated) {
         step("set @last to its body's @customer")
     }
 }

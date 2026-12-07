@@ -225,7 +225,7 @@ function walkPath(app: App, rec: string, path: string[], asList: boolean): { hop
     }
     if (t.k === "Ref") {
       const home = homeOf(app, t.name, t.in);
-      if (!home.list) return { problem: { code: "HOME", message: `\`@${f}\` refers to a ${t.name}, and the rule follows it: ${home.problem}; name it on the field (\`has(${f}, ref(${t.name}, in = <list>))\`)` } };
+      if (!home.list) return { problem: { code: "HOME", message: `\`@${f}\` refers to a ${t.name}, and the rule follows it: ${home.problem}; name it on the field (\`has("${f}", ref(${t.name}, in = <list>))\`)` } };
       const target = app.records.find((x) => x.name === t.name);
       out.push({ field: f, ref: { list: dataField(home.list), key: target?.key ?? "id" } });
       cur = t.name;
@@ -261,7 +261,7 @@ export function checkAccess(app: App, err: Err, warn: Err) {
   if (app.kind === "contract" || app.kind === "layer" || app.kind === "bundle") return err(blockLine, "ACCESS", `a ${app.kind} cannot hold an \`access\` block: access is decided by the app that serves the endpoints`);
   if (app.profile !== "api") return err(blockLine, "ACCESS", "a screen cannot enforce access (whoever controls the browser controls the screen): put the rule on the service it calls, in that api's `access` block");
   const auths = (app.layers ?? []).filter((l) => l.spec?.provides?.some((p) => p.name === "caller"));
-  if (!auths.length) err(blockLine, "ACCESS", "an `access` block needs a layer that says who is calling (`provides(caller, Text)`): `behind(auth, std.http.apiKey) { … }`");
+  if (!auths.length) err(blockLine, "ACCESS", "an `access` block needs a layer that says who is calling (`provides(\"caller\", Text)`): `behind(\"auth\", std.http.apiKey) { … }`");
   if (auths.length > 1) err(auths[1].line, "ACCESS", `two layers provide \`caller\` (${auths.map((l) => l.alias).join(", ")}): an \`access\` block decides on one caller`);
   const auth = auths[0];
   // One spelling for "public": the harness binds the key layer's `public` from the `anyone` rules.
@@ -276,11 +276,11 @@ export function checkAccess(app: App, err: Err, warn: Err) {
     const st = app.state.find((f) => f.name === a.roles!.list);
     const rec = st && st.type.k === "List" && st.type.of.k === "Named" ? app.records.find((r) => r.name === (st.type as { of: { name: string } }).of.name) : undefined;
     if (!st) err(a.roles.line, "UNKNOWN_NAME", `no state \`${a.roles.list}\` to read the grants from${suggest(a.roles.list, app.state.map((f) => f.name))}`);
-    else if (!rec) err(a.roles.line, "ACCESS", `\`roles(${a.roles.list})\`: the grants are a state list of records with \`has(who, Text)\` and a role (a choice); \`${a.roles.list}\` is ${typeToString(st.type)}`);
+    else if (!rec) err(a.roles.line, "ACCESS", `\`roles(${a.roles.list})\`: the grants are a state list of records with \`has("who", Text)\` and a role (a choice); \`${a.roles.list}\` is ${typeToString(st.type)}`);
     else {
       const who = rec.fields.find((f) => f.name === "who");
       const choices = rec.fields.filter((f) => strip(f.type).k === "Named" && app.choices.some((c) => c.name === (strip(f.type) as { name: string }).name));
-      if (!who || !isTextish(app, who.type) || who.type.k === "Maybe") err(a.roles.line, "ACCESS", `\`roles(${a.roles.list})\`: a grant says who holds it, so ${rec.name} needs \`has(who, Text)\` (a caller, as the key layer names them)`);
+      if (!who || !isTextish(app, who.type) || who.type.k === "Maybe") err(a.roles.line, "ACCESS", `\`roles(${a.roles.list})\`: a grant says who holds it, so ${rec.name} needs \`has("who", Text)\` (a caller, as the key layer names them)`);
       if (choices.length !== 1) err(a.roles.line, "ACCESS", `\`roles(${a.roles.list})\`: ${rec.name} needs exactly one field whose type is a choice (the roles)${choices.length ? `; it has ${choices.map((f) => f.name).join(", ")}` : ""}`);
       else roleChoice = (strip(choices[0].type) as { name: string }).name;
     }
@@ -386,7 +386,7 @@ export function checkAccess(app: App, err: Err, warn: Err) {
         const ep = eps.get(t);
         if (!ep) continue;
         const refs = refParams(ep).filter((p) => p.record === rec);
-        if (!refs.length) say("NO_ROW", `\`that ${c.word}\` in a rule for ${t}: the endpoint has no \`ref(${rec})\` param to name it (\`path(id, ref(${rec}))\`)`);
+        if (!refs.length) say("NO_ROW", `\`that ${c.word}\` in a rule for ${t}: the endpoint has no \`ref(${rec})\` param to name it (\`path("id", ref(${rec}))\`)`);
         else if (refs.length > 1) say("NO_ROW", `\`that ${c.word}\` in a rule for ${t}: ${refs.map((p) => p.param).join(" and ")} both refer to a ${rec}; which one is \`that ${c.word}\`?`);
         else {
           const home = homeOf(app, rec, refs[0].in);

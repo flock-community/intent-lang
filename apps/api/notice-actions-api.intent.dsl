@@ -1,20 +1,20 @@
-app(NoticeActionsApi) {
+app("NoticeActionsApi") {
     purpose("Keeps notices with the actions the host offers with each, exactly as they came, and announces each one.")
     language(2)
 
     implements(notify.noticesApi)
 
     state {
-        stored(notices, List(Notice), listOf())
+        stored("notices", List(Notice), listOf())
     }
 
-    endpoint(notify) {
+    endpoint("notify") {
         step("add a @Notice to the end of @notices with @id = the highest @id in @notices + 1, or 1 when there is none, the given @title and the given @actions")
         step("publish @noticeCreated with the new notice")
         answer("201 with the new notice")
     }
 
-    endpoint(latest) {
+    endpoint("latest") {
         if("@notices is empty") {
             answer("404 'No notices yet'")
         }

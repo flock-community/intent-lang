@@ -1,4 +1,4 @@
-app(TodoApi) {
+app("TodoApi") {
     purpose("The to-do list over HTTP. Everyone with a key sees the list and works on it; only an item's owner may delete it. A done item never changes.")
     language(2)
 
@@ -6,7 +6,7 @@ app(TodoApi) {
 
     examplesStartAt("2026-09-24 09:00")
 
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-1", "Ann")
@@ -14,23 +14,23 @@ app(TodoApi) {
         }
     }
 
-    record(Subtask) {
-        has(id, Int)
-        has(label, Text)
-        has(finished, Bool, false)
+    record("Subtask") {
+        has("id", Int)
+        has("label", Text)
+        has("finished", Bool, false)
     }
 
-    record(Item) {
-        has(id, Int)
-        has(title, Text)
-        has(owner, Text)  // the caller who added it
-        has(done, Bool, false)
-        has(due, Maybe(Date), nothing)
-        has(subtasks, List(Subtask), listOf())
+    record("Item") {
+        has("id", Int)
+        has("title", Text)
+        has("owner", Text)  // the caller who added it
+        has("done", Bool, false)
+        has("due", Maybe(Date), nothing)
+        has("subtasks", List(Subtask), listOf())
     }
 
     state {
-        stored(items, List(Item)) {
+        stored("items", List(Item)) {
             columns(id, title, owner, due, subtasks)
             row(1, "Buy milk", "Ann", date("2026-09-25"), listOf(recordOf(id = 1, label = "Oat milk"), recordOf(id = 2, label = "Whole milk")))
             row(2, "Call mum", "Bob", nothing, listOf())
@@ -45,14 +45,14 @@ app(TodoApi) {
         rule("any caller may call @deleteItem when that item's @owner is the @caller: 'Only the owner may delete this item'")
     }
 
-    endpoint(listItems, GET, "/items") {
+    endpoint("listItems", GET, "/items") {
         answers(200, List(Item))
         answer("200 with @items")
     }
 
-    endpoint(addItem, POST, "/items") {
-        body(title, Text)
-        body(due, Maybe(Date))
+    endpoint("addItem", POST, "/items") {
+        body("title", Text)
+        body("due", Maybe(Date))
         answers(201, Item)
         answers(400, Problem)
         if("@body.title is blank") {
@@ -62,8 +62,8 @@ app(TodoApi) {
         answer("201 with the new item")
     }
 
-    endpoint(finishItem, POST, "/items/{id}/done") {
-        path(id, ref(Item))
+    endpoint("finishItem", POST, "/items/{id}/done") {
+        path("id", ref(Item))
         answers(200, Item)
         answers(404, Problem)
         if("that item does not exist") {
@@ -76,8 +76,8 @@ app(TodoApi) {
         answer("200 with that item")
     }
 
-    endpoint(deleteItem, DELETE, "/items/{id}") {
-        path(id, ref(Item))
+    endpoint("deleteItem", DELETE, "/items/{id}") {
+        path("id", ref(Item))
         answers(204)
         answers(404, Problem)
         answers(409, Problem)
@@ -91,9 +91,9 @@ app(TodoApi) {
         answer("204")
     }
 
-    endpoint(addSubtask, POST, "/items/{id}/subtasks") {
-        path(id, ref(Item))
-        body(label, Text)
+    endpoint("addSubtask", POST, "/items/{id}/subtasks") {
+        path("id", ref(Item))
+        body("label", Text)
         answers(201, Item)
         answers(400, Problem)
         answers(404, Problem)
@@ -111,10 +111,10 @@ app(TodoApi) {
         answer("201 with that item")
     }
 
-    endpoint(setSubtask, POST, "/items/{id}/subtasks/{subtaskId}") {
-        path(id, ref(Item))
-        path(subtaskId, Int)
-        body(finished, Bool)
+    endpoint("setSubtask", POST, "/items/{id}/subtasks/{subtaskId}") {
+        path("id", ref(Item))
+        path("subtaskId", Int)
+        body("finished", Bool)
         answers(200, Item)
         answers(404, Problem)
         answers(409, Problem)
@@ -131,9 +131,9 @@ app(TodoApi) {
         answer("200 with that item")
     }
 
-    endpoint(removeSubtask, DELETE, "/items/{id}/subtasks/{subtaskId}") {
-        path(id, ref(Item))
-        path(subtaskId, Int)
+    endpoint("removeSubtask", DELETE, "/items/{id}/subtasks/{subtaskId}") {
+        path("id", ref(Item))
+        path("subtaskId", Int)
         answers(200, Item)
         answers(404, Problem)
         answers(409, Problem)
@@ -158,8 +158,8 @@ app(TodoApi) {
         call(listItems, as("Bob"))
         see(listItems.status, 200)
         see(listItems.body, rows = 2)
-        see(listItems.`body[1]`.title, "Buy milk")
-        see(listItems.`body[2]`.due, nothing)
+        see(listItems.body[1].title, "Buy milk")
+        see(listItems.body[2].due, nothing)
     }
 
     example("no key, no list") {
@@ -187,14 +187,14 @@ app(TodoApi) {
         see(deleteItem.status, 204)
         call(listItems, as("Ann"))
         see(listItems.body, rows = 1)
-        see(listItems.`body[1]`.title, "Call mum")
+        see(listItems.body[1].title, "Call mum")
     }
 
     example("someone else may not delete it") {
         call(deleteItem, as("Bob"), id = 1)
         see(deleteItem.status, 403)
         see(deleteItem.body.error, "Only the owner may delete this item")
-        see(`audit[1]`.decision, "refused")
+        see(audit[1].decision, "refused")
         call(listItems, as("Bob"))
         see(listItems.body, rows = 2)
     }
@@ -228,14 +228,14 @@ app(TodoApi) {
         call(addSubtask, as("Bob"), id = 2, label = "Ask about Sunday")
         see(addSubtask.status, 201)
         see(addSubtask.body.subtasks, rows = 1)
-        see(addSubtask.body.`subtasks[1]`.label, "Ask about Sunday")
+        see(addSubtask.body.subtasks[1].label, "Ask about Sunday")
         call(setSubtask, as("Bob"), id = 2, subtaskId = 1, finished = true)
         see(setSubtask.status, 200)
-        see(setSubtask.body.`subtasks[1]`.finished, true)
+        see(setSubtask.body.subtasks[1].finished, true)
         call(removeSubtask, as("Ann"), id = 1, subtaskId = 1)
         see(removeSubtask.status, 200)
         see(removeSubtask.body.subtasks, rows = 1)
-        see(removeSubtask.body.`subtasks[1]`.label, "Whole milk")
+        see(removeSubtask.body.subtasks[1].label, "Whole milk")
     }
 
     example("a blank subtask and a missing subtask") {

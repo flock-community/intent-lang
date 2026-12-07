@@ -1,13 +1,13 @@
-app(ToastDemo) {
+app("ToastDemo") {
     purpose("Proves std.feedback.Toast: a message appears, is replaced, and is dismissed.")
     language(2)
 
     import(std.feedback)
 
     screen {
-        button(save, "Save")
-        button(fail, "Fail")
-        use(toast, Toast)
+        button("save", "Save")
+        button("fail", "Fail")
+        use("toast", Toast)
     }
 
     on(click, save) {
@@ -23,7 +23,7 @@ app(ToastDemo) {
         see(toast.dismiss, hidden)
         click(save)
         see(toast.message, "Saved")
-        click(toast.dismiss)
+        click(toast, part = "dismiss")
         see(toast.message, hidden)
     }
 

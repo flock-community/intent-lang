@@ -1,4 +1,4 @@
-app(ThroughTypeChecks) {
+app("ThroughTypeChecks") {
     language(2)
 
     uses(support.deskApi, as = desk) {
@@ -9,11 +9,11 @@ app(ThroughTypeChecks) {
     }
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(shown, "{count}")
+        text("shown", "{count}")
     }
 
     example("nothing") {

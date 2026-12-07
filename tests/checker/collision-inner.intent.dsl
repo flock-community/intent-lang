@@ -1,33 +1,33 @@
-app(Inner) {
+app("Inner") {
     purpose("v73: a key unique within its row is drawn not among that row's keys.")
     language(2)
 
-    refined(Code, Text, count = 4, alphabet = "digits")
+    refined("Code", Text, count = 4, alphabet = "digits")
 
-    record(Item) {
-        key(code, Code)
-        has(label, Text)
+    record("Item") {
+        key("code", Code)
+        has("label", Text)
     }
 
-    record(Task) {
-        has(id, Int)
-        has(items, List(Item), listOf())
+    record("Task") {
+        has("id", Int)
+        has("items", List(Item), listOf())
     }
 
     state {
-        has(tasks, List(Task)) {
+        has("tasks", List(Task)) {
             columns(id, items)
             row(1, listOf())
         }
     }
 
     screen {
-        list(tasks, of = Task) {
-            list(items, of = Item) {
-                text(label)
+        list("tasks", of = Task) {
+            list("items", of = Item) {
+                text("label")
             }
-            button(addItem, "Add")
-            button(addBare, "Add bare")
+            button("addItem", "Add")
+            button("addBare", "Add bare")
         }
     }
 

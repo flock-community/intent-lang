@@ -1,10 +1,10 @@
-app(AccessBindings) {
+app("AccessBindings") {
     purpose("What an access block binds: the key layer's `public` said once, the grants, the homes a rule follows.")
     language(2)
 
     profile(api)
 
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-1", "Ann")
@@ -12,30 +12,30 @@ app(AccessBindings) {
         set(public, "/health")  // expect: ACCESS
     }
 
-    choice(Role, Agent, Lead)
-    choice(Colour, Red, Blue)
+    choice("Role", Agent, Lead)
+    choice("Colour", Red, Blue)
 
-    record(Badge) {
-        has(holder, Text)
-        has(role, Role)
-        has(colour, Colour)
+    record("Badge") {
+        has("holder", Text)
+        has("role", Role)
+        has("colour", Colour)
     }
 
-    record(Team) {
-        has(id, Int)
-        has(members, List(Text), listOf())
+    record("Team") {
+        has("id", Int)
+        has("members", List(Text), listOf())
     }
 
-    record(Ticket) {
-        has(id, Int)
-        has(team, ref(Team))
+    record("Ticket") {
+        has("id", Int)
+        has("team", ref(Team))
     }
 
     state {
-        has(badges, List(Badge), listOf())
-        has(teams, List(Team), listOf())
-        has(oldTeams, List(Team), listOf())
-        has(tickets, List(Ticket), listOf())
+        has("badges", List(Badge), listOf())
+        has("teams", List(Team), listOf())
+        has("oldTeams", List(Team), listOf())
+        has("tickets", List(Ticket), listOf())
     }
 
     access {
@@ -44,12 +44,12 @@ app(AccessBindings) {
         rule("an @Agent may call @takeTicket when the @caller is in that ticket's @team's @members")  // expect: HOME
     }
 
-    endpoint(health, GET, "/health") {
+    endpoint("health", GET, "/health") {
         answer("200 with 'ok'")
     }
 
-    endpoint(takeTicket, POST, "/tickets/{id}/take") {
-        path(id, ref(Ticket, in = tickets))
+    endpoint("takeTicket", POST, "/tickets/{id}/take") {
+        path("id", ref(Ticket, in = tickets))
         answer("204")
     }
 

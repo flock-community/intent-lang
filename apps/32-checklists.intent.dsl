@@ -1,43 +1,43 @@
-app(Checklists) {
+app("Checklists") {
     purpose("Tasks, each with its own checklist: add, tick off and remove items inside a task.")
     purpose("Each task says how many of its items are left, and when all are done.")
     language(2)
-    record(Item) {
-        has(id, Int)
-        has(label, Text)
-        has(done, Bool, false)
+    record("Item") {
+        has("id", Int)
+        has("label", Text)
+        has("done", Bool, false)
     }
 
-    record(Task) {
-        has(id, Int)
-        has(title, Text)
-        has(items, List(Item), listOf())
-        has(newItem, Text, "")  // what is typed into this task's "New item" field
+    record("Task") {
+        has("id", Int)
+        has("title", Text)
+        has("items", List(Item), listOf())
+        has("newItem", Text, "")  // what is typed into this task's "New item" field
     }
 
     state {
-        stored(tasks, List(Task)) {
+        stored("tasks", List(Task)) {
             columns(id, title, items)
             row(1, "Groceries", listOf(recordOf(id = 1, label = "Milk"), recordOf(id = 2, label = "Eggs", done = true)))
             row(2, "Taxes", listOf())
         }
-        has(toast, Text, "")
+        has("toast", Text, "")
     }
 
     screen {
         heading("Checklists")
-        list(tasks, of = Task, as = cards) {
-            text(title)
-            list(items, of = Item) {
-                checkbox(done)
-                text(label)
-                button(removeItem, "Remove", as = icon)
+        list("tasks", of = Task, as = cards) {
+            text("title")
+            list("items", of = Item) {
+                checkbox("done")
+                text("label")
+                button("removeItem", "Remove", as = icon)
             }
-            field(newItem, "New item")
-            button(addItem, "Add")
-            text(left, "{the number of its @items whose @done is false} left")
+            field("newItem", "New item")
+            button("addItem", "Add")
+            text("left", "{the number of its @items whose @done is false} left")
         }
-        text(toast) {
+        text("toast") {
             visibleWhen("@toast is not blank")
         }
     }

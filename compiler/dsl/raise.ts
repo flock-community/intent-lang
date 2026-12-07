@@ -38,6 +38,8 @@ export class CannotPrint extends Error {
 /** A text as dsl-lang writes it. */
 const dq = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\t/g, "\\t").replace(/\$\{/g, "\\${")}"`;
 const text = (core: string) => dq(parseString(core)!);
+/** The name a statement declares: between quotes. */
+const nm = (n: string) => `"${n}"`;
 
 /** A sentence as a string: its texts between single quotes where that reads back the same, else as they are. */
 export function sentenceToDsl(s: string, line = 0): string {
@@ -60,11 +62,11 @@ export function sentenceToDsl(s: string, line = 0): string {
   throw new CannotPrint(line, `this sentence has a \`'\` that would read as the start of a text: ${s}`);
 }
 
-/** A name, with the parts that are not plain names between backticks: `audit[1].caller`, `header.x-api-key`. */
+/** A name a statement refers to, with the parts that are not plain names between backticks: `header.x-api-key`. A part may have an index: `audit[1].caller`. */
 const path = (n: string) =>
   n
     .split(".")
-    .map((p) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(p) && !["true", "false", "null"].includes(p) ? p : `\`${p}\``))
+    .map((p) => (/^[A-Za-z_][A-Za-z0-9_]*(\[\d+\])?$/.test(p) && !["true", "false", "null"].includes(p) ? p : `\`${p}\``))
     .join(".");
 
 function splitTop(s: string, sep = ","): string[] {
@@ -117,6 +119,22 @@ export function raise(source: string): string {
     stack.push({ node, indent });
   });
   const trailing = above;
+
+  // The elements this file declares: a step or a handler refers to those by name, to any other by `part =`.
+  const ELEMENT = /^(?:override\s+)?(?:text|field|button|checkbox|select|list|section|progress|use|slot)\s+([A-Za-z_][\w.]*)/;
+  const declared = new Set<string>();
+  for (const raw of braces.text.split(/\r?\n/)) {
+    const m = splitComment(raw)[0].trim().match(ELEMENT);
+    if (m) declared.add(m[1]);
+  }
+  /** An element as a step names it: `add`; `pager, part = "next"`; `part = "export"`. `arg` is the name of the argument, if it has one. */
+  const el = (t: string, arg = ""): string => {
+    const at = t.indexOf(".");
+    const own = (n: string) => `${arg ? `${arg} = ` : ""}${path(n)}`;
+    if (at < 0 && declared.has(t)) return own(t);
+    if (at > 0 && declared.has(t.slice(0, at))) return `${own(t.slice(0, at))}, part = ${dq(t.slice(at + 1))}`;
+    return `part = ${dq(t)}`;
+  };
 
   const out: string[] = [];
   const fail = (n: Line, what: string): never => {
@@ -199,7 +217,7 @@ export function raise(source: string): string {
   const field = (n: Line, depth: number, kw: string, t = n.text) => {
     const m = t.match(new RegExp(`^(${DECL})\\s*:\\s*([^=]+?)\\s*(?:=\\s*(.+))?$`));
     if (!m) return fail(n, "not a field");
-    const head = `${kw}(${path(m[1])}, ${type(m[2], n)}`;
+    const head = `${kw}(${nm(m[1])}, ${type(m[2], n)}`;
     if (m[3]?.trim() === "table") return open(n, depth, `${head})`, () => table(n, depth + 1));
     say(n, depth, `${head}${m[3] !== undefined ? `, ${lit(m[3], n)}` : ""})`);
   };
@@ -214,7 +232,7 @@ export function raise(source: string): string {
       const parts = splitTop(v);
       def = re(DECL).test(v) && !["true", "false", "nothing"].includes(v) ? path(v) : parts.length > 1 ? `listOf(${parts.map((x) => lit(x, n)).join(", ")})` : lit(v, n);
     }
-    say(n, depth, `param(${m[1]}${m[2] ? `, ${type(m[2] as string, n)}` : ""}${def !== undefined ? `, default = ${def}` : ""}${m[3] ? `, doc = ${text(m[3] as string)}` : ""})`);
+    say(n, depth, `param(${nm(m[1] as string)}${m[2] ? `, ${type(m[2] as string, n)}` : ""}${def !== undefined ? `, default = ${def}` : ""}${m[3] ? `, doc = ${text(m[3] as string)}` : ""})`);
   };
 
   // ---------------------------------------------------------------- bodies
@@ -228,7 +246,7 @@ export function raise(source: string): string {
       else if (c.text === "else") open(c, depth, "else", () => body(c.children, depth + 1));
       else if ((m = c.text.match(/^for\s+each\s+@?([a-z]\w*)\s+in\s+((?:its\s+@|(?:that|this)\s+[a-z]\w*['’]s\s+@|@)?[a-z]\w*(?:\.[a-z]\w*)*(?:['’]s\s+@[a-z]\w*)*)(?:\s+(where|whose)\s+(.+))?$/))) {
         const list = /^@?[a-z]\w*(?:\.[a-z]\w*)*$/.test(m[2]) ? path(m[2].replace(/^@/, "")) : dq(m[2]);
-        open(c, depth, `forEach(${m[1]}, in = ${list}${m[3] ? `, ${m[3]} = ${sentenceToDsl(m[4], c.line)}` : ""})`, () => body(c.children, depth + 1));
+        open(c, depth, `forEach(${nm(m[1])}, in = ${list}${m[3] ? `, ${m[3]} = ${sentenceToDsl(m[4], c.line)}` : ""})`, () => body(c.children, depth + 1));
       } else if ((m = c.text.match(/^answer\s+(.+)$/))) say(c, depth, `answer(${sentenceToDsl(m[1], c.line)})`);
       else if (c.text === "stop") say(c, depth, "stop");
       else fail(c, "not a step");
@@ -249,9 +267,9 @@ export function raise(source: string): string {
   const step = (c: Line): string => {
     const t = c.text;
     let m: RegExpMatchArray | null;
-    if ((m = t.match(re(`type\\s+(${STR})\\s+into\\s+(${QN})${ROW}`)))) return `type(${text(m[1])}, into = ${path(m[2])}${rows(m[3], c)})`;
-    if ((m = t.match(re(`(click|toggle)\\s+(${QN})${ROW}`)))) return `${m[1]}(${path(m[2])}${rows(m[3], c)})`;
-    if ((m = t.match(re(`choose\\s+(${UPPER}|${STR})\\s+in\\s+(${QN})${ROW}`)))) return `choose(${m[1].startsWith('"') ? text(m[1]) : m[1]}, in = ${path(m[2])}${rows(m[3], c)})`;
+    if ((m = t.match(re(`type\\s+(${STR})\\s+into\\s+(${QN})${ROW}`)))) return `type(${text(m[1])}, ${el(m[2], "into")}${rows(m[3], c)})`;
+    if ((m = t.match(re(`(click|toggle)\\s+(${QN})${ROW}`)))) return `${m[1]}(${el(m[2])}${rows(m[3], c)})`;
+    if ((m = t.match(re(`choose\\s+(${UPPER}|${STR})\\s+in\\s+(${QN})${ROW}`)))) return `choose(${m[1].startsWith('"') ? text(m[1]) : m[1]}, ${el(m[2], "in")}${rows(m[3], c)})`;
     if ((m = t.match(re(`snapshot\\s+(${STR})`)))) return `snapshot(${text(m[1])})`;
     if ((m = t.match(re(`call\\s+(${LOWER}(?:\\.${LOWER})?)(?:\\s+as\\s+(${STR}))?(?:\\s+with\\s+(.+))?`)))) {
       const args: string[] = [path(m[1])];
@@ -281,7 +299,7 @@ export function raise(source: string): string {
     if ((m = t.match(re(`see\\s+((?:${LOWER}\\.)?header[.\\s](${HEADER}))\\s*(?:=\\s*(${STR})|is\\s+absent)`)))) return `see(${path(m[1].replace(/header\s+/, "header."))}, ${m[3] !== undefined ? text(m[3]) : "absent"})`;
     if (t === "restart") return "restart";
     if (t === "go back") return "goBack";
-    if ((m = t.match(re(`press\\s+Escape(?:\\s+in\\s+(${QN}))?`)))) return `press(Escape${m[1] ? `, in = ${path(m[1])}` : ""})`;
+    if ((m = t.match(re(`press\\s+Escape(?:\\s+in\\s+(${QN}))?`)))) return `press(Escape${m[1] ? `, ${el(m[1], "in")}` : ""})`;
     if ((m = t.match(re(`see\\s+screen\\s*=\\s*(${LOWER})`)))) return `see(screen, ${path(m[1])})`;
     if ((m = t.match(re(`open\\s+(${STR})`)))) return `open(${text(m[1])})`;
     if ((m = t.match(/^steer\s+random\s+shuffle\s+(keeps|reverses)\s+order$/))) return `steerRandom(shuffle, ${m[1]})`;
@@ -322,14 +340,14 @@ export function raise(source: string): string {
     const t = c.text;
     let m: RegExpMatchArray | null;
     if ((m = t.match(re(`slot\\s+(${LOWER})(?:\\s+(${STR}))?`)))) {
-      const head = `slot(${m[1]}${m[2] ? `, ${text(m[2])}` : ""})`;
+      const head = `slot(${nm(m[1])}${m[2] ? `, ${text(m[2])}` : ""})`;
       return c.children.length ? open(c, depth, head, () => c.children.forEach((k) => element(k, depth + 1))) : say(c, depth, head);
     }
     const kw = t.split(/\s+/)[0];
     if (!KINDS.includes(kw)) return fail(c, "not an element");
     if (kw === "use") {
       const um = t.match(re(`use\\s+(${LOWER})\\s*=\\s*(${UPPER})`)) ?? fail(c, "not a `use`");
-      const head = `use(${um[1]}, ${um[2]})`;
+      const head = `use(${nm(um[1])}, ${um[2]})`;
       if (!c.children.length) return say(c, depth, head);
       return open(c, depth, head, () => {
         for (const k of c.children) {
@@ -358,15 +376,15 @@ export function raise(source: string): string {
     if (kw === "heading") args.push(re(STR).test(rest) ? text(rest) : fail(c, "not a heading"));
     else if (kw === "list") {
       m = rest.match(re(`(${DECL})\\s+of\\s+(${UPPER})(?:\\s*=\\s*(.+))?`)) ?? fail(c, "not a list");
-      args.push(path(m[1]), `of = ${m[2]}`);
+      args.push(nm(m[1]), `of = ${m[2]}`);
       if (m[3] !== undefined) args.push(`is = ${sentenceToDsl(m[3], c.line)}`);
     } else if (kw === "select" && (m = rest.match(re(`(${DECL})(?:\\s+(${STR}))?\\s+from\\s+(${LOWER})\\.(${LOWER})`)))) {
-      args.push(path(m[1]));
+      args.push(nm(m[1]));
       if (m[2] !== undefined) args.push(text(m[2]));
       args.push(`from = ${m[3]}.${m[4]}`);
     } else {
       m = rest.match(re(`(${DECL})(?:\\s+(${STR}))?(?:\\s*=\\s*(.+))?`)) ?? fail(c, "not an element");
-      args.push(path(m[1]));
+      args.push(nm(m[1]));
       if (m[2] !== undefined) args.push(text(m[2]));
       if (m[3] !== undefined) {
         const expr = m[3].trim();
@@ -394,7 +412,7 @@ export function raise(source: string): string {
 
   const derived = (c: Line, depth: number) => {
     const dm = c.text.match(new RegExp(`^(${DECL})\\s*(?::\\s*([^=]+?))?\\s*=\\s*(.+)$`)) ?? fail(c, "not a derived value");
-    say(c, depth, `let(${path(dm[1])}${dm[2] ? `, ${type(dm[2], c)}` : ""}, ${sent(c, dm[3])})`);
+    say(c, depth, `let(${nm(dm[1])}${dm[2] ? `, ${type(dm[2], c)}` : ""}, ${sent(c, dm[3])})`);
   };
   const VERB = "[a-z]+";
   /** The blocks an app and a component share. */
@@ -405,14 +423,14 @@ export function raise(source: string): string {
     else if (t === "derive") open(n, depth, "derive", () => n.children.forEach((c) => derived(c, depth + 1)));
     else if (t === "screen") open(n, depth, "screen", () => n.children.forEach((c) => element(c, depth + 1)));
     else if ((m = t.match(re(`screen\\s+(${LOWER})\\s+(${STR})`))))
-      open(n, depth, `screen(${m[1]}, ${text(m[2])})`, () =>
+      open(n, depth, `screen(${nm(m[1])}, ${text(m[2])})`, () =>
         n.children.forEach((c) => {
           const pm = c.text.match(re(`path\\s+(${LOWER})\\s*:\\s*(.+)`));
-          if (pm) say(c, depth + 1, `path(${pm[1]}, ${type(pm[2], c)})`);
+          if (pm) say(c, depth + 1, `path(${nm(pm[1])}, ${type(pm[2], c)})`);
           else element(c, depth + 1);
         }),
       );
-    else if ((m = t.match(re(`on\\s+(${VERB})(?:\\s+(${QN}))?`)))) open(n, depth, `on(${m[1]}${m[2] ? `, ${path(m[2])}` : ""})`, () => body(n.children, depth + 1));
+    else if ((m = t.match(re(`on\\s+(${VERB})(?:\\s+(${QN}))?`)))) open(n, depth, `on(${m[1]}${m[2] ? `, ${["answer", "event", "open"].includes(m[1]) ? `of = ${path(m[2])}` : el(m[2])}` : ""})`, () => body(n.children, depth + 1));
     else if (t === "always") open(n, depth, "always", () => n.children.forEach((c) => say(c, depth + 1, c.text.startsWith("- ") ? `rule(${sent(c, c.text.slice(2))})` : step(c))));
     else if ((m = t.match(/^rules(?:\s+by\s+(\S+))?$/))) open(n, depth, `rules${m[1] ? `(by = ${m[1]})` : ""}`, () => n.children.forEach((c) => (c.text.startsWith("- ") ? say(c, depth + 1, `rule(${sent(c, c.text.slice(2))})`) : fail(c, "not a rule"))));
     else if ((m = t.match(re(`example\\s+(${STR})`)))) open(n, depth, `example(${text(m[1])})`, () => n.children.forEach((c) => say(c, depth + 1, step(c))));
@@ -421,7 +439,7 @@ export function raise(source: string): string {
   };
   const component = (n: Line, depth: number, m: RegExpMatchArray) => {
     const of = m[2]?.split(",").map((x) => x.trim());
-    const head = `component(${m[1]}${m[4] ? `, ${text(m[4])}` : ""}${of ? `, of = ${of.length > 1 ? `listOf(${of.join(", ")})` : of[0]}` : ""}${m[3] ? `, as = ${m[3]}` : ""})`;
+    const head = `component(${nm(m[1])}${m[4] ? `, ${text(m[4])}` : ""}${of ? `, of = ${of.length > 1 ? `listOf(${of.join(", ")})` : of[0]}` : ""}${m[3] ? `, as = ${m[3]}` : ""})`;
     if (!n.children.length) return say(n, depth, head);
     open(n, depth, head, () => {
       for (const c of n.children) {
@@ -447,7 +465,7 @@ export function raise(source: string): string {
     open(n, depth, head, () => {
       for (const c of n.children) {
         let m: RegExpMatchArray | null;
-        if ((m = c.text.match(re(`(path|query|body)\\s+(${LOWER})\\s*:\\s*(.+)`)))) say(c, depth + 1, `${m[1]}(${m[2]}, ${type(m[3], c)})`);
+        if ((m = c.text.match(re(`(path|query|body)\\s+(${LOWER})\\s*:\\s*(.+)`)))) say(c, depth + 1, `${m[1]}(${nm(m[2])}, ${type(m[3], c)})`);
         else if ((m = c.text.match(/^answers\s+([1-5]\d\d)(?:\s+(.+))?$/))) say(c, depth + 1, `answers(${m[1]}${m[2] ? `, ${type(m[2], c)}` : ""})`);
         else if ((m = c.text.match(re(`effect\\s+(\\S+)(?:\\s+of\\s+@(${LOWER}))?`)))) say(c, depth + 1, `effect(${m[1]}${m[2] ? `, of = ${m[2]}` : ""})`);
         else if ((m = c.text.match(re(`undone\\s+by\\s+(${LOWER})(?:\\s+with\\s+(.+))?`)))) {
@@ -480,7 +498,7 @@ export function raise(source: string): string {
     } else if ((rm = rule.match(/^(?:from\s+(-?\d+(?:\.\d+)?))?\s*(?:to\s+(-?\d+(?:\.\d+)?))?$/)) && (rm[1] || rm[2])) {
       args = [rm[1] ? `min = ${number(rm[1])}` : "", rm[2] ? `max = ${number(rm[2])}` : ""].filter(Boolean).join(", ");
     } else return fail(n, "not a refined type");
-    say(n, d, `refined(${name}, ${base}, ${args})`);
+    say(n, d, `refined(${nm(name)}, ${base}, ${args})`);
   };
 
   // ---------------------------------------------------------------- the top of a spec
@@ -503,7 +521,7 @@ export function raise(source: string): string {
         }
       });
     } else if ((m = t.match(re(`(?:use|layer)\\s+(${LOWER})\\s*=\\s*(${LOWER}(?:\\.${LOWER})+)`)))) {
-      const head = `behind(${m[1]}, ${m[2]})`;
+      const head = `behind(${nm(m[1])}, ${m[2]})`;
       n.children.length ? open(n, d, head, () => n.children.forEach((c) => binding(c, d + 1))) : say(n, d, head);
     } else if (t.startsWith("param ")) param(n, d, false);
     else if ((m = t.match(/^provides\s+(.+)$/))) field(n, d, "provides", m[1]);
@@ -515,7 +533,7 @@ export function raise(source: string): string {
         const pm = part.match(re(`(${LOWER})\\s*:\\s*(.+)`)) ?? fail(n, "not a param");
         return `${pm[1]} = ${type(pm[2], n)}`;
       });
-      say(n, d, `function(${[m[1], type(m[3], n), ...params].join(", ")})`);
+      say(n, d, `function(${[nm(m[1]), type(m[3], n), ...params].join(", ")})`);
     } else if ((m = t.match(/^acts\s+as\s+@caller\s+with\s+header\s+@([a-z]\w*)\s*=\s*the\s+@([a-z]\w*)\s+of\s+the\s+[a-z]\w*\s+in\s+@([a-z]\w*)\s+whose\s+@([a-z]\w*)\s+is\s+@caller$/)))
       say(n, d, `actsAs(header = ${m[1]}, secret = ${m[2]}, in = ${m[3]}, owner = ${m[4]})`);
     else if (t === "access")
@@ -531,9 +549,9 @@ export function raise(source: string): string {
     else if ((m = t.match(re(`(implements|extends)\\s+(${BUNDLE})`)))) say(n, d, `${m[1]}(${m[2]})`);
     else if (t.startsWith("override ") || t.startsWith("add to ") || t.startsWith("drop ")) refinement(n);
     else if ((m = t.match(/^profile\s+([a-z]+)$/))) say(n, d, `profile(${m[1]})`);
-    else if ((m = t.match(re(`endpoint\\s+(${LOWER})\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(${STR})`)))) endpoint(n, d, `endpoint(${m[1]}, ${m[2]}, ${text(m[3])})`);
-    else if ((m = t.match(re(`endpoint\\s+(${LOWER})`)))) endpoint(n, d, `endpoint(${m[1]})`);
-    else if ((m = t.match(re(`event\\s+(${LOWER})\\s*:\\s*(.+)`)))) say(n, d, `event(${m[1]}, ${type(m[2], n)})`);
+    else if ((m = t.match(re(`endpoint\\s+(${LOWER})\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(${STR})`)))) endpoint(n, d, `endpoint(${nm(m[1])}, ${m[2]}, ${text(m[3])})`);
+    else if ((m = t.match(re(`endpoint\\s+(${LOWER})`)))) endpoint(n, d, `endpoint(${nm(m[1])})`);
+    else if ((m = t.match(re(`event\\s+(${LOWER})\\s*:\\s*(.+)`)))) say(n, d, `event(${nm(m[1])}, ${type(m[2], n)})`);
     else if ((m = t.match(/^sizes\s+(.+)$/))) say(n, d, `sizes(${m[1].split(/\s*\|\s*/).map((w) => w.trim()).join(", ")})`);
     else if ((m = t.match(/^examples\s+start\s+at\s+(\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)$/))) say(n, d, `examplesStartAt(${dq(m[1])})`);
     else if ((m = t.match(/^every\s+(\d+(?:ms|s|m|h|d))$/))) open(n, d, `every(${m[1]})`, () => body(n.children, d + 1));
@@ -541,7 +559,7 @@ export function raise(source: string): string {
     else if (/^language\s/.test(t)) return; // written once, at the top of the block
     else if ((m = t.match(new RegExp(`^type\\s+(${UPPER})\\s*=\\s*(Text|Int|Decimal)\\s+(.+)$`)))) refined(n, m, d);
     else if ((m = t.match(re(`record\\s+(${UPPER})(?:\\s*\\{\\s*\\})?`)))) {
-      const head = `record(${m[1]})`;
+      const head = `record(${nm(m[1])})`;
       n.children.length ? open(n, d, head, () => n.children.forEach((c) => (/^key\s+/.test(c.text) ? field(c, d + 1, "key", c.text.replace(/^key\s+/, "")) : field(c, d + 1, "has")))) : say(n, d, head);
     } else if ((m = t.match(re(`choice\\s+(${UPPER})\\s*(?::\\s*(.*))?`)))) {
       const raws = [...(m[2]?.trim() ? splitTop(m[2], "|") : []), ...n.children.map((c) => c.text)];
@@ -550,15 +568,15 @@ export function raise(source: string): string {
         const args = [vm[2] !== undefined ? text(vm[2]) : "", vm[3] !== undefined ? `wire = ${text(vm[3])}` : ""].filter(Boolean);
         return args.length ? `${vm[1]}(${args.join(", ")})` : vm[1];
       });
-      const one = `choice(${[m[1], ...values].join(", ")})`;
+      const one = `choice(${[nm(m[1]), ...values].join(", ")})`;
       if (one.length <= 110 && !n.children.length) say(n, d, one);
-      else (say({ ...n, note: undefined }, d, `choice(${m[1]},${n.note ? `  // ${n.note}` : ""}`), values.forEach((v, i) => out.push(`${pad(d + 1)}${v}${i < values.length - 1 ? "," : ""}`)), out.push(`${pad(d)})`));
+      else (say({ ...n, note: undefined }, d, `choice(${nm(m[1])},${n.note ? `  // ${n.note}` : ""}`), values.forEach((v, i) => out.push(`${pad(d + 1)}${v}${i < values.length - 1 ? "," : ""}`)), out.push(`${pad(d)})`));
     } else if ((m = t.match(re(`union\\s+(${UPPER})(?:\\s+by\\s+(${LOWER}))?\\s*:\\s*(.*)`)))) {
       const variants = splitTop(m[3], "|").map((raw) => {
         const vm = raw.trim().match(re(`(${UPPER})(?:\\s*=\\s*(${STR}))?`)) ?? fail(n, `\`${raw}\` is not a variant`);
         return vm[2] !== undefined ? `${vm[1]}(wire = ${text(vm[2])})` : vm[1];
       });
-      say(n, d, `union(${[m[1], ...variants].join(", ")}${m[2] ? `, by = ${m[2]}` : ""})`);
+      say(n, d, `union(${[nm(m[1]), ...variants].join(", ")}${m[2] ? `, by = ${m[2]}` : ""})`);
     } else if (t === "design")
       open(n, d, "design", () => {
         for (const c of n.children) {
@@ -594,9 +612,9 @@ export function raise(source: string): string {
 
   const [head, ...restNodes] = roots;
   const hm = head?.text.match(/^(app|bundle|contract|layer|platform)\s+(\S+)$/);
-  if (!head || !hm) throw new CannotPrint(head?.line ?? 1, "a spec starts with `app(Name)` (or `bundle`, `contract`, `layer`, `platform`)");
+  if (!head || !hm) throw new CannotPrint(head?.line ?? 1, "a spec starts with `app(\"Name\")` (or `bundle`, `contract`, `layer`, `platform`)");
   lead(head, 0, true);
-  out.push(`${hm[1]}(${hm[2]}) {${head.note ? `  // ${head.note}` : ""}`);
+  out.push(`${hm[1]}(${nm(hm[2])}) {${head.note ? `  // ${head.note}` : ""}`);
   for (const c of head.children) {
     if (!re(STR).test(c.text)) fail(c, "the purpose is one or more texts");
     say(c, 1, `purpose(${text(c.text)})`);

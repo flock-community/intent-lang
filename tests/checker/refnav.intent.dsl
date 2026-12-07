@@ -1,104 +1,104 @@
-app(RefNav) {
+app("RefNav") {
     purpose("Following a reference: `its @ticket's @subject` reads the row the key points at, in the record's home list.")
     language(2)
 
-    choice(Status, Open, Closed)
-    choice(Level, Low, High)
+    choice("Status", Open, Closed)
+    choice("Level", Low, High)
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, Text)
-        has(status, Status)
-        has(customer, ref(Customer))
+    record("Ticket") {
+        has("id", Int)
+        has("subject", Text)
+        has("status", Status)
+        has("customer", ref(Customer))
     }
 
-    record(Customer) {
-        key(code, Text)
-        has(name, Text)
+    record("Customer") {
+        key("code", Text)
+        has("name", Text)
     }
 
-    record(Comment) {
-        has(id, Int)
-        has(ticket, ref(Ticket))
-        has(body, Text)
+    record("Comment") {
+        has("id", Int)
+        has("ticket", ref(Ticket))
+        has("body", Text)
     }
 
-    record(Country) {
-        key(code, Text)
-        has(name, Text)
+    record("Country") {
+        key("code", Text)
+        has("name", Text)
     }
 
-    record(Author) {
-        has(id, Int)
-        has(name, Text)
-        has(country, ref(Country))
+    record("Author") {
+        has("id", Int)
+        has("name", Text)
+        has("country", ref(Country))
     }
 
-    record(Book) {
-        has(id, Int)
-        has(title, Text)
-        has(author, ref(Author))
+    record("Book") {
+        has("id", Int)
+        has("title", Text)
+        has("author", ref(Author))
     }
 
-    record(Shelf) {
-        has(id, Int)
-        has(book, ref(Book))  // two lists of Book below: following it needs `in`
-        has(pinned, ref(Book, in = books))
+    record("Shelf") {
+        has("id", Int)
+        has("book", ref(Book))  // two lists of Book below: following it needs `in`
+        has("pinned", ref(Book, in = books))
     }
 
-    record(Loan) {
-        has(id, Int)
-        has(shelf, ref(Shelf, in = comments))  // expect: TYPE
+    record("Loan") {
+        has("id", Int)
+        has("shelf", ref(Shelf, in = comments))  // expect: TYPE
     }
 
     state {
-        has(tickets, List(Ticket)) {
+        has("tickets", List(Ticket)) {
             columns(id, subject, status, customer)
             row(1, "Cannot log in", Open, "ACME")
             row(1, "Twice", Open, "ACME")  // expect: DUPLICATE
         }
-        has(customers, List(Customer)) {
+        has("customers", List(Customer)) {
             columns(code, name)
             row("ACME", "Acme Inc.")
         }
-        has(comments, List(Comment), listOf())
-        has(books, List(Book), listOf())
-        has(archive, List(Book), listOf())
-        has(shelves, List(Shelf), listOf())
-        has(authors, List(Author), listOf())
-        has(countries, List(Country), listOf())
-        has(chosenBook, Maybe(Book), nothing)
-        has(chosenComment, Maybe(ref(Comment)), nothing)
-        has(chosenTicket, Maybe(ref(Ticket)), nothing)
-        has(draft, Text, "")
-        has(titles, List(Text), listOf())
+        has("comments", List(Comment), listOf())
+        has("books", List(Book), listOf())
+        has("archive", List(Book), listOf())
+        has("shelves", List(Shelf), listOf())
+        has("authors", List(Author), listOf())
+        has("countries", List(Country), listOf())
+        has("chosenBook", Maybe(Book), nothing)
+        has("chosenComment", Maybe(ref(Comment)), nothing)
+        has("chosenTicket", Maybe(ref(Ticket)), nothing)
+        has("draft", Text, "")
+        has("titles", List(Text), listOf())
     }
 
     derive {
-        let(dutchBooks, "the @books whose @author's @country is 'NL'")
-        let(wrongKey, "the @books whose @author's @country is 7")  // expect: TYPE
-        let(byline, "@chosenBook's @author's @country's @name, or 'unknown' when there is none")
-        let(bareByline, "@chosenBook's @author's @name")  // expect-not: NOTHING
-        let(subjects, "@comments's @ticket's @subject")
-        let(pinnedTitle, "the @title of the book whose @id is @chosenBook's @id, or '' when there is none")
-        let(shelfTitle, List(Text), "@shelves's @book's @title")  // expect: HOME
-        let(pinnedTitles, "@shelves's @pinned's @title")  // expect-not: HOME
-        let(subjectOf, "the @subject of the ticket whose @id is @chosenTicket, or '' when there is none")  // expect: SPELLING
-        let(customerName, "@chosenTicket's @customer's @name, or '(none)' when there is none")
+        let("dutchBooks", "the @books whose @author's @country is 'NL'")
+        let("wrongKey", "the @books whose @author's @country is 7")  // expect: TYPE
+        let("byline", "@chosenBook's @author's @country's @name, or 'unknown' when there is none")
+        let("bareByline", "@chosenBook's @author's @name")  // expect-not: NOTHING
+        let("subjects", "@comments's @ticket's @subject")
+        let("pinnedTitle", "the @title of the book whose @id is @chosenBook's @id, or '' when there is none")
+        let("shelfTitle", List(Text), "@shelves's @book's @title")  // expect: HOME
+        let("pinnedTitles", "@shelves's @pinned's @title")  // expect-not: HOME
+        let("subjectOf", "the @subject of the ticket whose @id is @chosenTicket, or '' when there is none")  // expect: SPELLING
+        let("customerName", "@chosenTicket's @customer's @name, or '(none)' when there is none")
     }
 
     screen {
-        list(comments, of = Comment) {
-            text(about, is = "\"on {its @ticket's @subject, or \"a removed ticket\" when there is none}\"")
-            text(bare, is = "its @ticket's @subject")  // expect: NOTHING
-            text(nope, is = "its @ticket's @body, or '' when there is none")  // expect: UNKNOWN_NAME
-            text(other, is = "the @subject of its @ticket, or '(removed)' when there is none")  // expect-not: NOTHING
-            button(close, "Close")
-            button(closeBad, "Close")
-            button(check, "Check")
-            button(look, "Look")
+        list("comments", of = Comment) {
+            text("about", is = "\"on {its @ticket's @subject, or \"a removed ticket\" when there is none}\"")
+            text("bare", is = "its @ticket's @subject")  // expect: NOTHING
+            text("nope", is = "its @ticket's @body, or '' when there is none")  // expect: UNKNOWN_NAME
+            text("other", is = "the @subject of its @ticket, or '(removed)' when there is none")  // expect-not: NOTHING
+            button("close", "Close")
+            button("closeBad", "Close")
+            button("check", "Check")
+            button("look", "Look")
         }
-        button(pick, "Pick")
+        button("pick", "Pick")
     }
 
     on(click, close) {
@@ -137,7 +137,7 @@ app(RefNav) {
     }
 
     on(click, pick) {
-        forEach(c, in = comments) {
+        forEach("c", in = comments) {
             step("set @draft to @c's @ticket's @subject, or '' when there is none")
             if("@c's @ticket is @chosenComment") {  // expect: TYPE
                 stop

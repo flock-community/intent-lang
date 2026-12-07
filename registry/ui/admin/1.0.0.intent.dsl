@@ -1,4 +1,4 @@
-bundle(ui.admin) {
+bundle("ui.admin") {
     purpose("A calm, modern admin look for internal tools.")
     language(2)
 
@@ -14,6 +14,6 @@ bundle(ui.admin) {
         density(comfortable)
     }
 
-    component(StatCard, "A small uppercase muted label above a large semibold number.", as = card)
-    component(EmptyState, "The title semibold, the hint as one line of muted text.", as = empty)
+    component("StatCard", "A small uppercase muted label above a large semibold number.", as = card)
+    component("EmptyState", "The title semibold, the hint as one line of muted text.", as = empty)
 }

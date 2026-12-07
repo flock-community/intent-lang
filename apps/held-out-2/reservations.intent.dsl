@@ -1,4 +1,4 @@
-app(Reservations) {
+app("Reservations") {
     purpose("Tonight's reservations for a small restaurant with 8 tables of 2, 4 or 6 seats.")
     purpose("Staff book a party into a fixed time slot; the system gives the smallest free table that fits.")
     purpose("A reservation holds its table for its own slot and the next one. Staff can cancel and mark arrivals.")
@@ -7,33 +7,33 @@ app(Reservations) {
     import(ui.admin)
     import(std.feedback)
 
-    component(StatusPill, "Tinted per value: Booked in brand, Arrived in success.", as = badge)
-    component(BoardCard, "The section title as a small semibold heading at the top, above its content.", as = card)
+    component("StatusPill", "Tinted per value: Booked in brand, Arrived in success.", as = badge)
+    component("BoardCard", "The section title as a small semibold heading at the top, above its content.", as = card)
 
-    choice(Status, Booked, Arrived)
+    choice("Status", Booked, Arrived)
 
-    record(DiningTable) {
-        has(number, Int)
-        has(seats, Int)
+    record("DiningTable") {
+        has("number", Int)
+        has("seats", Int)
     }
 
-    record(Slot) {
-        has(label, Text)  // the start time as shown, e.g. "19:00"
-        has(position, Int)  // 1 for the first slot of the evening, 7 for the last
+    record("Slot") {
+        has("label", Text)  // the start time as shown, e.g. "19:00"
+        has("position", Int)  // 1 for the first slot of the evening, 7 for the last
     }
 
-    record(Reservation) {
-        has(id, Int)
-        has(guest, Text)
-        has(phone, Text)
-        has(party, Int)  // number of guests (covers)
-        has(time, Text)  // the label of its slot
-        has(tableNo, Int)  // the number of its table
-        has(status, Status, Booked)
+    record("Reservation") {
+        has("id", Int)
+        has("guest", Text)
+        has("phone", Text)
+        has("party", Int)  // number of guests (covers)
+        has("time", Text)  // the label of its slot
+        has("tableNo", Int)  // the number of its table
+        has("status", Status, Booked)
     }
 
     state {
-        has(tables, List(DiningTable)) {
+        has("tables", List(DiningTable)) {
             columns(number, seats)
             row(1, 2)
             row(2, 2)
@@ -44,7 +44,7 @@ app(Reservations) {
             row(7, 6)
             row(8, 6)
         }
-        has(slots, List(Slot)) {
+        has("slots", List(Slot)) {
             columns(label, position)
             row("18:00", 1)
             row("18:30", 2)
@@ -54,7 +54,7 @@ app(Reservations) {
             row("20:30", 6)
             row("21:00", 7)
         }
-        has(reservations, List(Reservation)) {
+        has("reservations", List(Reservation)) {
             columns(id, guest, phone, party, time, tableNo, status)
             row(1, "Mulder", "06 1234 5601", 5, "20:00", 7, Booked)
             row(2, "Jansen", "06 1234 5602", 2, "18:00", 1, Arrived)
@@ -64,87 +64,87 @@ app(Reservations) {
             row(6, "Visser", "06 1234 5606", 3, "19:00", 5, Booked)
             row(7, "Meijer", "06 1234 5607", 2, "20:30", 1, Booked)
         }
-        has(nextId, Int, 8)  // the id the next reservation gets
-        has(guestName, Text, "")
-        has(phoneNumber, Text, "")
-        has(partyText, Text, "")
-        has(slotChoice, Maybe(Text), nothing)  // the label of the chosen slot; nothing until one is chosen
+        has("nextId", Int, 8)  // the id the next reservation gets
+        has("guestName", Text, "")
+        has("phoneNumber", Text, "")
+        has("partyText", Text, "")
+        has("slotChoice", Maybe(Text), nothing)  // the label of the chosen slot; nothing until one is chosen
     }
 
     derive {
-        let(partySize, "@partyText read as a whole number")
-        let(cleanName, "@guestName trimmed")
-        let(cleanPhone, "@phoneNumber trimmed")
-        let(bestTable, "among the @tables with at least @partySize @seats that are free at the slot labelled @slotChoice and also free at the slot right after it (when there is one), the @number of the one with the fewest @seats, the lowest @number on ties; 0 when there is no such table")
-        let(sorted, "the @reservations ordered by the @position of the slot labelled with their @time, earliest first, then by @tableNo, lowest first")
-        let(covers, "the sum of the @party of all @reservations")
-        let(reservationCount, "the number of @reservations")
-        let(arrivedCovers, "the sum of the @party of the @reservations whose @status is @Arrived")
-        let(conflicts, "the number of @reservations that hold their table at a slot where another reservation also holds it, plus the number of @reservations whose @party is more than the @seats of their table")
+        let("partySize", "@partyText read as a whole number")
+        let("cleanName", "@guestName trimmed")
+        let("cleanPhone", "@phoneNumber trimmed")
+        let("bestTable", "among the @tables with at least @partySize @seats that are free at the slot labelled @slotChoice and also free at the slot right after it (when there is one), the @number of the one with the fewest @seats, the lowest @number on ties; 0 when there is no such table")
+        let("sorted", "the @reservations ordered by the @position of the slot labelled with their @time, earliest first, then by @tableNo, lowest first")
+        let("covers", "the sum of the @party of all @reservations")
+        let("reservationCount", "the number of @reservations")
+        let("arrivedCovers", "the sum of the @party of the @reservations whose @status is @Arrived")
+        let("conflicts", "the number of @reservations that hold their table at a slot where another reservation also holds it, plus the number of @reservations whose @party is more than the @seats of their table")
     }
 
     screen {
-        section(page, as = main) {
+        section("page", as = main) {
             heading("Tonight's service")
-            section(stats, as = grid) {
-                section(coversStat, as = StatCard) {
-                    text(coversLabel, "Covers booked")
-                    text(covers)
+            section("stats", as = grid) {
+                section("coversStat", as = StatCard) {
+                    text("coversLabel", "Covers booked")
+                    text("covers")
                 }
-                section(countStat, as = StatCard) {
-                    text(countLabel, "Reservations")
-                    text(reservationCount)
+                section("countStat", as = StatCard) {
+                    text("countLabel", "Reservations")
+                    text("reservationCount")
                 }
-                section(arrivedStat, as = StatCard) {
-                    text(arrivedLabel, "Guests arrived")
-                    text(arrivedCovers)
+                section("arrivedStat", as = StatCard) {
+                    text("arrivedLabel", "Guests arrived")
+                    text("arrivedCovers")
                 }
             }
-            text(conflictAlert, "{conflicts} reservations overlap or do not fit their table", as = alert) {
+            text("conflictAlert", "{conflicts} reservations overlap or do not fit their table", as = alert) {
                 visibleWhen("@conflicts is above 0")
             }
-            section(bookForm, "New reservation", as = BoardCard) {
-                section(bookFields, as = row) {
-                    field(guestName, "Guest name")
-                    field(phoneNumber, "Phone")
-                    field(partyText, "Party size")
-                    select(slotChoice, "Time", from = slots.label)
+            section("bookForm", "New reservation", as = BoardCard) {
+                section("bookFields", as = row) {
+                    field("guestName", "Guest name")
+                    field("phoneNumber", "Phone")
+                    field("partyText", "Party size")
+                    select("slotChoice", "Time", from = slots.label)
                 }
-                button(book, "Book table", as = primary)
+                button("book", "Book table", as = primary)
             }
-            section(board, as = row) {
+            section("board", as = row) {
                 look("The reservations card takes two thirds of the width, the free tables card one third; both start at the top.")
-                section(overview, "Reservations", as = BoardCard) {
-                    list(reservationsShown, of = Reservation, is = "@sorted", as = table) {
+                section("overview", "Reservations", as = BoardCard) {
+                    list("reservationsShown", of = Reservation, is = "@sorted", as = table) {
                         visibleWhen("@reservations is not empty")
-                        text(time)
-                        text(tableLabel, "Table {tableNo}")
-                        text(guest)
-                        text(phone, as = caption)
-                        text(partyLabel, "{party} guests")
-                        text(status, as = StatusPill)
-                        button(arrive, "Mark arrived", as = secondary) {
+                        text("time")
+                        text("tableLabel", "Table {tableNo}")
+                        text("guest")
+                        text("phone", as = caption)
+                        text("partyLabel", "{party} guests")
+                        text("status", as = StatusPill)
+                        button("arrive", "Mark arrived", as = secondary) {
                             enabledWhen("its @status is @Booked")
                         }
-                        button(cancel, "Cancel", as = ghost)
+                        button("cancel", "Cancel", as = ghost)
                     }
-                    section(noReservations, as = EmptyState) {
+                    section("noReservations", as = EmptyState) {
                         visibleWhen("@reservations is empty")
-                        text(emptyTitle, "No reservations tonight")
-                        text(emptyHint, "New bookings appear here, sorted by time.")
+                        text("emptyTitle", "No reservations tonight")
+                        text("emptyHint", "New bookings appear here, sorted by time.")
                     }
                 }
-                section(availability, "Free tables per slot", as = BoardCard) {
-                    list(slotGrid, of = Slot, is = "@slots", as = table) {
-                        text(label)
-                        text(freeTables, is = "the @tables free at this slot as 'T' followed by the @number, lowest @number first, joined with ', '; 'None' when no table is free")
-                        text(freeCount, is = "'N free', where N is the number of @tables free at this slot", as = badge)
+                section("availability", "Free tables per slot", as = BoardCard) {
+                    list("slotGrid", of = Slot, is = "@slots", as = table) {
+                        text("label")
+                        text("freeTables", is = "the @tables free at this slot as 'T' followed by the @number, lowest @number first, joined with ', '; 'None' when no table is free")
+                        text("freeCount", is = "'N free', where N is the number of @tables free at this slot", as = badge)
                     }
-                    text(availabilityHint, "A new booking also needs its table free for the next slot.", as = caption)
+                    text("availabilityHint", "A new booking also needs its table free for the next slot.", as = caption)
                 }
             }
         }
-        use(toast, Toast)
+        use("toast", Toast)
     }
 
     on(click, book) {
@@ -366,7 +366,7 @@ app(Reservations) {
         see(toast.message, "Choose a time slot")
         see(reservationsShown, rows = 7)
         see(covers, 24)
-        click(toast.dismiss)
+        click(toast, part = "dismiss")
         see(toast.message, hidden)
     }
 

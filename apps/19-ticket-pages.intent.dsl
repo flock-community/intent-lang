@@ -1,42 +1,42 @@
-app(TicketPages) {
+app("TicketPages") {
     purpose("Tickets on two pages: a list, and one page per ticket with its own address.")
     language(2)
-    choice(Status, Open, Solved)
+    choice("Status", Open, Solved)
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, Text)
-        has(status, Status)
+    record("Ticket") {
+        has("id", Int)
+        has("subject", Text)
+        has("status", Status)
     }
 
     state {
-        has(tickets, List(Ticket)) {
+        has("tickets", List(Ticket)) {
             columns(id, subject, status)
             row(1, "Printer on fire", Open)
             row(2, "Invoice shows wrong VAT", Open)
             row(3, "Dark mode", Solved)
         }
-        has(visits, Int, 0)  // how often a ticket page was opened
+        has("visits", Int, 0)  // how often a ticket page was opened
     }
 
-    screen(list, "/") {
-        text(openCount, "{the number of @tickets that are @Open} open")
-        list(tickets, of = Ticket) {
-            text(subject)
-            text(status)
-            button(open, "Open")
+    screen("list", "/") {
+        text("openCount", "{the number of @tickets that are @Open} open")
+        list("tickets", of = Ticket) {
+            text("subject")
+            text("status")
+            button("open", "Open")
         }
     }
 
-    screen(ticket, "/tickets/{id}") {
-        path(id, Int)
-        text(title, is = "\"#{@id} {the @subject of the ticket whose @id is @id, or \"No such ticket\" when there is none}\"")
-        text(state, is = "'{the @status of the ticket whose @id is @id, or '\" when there is none}\"")
-        text(seen, "Ticket pages opened: {@visits}")
-        button(solve, "Solve") {
+    screen("ticket", "/tickets/{id}") {
+        path("id", Int)
+        text("title", is = "\"#{@id} {the @subject of the ticket whose @id is @id, or \"No such ticket\" when there is none}\"")
+        text("state", is = "'{the @status of the ticket whose @id is @id, or '\" when there is none}\"")
+        text("seen", "Ticket pages opened: {@visits}")
+        button("solve", "Solve") {
             enabledWhen("there is a ticket whose @id is @id and that ticket is @Open")
         }
-        button(back, "Back")
+        button("back", "Back")
     }
 
     on(click, open) {
@@ -54,7 +54,7 @@ app(TicketPages) {
         step("go back")
     }
 
-    on(open, ticket) {
+    on(open, of = ticket) {
         step("increase @visits by 1")
     }
 

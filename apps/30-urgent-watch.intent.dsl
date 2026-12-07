@@ -1,4 +1,4 @@
-app(UrgentWatch) {
+app("UrgentWatch") {
     purpose("A headless job: it watches alerts and, for every urgent one, tells the on-call person by raising an info alert.")
     language(2)
     profile(job)
@@ -9,12 +9,12 @@ app(UrgentWatch) {
     }
 
     state {
-        stored(passedOn, Int, 0)
-        has(told, List(Text), listOf())
-        has(problem, Text, "")
+        stored("passedOn", Int, 0)
+        has("told", List(Text), listOf())
+        has("problem", Text, "")
     }
 
-    on(event, alerts.alertRaised) {
+    on(event, of = alerts.alertRaised) {
         if("its body's @level is @Urgent") {
             step("increase @passedOn by 1")
             step("add its body's @text to the end of @told")
@@ -22,7 +22,7 @@ app(UrgentWatch) {
         }
     }
 
-    on(answer, alerts.raise) {
+    on(answer, of = alerts.raise) {
         if("its status is 201") {
             step("clear @problem")
         }

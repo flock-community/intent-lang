@@ -1,4 +1,4 @@
-app(AlertsUi) {
+app("AlertsUi") {
     purpose("Raise an alert with a level and see every alert, also those others raise.")
     purpose("The service names the levels in lower case on the wire; the screen shows them as the spec names them.")
     language(2)
@@ -9,22 +9,22 @@ app(AlertsUi) {
     }
 
     state {
-        has(rows, List(Alert), listOf())
-        has(draft, Text, "")
-        has(chosen, Level, Info)
-        has(urgentOnly, Bool, false)
+        has("rows", List(Alert), listOf())
+        has("draft", Text, "")
+        has("chosen", Level, Info)
+        has("urgentOnly", Bool, false)
     }
 
     screen {
-        field(draft, "Alert")
-        select(chosen)
-        button(raise, "Raise") {
+        field("draft", "Alert")
+        select("chosen")
+        button("raise", "Raise") {
             enabledWhen("@draft is not blank")
         }
-        checkbox(urgentOnly, "Only urgent")
-        list(rows, of = Alert) {
-            text(text)
-            text(level)
+        checkbox("urgentOnly", "Only urgent")
+        list("rows", of = Alert) {
+            text("text")
+            text("level")
         }
     }
 
@@ -41,7 +41,7 @@ app(AlertsUi) {
         }
     }
 
-    on(answer, alerts.listAlerts) {
+    on(answer, of = alerts.listAlerts) {
         if("its status is 200") {
             step("set @rows to its body")
         }
@@ -51,13 +51,13 @@ app(AlertsUi) {
         step("call @alerts.raise with @text = @draft and @level = @chosen")
     }
 
-    on(answer, alerts.raise) {
+    on(answer, of = alerts.raise) {
         if("its status is 201") {
             step("clear @draft")
         }
     }
 
-    on(event, alerts.alertRaised) {
+    on(event, of = alerts.alertRaised) {
         if("no row in @rows has its body's @id") {
             step("add its body to the end of @rows")
         }

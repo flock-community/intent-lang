@@ -1,4 +1,4 @@
-app(RaffleApi) {
+app("RaffleApi") {
     purpose("The prize draw's entries over HTTP: anyone enters by name and gets a ticket code no other entry holds. An entry can be withdrawn, and an id is never handed out twice.")
     language(2)
 
@@ -7,22 +7,22 @@ app(RaffleApi) {
     examplesStartAt("2026-10-01 09:00")
 
     state {
-        stored(entries, List(Entry)) {
+        stored("entries", List(Entry)) {
             columns(id, name, code, enteredOn)
             row(1, "Ann", "K7MQ2R", date("2026-09-30"))
         }
-        stored(nextId, Int, 2)  // the id the next entry gets; never goes down, so a withdrawn entry's id is not reused
+        stored("nextId", Int, 2)  // the id the next entry gets; never goes down, so a withdrawn entry's id is not reused
     }
 
     derive {
-        let(freeCode, "a random @TicketCode not among the @code of @entries")
+        let("freeCode", "a random @TicketCode not among the @code of @entries")
     }
 
-    endpoint(listEntries) {
+    endpoint("listEntries") {
         answer("200 with @entries")
     }
 
-    endpoint(enter) {
+    endpoint("enter") {
         if("@name, trimmed, is blank") {
             answer("400 'A name is required'")
         }
@@ -34,7 +34,7 @@ app(RaffleApi) {
         answer("201 with the new entry")
     }
 
-    endpoint(withdraw) {
+    endpoint("withdraw") {
         if("that entry does not exist") {
             answer("404 'No such entry'")
         }
@@ -77,7 +77,7 @@ app(RaffleApi) {
         see(enter.body.id, 2)
         call(listEntries)
         see(listEntries.body, rows = 1)
-        see(listEntries.`body[1]`.name, "Dee")
+        see(listEntries.body[1].name, "Dee")
     }
 
     example("withdrawing an entry that is not there") {

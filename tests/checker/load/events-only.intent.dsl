@@ -1,4 +1,4 @@
-app(EventsOnly) {
+app("EventsOnly") {
     purpose("`only` covers events too: handling one it does not list is undeclared. A value from a bundle this file does not import is an import error.")
     language(2)
 
@@ -7,23 +7,23 @@ app(EventsOnly) {
     }
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(count)
-        button(send, "Send")
+        text("count")
+        button("send", "Send")
     }
 
     on(click, send) {
         step("call @alerts.raise with @text = 'Disk full' and @level = @Urgent")  // expect: IMPORT
     }
 
-    on(answer, alerts.raise) {
+    on(answer, of = alerts.raise) {
         step("increase @count by 1")
     }
 
-    on(event, alerts.alertRaised) {
+    on(event, of = alerts.alertRaised) {
         step("increase @count by 1")
     }
 

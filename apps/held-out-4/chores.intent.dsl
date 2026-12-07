@@ -1,4 +1,4 @@
-app(Chores) {
+app("Chores") {
     purpose("The household's chores on one screen: whose turn it is, what is overdue, each chore's checklist, and who did what when.")
     purpose("Only the person a chore is assigned to can tick its checklist and mark it done; the service refuses everyone else, and the screen shows why.")
     language(2)
@@ -21,73 +21,73 @@ app(Chores) {
         density(comfortable)
     }
 
-    choice(ChoreFilter, AllChores("All"), OverdueOnly("Overdue"), MineOnly("Mine"), UnassignedOnly("Unassigned"))
+    choice("ChoreFilter", AllChores("All"), OverdueOnly("Overdue"), MineOnly("Mine"), UnassignedOnly("Unassigned"))
 
     state {
-        has(keyDraft, Text, "")
-        stored(apiKey, Text, "")  // the key of the person signed in on this device
-        has(me, Maybe(Text), nothing)  // who the service says the key belongs to
-        has(rows, List(Chore), listOf())  // the chores, as the service lists them: earliest due first
-        has(history, List(Completion), listOf())  // who did what when, newest first
-        has(filter, ChoreFilter, AllChores)
-        has(problem, Maybe(Text), nothing)  // the last refusal or failure, as the service worded it
+        has("keyDraft", Text, "")
+        stored("apiKey", Text, "")  // the key of the person signed in on this device
+        has("me", Maybe(Text), nothing)  // who the service says the key belongs to
+        has("rows", List(Chore), listOf())  // the chores, as the service lists them: earliest due first
+        has("history", List(Completion), listOf())  // who did what when, newest first
+        has("filter", ChoreFilter, AllChores)
+        has("problem", Maybe(Text), nothing)  // the last refusal or failure, as the service worded it
     }
 
     derive {
-        let(overdue, "the @rows whose @due is before @today")
-        let(mine, "the @rows whose @assignee is @me")
-        let(unassigned, "the @rows whose @assignee is nothing")
-        let(shown, "@overdue when @filter is @OverdueOnly; @mine when @filter is @MineOnly; @unassigned when @filter is @UnassignedOnly; @rows when @filter is @AllChores")
+        let("overdue", "the @rows whose @due is before @today")
+        let("mine", "the @rows whose @assignee is @me")
+        let("unassigned", "the @rows whose @assignee is nothing")
+        let("shown", "@overdue when @filter is @OverdueOnly; @mine when @filter is @MineOnly; @unassigned when @filter is @UnassignedOnly; @rows when @filter is @AllChores")
     }
 
     screen {
-        section(top, as = header) {
+        section("top", as = header) {
             heading("Chores", as = title)
-            text(whoami, "Signed in as {@me}") {
+            text("whoami", "Signed in as {@me}") {
                 visibleWhen("there is a @me")
             }
-            button(signOut, "Sign out", as = ghost) {
+            button("signOut", "Sign out", as = ghost) {
                 visibleWhen("there is a @me")
             }
         }
-        section(signIn, as = card) {
+        section("signIn", as = card) {
             visibleWhen("there is no @me")
-            field(keyDraft, "Your key", as = password)
-            button(signInButton, "Sign in", as = primary) {
+            field("keyDraft", "Your key", as = password)
+            button("signInButton", "Sign in", as = primary) {
                 enabledWhen("@keyDraft is not blank")
             }
         }
-        text(problem, as = alert) {
+        text("problem", as = alert) {
             visibleWhen("there is a @problem")
         }
-        section(board, as = main) {
+        section("board", as = main) {
             visibleWhen("there is a @me")
-            text(overdueCount, "{the number of @overdue} overdue", as = badge)
-            select(filter, as = tabs)
-            list(shown, of = Chore, as = cards) {
-                text(title)
-                text(due, is = "'Overdue since {its @due as a date}' when its @due is before @today; 'Due today' when its @due is @today, otherwise 'Due {its @due as a date}'", as = badge)
-                text(turn, is = "\"Turn: {its @assignee, or \"nobody yet\" when there is none}\"")
-                text(next, "Next: {the next in turn after its @assignee in its @rotation}") {
+            text("overdueCount", "{the number of @overdue} overdue", as = badge)
+            select("filter", as = tabs)
+            list("shown", of = Chore, as = cards) {
+                text("title")
+                text("due", is = "'Overdue since {its @due as a date}' when its @due is before @today; 'Due today' when its @due is @today, otherwise 'Due {its @due as a date}'", as = badge)
+                text("turn", is = "\"Turn: {its @assignee, or \"nobody yet\" when there is none}\"")
+                text("next", "Next: {the next in turn after its @assignee in its @rotation}") {
                     visibleWhen("there is an @assignee")
                 }
-                list(items, of = Item) {
-                    text(mark, is = "'✓' when its @done is true, otherwise '○'")
-                    text(label)
-                    button(tick, "Tick", as = ghost)
+                list("items", of = Item) {
+                    text("mark", is = "'✓' when its @done is true, otherwise '○'")
+                    text("label")
+                    button("tick", "Tick", as = ghost)
                 }
-                button(pick, "Pick someone at random", as = secondary) {
+                button("pick", "Pick someone at random", as = secondary) {
                     visibleWhen("there is no @assignee")
                 }
-                button(done, "Done", as = primary) {
+                button("done", "Done", as = primary) {
                     visibleWhen("there is an @assignee")
                 }
             }
-            section(log, as = card) {
+            section("log", as = card) {
                 heading("History", as = subtitle)
-                list(history, of = Completion, as = timeline) {
-                    text(entry, "{who} did {title}")
-                    text(doneAt, "{its @at as a moment}", as = caption)
+                list("history", of = Completion, as = timeline) {
+                    text("entry", "{who} did {title}")
+                    text("doneAt", "{its @at as a moment}", as = caption)
                 }
             }
         }
@@ -123,7 +123,7 @@ app(Chores) {
         step("set @filter to @AllChores")
     }
 
-    on(answer, chores.me) {
+    on(answer, of = chores.me) {
         if("its status is 200") {
             step("set @me to its body's @who")
         }
@@ -133,7 +133,7 @@ app(Chores) {
         }
     }
 
-    on(answer, chores.listChores) {
+    on(answer, of = chores.listChores) {
         if("its status is 200") {
             step("set @rows to its body")
         }
@@ -143,7 +143,7 @@ app(Chores) {
         }
     }
 
-    on(answer, chores.listHistory) {
+    on(answer, of = chores.listHistory) {
         if("its status is 200") {
             step("set @history to its body")
         }
@@ -158,7 +158,7 @@ app(Chores) {
         step("call @chores.markDone with @id = that chore's @id")
     }
 
-    on(answer, chores.markDone) {
+    on(answer, of = chores.markDone) {
         if("its status is 200") {
             step("set @problem to nothing")
         }
@@ -172,7 +172,7 @@ app(Chores) {
         step("call @chores.tickItem with @id = that chore's @id and @item = that item's @id")
     }
 
-    on(answer, chores.tickItem) {
+    on(answer, of = chores.tickItem) {
         if("its status is 200") {
             step("set @problem to nothing")
         }
@@ -186,7 +186,7 @@ app(Chores) {
         step("call @chores.pickSomeone with @id = that chore's @id")
     }
 
-    on(answer, chores.pickSomeone) {
+    on(answer, of = chores.pickSomeone) {
         if("its status is 200") {
             step("set @problem to nothing")
         }
@@ -196,11 +196,11 @@ app(Chores) {
     }
 
     // The service announces every change to everyone in the household; the lists are reloaded here, in one place.
-    on(event, chores.choreDone) {
+    on(event, of = chores.choreDone) {
         step("call @chores.listHistory")
     }
 
-    on(event, chores.choreChanged) {
+    on(event, of = chores.choreChanged) {
         step("call @chores.listChores")
     }
 

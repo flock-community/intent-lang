@@ -4,12 +4,12 @@
 // diagnostic, source map and trace keeps the line of the spec. Those lines are never shown.
 import type { Diagnostic } from "../ast.ts";
 import { checkSchema, parseDsl, type DslArgument, type DslCall, type DslValue } from "./syntax.ts";
-import { FAULTS, ROOTS, SCHEMA, STATES, USAGE } from "./schema.ts";
+import { FAULTS, NAMED, ROOTS, SCHEMA, STATES, USAGE } from "./schema.ts";
 
 /** The versions of the language (`language(2)`), and the version line each has in the compiler's own lines. */
 export const CORE_LANGUAGE: Record<string, string> = { "2": "1.1" };
 
-/** Is this text a spec? Its first statement is a root keyword with its name in parentheses: `app(Counter) {`. */
+/** Is this text a spec? Its first statement is a root keyword with its name in parentheses: `app("Counter") {`. */
 export function isDsl(src: string): boolean {
   return new RegExp(`^(?:\\s|//[^\\n]*|/\\*[\\s\\S]*?\\*/)*(?:${ROOTS.join("|")})\\s*\\(`).test(src);
 }
@@ -48,6 +48,8 @@ export function sentenceToCore(s: string): string {
 }
 
 const UPPER = /^[A-Z][A-Za-z0-9]*$/;
+/** What a declared name may be: `add`, `Ticket`, `std.list`. */
+const NAME = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 
 export function lower(src: string): { text: string; diagnostics: Diagnostic[]; fatal: boolean; columns: Map<number, number> } {
   const file = parseDsl(src);
@@ -62,8 +64,17 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
   // The statements the schema does not allow are not lowered: one mistake, one error.
   const refused = new Set<number>();
   for (const p of checkSchema(file, SCHEMA)) {
-    err(p, p.message.replace(/'([^']*)'/g, "`$1`"));
-    if (p.code !== "missing-keyword" && p.code !== "repeated-keyword") refused.add(p.range.start.offset);
+    const message = p.message.replace(/'([^']*)'/g, "`$1`").replace(NAMED.join(" or "), "element");
+    // A reference that points at nothing, or at more than one statement, and a name that is given twice: the
+    // statement is still read, so that what follows from it is not reported as well.
+    if (p.code === "duplicate-name") err(p, `${message}: a name is of one ${/ a (\w+)$/.exec(message)?.[1] ?? "statement"} in a file`, "DUPLICATE");
+    else if (p.code === "unresolved-reference" || p.code === "ambiguous-reference")
+      err(p, p.code === "unresolved-reference" && /^Unknown (element|field|select|checkbox) /.test(message) ? `${message.replace(/\. Declared: .*$/, "")}: this file declares no such ${/^Unknown (\w+)/.exec(message)![1]}. One of a component, or of the app this one extends, is named in \`part =\`, as in \`click(pager, part = "next")\`` : message.replace(/\. Give each a name of its own, or write which one it is: .*$/, ": give each a name of its own"), "UNKNOWN_NAME");
+    else {
+      const call = p.statement && file.text.slice(p.statement.start.offset).match(/^[A-Za-z_]\w*/)?.[0];
+      err(p, call && Object.hasOwn(USAGE, call) ? `${message.replace(/: write "([^"]*)"$/, ": write `\"$1\"`")}: expected \`${USAGE[call]}\`` : message);
+      if (p.code !== "missing-keyword" && p.code !== "repeated-keyword") refused.add((p.statement ?? p.range).start.offset);
+    }
   }
   const ok = (s: DslValue): s is DslCall => s.kind === "call" && !refused.has(s.range.start.offset) && !(s.block && refused.has(s.block.range.start.offset));
 
@@ -136,11 +147,27 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
   }
 
   /** A name, plain or with dots (`pager.next`, `std.list`); a part that is not a name stands between backticks. */
+  const dotted = (v: DslValue): string | undefined => {
+    if (v.kind === "name") return v.index === null ? v.name : `${v.name}[${v.index}]`;
+    if (v.kind !== "qualified") return undefined;
+    const [left, right] = [dotted(v.receiver), dotted(v.selector)];
+    return left === undefined || right === undefined ? undefined : `${left}.${right}`;
+  };
+  /** A name the statement refers to, plain or with dots (`pager.next`, `std.list`, `audit[1].caller`); a part that is not a name stands between backticks. */
   const name = (v: DslValue | undefined, a: Args, what = "a name"): string | undefined => {
     if (!v) return undefined;
-    if (v.kind === "name") return v.name;
-    if (v.kind === "qualified" && v.path !== null) return v.path;
+    const n = dotted(v);
+    if (n !== undefined) return n;
+    if (v.kind === "string" && NAME.test(v.value)) return a.fail(v, `\`${v.source}\` refers to something, so it stands without quotes: \`${v.value}\``);
     return a.fail(v, `\`${v.source}\` is not ${what}`);
+  };
+  /** The name a statement gives what it declares: a string, `"add"` or `"std.list"`. */
+  const declared = (v: DslValue | undefined, a: Args, what = "a name"): string | undefined => {
+    if (!v) return undefined;
+    if (v.kind === "string" && NAME.test(v.value)) return v.value;
+    const n = v.kind === "string" ? undefined : dotted(v);
+    if (n !== undefined) return a.fail(v, `the name a statement declares stands between quotes: \`"${n}"\``);
+    return a.fail(v, `\`${v.source}\` is not ${what} (letters and digits between quotes, as in \`"add"\`)`);
   };
   const str = (v: DslValue | undefined, a: Args, what = "a text"): string | undefined => {
     if (!v) return undefined;
@@ -218,6 +245,22 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     return a.fail(v, `\`${v.source}\` is not a value (a "text", a number, \`true\`, \`false\`, \`nothing\`, a choice value, \`date("2026-01-05")\`, \`listOf(…)\` or \`recordOf(field = …)\`)`);
   };
 
+  /**
+   * The element a step or a handler is about. One this file declares is referred to by its name: `click(add)`.
+   * One that is declared elsewhere is named by a text in `part =`: an element of a component behind a `use`
+   * (`click(pager, part = "next")`), or one of the app this one extends (`click(part = "export")`).
+   */
+  const target = (v: DslValue | undefined, a: Args, what: string, needed = true): string | undefined => {
+    const pv = a.opt("part");
+    const part = pv ? str(pv, a, "the name of an element") : undefined;
+    if (pv && part !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*(\[\d+\])?(\.[A-Za-z_][A-Za-z0-9_]*(\[\d+\])?)*$/.test(part)) return a.fail(pv, `\`${pv.source}\` is not the name of an element`);
+    if (!v && !pv) return needed ? a.fail(a.call, `\`${a.call.name}\` needs ${what}`) : undefined;
+    const el = v ? name(v, a, "an element") : undefined;
+    if ((v && el === undefined) || (pv && part === undefined)) return undefined;
+    if (el !== undefined && el.includes(".")) return a.fail(v, `an element of a component is named in \`part =\`: \`${el.slice(0, el.indexOf("."))}, part = "${el.slice(el.indexOf(".") + 1)}"\``);
+    return [el, part].filter((x) => x !== undefined).join(".");
+  };
+
   const kids = (s: DslCall) => (s.block?.statements ?? []).filter(ok);
 
   // ---------------------------------------------------------------- tables, bindings, fields
@@ -247,26 +290,26 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     if (!values.length) a.fail(s, "`set` needs a value");
     if (n !== undefined && a.done() && values.every((x) => x !== undefined)) emit(s, indent, `${n} = ${values.join(", ")}`);
   };
-  /** `has(name, Type, default)`, with `key`, `stored` or `param` before it in the compiler's lines. */
+  /** `has("name", Type, default)`, with `key`, `stored` or `param` before it in the compiler's lines. */
   const field = (s: DslCall, indent: number, prefix = "", needsDefault = false) => {
     const a = new Args(s);
-    const n = name(a.need("a name"), a);
+    const n = declared(a.need("a name"), a);
     const t = type(a.need("a type"), a);
     const d = s.block ? "table" : lit(a.next(), a);
     if (needsDefault && d === undefined && !a.bad) return void err(s, `a value of the state needs a default: \`${s.name}(${n}, ${s.arguments[1]?.value.source}, …)\``);
     if (n !== undefined && t !== undefined && a.done()) emit(s, indent, `${prefix}${n}: ${t}${d !== undefined ? ` = ${d}` : ""}`);
     if (s.block) table(s, indent + 1);
   };
-  /** `path(id, Int)`, `provides(caller, Text)`, `event(created, Ticket)`: a name and its type. */
+  /** `path("id", Int)`, `provides("caller", Text)`, `event("created", Ticket)`: a name and its type. */
   const typed = (s: DslCall, indent: number, prefix: string) => {
     const a = new Args(s);
-    const n = name(a.need("a name"), a);
+    const n = declared(a.need("a name"), a);
     const t = type(a.need("a type"), a);
     if (n !== undefined && t !== undefined && a.done()) emit(s, indent, `${prefix}${n}: ${t}`);
   };
   const param = (s: DslCall, indent: number) => {
     const a = new Args(s);
-    const n = name(a.need("a name"), a);
+    const n = declared(a.need("a name"), a);
     const tv = a.next();
     const t = tv ? type(tv, a) : undefined;
     const doc = str(a.opt("doc"), a);
@@ -289,7 +332,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       case "else": if (a.done()) emit(s, indent, "else"); break;
       case "stop": if (a.done()) emit(s, indent, "stop"); break;
       case "forEach": {
-        const x = name(a.need("the name of one item"), a);
+        const x = declared(a.need("the name of one item"), a);
         const lv = a.opt("in");
         const list = !lv ? a.fail(s, "`forEach` needs `in =`, the list") : lv.kind === "string" ? sentenceToCore(lv.value) : `@${name(lv, a)}`;
         const whose = a.opt("whose");
@@ -324,22 +367,22 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     switch (s.name) {
       case "type": {
         const text = str(a.need("the text to type"), a);
-        const into = name(a.opt("into") ?? a.fail(s, "`type` needs `into =`, the field"), a);
+        const into = target(a.opt("into"), a, "`into =`, the field");
         return out_(text !== undefined && into !== undefined ? `type ${q(text)} into ${into}${rows(a)}` : undefined);
       }
       case "click": case "toggle": {
-        const target = name(a.need("an element"), a);
-        return out_(target !== undefined ? `${s.name} ${target}${rows(a)}` : undefined);
+        const el = target(a.next(), a, "an element");
+        return out_(el !== undefined ? `${s.name} ${el}${rows(a)}` : undefined);
       }
       case "choose": {
         const v = a.need("the value to choose");
         const value = v?.kind === "string" ? q(v.value) : name(v, a, "a value");
-        const target = name(a.opt("in") ?? a.fail(s, "`choose` needs `in =`, the select"), a);
-        return out_(value !== undefined && target !== undefined ? `choose ${value} in ${target}${rows(a)}` : undefined);
+        const el = target(a.opt("in"), a, "`in =`, the select");
+        return out_(value !== undefined && el !== undefined ? `choose ${value} in ${el}${rows(a)}` : undefined);
       }
       case "press": {
         const key = name(a.need("a key"), a);
-        return out_(key !== undefined ? `press ${key}${opt(name(a.opt("in"), a), (x) => ` in ${x}`)}` : undefined);
+        return out_(key !== undefined ? `press ${key}${opt(target(a.opt("in"), a, "", false), (x) => ` in ${x}`)}` : undefined);
       }
       case "open": return out_(opt(str(a.need("an address"), a), (x) => `open ${q(x)}`) || undefined);
       case "snapshot": return out_(opt(str(a.need("a name"), a), (x) => `snapshot ${q(x)}`) || undefined);
@@ -406,7 +449,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
             const n = name(inner.next(), a);
             const v = lit(inner.next(), a);
             if (n !== undefined && v !== undefined) args.push(`${o.name} ${n} = ${v}`);
-          } else a.fail(o, `\`${o.source}\` is not \`header(name, value)\`, \`query(name, value)\` or \`body(name, value)\``);
+          } else a.fail(o, `\`${o.source}\` is not \`header(name, value)\`, \`query("name", value)\` or \`body("name", value)\``);
         }
         return out_(method !== undefined && path !== undefined ? `request ${method} ${q(path)}${args.length ? ` with ${args.join(", ")}` : ""}` : undefined);
       }
@@ -483,7 +526,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       return n !== undefined ? ` as ${n}` : "";
     };
     if (s.name === "slot") {
-      const n = name(a.need("a name"), a);
+      const n = declared(a.need("a name"), a);
       const doc = a.next();
       const d = doc ? str(doc, a) : undefined;
       if (n !== undefined && a.done()) emit(s, indent, `${prefix}slot ${n}${d !== undefined ? ` ${q(d)}` : ""}`);
@@ -491,7 +534,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       return;
     }
     if (s.name === "use") {
-      const n = name(a.need("a name"), a);
+      const n = declared(a.need("a name"), a);
       const comp = name(a.need("a component"), a);
       if (n !== undefined && comp !== undefined && a.done()) emit(s, indent, `${prefix}use ${n} = ${comp}`);
       for (const c of kids(s)) {
@@ -506,7 +549,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       const label = str(a.need("its text"), a);
       text = label !== undefined ? `heading ${q(label)}` : undefined;
     } else {
-      const n = name(a.need("a name"), a);
+      const n = declared(a.need("a name"), a);
       const lv = a.next();
       const label = lv ? str(lv, a, s.name === "text" ? "a template" : "a label") : undefined;
       const iv = a.opt("is");
@@ -543,7 +586,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         return true;
       case "screen": {
         const nv = a.next();
-        const n = nv ? name(nv, a) : undefined;
+        const n = nv ? declared(nv, a) : undefined;
         const path = nv ? str(a.need("a path"), a) : undefined;
         if (a.done() && (!nv || (n !== undefined && path !== undefined))) emit(s, indent, nv ? `screen ${n} ${q(path!)}` : "screen");
         for (const c of kids(s)) c.name === "path" ? typed(c, indent + 1, "path ") : element(c, indent + 1);
@@ -551,9 +594,10 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       }
       case "on": {
         const verb = name(a.need("what happens (`click`, `type`, `tick`, …)"), a);
-        const tv = a.next();
-        const target = tv ? name(tv, a) : undefined;
-        if (verb !== undefined && a.done()) emit(s, indent, `${prefix}on ${verb}${target !== undefined ? ` ${target}` : ""}`);
+        // What it is about: an element (`on(click, add)`), or with `of =` an answer, an event or a screen.
+        const ov = a.opt("of");
+        const about = ov ? name(ov, a) : target(a.next(), a, "", false);
+        if (verb !== undefined && a.done()) emit(s, indent, `${prefix}on ${verb}${about !== undefined ? ` ${about}` : ""}`);
         for (const c of kids(s)) body(c, indent + 1);
         return true;
       }
@@ -582,10 +626,10 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     const text = sentence(a.rest(), a) ?? a.fail(s, "`rule` needs its sentence");
     if (text !== undefined && a.done()) emit(s, indent, `- ${text}`);
   };
-  /** `let(name, "sentence")`, or with its type: `let(total, Decimal, "the sum of …")`. */
+  /** `let("name", "sentence")`, or with its type: `let("total", Decimal, "the sum of …")`. */
   const derived = (s: DslCall, indent: number) => {
     const a = new Args(s);
-    const n = name(a.need("a name"), a);
+    const n = declared(a.need("a name"), a);
     const all = a.rest();
     const t = all.length && all[0].kind !== "string" ? type(all.shift(), a) : undefined;
     const text = sentence(all, a) ?? a.fail(s, "`let` needs its sentence");
@@ -593,7 +637,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
   };
   const component = (s: DslCall, indent: number, prefix = "") => {
     const a = new Args(s);
-    const n = name(a.need("a name"), a);
+    const n = declared(a.need("a name"), a);
     const lv = a.next();
     const look = lv ? str(lv, a, "a look") : undefined;
     const ov = a.opt("of");
@@ -639,7 +683,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         const first = s.arguments[0]?.value;
         // A file where a contract's name belongs: say where a contract lives.
         if (s.name === "implements" && first?.kind === "string") {
-          a.fail(s, "`implements` takes a contract's name, not a file: `implements(area.name)`. A contract lives in `lib/<area>/<name>.intent.dsl` and starts with `contract(area.name)`");
+          a.fail(s, "`implements` takes a contract's name, not a file: `implements(area.name)`. A contract lives in `lib/<area>/<name>.intent.dsl` and starts with `contract(\"area.name\")`");
           return;
         }
         const n = name(a.need("a name"), a);
@@ -678,7 +722,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         return;
       }
       case "behind": {
-        const alias = name(a.need("a name"), a);
+        const alias = declared(a.need("a name"), a);
         const layer = name(a.need("a layer"), a);
         say(alias !== undefined && layer !== undefined ? `layer ${alias} = ${layer}` : undefined);
         for (const c of kids(s)) binding(c, 1);
@@ -708,7 +752,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         return;
       case "event": return typed(s, 0, "event ");
       case "endpoint": {
-        const n = name(a.need("a name"), a);
+        const n = declared(a.need("a name"), a);
         const mv = a.next();
         const method = mv ? name(mv, a, "a method") : undefined;
         const path = mv ? str(a.need("a path"), a) : undefined;
@@ -729,13 +773,13 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         return;
       case "refined": return refined(s, a);
       case "record": {
-        const n = name(a.need("a name"), a);
+        const n = declared(a.need("a name"), a);
         say(n !== undefined ? `record ${n}` : undefined);
         for (const c of kids(s)) field(c, d + 1, c.name === "key" ? "key " : "");
         return;
       }
       case "choice": case "union": {
-        const n = name(a.need("a name"), a);
+        const n = declared(a.need("a name"), a);
         const by = s.name === "union" ? a.opt("by") : undefined;
         const tag = by ? name(by, a) : undefined;
         const values = a.rest().map((v) => {
@@ -782,7 +826,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         for (const c of kids(s)) binding(c, 1);
         return;
       case "function": {
-        const n = name(a.need("a name"), a);
+        const n = declared(a.need("a name"), a);
         const returns = type(a.need("the type it gives"), a);
         const params = a.others().map((p) => ({ name: p.name, type: type(p.value, a) }));
         return say(n !== undefined && returns !== undefined && params.every((p) => p.type !== undefined) ? `function ${n}(${params.map((p) => `${p.name}: ${p.type}`).join(", ")}): ${returns}` : undefined);
@@ -848,9 +892,9 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       default: return body(s, 1);
     }
   };
-  /** `refined(Email, Text, matching = "…")`: a base type with a rule. */
+  /** `refined("Email", Text, matching = "…")`: a base type with a rule. */
   const refined = (s: DslCall, a: Args) => {
-    const n = name(a.need("a name"), a);
+    const n = declared(a.need("a name"), a);
     const base = name(a.need("`Text`, `Int` or `Decimal`"), a);
     const mv = a.opt("matching");
     const [min, max, minLength, maxLength, count] = ["min", "max", "minLength", "maxLength", "count"].map((k) => ((v) => (v ? num(v, a) : undefined))(a.opt(k)));
@@ -877,7 +921,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       continue;
     }
     const a = new Args(root);
-    const n = name(a.need("its name"), a);
+    const n = declared(a.need("its name"), a);
     if (n !== undefined && a.done()) emit(root, 0, `${root.name} ${n}`);
     let header = true;
     for (const c of kids(root)) {

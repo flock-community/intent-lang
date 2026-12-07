@@ -1,4 +1,4 @@
-app(OnlyChecks) {
+app("OnlyChecks") {
     purpose("A manifest: `only` names what the app may use of an api, and the checker holds it to that.")
     language(2)
 
@@ -7,14 +7,14 @@ app(OnlyChecks) {
     uses(support.ticketsApi, as = tickets, only = listOf(listTickets, getTicket, closeAll))  // expect: UNKNOWN_NAME  # expect: UNDECLARED  # expect: UNUSED
 
     state {
-        has(rows, List(Ticket), listOf())
+        has("rows", List(Ticket), listOf())
     }
 
     screen {
-        button(reload, "Reload")
-        button(add, "Add")
-        list(rows, of = Ticket) {
-            text(subject)
+        button("reload", "Reload")
+        button("add", "Add")
+        list("rows", of = Ticket) {
+            text("subject")
         }
     }
 
@@ -22,7 +22,7 @@ app(OnlyChecks) {
         step("call @tickets.listTickets")
     }
 
-    on(answer, tickets.listTickets) {
+    on(answer, of = tickets.listTickets) {
         step("set @rows to its body")
     }
 
@@ -30,7 +30,7 @@ app(OnlyChecks) {
         step("call @tickets.createTicket with @subject = 'x'")
     }
 
-    on(answer, tickets.createTicket) {
+    on(answer, of = tickets.createTicket) {
         step("set @rows to the @rows")
     }
 }

@@ -70,7 +70,7 @@ function instantiate(app: App, comp: Component, use: Element, err: Err): Element
   for (const p of params.values()) {
     if (!values.has(p.name)) {
       if (p.default !== undefined) values.set(p.name, p.default);
-      else err(use.line, "BAD_BINDING", `\`use(${inst}, ${comp.name})\` needs a value for \`${p.name}\`${p.doc ? ` (${p.doc})` : ""}`);
+      else err(use.line, "BAD_BINDING", `\`use("${inst}", ${comp.name})\` needs a value for \`${p.name}\`${p.doc ? ` (${p.doc})` : ""}`);
     }
   }
   // 1.1: typed params. A param bound to a state or derived value of the app must have its type;
@@ -98,7 +98,7 @@ function instantiate(app: App, comp: Component, use: Element, err: Err): Element
     }
     for (const [h, x] of known) typeArgs.set(h, x!);
   }
-  for (const tp of comp.typeParams ?? []) if (!typeArgs.has(tp) && !broken && (broken = true)) err(use.line, "BAD_BINDING", `\`use(${inst}, ${comp.name})\` cannot tell what \`${tp}\` is: set a typed param to a state or derived value (\`set(${(comp.params ?? []).find((p) => p.type?.split(/\b/).includes(tp))?.name ?? "…"}, …)\`)`);
+  for (const tp of comp.typeParams ?? []) if (!typeArgs.has(tp) && !broken && (broken = true)) err(use.line, "BAD_BINDING", `\`use("${inst}", ${comp.name})\` cannot tell what \`${tp}\` is: set a typed param to a state or derived value (\`set(${(comp.params ?? []).find((p) => p.type?.split(/\b/).includes(tp))?.name ?? "…"}, …)\`)`);
   const subT = (t: Type): Type => (t.k === "Named" && typeArgs.has(t.name) ? { k: "Named", name: typeArgs.get(t.name)! } : "of" in t && t.of ? ({ ...t, of: subT(t.of) } as Type) : t);
   // 1.1: slots. The content a `use` gives each slot is the app's own: its names, handlers and look.
   const slotNames = new Set<string>();
@@ -169,7 +169,7 @@ function instantiate(app: App, comp: Component, use: Element, err: Err): Element
       const fill = use.fills?.[el.name];
       if (fill) return fill; // the app's elements, as the app wrote them
       if (el.children.length) return renameEls(el.children, inRow); // the slot's own content
-      err(use.line, "BAD_BINDING", `\`use(${inst}, ${comp.name})\` needs the content of slot \`${el.name}\`${el.note ? ` (${el.note})` : ""}: \`fill(${el.name}) { … }\``);
+      err(use.line, "BAD_BINDING", `\`use("${inst}", ${comp.name})\` needs the content of slot \`${el.name}\`${el.note ? ` (${el.note})` : ""}: \`fill(${el.name}) { … }\``);
       return [];
     });
   const renamed = (el: Element, inRow: boolean): Element => ({

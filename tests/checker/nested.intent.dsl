@@ -1,49 +1,49 @@
-app(Nested) {
+app("Nested") {
     purpose("Lists inside list rows: a task's checklist items. The good forms raise nothing; each mistake is named.")
     language(2)
 
-    record(Item) {
-        has(id, Int)
-        has(label, Text)
-        has(done, Bool, false)
-        has(tag, Maybe(Text), nothing)
-        has(other, Maybe(Text), nothing)
+    record("Item") {
+        has("id", Int)
+        has("label", Text)
+        has("done", Bool, false)
+        has("tag", Maybe(Text), nothing)
+        has("other", Maybe(Text), nothing)
     }
 
-    record(Tag) {
-        has(id, Int)
-        has(name, Text)
+    record("Tag") {
+        has("id", Int)
+        has("name", Text)
     }
 
-    record(Task) {
-        has(id, Int)
-        has(title, Text)
-        has(items, List(Item), listOf())
-        has(tags, List(Tag), listOf())
-        has(newItem, Text, "")
+    record("Task") {
+        has("id", Int)
+        has("title", Text)
+        has("items", List(Item), listOf())
+        has("tags", List(Tag), listOf())
+        has("newItem", Text, "")
     }
 
-    record(Part) {
-        has(id, Int)
+    record("Part") {
+        has("id", Int)
     }
 
-    record(Line) {
-        has(id, Int)
-        has(parts, List(Part), listOf())
+    record("Line") {
+        has("id", Int)
+        has("parts", List(Part), listOf())
     }
 
-    record(Order) {
-        has(id, Int)
-        has(lines, List(Line), listOf())  // expect: NOT_YET
+    record("Order") {
+        has("id", Int)
+        has("lines", List(Line), listOf())  // expect: NOT_YET
     }
 
-    record(Branch) {
-        has(id, Int)
-        has(children, List(Branch), listOf())  // expect: NOT_YET
+    record("Branch") {
+        has("id", Int)
+        has("children", List(Branch), listOf())  // expect: NOT_YET
     }
 
     state {
-        stored(tasks, List(Task)) {
+        stored("tasks", List(Task)) {
             columns(id, title, items)
             row(1, "Groceries", listOf(recordOf(id = 1, label = "Milk"), recordOf(id = 2, label = "Eggs", done = true)))
             row(2, "Taxes", listOf())
@@ -51,38 +51,38 @@ app(Nested) {
             row(4, "Books", listOf(recordOf(id = "x", label = "Read")))  // expect: TYPE
             row(5, "Trip", listOf(recordOf(id = 1, label = "Tent"), recordOf(id = 1, label = "Map")))  // expect: DUPLICATE
         }
-        has(toast, Text, "")
+        has("toast", Text, "")
     }
 
     screen {
-        list(tasks, of = Task, as = cards) {
-            text(title)
-            list(items, of = Item) {  // expect-not: NOT_YET
-                checkbox(done)
-                text(label)
-                button(removeItem, "Remove", as = icon)
-                button(remove, "Drop")
-                select(tag, from = tags.name)  // expect-not: UNKNOWN_NAME
+        list("tasks", of = Task, as = cards) {
+            text("title")
+            list("items", of = Item) {  // expect-not: NOT_YET
+                checkbox("done")
+                text("label")
+                button("removeItem", "Remove", as = icon)
+                button("remove", "Drop")
+                select("tag", from = tags.name)  // expect-not: UNKNOWN_NAME
             }
-            list(missing, of = Item) {  // expect: BAD_BINDING
-                text(id)  // expect: SHADOWED
+            list("missing", of = Item) {  // expect: BAD_BINDING
+                text("id")  // expect: SHADOWED
             }
-            list(tags, of = Item) {  // expect: TYPE
-                text(tagId, "{id}")
+            list("tags", of = Item) {  // expect: TYPE
+                text("tagId", "{id}")
             }
-            list(open, of = Item, is = "its @items whose @done is false") {  // expect-not: TYPE
-                text(openLabel, "{label}")
-                select(other, from = nowhere.name)  // expect: UNKNOWN_NAME
+            list("open", of = Item, is = "its @items whose @done is false") {  // expect-not: TYPE
+                text("openLabel", "{label}")
+                select("other", from = nowhere.name)  // expect: UNKNOWN_NAME
             }
-            list(wrong, of = Item, is = "its @tags") {  // expect: TYPE
-                text(wrongId, "{id}")
+            list("wrong", of = Item, is = "its @tags") {  // expect: TYPE
+                text("wrongId", "{id}")
             }
-            field(newItem, "New item")
-            button(addItem, "Add")
-            button(remove, "Remove task")  // expect: DUPLICATE
-            text(left, "{the number of its @items whose @done is false} left")
+            field("newItem", "New item")
+            button("addItem", "Add")
+            button("remove", "Remove task")  // expect: DUPLICATE
+            text("left", "{the number of its @items whose @done is false} left")
         }
-        text(total, "{the number of @tasks's @items} items")
+        text("total", "{the number of @tasks's @items} items")
     }
 
     on(click, removeItem) {
@@ -97,7 +97,7 @@ app(Nested) {
         step("clear that task's @newItem")
     }
 
-    on(click, remove) {
+    on(click, remove) {  // expect: UNKNOWN_NAME
         step("remove that item from that task's @items")  // expect: NO_ROW
     }
 

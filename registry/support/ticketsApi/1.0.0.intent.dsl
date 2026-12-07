@@ -1,46 +1,46 @@
-contract(support.ticketsApi) {
+contract("support.ticketsApi") {
     purpose("The support desk's tickets and comments over HTTP: what clients send, and what they get back.")
     language(2)
 
     import(support.tickets)
 
-    endpoint(listTickets, GET, "/tickets") {
-        query(status, Maybe(Status))  // only tickets with this status; all when absent
+    endpoint("listTickets", GET, "/tickets") {
+        query("status", Maybe(Status))  // only tickets with this status; all when absent
         answers(200, List(Ticket))
     }
 
-    endpoint(getTicket, GET, "/tickets/{id}") {
-        path(id, Int)
+    endpoint("getTicket", GET, "/tickets/{id}") {
+        path("id", Int)
         answers(200, Ticket)
         answers(404, Problem)
     }
 
-    endpoint(createTicket, POST, "/tickets") {
-        body(subject, Text)
-        body(customer, Text)
-        body(priority, Priority)
+    endpoint("createTicket", POST, "/tickets") {
+        body("subject", Text)
+        body("customer", Text)
+        body("priority", Priority)
         answers(201, Ticket)
         answers(400, Problem)
     }
 
-    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
-        path(id, Int)
+    endpoint("solveTicket", POST, "/tickets/{id}/solve") {
+        path("id", Int)
         answers(200, Ticket)
         answers(404, Problem)
         answers(409, Problem)  // already solved
     }
 
-    endpoint(addComment, POST, "/tickets/{id}/comments") {
-        path(id, Int)
-        body(author, Text)
-        body(text, Text)
+    endpoint("addComment", POST, "/tickets/{id}/comments") {
+        path("id", Int)
+        body("author", Text)
+        body("text", Text)
         answers(201, Comment)
         answers(400, Problem)
         answers(404, Problem)
     }
 
-    endpoint(listComments, GET, "/tickets/{id}/comments") {
-        path(id, Int)
+    endpoint("listComments", GET, "/tickets/{id}/comments") {
+        path("id", Int)
         answers(200, List(Comment))
         answers(404, Problem)
     }

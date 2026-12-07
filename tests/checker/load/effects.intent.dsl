@@ -1,4 +1,4 @@
-app(EffectOrder) {
+app("EffectOrder") {
     language(2)
 
     import(pay.payments)
@@ -8,12 +8,12 @@ app(EffectOrder) {
     }
 
     state {
-        has(last, Maybe(Charge), nothing)
+        has("last", Maybe(Charge), nothing)
     }
 
     screen {
-        button(buy, "Buy")
-        button(buyLate, "Buy, receipt first")
+        button("buy", "Buy")
+        button("buyLate", "Buy, receipt first")
     }
 
     on(click, buy) {
@@ -26,11 +26,11 @@ app(EffectOrder) {
         step("call @pay.charge with @amount = 1250 and @description = 'Yoga'")  // expect: PIVOT
     }
 
-    on(answer, pay.charge) {
+    on(answer, of = pay.charge) {
         step("set @last to its body")
     }
 
-    on(answer, pay.sendReceipt) {
+    on(answer, of = pay.sendReceipt) {
         stop
     }
 }

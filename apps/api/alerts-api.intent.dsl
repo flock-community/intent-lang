@@ -1,4 +1,4 @@
-app(AlertsApi) {
+app("AlertsApi") {
     purpose("An alert service for tests and demos: it keeps alerts and announces each one.")
     language(2)
 
@@ -7,10 +7,10 @@ app(AlertsApi) {
     implements(notify.alertsApi)
 
     state {
-        stored(alerts, List(Alert), listOf())
+        stored("alerts", List(Alert), listOf())
     }
 
-    endpoint(raise) {
+    endpoint("raise") {
         if("@text, trimmed, is blank") {
             answer("400 'Text is required'")
         }
@@ -19,7 +19,7 @@ app(AlertsApi) {
         answer("201 with the new alert")
     }
 
-    endpoint(listAlerts) {
+    endpoint("listAlerts") {
         if("there is a @level") {
             answer("200 with the @alerts whose @level is @query.level")
         }
@@ -33,7 +33,7 @@ app(AlertsApi) {
         see(raise.body.level, "Urgent")
         call(listAlerts, level = Info)
         see(listAlerts.body, rows = 1)
-        see(listAlerts.`body[1]`.text, "Backup done")
+        see(listAlerts.body[1].text, "Backup done")
         call(listAlerts)
         see(listAlerts.body, rows = 2)
     }

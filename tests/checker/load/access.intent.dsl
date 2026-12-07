@@ -1,10 +1,10 @@
-app(AccessChecks) {
+app("AccessChecks") {
     purpose("The access block's checks: names, roles, the typed forms of a condition, rows, contracts.")
     language(2)
 
     profile(api)
 
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-1", "Ann")
@@ -12,42 +12,42 @@ app(AccessChecks) {
         }
     }
 
-    choice(Role, Agent, Lead)
-    choice(Status, Open, Archived)
-    choice(Size, Small, Large)
+    choice("Role", Agent, Lead)
+    choice("Status", Open, Archived)
+    choice("Size", Small, Large)
 
-    record(Grant) {
-        has(who, Text)
-        has(role, Role)
+    record("Grant") {
+        has("who", Text)
+        has("role", Role)
     }
 
-    record(Project) {
-        has(id, Int)
-        has(owner, Text)
-        has(members, List(Text), listOf())
-        has(note, Text, "")
+    record("Project") {
+        has("id", Int)
+        has("owner", Text)
+        has("members", List(Text), listOf())
+        has("note", Text, "")
     }
 
-    record(Ticket) {
-        has(id, Int)
-        has(assignee, Text)
-        has(status, Status, Open)
-        has(project, ref(Project))
-        has(size, Size, Small)
+    record("Ticket") {
+        has("id", Int)
+        has("assignee", Text)
+        has("status", Status, Open)
+        has("project", ref(Project))
+        has("size", Size, Small)
     }
 
     state {
-        stored(grants, List(Grant)) {
+        stored("grants", List(Grant)) {
             columns(who, role)
             row("Ann", Agent)
             row("Lin", Lead)
         }
-        has(tickets, List(Ticket), listOf())
-        has(projects, List(Project), listOf())
-        has(limit, Int, 100)
+        has("tickets", List(Ticket), listOf())
+        has("projects", List(Project), listOf())
+        has("limit", Int, 100)
     }
 
-    event(ticketMoved, Ticket)
+    event("ticketMoved", Ticket)
 
     access {
         roles(grants)
@@ -78,16 +78,16 @@ app(AccessChecks) {
         rule("an @Agent may hear @ticketMoved when @weight is at most 3")  // expect: ACCESS
     }
 
-    endpoint(health, GET, "/health") {
+    endpoint("health", GET, "/health") {
         answer("200 with 'ok'")
     }
 
-    endpoint(listTickets, GET, "/tickets") {
+    endpoint("listTickets", GET, "/tickets") {
         answer("200 with the @tickets")
     }
 
-    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
+    endpoint("solveTicket", POST, "/tickets/{id}/solve") {
+        path("id", ref(Ticket))
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -95,9 +95,9 @@ app(AccessChecks) {
         answer("200 with the ticket")
     }
 
-    endpoint(moveTicket, POST, "/tickets/{id}/move") {
-        path(id, ref(Ticket))
-        body(weight, Int)
+    endpoint("moveTicket", POST, "/tickets/{id}/move") {
+        path("id", ref(Ticket))
+        body("weight", Int)
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -105,16 +105,16 @@ app(AccessChecks) {
         answer("200 with the ticket")
     }
 
-    endpoint(deleteTicket, DELETE, "/tickets/{id}") {
-        path(id, ref(Ticket))
+    endpoint("deleteTicket", DELETE, "/tickets/{id}") {
+        path("id", ref(Ticket))
         answer("204")
     }
 
-    endpoint(archive, POST, "/archive") {  // expect: UNGRANTED
+    endpoint("archive", POST, "/archive") {  // expect: UNGRANTED
         answer("204")
     }
 
-    endpoint(describe, GET, "/describe") {  // expect: CONTRACT
+    endpoint("describe", GET, "/describe") {  // expect: CONTRACT
         answers(200, Text)
         answers(401, Problem)
         answer("200 with 'tickets'")
@@ -125,9 +125,9 @@ app(AccessChecks) {
         see(listTickets.status, 200)
         call(listTickets, as("Zed"))  // expect: ACCESS
         call(listTickets, as("Ann"), header(`x-api-key`, "k-lin-2"))  // expect: STEP
-        see(`audit[1]`.caller, "Ann")
-        see(`audit[1]`.color, "red")  // expect: UNKNOWN_NAME
-        see(`audit[1]`.decision, "maybe")  // expect: STEP
+        see(audit[1].caller, "Ann")
+        see(audit[1].color, "red")  // expect: UNKNOWN_NAME
+        see(audit[1].decision, "maybe")  // expect: STEP
         see(audit, rows = 1)
     }
 }

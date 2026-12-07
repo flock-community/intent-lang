@@ -1,21 +1,21 @@
-app(Table) {
+app("Table") {
     purpose("Roll two dice, deal five cards from a shuffled deck, or draw one card at random.")
     language(2)
 
-    refined(Die, Int, min = 1, max = 6)
+    refined("Die", Int, min = 1, max = 6)
 
-    choice(Suit, Hearts, Diamonds, Clubs, Spades)
+    choice("Suit", Hearts, Diamonds, Clubs, Spades)
 
-    record(Card) {
-        has(name, Text)
-        has(suit, Suit)
+    record("Card") {
+        has("name", Text)
+        has("suit", Suit)
     }
 
     state {
-        has(first, Die, 1)
-        has(second, Die, 1)
-        has(rolled, Bool, false)
-        has(deck, List(Card)) {
+        has("first", Die, 1)
+        has("second", Die, 1)
+        has("rolled", Bool, false)
+        has("deck", List(Card)) {
             columns(name, suit)
             row("Ace of Hearts", Hearts)
             row("Two of Hearts", Hearts)
@@ -70,28 +70,28 @@ app(Table) {
             row("Queen of Spades", Spades)
             row("King of Spades", Spades)
         }
-        has(hand, List(Card), listOf())
-        has(drawn, Maybe(Card), nothing)
+        has("hand", List(Card), listOf())
+        has("drawn", Maybe(Card), nothing)
     }
 
     derive {
-        let(total, Int, "@first plus @second")
+        let("total", Int, "@first plus @second")
     }
 
     screen {
-        button(roll, "Roll")
-        text(dice, "{first} and {second}") {
+        button("roll", "Roll")
+        text("dice", "{first} and {second}") {
             visibleWhen("@rolled")
         }
-        text(total, "{total}") {
+        text("total", "{total}") {
             visibleWhen("@rolled")
         }
-        button(deal, "Deal")
-        list(hand, of = Card) {
-            text(name)
+        button("deal", "Deal")
+        list("hand", of = Card) {
+            text("name")
         }
-        button(draw, "Draw a card")
-        text(card, "{the @name of @drawn}") {
+        button("draw", "Draw a card")
+        text("card", "{the @name of @drawn}") {
             visibleWhen("there is a @drawn")
         }
     }

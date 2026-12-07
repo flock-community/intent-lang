@@ -1,14 +1,14 @@
-app(Calculator) {
+app("Calculator") {
     purpose("A pocket calculator that works like the cheap ones: operations happen in the order they are typed, without precedence.")
     language(2)
-    record(Key) {
-        has(label, Text)
+    record("Key") {
+        has("label", Text)
     }
 
-    choice(Op, Plus, Minus, Times, Divide)
+    choice("Op", Plus, Minus, Times, Divide)
 
     state {
-        has(keys, List(Key)) {
+        has("keys", List(Key)) {
             columns(label)
             row("7")
             row("8")
@@ -27,19 +27,19 @@ app(Calculator) {
             row("=")
             row("+")
         }
-        has(display, Text, "0")
-        has(acc, Decimal, 0)  // the running result
-        has(pending, Maybe(Op), nothing)
-        has(typing, Bool, false)  // true while the user is typing a number
-        has(failed, Bool, false)
+        has("display", Text, "0")
+        has("acc", Decimal, 0)  // the running result
+        has("pending", Maybe(Op), nothing)
+        has("typing", Bool, false)  // true while the user is typing a number
+        has("failed", Bool, false)
     }
 
     screen {
-        text(display)
-        list(keys, of = Key) {
-            button(press, is = "@label")
+        text("display")
+        list("keys", of = Key) {
+            button("press", is = "@label")
         }
-        button(clear, "C")
+        button("clear", "C")
     }
 
     on(click, press) {

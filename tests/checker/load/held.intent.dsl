@@ -1,4 +1,4 @@
-app(HeldChecks) {
+app("HeldChecks") {
     purpose("Only the agreement holds or rejects a call: `its status is held` / `rejected` need an external endpoint through std.actions.")
     language(2)
 
@@ -16,13 +16,13 @@ app(HeldChecks) {
     }
 
     state {
-        has(permissions, List(Permission), listOf())
-        has(message, Text, "")
+        has("permissions", List(Permission), listOf())
+        has("message", Text, "")
     }
 
     screen {
-        button(buy, "Buy")
-        text(message)
+        button("buy", "Buy")
+        text("message")
     }
 
     on(click, buy) {
@@ -31,7 +31,7 @@ app(HeldChecks) {
         step("call @direct.charge with @amount = 500 and @description = 'Tea'")
     }
 
-    on(answer, pay.charge) {
+    on(answer, of = pay.charge) {
         if("its status is held") {  // expect-not: EFFECT
             step("set @message to 'Waiting'")
         }
@@ -43,13 +43,13 @@ app(HeldChecks) {
         }
     }
 
-    on(answer, pay.getCharge) {
+    on(answer, of = pay.getCharge) {
         if("its status is held") {  // expect: EFFECT
             step("set @message to 'Waiting'")
         }
     }
 
-    on(answer, direct.charge) {
+    on(answer, of = direct.charge) {
         if("its status is rejected") {  // expect: EFFECT
             step("set @message to 'Rejected'")
         }

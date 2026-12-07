@@ -1,17 +1,17 @@
-bundle(std.feedback) {
+bundle("std.feedback") {
     purpose("Telling people what just happened.")
     language(2)
 
-    component(Toast) {
+    component("Toast") {
         look("A short message that floats at the bottom right until it is dismissed.")
         state {
-            has(message, Text, "")  // set it to show a message; empty means no toast
+            has("message", Text, "")  // set it to show a message; empty means no toast
         }
         screen {
-            text(message, as = toast) {
+            text("message", as = toast) {
                 visibleWhen("@message is not empty")
             }
-            button(dismiss, "Dismiss", as = icon) {
+            button("dismiss", "Dismiss", as = icon) {
                 visibleWhen("@message is not empty")
             }
         }

@@ -1,28 +1,28 @@
-app(InvitesApi) {
+app("InvitesApi") {
     purpose("A team owner invites people with a code they can read over the phone. A code works once, and no two invitations share one.")
     language(2)
 
     profile(api)
 
     // 8 of Crockford's 32 (no I, L, O or U): 40 bits. People type it back forgivingly (lower case, o for 0).
-    refined(InviteCode, Text, count = 8, alphabet = "unambiguous letters and digits")
+    refined("InviteCode", Text, count = 8, alphabet = "unambiguous letters and digits")
 
-    record(Invite) {
-        key(code, InviteCode)
-        has(email, Text)
-        has(used, Bool, false)
+    record("Invite") {
+        key("code", InviteCode)
+        has("email", Text)
+        has("used", Bool, false)
     }
 
     state {
-        stored(invites, List(Invite), listOf())
+        stored("invites", List(Invite), listOf())
     }
 
     derive {
-        let(freeCode, "a random @InviteCode not among the @code of @invites")
+        let("freeCode", "a random @InviteCode not among the @code of @invites")
     }
 
-    endpoint(invite, POST, "/invites") {
-        body(email, Text)
+    endpoint("invite", POST, "/invites") {
+        body("email", Text)
         answers(201, Invite)
         answers(400, Problem)
         answers(503, Problem)
@@ -36,8 +36,8 @@ app(InvitesApi) {
         answer("201 with the new invite")
     }
 
-    endpoint(accept, POST, "/invites/{code}/accept") {
-        path(code, InviteCode)
+    endpoint("accept", POST, "/invites/{code}/accept") {
+        path("code", InviteCode)
         answers(200, Invite)
         answers(404, Problem)
         answers(409, Problem)

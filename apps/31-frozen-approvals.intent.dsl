@@ -1,63 +1,63 @@
-app(FrozenApprovals) {
+app("FrozenApprovals") {
     purpose("An approver approves or rejects expenses. A decided expense never changes and is never removed: only a pending one can be edited.")
     language(2)
 
-    choice(Status, Pending, Approved, Rejected)
+    choice("Status", Pending, Approved, Rejected)
 
-    record(Expense) {
-        has(id, Int)
-        has(description, Text)
-        has(amount, Decimal)  // euros with cents
-        has(status, Status)
+    record("Expense") {
+        has("id", Int)
+        has("description", Text)
+        has("amount", Decimal)  // euros with cents
+        has("status", Status)
     }
 
     state {
-        has(expenses, List(Expense)) {
+        has("expenses", List(Expense)) {
             columns(id, description, amount, status)
             row(1, "Train to Utrecht", 120.50, Pending)
             row(2, "Team lunch", 45.00, Approved)
             row(3, "Standing desk", 899.99, Rejected)
         }
-        has(descriptionDraft, Text, "")
-        has(amountDraft, Text, "")
-        has(editing, Maybe(Int), nothing)  // the id of the expense whose amount is being edited
-        has(editDraft, Text, "")
+        has("descriptionDraft", Text, "")
+        has("amountDraft", Text, "")
+        has("editing", Maybe(Int), nothing)  // the id of the expense whose amount is being edited
+        has("editDraft", Text, "")
     }
 
     derive {
-        let(amountValue, Decimal, "@amountDraft read as a decimal")
-        let(editValue, Decimal, "@editDraft read as a decimal")
+        let("amountValue", Decimal, "@amountDraft read as a decimal")
+        let("editValue", Decimal, "@editDraft read as a decimal")
     }
 
     screen {
         heading("Expenses")
 
-        section(submitForm, "New expense") {
-            field(descriptionDraft, "Description")
-            field(amountDraft, "Amount (EUR)")
-            button(submit, "Submit")
+        section("submitForm", "New expense") {
+            field("descriptionDraft", "Description")
+            field("amountDraft", "Amount (EUR)")
+            button("submit", "Submit")
         }
 
-        list(expenses, of = Expense) {
-            text(description)
-            text(amountShown, "€ {amount as money}")
-            text(status)
-            button(approve, "Approve") {
+        list("expenses", of = Expense) {
+            text("description")
+            text("amountShown", "€ {amount as money}")
+            text("status")
+            button("approve", "Approve") {
                 enabledWhen("its @status is @Pending")
             }
-            button(reject, "Reject") {
+            button("reject", "Reject") {
                 enabledWhen("its @status is @Pending")
             }
-            button(edit, "Edit") {
+            button("edit", "Edit") {
                 enabledWhen("its @status is @Pending")
             }
         }
 
-        section(editForm, "Edit the amount") {
+        section("editForm", "Edit the amount") {
             visibleWhen("there is an @editing")
-            field(editDraft, "New amount (EUR)")
-            button(save, "Save")
-            button(cancel, "Cancel")
+            field("editDraft", "New amount (EUR)")
+            button("save", "Save")
+            button("cancel", "Cancel")
         }
     }
 

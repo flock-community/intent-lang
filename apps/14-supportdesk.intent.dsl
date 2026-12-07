@@ -1,18 +1,18 @@
-app(SupportDesk) {
+app("SupportDesk") {
     purpose("Our support desk: the standard helpdesk, tuned to how we triage.")
     language(2)
     extends(support.helpdesk)
 
     override {
-        text(pageTitle, is = "the text users see for @page: 'Queue', 'Reports' or 'Settings'", as = title)
+        text("pageTitle", is = "the text users see for @page: 'Queue', 'Reports' or 'Settings'", as = title)
     }
 
     override {
-        has(sort, Sort, ByPriority)  // we triage by priority first
+        has("sort", Sort, ByPriority)  // we triage by priority first
     }
 
     addTo(header, after = pageTitle) {
-        text(slaNote, "Urgent tickets are answered within the hour.", as = caption) {
+        text("slaNote", "Urgent tickets are answered within the hour.", as = caption) {
             visibleWhen("@page is @Inbox")
         }
     }
@@ -32,7 +32,7 @@ app(SupportDesk) {
     }
 
     example("paging in priority order") {
-        click(pager.next)
+        click(part = "pager.next")
         see(pager.pageInfo, "Page 2 of 2")
         see(ticketId, "#7", row = 1)
         see(ticketId, "#5", row = 2)
@@ -40,10 +40,10 @@ app(SupportDesk) {
     }
 
     example("replying to an urgent ticket") {
-        click(open, row = "#4")
+        click(part = "open", row = "#4")
         see(detailSubject, "App crashes on upload")
-        type("We are on it.", into = reply)
-        click(send)
+        type("We are on it.", part = "reply")
+        click(part = "send")
         see(thread, rows = 2)
         see(toast.message, "Reply sent")
     }

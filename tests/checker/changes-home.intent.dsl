@@ -1,20 +1,20 @@
-app(ChangesHome) {
+app("ChangesHome") {
     purpose("A change rule's `a @Ticket` reads the rows of the one state list of Tickets.")
     language(2)
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, Text)
+    record("Ticket") {
+        has("id", Int)
+        has("subject", Text)
     }
 
     state {
-        has(tickets, List(Ticket), listOf())
-        has(archive, List(Ticket), listOf())
-        has(count, Int, 0)
+        has("tickets", List(Ticket), listOf())
+        has("archive", List(Ticket), listOf())
+        has("count", Int, 0)
     }
 
     screen {
-        text(shown, "{@count}")
+        text("shown", "{@count}")
     }
 
     always {

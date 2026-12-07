@@ -1,20 +1,20 @@
-app(EventChecks) {
+app("EventChecks") {
     language(2)
     profile(api)
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
-    record(Thing) {
-        has(id, Int)
+    record("Thing") {
+        has("id", Int)
     }
 
-    event(counted, Int)
-    event(counted, Int)  // expect: DUPLICATE
-    event(thing, Thing)
+    event("counted", Int)
+    event("counted", Int)  // expect: DUPLICATE
+    event("thing", Thing)
 
-    endpoint(bump, POST, "/bump") {
+    endpoint("bump", POST, "/bump") {
         answers(200, Int)
         step("increase @count by 1")
         step("publish @bumped with @count")  // expect: UNKNOWN_NAME

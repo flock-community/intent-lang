@@ -25,13 +25,13 @@ assert.ok(html("A</title><script>", "", false).includes("A&lt;/title&gt;&lt;scri
 
 // ---------------------------------------------------------------- the checker keeps paths to a closed alphabet
 {
-  const api = (path: string) => `app(Notes) {\n    purpose("Notes.")\n    language(2)\n\n    profile(api)\n\n    record(Note) {\n        has(id, Int)\n    }\n\n    state {\n        has(notes, List(Note), listOf())\n    }\n\n    endpoint(list, GET, "${path}") {\n        returns(List(Note))\n        answer("200 with the @notes")\n    }\n\n    example("lists") {\n        call(list)\n        see(list.status, 200)\n    }\n}\n`;
+  const api = (path: string) => `app("Notes") {\n    purpose("Notes.")\n    language(2)\n\n    profile(api)\n\n    record("Note") {\n        has("id", Int)\n    }\n\n    state {\n        has("notes", List(Note), listOf())\n    }\n\n    endpoint("list", GET, "${path}") {\n        returns(List(Note))\n        answer("200 with the @notes")\n    }\n\n    example("lists") {\n        call(list)\n        see(list.status, 200)\n    }\n}\n`;
   const errs = (src: string) => parse(src).diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code}`);
   assert.deepEqual(errs(api("/notes*/;globalThis.PWNED=1;/*")), ["15:SYNTAX"], "a path that would leave its comment is refused");
   assert.deepEqual(errs(api("/notes/`+x+`")), ["15:SYNTAX"]);
   assert.deepEqual(errs(api("/notes/a b")), ["15:SYNTAX"]);
   assert.deepEqual(errs(api("/v1/notes/sub-items.json_~x")), [], "every safe path character is allowed");
-  const screen = (path: string) => `app(Pages) {\n    purpose("Pages.")\n    language(2)\n\n    screen(home, "${path}") {\n        text(hello, "Hi")\n    }\n\n    example("home") {\n        see(hello, "Hi")\n    }\n}\n`;
+  const screen = (path: string) => `app("Pages") {\n    purpose("Pages.")\n    language(2)\n\n    screen("home", "${path}") {\n        text("hello", "Hi")\n    }\n\n    example("home") {\n        see(hello, "Hi")\n    }\n}\n`;
   assert.deepEqual(errs(screen("/home`+alert(1)+`")), ["5:SYNTAX"], "a screen's path too");
 }
 

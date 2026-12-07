@@ -1,4 +1,4 @@
-app(Weather) {
+app("Weather") {
     purpose("Shows the latest reading a station sends, and how often it said it is alive. It calls nothing: it only listens.")
     language(2)
     import(weather.readings)
@@ -10,20 +10,20 @@ app(Weather) {
     examplesStartAt("2026-09-24 09:00")
 
     state {
-        has(reading, Text, "No reading yet")
-        has(pings, Int, 0)
+        has("reading", Text, "No reading yet")
+        has("pings", Int, 0)
     }
 
     screen {
-        text(reading)
-        text(alive, "{@pings} pings")
+        text("reading")
+        text("alive", "{@pings} pings")
     }
 
-    on(event, weather.updated) {
+    on(event, of = weather.updated) {
         step("set @reading to \"{its body's @city}: {its body's @degrees}°\"")
     }
 
-    on(event, weather.pinged) {
+    on(event, of = weather.pinged) {
         step("increase @pings by 1")
     }
 

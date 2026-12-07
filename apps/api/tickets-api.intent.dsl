@@ -1,4 +1,4 @@
-app(TicketsApi) {
+app("TicketsApi") {
     purpose("The support desk's tickets and comments, as an HTTP API.")
     language(2)
 
@@ -7,7 +7,7 @@ app(TicketsApi) {
     implements(support.ticketsApi)
 
     state {
-        stored(tickets, List(Ticket)) {
+        stored("tickets", List(Ticket)) {
             columns(id, subject, customer, priority, status, assignee)
             row(1, "Cannot log in after reset", "Mara Jansen", Urgent, Open, "Sam")
             row(2, "Invoice shows wrong VAT", "Piet de Vries", High, Open, "Alex")
@@ -18,25 +18,25 @@ app(TicketsApi) {
             row(7, "Password rules unclear", "Iris de Boer", Normal, Open, "Alex")
             row(8, "Refund for double charge", "Noah Peters", Urgent, Open, nothing)
         }
-        stored(comments, List(Comment)) {
+        stored("comments", List(Comment)) {
             columns(ticket, author, body)
             row(1, "Mara Jansen", "I reset my password but the login page keeps rejecting it.")
             row(1, "Sam", "Thanks Mara, looking into it now.")
         }
     }
 
-    endpoint(listTickets) {
+    endpoint("listTickets") {
         answer("200 with the @tickets whose @status is @status (every ticket when @status is absent) sorted by @id, highest first")
     }
 
-    endpoint(getTicket) {
+    endpoint("getTicket") {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
         answer("200 with that ticket")
     }
 
-    endpoint(createTicket) {
+    endpoint("createTicket") {
         if("@subject, trimmed, is blank") {
             answer("400 'Subject is required'")
         }
@@ -48,7 +48,7 @@ app(TicketsApi) {
         answer("201 with the new ticket")
     }
 
-    endpoint(solveTicket) {
+    endpoint("solveTicket") {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -60,7 +60,7 @@ app(TicketsApi) {
         answer("200 with the ticket")
     }
 
-    endpoint(addComment) {
+    endpoint("addComment") {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -74,7 +74,7 @@ app(TicketsApi) {
         answer("201 with the new comment")
     }
 
-    endpoint(listComments) {
+    endpoint("listComments") {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -90,10 +90,10 @@ app(TicketsApi) {
         call(listTickets)
         see(listTickets.status, 200)
         see(listTickets.body, rows = 8)
-        see(listTickets.`body[1]`.id, 8)
+        see(listTickets.body[1].id, 8)
         call(listTickets, status = Open)
         see(listTickets.body, rows = 5)
-        see(listTickets.`body[2]`.subject, "Password rules unclear")
+        see(listTickets.body[2].subject, "Password rules unclear")
     }
 
     example("getting one ticket") {
@@ -150,7 +150,7 @@ app(TicketsApi) {
         see(getTicket.body.status, "Pending")
         call(listComments, id = 1)
         see(listComments.body, rows = 2)
-        see(listComments.`body[1]`.author, "Mara Jansen")
+        see(listComments.body[1].author, "Mara Jansen")
         call(addComment, id = 7, author = "Sam", text = "")
         see(addComment.status, 400)
     }

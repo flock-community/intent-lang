@@ -1,4 +1,4 @@
-app(MembersApi) {
+app("MembersApi") {
     purpose("Anyone can sign up and gets an API key; with it they can see who they are.")
     purpose("Keys belong to the members who signed up, and survive a restart.")
     language(2)
@@ -6,7 +6,7 @@ app(MembersApi) {
     profile(api)
     import(std.text)
 
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys, apiKeys)
     }
 
@@ -16,20 +16,20 @@ app(MembersApi) {
         rule("any caller may call @me")
     }
 
-    record(Member) {
-        has(name, Text)
-        has(apiKey, Text)
+    record("Member") {
+        has("name", Text)
+        has("apiKey", Text)
     }
 
     state {
-        stored(apiKeys, List(ApiKey)) {
+        stored("apiKeys", List(ApiKey)) {
             columns(secret, owner)
             row("k-admin-0001", "Admin")
         }
     }
 
-    endpoint(signup, POST, "/signup") {
-        body(name, Text)
+    endpoint("signup", POST, "/signup") {
+        body("name", Text)
         answers(201, Member)
         answers(400, Problem)
         answers(409, Problem)
@@ -43,7 +43,7 @@ app(MembersApi) {
         answer("201 with a @Member with @name = @name trimmed and @apiKey = the @secret of the new api key")
     }
 
-    endpoint(me, GET, "/me") {
+    endpoint("me", GET, "/me") {
         answers(200, Text)
         answers(401, Problem)
         answer("200 with @caller")

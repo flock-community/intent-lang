@@ -6,30 +6,30 @@ You write **what an app must be** in a small, readable language. The harness tur
 *the same app*.
 
 ```
-app(Board) {
+app("Board") {
     purpose("A tiny kanban board with three columns and at most three cards in progress.")
     language(2)
 
-    choice(Column, Todo, Doing, Done)
+    choice("Column", Todo, Doing, Done)
 
-    record(Card) {
-        has(title, Text)
-        has(column, Column)
+    record("Card") {
+        has("title", Text)
+        has("column", Column)
     }
 
     state {
-        has(cards, List(Card), listOf())
-        has(draft, Text, "")
+        has("cards", List(Card), listOf())
+        has("draft", Text, "")
     }
 
     screen {
-        field(draft, "New card")
-        button(add, "Add") {
+        field("draft", "New card")
+        button("add", "Add") {
             enabledWhen("@draft is not blank")
         }
-        list(todo, of = Card, is = "the @cards in @Todo") {
-            text(title)
-            button(start, "Start") {
+        list("todo", of = Card, is = "the @cards in @Todo") {
+            text("title")
+            button("start", "Start") {
                 enabledWhen("not @full")
             }
         }
@@ -71,7 +71,7 @@ What the language covers:
 | Screens | state, derived values, lists of records and of plain values, lists inside list rows, records that refer to each other (`ref(T)`, followed with `'s`), `Maybe(T)` with checked handling, several screens, templates, handlers, a clock, random values drawn from a type |
 | Rules | examples, `always` rules on the screen, sentences over the data, rules over changes (`never goes down`, `only changes from @A to @B`) |
 | Looks | a `design`, presentations (`as = table`, `as = sidebar`), `look("…")` in words, styled builds checked in a browser |
-| Reuse | bundles, behaviour components (`use(pager, Pager)`), refinement (`extends`, `override`), a registry with computed versions |
+| Reuse | bundles, behaviour components (`use("pager", Pager)`), refinement (`extends`, `override`), a registry with computed versions |
 | APIs | `profile(api)`, endpoints, contracts with every answer and event, layers (`std.http.cors`, `std.http.apiKey`, `std.http.secure`), `access` rules the harness enforces and audits, effects that happen once |
 | Screens + APIs | `uses(<contract>)`, calls and answers, events from other clients, client layers (`through(std.http.sendKey)`), agreement (`through(std.actions)`) |
 | Hosts | jobs without a screen (`profile(job)`), `sizes`, a manifest of what an app uses |
@@ -312,24 +312,24 @@ dropped. The pipeline showed the drop, and counting Kit references per build exp
 
 ## Phase 3: reuse — bundles, behaviour components, lockfile, source map
 
-Specs can now reuse specs. A **bundle** (`lib/std/list.intent.dsl`, starting with `bundle(std.list)`)
+Specs can now reuse specs. A **bundle** (`lib/std/list.intent.dsl`, starting with `bundle("std.list")`)
 holds records, choices, components and a design. An app pulls it in with `import(std.list)`.
 
 ```
-component(Pager, "The page info on the left; the previous and next buttons on the right.", as = footer) {
-    param(items, doc = "the list to show one page at a time: a state or derived list")
-    param(size, default = 5)
+component("Pager", "The page info on the left; the previous and next buttons on the right.", as = footer) {
+    param("items", doc = "the list to show one page at a time: a state or derived list")
+    param("size", default = 5)
     state {
-        has(page, Int, 1)
+        has("page", Int, 1)
     }
     derive {
-        let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
-        let(current, "the smaller of @page and @pageCount")
-        let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
+        let("pageCount", "the number of @items divided by @size, rounded up, but at least 1")
+        let("current", "the smaller of @page and @pageCount")
+        let("visible", "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
     }
     screen {
-        text(pageInfo, "Page {current} of {pageCount}")
-        button(next, "Next", as = secondary) {
+        text("pageInfo", "Page {current} of {pageCount}")
+        button("next", "Next", as = secondary) {
             enabledWhen("@current is below @pageCount")
         }
     }
@@ -339,7 +339,7 @@ component(Pager, "The page info on the left; the previous and next buttons on th
 }
 ```
 
-An app uses it with `use(pager, Pager)` and bindings in its block (`set(items, sorted)`). The
+An app uses it with `use("pager", Pager)` and bindings in its block (`set(items, sorted)`). The
 compiler expands this deterministically: names become `pager.next`, `pager.page`, and the
 DOM gets `data-el="pager.next"`.
 
@@ -536,8 +536,8 @@ the Elm implementation is checked against the TypeScript one by a parity test.
 **Several screens** (v36, v48). `screen ticket "/tickets/{id}" { path id: Int … }`, `go to @ticket with
 @id = …`, `go back` and `on open ticket`. The harness owns where the app is: a generated `Route`, the
 address after `#` in the browser (with the back button), and a history the test driver keeps for
-every target. Since v48 a name is unique within a screen and two screens may reuse one (`back` on
-both), with the one handler serving both (`apps/23-tabs.intent.dsl`). `apps/19-ticket-pages.intent.dsl`
+every target. An element's name is of one element in a file, so two screens name their way back
+apart, each with its own handler (`apps/23-tabs.intent.dsl`). `apps/19-ticket-pages.intent.dsl`
 built on the first attempt in Elm and TypeScript,
 twin-verified, and converge found Elm and TypeScript the same app in every session. The first
 TypeScript build showed a gap in the interface (`update` did not get the route; the repaired code
@@ -742,7 +742,7 @@ compiler/
                       the schema check (syntax.ts), each statement, line for line, to the compiler's internal
                       representation (lower.ts), and the printer's step back to dsl-lang (raise.ts)
   load.ts             imports, bundles, intent.lock, source map
-  expand.ts           instantiating behaviour components (`use(x, Component)`)
+  expand.ts           instantiating behaviour components (`use("x", Component)`)
   print.ts            canonical printer (`intent expand`): what the LLM reads
   twin.ts             `intent build`: twin compilation, the build cache, providers first
   api.ts              api profile: the test driver (examples, random requests, restarts)

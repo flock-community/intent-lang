@@ -1,4 +1,4 @@
-app(RowAssign) {
+app("RowAssign") {
     purpose("Assign a task to a person: a select whose options come from a list, inside the row.")
     language(2)
     design {
@@ -9,24 +9,24 @@ app(RowAssign) {
         radius(large)
     }
 
-    record(Person) {
-        has(id, Int)
-        has(name, Text)
+    record("Person") {
+        has("id", Int)
+        has("name", Text)
     }
 
-    record(Task) {
-        has(id, Int)
-        has(title, Text)
-        has(assignee, Maybe(Text))
+    record("Task") {
+        has("id", Int)
+        has("title", Text)
+        has("assignee", Maybe(Text))
     }
 
     state {
-        has(people, List(Person)) {
+        has("people", List(Person)) {
             columns(id, name)
             row(1, "Sam")
             row(2, "Alex")
         }
-        has(tasks, List(Task)) {
+        has("tasks", List(Task)) {
             columns(id, title, assignee)
             row(1, "Write", "Sam")
             row(2, "Read", "Sam")
@@ -35,9 +35,9 @@ app(RowAssign) {
 
     screen {
         heading("Tasks")
-        list(tasks, of = Task, as = table) {
-            text(title)
-            select(assignee, from = people.name)
+        list("tasks", of = Task, as = table) {
+            text("title")
+            select("assignee", from = people.name)
         }
     }
 

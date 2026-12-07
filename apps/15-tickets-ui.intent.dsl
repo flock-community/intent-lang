@@ -1,4 +1,4 @@
-app(TicketsUi) {
+app("TicketsUi") {
     purpose("A small front end for the tickets API: list, add and solve tickets.")
     purpose("The list stays up to date when other agents add or solve tickets.")
     language(2)
@@ -9,23 +9,23 @@ app(TicketsUi) {
     }
 
     state {
-        has(rows, List(Ticket), listOf())  // the tickets, newest first
-        has(draft, Text, "")
-        has(problem, Text, "")
+        has("rows", List(Ticket), listOf())  // the tickets, newest first
+        has("draft", Text, "")
+        has("problem", Text, "")
     }
 
     screen {
-        field(draft, "New ticket")
-        button(add, "Add") {
+        field("draft", "New ticket")
+        button("add", "Add") {
             enabledWhen("@draft is not blank")
         }
-        text(problem) {
+        text("problem") {
             visibleWhen("problem is not empty")
         }
-        list(rows, of = Ticket) {
-            text(subject)
-            text(status)
-            button(solve, "Solve") {
+        list("rows", of = Ticket) {
+            text("subject")
+            text("status")
+            button("solve", "Solve") {
                 enabledWhen("its @status is not @Solved")
             }
         }
@@ -35,7 +35,7 @@ app(TicketsUi) {
         step("call @tickets.listTickets")
     }
 
-    on(answer, tickets.listTickets) {
+    on(answer, of = tickets.listTickets) {
         if("its status is 200") {
             step("set @rows to its body")
         }
@@ -45,7 +45,7 @@ app(TicketsUi) {
         step("call @tickets.createTicket with @subject = @draft, @customer = 'Web' and @priority = @Normal")
     }
 
-    on(answer, tickets.createTicket) {
+    on(answer, of = tickets.createTicket) {
         if("its status is 201") {
             step("clear @draft and @problem")
         }
@@ -58,7 +58,7 @@ app(TicketsUi) {
         step("call @tickets.solveTicket with @id = the @id of that ticket")
     }
 
-    on(answer, tickets.solveTicket) {
+    on(answer, of = tickets.solveTicket) {
         if("its status is 200") {
             step("clear @problem")
         }
@@ -67,13 +67,13 @@ app(TicketsUi) {
         }
     }
 
-    on(event, tickets.ticketCreated) {
+    on(event, of = tickets.ticketCreated) {
         if("no row in @rows has its body's @id") {
             step("add its body at the start of @rows")
         }
     }
 
-    on(event, tickets.ticketSolved) {
+    on(event, of = tickets.ticketSolved) {
         step("replace the row in @rows with the same @id as its body by its body")
     }
 
