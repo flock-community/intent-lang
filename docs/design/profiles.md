@@ -1,6 +1,6 @@
 # Design: profiles are specs
 
-Status: step 1 done, and a third profile, `job` (v60, LANGUAGE.md §4k): an app without a screen
+Status: step 1 done; steps 2–5 are replaced by core-and-extensions.md. A third profile, `job` (v60, LANGUAGE.md §4k): an app without a screen
 whose state the harness shows, so examples, twin builds and random sessions work unchanged, with a
 headless entry (`job.mjs`, `{ run }`) for its host. Step 1: `lib/profile/ui.intent` and `lib/profile/api.intent` describe the element kinds,
 verbs, presentations and meanings; `uiProfile()` reads them (no hard-coded table), a test keeps
