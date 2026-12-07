@@ -69,7 +69,7 @@ endpoint(createTicket, POST, "/tickets") {     // an HTTP endpoint always answer
 - `answers(201, Ticket)`, with a status, is the HTTP form. In `on(answer, …)` the handler tells the
   answers apart ("its status is 201", or "its body is a @Problem"). Its `else` covers an answer that is
   none of the declared ones, or that never came.
-- An event is always "at a moment": it arrives after the step that published it.
+- An event is always "at a moment": it arrives when the handler that published it is done.
 
 ### Writing a contract
 
@@ -148,6 +148,8 @@ What follows the `contract` block is the module's **body**. It is private.
 - The body announces an event with the step `publish @event with <value>`. An event is announced only
   where a step says so. Nothing is announced by itself: not when a param changes, and not when an
   operation runs. In the example above `goTo` publishes nothing, so the last `pageChanged` is still 2.
+- After a `publish` step only `publish` steps may follow in that handler or operation. So an event
+  carries the values as the handler left them, and the user's handler for it runs next.
 - A step reads every value as the steps before it left it: after `set @page to @current + 1`,
   `@current` is the new page.
 - The body's `screen` has every element the contract's `screen` lists, of the same kind. It may have more.
