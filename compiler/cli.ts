@@ -4,8 +4,7 @@ import { DSL_EXT, specFile } from "./dsl/files.ts";
 import { isDsl } from "./dsl/lower.ts";
 import { schemaJson } from "./dsl/schema.ts";
 import { specName } from "./dsl/files.ts";
-import { readdirSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -232,7 +231,7 @@ switch (cmd) {
     const lock = readCompilerLock();
     line("language", !lock.language || pins.language === lock.language, lock.language && pins.language !== lock.language ? `${pins.languageVersion} (intent.lock is older: run \`intent lock\`)` : `${pins.languageVersion}`);
     line("model", !lock.model || pins.model === lock.model, lock.model && pins.model !== lock.model ? `${pins.model} (intent.lock pins ${lock.model})` : pins.model);
-    for (const t of ["elm", "esbuild"]) line(t, existsSync(bin(t)), existsSync(bin(t)) ? bin(t) : "not installed (npm install)");
+    for (const t of ["esbuild"]) line(t, existsSync(bin(t)), existsSync(bin(t)) ? bin(t) : "not installed (npm install)");
     // Chromium runs the examples of a styled build and the browser tests (Playwright's own copy).
     const { chromium } = await import("playwright");
     const chrome = (() => {
@@ -243,10 +242,6 @@ switch (cmd) {
       }
     })();
     line("chromium", !!chrome && existsSync(chrome), chrome && existsSync(chrome) ? chrome : "not installed (npx playwright install chromium)");
-    // Elm's packages are fetched once, on the first Elm build (it needs the network then).
-    const elmHome = process.env.ELM_HOME ?? join(homedir(), ".elm");
-    const elmCore = existsSync(elmHome) && readdirSync(elmHome).some((v) => existsSync(join(elmHome, v, "packages", "elm", "core")));
-    console.log(`${elmCore ? "ok  " : "note"} ${"elm pkgs".padEnd(9)} ${elmCore ? elmHome : `none yet in ${elmHome}: the first Elm build fetches them (it needs the network once)`}`);
     const c = config();
     const needsKey: Record<string, string> = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" };
     const found = c.llm === "claude-cli" ? spawnSync("which", ["claude"], { encoding: "utf8" }).status === 0 : needsKey[c.llm] ? !!process.env[needsKey[c.llm]] : true;
@@ -326,7 +321,7 @@ switch (cmd) {
     // A job (`profile job`) likewise, by the targets that write a job's entry (job.mjs).
     const job = app.profile === "job";
     const able = (t: Target) => (service ? !!TARGETS[t].service : !job || !!TARGETS[t].job);
-    const wanted = (c.targets ?? (service || job ? ["ts"] : ["elm", "ts"])) as Target[];
+    const wanted = (c.targets ?? ["ts"]) as Target[];
     const targets = service || job ? (wanted.filter(able).length ? wanted.filter(able) : (["ts"] as Target[])) : wanted;
     const out = resolve(flags.out ?? `runs/single/${specName(file)}`);
     const opts = (t: Target, tag: string = t) => ({ styled: !!flags.styled, kit: !!flags.kit, twin: c.twin, incremental: c.incremental === "auto", cleanCheck: c.cleanCheck === "always", sessions: c.sessions, length: c.length, repairs: c.repairs, log: (m: string) => say(`[${tag}] ${m}`) });
@@ -342,7 +337,7 @@ switch (cmd) {
               say(formatDiagnostics(hf, h.text, hosted.diagnostics, hosted.sources));
               return [];
             }
-            return (["elm", "ts"] as Target[]).filter((t) => targets.includes(t)).map((t) => () => compileApp(hosted.app!, `${h.name}.intent.dsl`, printApp(hosted.app!), t, `${out}/${h.component}/${t}`, opts(t, `${h.component} ${t}`)));
+            return targets.map((t) => () => compileApp(hosted.app!, `${h.name}.intent.dsl`, printApp(hosted.app!), t, `${out}/${h.component}/${t}`, opts(t, `${h.component} ${t}`)));
           })
         : targets.map((t) => () => compileApp(app, basename(file), src, t, `${out}/${t}`, opts(t)));
     if (!jobs.length) say(`${file}: a bundle without component examples: nothing to build (its demo app proves it)`);
@@ -378,7 +373,7 @@ switch (cmd) {
     const out = resolve(flags.out ?? `runs/${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}-${tag}`);
     const reports = await (cmd === "converge" ? converge : reanalyse)(args, {
       builds: Number(flags.builds ?? 3),
-      targets: (flags.targets ?? "elm,ts").split(",") as Target[],
+      targets: (flags.targets ?? "ts").split(",") as Target[],
       out,
       traces: Number(flags.traces ?? 40),
       length: Number(flags.length ?? 25),
@@ -408,7 +403,7 @@ switch (cmd) {
       const s = loadSpec(resolve(spec)).app;
       const client = s?.clients?.find((c) => c.testedWith && resolve(c.testedWith) === resolve(file));
       if (!s || !client) throw new Error(`${spec} does not load, or is not tested with ${file}`);
-      return { name: specName(spec), app: s, dir: resolve(dir), target: existsSync(join(resolve(dir), "elm.json")) ? "elm" : "ts", alias: client.alias };
+      return { name: specName(spec), app: s, dir: resolve(dir), target: "ts", alias: client.alias };
     });
     const results = await mutateAccess(app, resolve(flags.build), screens, (m) => console.log(m));
     const survivors = results.filter((r) => !r.caughtBy.length);
@@ -447,7 +442,7 @@ switch (cmd) {
     const { config: c, from } = configWithSources();
     for (const key of Object.keys(OPTIONS) as (keyof typeof OPTIONS)[]) {
       const v = c[key];
-      const shown = Array.isArray(v) ? v.join(", ") : v === undefined ? "(per spec: elm, ts for screens; ts for services)" : String(v);
+      const shown = Array.isArray(v) ? v.join(", ") : v === undefined ? "(ts)" : String(v);
       console.log(`${key.padEnd(9)} ${shown.padEnd(24)} ${from[key]}${OPTIONS[key].env ? `  (${OPTIONS[key].env})` : ""}`);
     }
     process.exit(0);
@@ -462,10 +457,10 @@ switch (cmd) {
   intent schema [--write]                  the schema of the language (.dsl/intent.json, for the dsl-lang language server)
   intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
   intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
-  intent build <file.intent.dsl> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off]
+  intent build <file.intent.dsl> [--target ts] [--out dir] [--styled --kit] [--twin auto|always|off]
                                            auto: reuse a verified build, else compile twice and
                                            stop when the two compilers disagree
-  intent converge <file.intent.dsl>... [--builds N] [--targets elm,ts] [--traces N] [--length N] [--out dir] [--tag name]
+  intent converge <file.intent.dsl>... [--builds N] [--targets ts] [--traces N] [--length N] [--out dir] [--tag name]
   intent reanalyse <file.intent.dsl>... --out <earlier run dir>   re-test existing builds
   intent mutate <api.intent.dsl> --build <dir> [--screen <screen.intent.dsl>=<dir>,…]   do the examples prove each access rule? (no LLM)
   intent doctor                            is this machine ready to build?
@@ -473,7 +468,7 @@ switch (cmd) {
   intent config                            the compiler's options and where each comes from
 
 Options (a flag wins over the environment, which wins over \`compiler { … }\` in intent.project):
-  --llm <provider>   --model <name>   --target elm,ts   --twin auto|always|off
+  --llm <provider>   --model <name>   --target ts   --twin auto|always|off
   --sessions <n>     --length <n>     --repairs <n> (0: fail at the first problem)   --budget <usd>
 Keys stay in the environment (the provider reads them), never in a file.`);
     process.exit(2);

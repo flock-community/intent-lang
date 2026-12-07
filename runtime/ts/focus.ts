@@ -8,7 +8,7 @@ const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),select:not([disa
 
 const shown = (el: Element) => (el as HTMLElement).getClientRects().length > 0;
 
-/** The element a `data-as` is about: itself, or (an Elm wrapper with `display: contents`) its first child. */
+/** The element a `data-as` is about: itself, or (a wrapper with `display: contents`) its first child. */
 const subject = (el: HTMLElement): HTMLElement => (getComputedStyle(el).display === "contents" ? ((el.firstElementChild as HTMLElement) ?? el) : el);
 
 export function watchFocus(root: HTMLElement) {

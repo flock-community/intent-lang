@@ -1,6 +1,6 @@
 // Checks over the app's data: the `- sentence` lines in `always`. A separate compiler stage writes
 // them, once per spec, apart from the app's code, so the app's compiler cannot bend a check to its
-// own reading. Every build of the spec (both targets, twin builds) runs the same checks, after every
+// own reading. Every build of the spec (every target, twin builds) runs the same checks, after every
 // step of every example and session, on the data the app hands over (`data(model)`).
 //
 // A check is only as right as its reading of the sentence (v36 review §9). So the stage compiles a

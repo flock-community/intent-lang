@@ -1,8 +1,8 @@
 // Screens that call APIs (`uses <contract> as <alias>`): what every target needs to know about
 // them. Per contract endpoint: a Call variant (what the app sends), an answer type (per status, as
-// the contract declares it) and an answer message; each target writes those (targets/elm.ts,
-// targets/ts.ts). Calls leave the app as data, `{ endpoint: "tickets.createTicket", args: {…} }`;
-// answers come back as the wire event `{ on: "answer", target: <endpoint>, answer: { … } }`.
+// the contract declares it) and an answer message; each target writes those (targets/ts.ts).
+// Calls leave the app as data, `{ endpoint: "tickets.createTicket", args: {…} }`; answers come
+// back as the wire event `{ on: "answer", target: <endpoint>, answer: { … } }`.
 import type { App, Endpoint, LayerUse, Type } from "./ast.ts";
 import { layerConfig } from "./layer.ts";
 import { usedByAlias } from "./refs.ts";

@@ -73,15 +73,7 @@ export async function buildOnce(app: App, specFile: string, specText: string, ta
     return res;
   }
   if (app.platforms?.length && !api && !layer) {
-    // The Elm side exists for the pure platform whose code was ported (std.crypto); anything else
-    // is TypeScript-only, and a platform that reads the compiler cannot run in a screen at all.
-    if (target === "elm") {
-      const unported = app.platforms.find((p) => p.name !== "std.crypto");
-      if (unported) {
-        res.attempts.push({ stage: "compile", detail: `platform \`${unported.name}\` is not ported to Elm (so far; docs/design/platform.md)` });
-        return res;
-      }
-    }
+    // A platform that reads the compiler cannot run in a screen at all.
     const serviceOnly = app.platforms.find((p) => {
       const file = join(ROOT, "runtime/ts/platform", `${p.name}.ts`);
       return existsSync(file) && readFileSync(file, "utf8").includes("compiler/");
@@ -273,7 +265,7 @@ export async function buildOnce(app: App, specFile: string, specText: string, ta
   }
   if (res.ok && opts.styled) {
     // Stage 2: the presentation, checked in a real browser.
-    const specModule = readFileSync(join(dir, target === "elm" ? "src/Spec.elm" : "spec.ts"), "utf8");
+    const specModule = readFileSync(join(dir, tm.specFile), "utf8");
     const look = await buildLook(app, specFile, specText, target, dir, specModule, log, !!opts.kit);
     res.costUsd += look.costUsd;
     res.ok = look.ok;

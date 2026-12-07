@@ -14,7 +14,7 @@ You write **what an app must be**: its data, its screen, what happens when someo
 the rules that always hold, and examples that prove it. You never write the code.
 
 ```
-spec (.intent.dsl)  →  harness + LLM  →  app (Elm or TypeScript)
+spec (.intent.dsl)  →  harness + LLM  →  app (TypeScript)
                             ↑
                 examples, rules and twin builds keep it honest
 ```
@@ -766,7 +766,7 @@ example("a notice lives for its minutes") {
 
 - A date or a moment is written `date("2026-09-24")`, `date("2026-09-24 09:30")`. They are text
   underneath (`"2026-09-24"`, `"2026-09-24T09:30"`), so they sort
-  and compare as you expect, and are the same in Elm, TypeScript and JSON. Computing with them
+  and compare as you expect, and are the same in TypeScript and JSON. Computing with them
   ("the day before", "30 minutes after", "the weekday of", "as a date") uses the standard helpers.
 - In the browser and on the server the clock is the local time; recurring work runs on a timer.
 - Random sessions let time pass too, so two builds that treat time differently are caught.
@@ -840,7 +840,7 @@ example("a ticket by its address") {
 ```
 
 The harness keeps where the app is: in the browser the address after `#`, with the back button;
-in tests a history the driver keeps, the same for Elm and TypeScript.
+in tests a history the driver keeps.
 
 ## 13. Examples: the steps you can use
 
@@ -866,7 +866,7 @@ a literal compiler turns a vague spec into consistent, *unintended* behaviour.
 npm install
 node compiler/cli.ts check apps/02-todo.intent.dsl     # the checker: names, types, bindings, examples
 node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec as the compiler reads it: imports resolved, components expanded
-node compiler/cli.ts build apps/02-todo.intent.dsl     # twin build → runs/single/02-todo/{elm,ts}/index.html
+node compiler/cli.ts build apps/02-todo.intent.dsl     # twin build → runs/single/02-todo/ts/index.html
 node compiler/cli.ts build apps/api/desk-api.intent.dsl  # → runs/single/desk-api/ts/server.mjs
 node compiler/cli.ts schema --write                    # .dsl/intent.json: which keyword may stand where
 ```

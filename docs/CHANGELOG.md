@@ -63,6 +63,20 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, the targets — **the Elm target is removed.** The language does not change, and no spec
+  changes. TypeScript is the one target now, for screens, apis and jobs; Kotlin for apis comes
+  next (docs/design/modules.md, "Decided", point 4). `--target`, `--targets` and the `targets`
+  option take `ts` only, and `elm` there is an error. Gone are `compiler/targets/elm.ts`,
+  `runtime/elm/`, the `elm` package and the tests that compared the two targets. What those
+  tests held for TypeScript stays: `tests/fmt.test.ts` holds `Fmt`'s values (it was
+  `tests/fmt-parity`), `tests/random.test.ts` holds the draw vectors by their digest, and
+  `tests/answers-parity.test.ts` holds the wordings of a call's answers. The target interface
+  and the registry stay as they are, and `intent converge` still compares targets when it is
+  given several. Names that Elm reserves are still mangled, so the names a build writes do not
+  change. The reference lost three sentences about Elm, so every prompt is new and `intent.lock`
+  pins the new hash. With one target, a screen no longer has the check between targets; the
+  twin build stays. The results in README.md and in `runs/` were measured with both targets and
+  stay as they are.
 - 2 — **the language is written in dsl-lang, and language 1 is gone.** A spec is
   `<name>.intent.dsl`: one statement (`app(Name) { … }`, `bundle`, `contract`, `layer`, `platform`)
   in which every statement is a keyword called with values and a block (`has(count, Int, 0)`,

@@ -68,7 +68,7 @@ export function importClosure(entries: string[]): string[] {
 }
 const toolVersions = () =>
   Object.fromEntries(
-    ["elm", "typescript", "esbuild", "tailwindcss", "@tailwindcss/cli", "playwright"].map((p) => {
+    ["typescript", "esbuild", "tailwindcss", "@tailwindcss/cli", "playwright"].map((p) => {
       try {
         return [p, JSON.parse(readFileSync(join(ROOT, "node_modules", p, "package.json"), "utf8")).version];
       } catch {

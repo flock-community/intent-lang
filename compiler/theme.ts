@@ -253,7 +253,7 @@ function contract(): string {
   - \`data-as\`: its presentation (below), what kind of thing it is for the user;
   - \`data-tone\`: what its state means: ${TONES.map((t) => `\`${t}\``).join(", ")};
   - \`data-component\` on a component's root (\`Pager\`, \`Dialog\`, \`Table\`) and \`data-part\` on each element of it (\`next\`, \`title\`).
-  An element with presentation, tone or part may be wrapped: in Elm builds the attributes are on a \`div\` with \`display:contents\` around the element, in TypeScript builds on the element itself. Write selectors that work for both: \`[data-as="primary"].button, [data-as="primary"] > .button\`.
+  These attributes are on the element itself: \`[data-as="primary"].button\`.
 Element kinds and their presentations (each has one meaning; give each its own look):
 ${kinds}`;
 }
@@ -340,6 +340,6 @@ export function applySkins(buildDir: string, skinFiles: string[]) {
   const html = readFileSync(index, "utf8").replace(/<link rel="stylesheet" href="skin[^"]*" data-intent-skin[^>]*>/g, "").replace(/<script data-intent-themes>[\s\S]*?<\/script>/, "");
   const links = skinFiles.map((_, i) => `<link rel="stylesheet" href="${skinFiles.length === 1 ? "skin.css" : `skin-${names[i]}.css`}" data-intent-skin data-theme="${names[i]}"${i ? " disabled" : ""}>`).join("");
   const pick = skinFiles.length > 1 ? `<script data-intent-themes>(()=>{const pick=()=>{const q=new URLSearchParams(location.search).get("theme");const want=globalThis.__intentTheme??q;const links=[...document.querySelectorAll("link[data-intent-skin]")];const on=links.find((l)=>l.dataset.theme===want)??links[0];for(const l of links)l.disabled=l!==on;document.documentElement.dataset.theme=on.dataset.theme;};pick();addEventListener("intenttheme",pick);})();</script>` : "";
-  // The skin instead of the default look (an Elm page has it inline; a TypeScript page adds it only without a skin).
-  writeFileSync(index, html.replace(/<style>[\s\S]*?<\/style>/, "").replace("</head>", `${links}${pick}</head>`));
+  // The skin instead of the default look (the page adds that only without a skin).
+  writeFileSync(index, html.replace("</head>", `${links}${pick}</head>`));
 }

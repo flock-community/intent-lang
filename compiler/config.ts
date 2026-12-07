@@ -11,7 +11,7 @@ export interface CompilerConfig {
   model: string;
   probeLlm: string; // the probe compiler's provider; empty: the same as `llm`
   probeModel: string; // the probe compiler's model; empty: the same as `model`
-  targets?: string[]; // the targets `build` makes; unset: elm,ts for screens, ts for services
+  targets?: string[]; // the targets `build` makes; unset: ts
   twin: Twin; // auto: twin unless a verified build is cached; always; off
   incremental: "auto" | "off"; // auto: reuse the previous build's clean regions when the spec changed
   cleanCheck: "always" | "off"; // always: after an incremental build, also build from scratch and compare (docs/design/incremental.md)
@@ -29,7 +29,7 @@ export const OPTIONS: Record<keyof CompilerConfig, { takes: string; env?: string
   model: { takes: "a model name", env: "INTENT_MODEL" },
   probeLlm: { takes: "a provider name (empty: the same as `llm`)", env: "INTENT_PROBE_LLM" },
   probeModel: { takes: "a model name (empty: the same as `model`)", env: "INTENT_PROBE_MODEL" },
-  targets: { takes: "targets separated by commas (elm, ts)", env: "INTENT_TARGETS" },
+  targets: { takes: "targets separated by commas (ts)", env: "INTENT_TARGETS" },
   twin: { takes: "auto, always or off", env: "INTENT_TWIN" },
   incremental: { takes: "auto or off", env: "INTENT_INCREMENTAL" },
   cleanCheck: { takes: "always or off", env: "INTENT_CLEAN_CHECK" },
@@ -83,7 +83,7 @@ function parse(key: keyof CompilerConfig, raw: string, where: string): CompilerC
     }
     case "targets": {
       const ts = raw.split(/\s*,\s*/).filter(Boolean);
-      if (!ts.length || ts.some((t) => !["elm", "ts"].includes(t))) throw bad();
+      if (!ts.length || ts.some((t) => !["ts"].includes(t))) throw bad();
       return ts;
     }
     default:

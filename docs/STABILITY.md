@@ -140,7 +140,7 @@ is lost on the next build and breaks the trace back to the spec.
 | `sourcemap.json` | per build: element, handler, step, endpoint, event, layer, rule, example → file:line |
 | `manifest.json` | per api the app uses: its contract, endpoints and events (the `only =` list of its `uses`) |
 | `job.mjs` | ES module, default export `{ run }`; `run({ event: { event, body } })` or `run()`, resolving with the job's data |
-| `screen.mjs` | a screen build (TypeScript or Elm): ES module, no platform, default export `{ meta, start }`; `start({ clock?, size?, saved?, seed? })` (awaited) returns `observe`, `send` (awaited), `calls`, `stored`, `nav`, `through`; it touches no platform global (docs/design/screen-host.md, contract `intent.screen/1`) |
+| `screen.mjs` | a screen build: ES module, no platform, default export `{ meta, start }`; `start({ clock?, size?, saved?, seed? })` (awaited) returns `observe`, `send` (awaited), `calls`, `stored`, `nav`, `through`; it touches no platform global (docs/design/screen-host.md, contract `intent.screen/1`) |
 | `job-host.mjs` | a job build: ES module, no platform, default export `{ meta, start }`; `start({ transport, clock?, saved?, seed? })` returns `run({ event?, tick?, clock? })`, resolving with the job's data once every call is answered, and `stored()`; `transport` has the shape of `__intentTransport` (`send` is used); calls go out once each, without a key (the host owns keys, retries, the outbox and approval); it touches no platform global and no `__intentTransport` or `localStorage` (docs/design/screen-host.md "Jobs", contract `intent.job/1`). `job.mjs` stays as it is |
 | `globalThis.__intentTransport` | the host transport a job or screen uses when calls do not go over HTTP |
 | `<meta name="intent-api" content="alias=url">` | where a browser build sends calls, else the page's origin |
@@ -176,7 +176,7 @@ conformance tests, and every app that uses it must pass them.
 
 ## 7. Targets and providers
 
-Elm (screens) and TypeScript (screens, apis, jobs) are the targets. A new target or a
+TypeScript (screens, apis, jobs) is the target. A new target or a
 new model or provider is a module (`compiler/targets/`, `compiler/providers/`) plus a line in a
 registry. It must pass the same examples, `always` rules and twin builds, with a converge run
 recorded in `runs/history.jsonl`. A target changes how an app is made, never what counts as

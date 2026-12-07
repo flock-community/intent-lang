@@ -1,9 +1,8 @@
 # Intent: a spec language plus a harness that makes an LLM a stable compiler
 
 You write **what an app must be** in a small, readable language. The harness turns an LLM
-(`claude -p`, Opus 5.5) into a compiler that emits a working app in **Elm** or
-**TypeScript**. A pipeline builds the same spec many times and checks that every build is
-*the same app*.
+(`claude -p`, Opus 5.5) into a compiler that emits a working app in **TypeScript**. A
+pipeline builds the same spec many times and checks that every build is *the same app*.
 
 ```
 app(Board) {
@@ -100,26 +99,24 @@ reference on purpose: whoever changes the language updates the skill in the same
 ## Quick start
 
 ```sh
-npm ci                                              # Node 22+; the compiler's tools (elm, esbuild, tsc, playwright)
+npm ci                                              # Node 22+; the compiler's tools (esbuild, tsc, playwright)
 npx playwright install chromium                     # the browser the examples and browser tests run in
 node compiler/cli.ts doctor                         # is this machine and project ready to build?
 node compiler/cli.ts check apps/*.intent.dsl            # syntax + consistency checker (add --json for editors)
 node compiler/cli.ts review apps/09-board.intent.dsl    # what does the spec leave to defaults? (1 LLM call)
 node compiler/cli.ts expand apps/14-supportdesk.intent.dsl   # the spec exactly as the compiler reads it
-node compiler/cli.ts build apps/02-todo.intent.dsl      # → runs/single/02-todo/{elm,ts}/index.html
+node compiler/cli.ts build apps/02-todo.intent.dsl      # → runs/single/02-todo/ts/index.html
 node compiler/cli.ts build apps/16-desk-ui.intent.dsl   # builds the desk API (and its layers) first, then the screen
 node compiler/cli.ts converge apps/*.intent.dsl --builds 5 --tag my-run
 node compiler/cli.ts converge apps/10-helpdesk.intent.dsl --styled --kit --builds 3   # styled, in Chromium
-npm test                                            # checker regression + Elm/TS Fmt parity
+npm test                                            # checker regression, the harness snapshot, Fmt's values
 ```
 
 Open any build's `index.html` directly in a browser.
 
-A fresh machine needs Node 22 or later, `npm ci` and Playwright's Chromium (above). Elm's packages
-(`elm/core` and the rest of `runtime/elm/elm.json`) are fetched into `~/.elm` by the first Elm build
-or `npm test`, which needs the network once; `intent doctor` says which of these are missing. Building
-with an LLM needs a provider: `claude` in the PATH (the default), or a key in the environment
-(`intent config`).
+A fresh machine needs Node 22 or later, `npm ci` and Playwright's Chromium (above); `intent doctor`
+says which of these are missing. Building with an LLM needs a provider: `claude` in the PATH (the
+default), or a key in the environment (`intent config`).
 
 `npm link` puts the same commands behind `intent` (the package's `bin` entry); `intent doctor`
 says whether this machine and project are ready.
@@ -138,7 +135,7 @@ compiler {
   model claude-opus-5-5      # pinned in intent.lock; INTENT_MODEL, --model
   probeLlm ""                # the twin's probe provider (empty: the same as `llm`); INTENT_PROBE_LLM
   probeModel ""              # the twin's probe model (empty: the same as `model`); INTENT_PROBE_MODEL
-  targets elm, ts            # what `build` makes; services use the targets that can build them
+  targets ts                 # what `build` makes; services use the targets that can build them
   twin auto                  # auto | always | off
   incremental off            # auto: reuse the previous verified build's clean regions; INTENT_INCREMENTAL
   cleanCheck off             # always: after an incremental build, also build from scratch and compare; INTENT_CLEAN_CHECK
@@ -163,7 +160,8 @@ converged 20-approval, 21-tags and 22-hash 12/12 builds, and counter, board, hel
 and the calculator 19/20 builds — every build that succeeded was 100% the same app and Elm≡TS 100%
 (`runs/2026-09-26-11-02-deepseek/`, `runs/2026-09-26-11-03-deepseek-screens/`). The one failure
 (the calculator's second Elm build) is DeepSeek not getting that app right after repairs, not a
-compiler divergence: the builds that did compile agreed on every screen. These runs are shallower than the
+compiler divergence: the builds that did compile agreed on every screen. Elm was a second target
+when these runs were made. These runs are shallower than the
 Claude rounds (2 builds per target with 12 sessions each, against 3 builds with 40 sessions at r35), so they show the provider works, not that it converges as well.
 
 ## How the harness makes the LLM stable
@@ -179,22 +177,22 @@ the rest.
                                           │
                      LLM writes only ─────┘  Model, init, update, view  (one module)
                                           │
-              compile (elm make / tsc) ──► run every example ──► hunt for `always` violations
+              compile (tsc) ─────────────► run every example ──► hunt for `always` violations
                      ▲                                               │
                      └──────── repair loop: exact errors fed back ───┘  (max 3 repairs)
                      or the LLM answers "SPEC CONFLICT: <lines>" and the build stops
 ```
 
 1. **The screen is the contract.** The spec names every observable element. The harness
-   generates a typed `Screen` record and an `Event` type from it, so the compiler (tsc/elm)
+   generates a typed `Screen` record and an `Event` type from it, so the compiler (tsc)
    rejects any build that shows something else. Rendering is harness code, not LLM code.
-2. **Both targets observe the same way.** A build is driven by abstract events and
-   observed as a JSON tree of named elements. Elm and TS builds are therefore comparable
-   step by step.
+2. **Every build is observed the same way.** A build is driven by abstract events and
+   observed as a JSON tree of named elements. Builds are therefore comparable step by step,
+   whatever their target.
 3. **Silence has a default.** Where the spec says nothing (trimming, number formats, list
    order, rounding), §9 of the language decides. The LLM is told to apply it, not to choose.
 4. **No home-made numerics.** Formatting, parsing and rounding go through `Fmt`, which is
-   written once per target and proven identical by `tests/fmt-parity`.
+   written once per target; `tests/fmt.test.ts` holds its values.
 5. **Pure calls.** `claude -p` runs with no tools, no settings, no session, a neutral cwd
    and a fixed system prompt. The prompt is the language reference, the generated
    interface and the spec.
@@ -216,7 +214,8 @@ contract, a layer's random requests, and all of them compare the answers they ge
 - **Invariants** (`always`) are checked after every action of every session.
 
 It reports: builds OK / first-try OK, `always` held, **same app** (the share of sessions
-in which all builds agree on every screen), Elm≡TS, code similarity, cost, and for every
+in which all builds agree on every screen), the agreement between targets when there are
+several, code similarity, cost, and for every
 divergence the action sequence and the differing screens. That sequence is ready to paste
 into the spec as an example.
 
@@ -224,6 +223,10 @@ The detector is validated: a planted rounding bug that passes every example was 
 in 20 of 40 sessions.
 
 ## Results
+
+Elm was a second target when the rounds in this section and in the phases below were measured.
+It is no longer a target: the numbers and the text stay as they were, and "Elm≡TS" and "both
+targets" there mean the two targets of that time.
 
 Latest full run (v63, `runs/r63-converge/`): 12 apps × 2 targets × 3 independent builds = 72
 builds, 40 sessions × 25 actions per app.
@@ -721,16 +724,16 @@ compiler/
   parse.ts            parser + checker (syntax checker, lints)
   gen.ts              deterministic codegen: the door to the targets
   targets/            one module per target language, behind one interface (target.ts):
-    elm.ts, ts.ts       generated interface, entries, prompt rules, toolchain, test session
+    ts.ts               generated interface, entries, prompt rules, toolchain, test session
     ts-service.ts       TypeScript services: the api profile and layers (router, server, client)
     shared.ts           what every target shares (folders, naming, events, data, layers)
     index.ts            the targets there are
   prompt.ts           the compiler prompt (language-neutral; each target adds its own part)
   llm.ts              the LLM as a provider module (INTENT_LLM, INTENT_MODEL)
   providers/          one module per LLM provider: claude-cli.ts, anthropic.ts, openai.ts
-  tools.ts            the toolchains (elm, tsc, esbuild), from the installation
+  tools.ts            the toolchains (tsc, esbuild), from the installation
   build.ts            one build: scaffold → LLM → compile → examples → invariants, repair loop
-  exec.ts             runs examples / sessions against a build (Elm worker or TS bundle)
+  exec.ts             runs examples / sessions against a build (a TS bundle)
   fuzz.ts             blind + guided sessions, divergence analysis
   converge.ts         the multi-build pipeline and report
   review.ts           pre-build ambiguity review
@@ -755,8 +758,8 @@ compiler/
   mutate.ts           `intent mutate`: each access rule dropped, on existing builds; which ones no example misses
   registry.ts         `intent install` / `intent publish`
 lib/                  bundles, contracts and layers: std.*, std.http.*, ui.admin, support.*, pay, …
-runtime/{elm,ts}      Ui (renderer, node model) and Fmt, identical per target
-tests/                checker regression, Fmt parity, the harness snapshot, doc snippets
+runtime/ts            Ui (renderer, node model), Fmt and the other helpers a build links
+tests/                checker regression, Fmt's values, the harness snapshot, doc snippets
 runs/                 build outputs and reports (history.jsonl is kept)
 ```
 

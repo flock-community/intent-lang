@@ -5,13 +5,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { App, Element, Literal, RecordDecl, Type } from "../ast.ts";
 import { homeOf, keyedLists } from "../homes.ts";
-import { STYLE } from "../../runtime/ts/ui.ts";
 import { literalJson, typeDesc } from "../api.ts";
 import { canonicalJson } from "../words.ts";
 import { clientEndpoints, throughs } from "../calls.ts";
 import { usesDraws } from "../draws.ts";
 
-export type Target = "elm" | "ts";
+export type Target = "ts";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../.."); // the Intent installation
 
@@ -31,19 +30,16 @@ export const PROJECT_ROOT = (() => {
 
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-/** Does the app declare a code type (`Text of 6 digits`)? Its checks use the harness's reader. */
-export const hasCodes = (app: App) => (app.refined ?? []).some((r) => r.code);
-
-/** Words a generated identifier cannot be: the keywords of the targets (Elm, TypeScript and
- *  JavaScript, and Kotlin for the targets to come) and the names the harness generates. A spec may
- *  use them as names (only Intent's own words are reserved, parse.ts RESERVED): the harness writes
- *  such a name with a trailing `_` wherever it would be an identifier the target refuses — in Elm a
- *  record field, a type, a constructor (`type` → `type_`, a record `Model` → `Model_`); in TypeScript a
- *  type name (a property may be a keyword there, so records stay as they are on the wire) — and as
- *  itself wherever it is data (JSON keys, `data-el`, the source map, examples). A spec name never has
- *  an `_`, so a mangled name meets no other. Every other name is written as it is. */
+/** Words a generated identifier cannot be: the keywords of the targets (TypeScript and JavaScript,
+ *  and Kotlin for the targets to come) and the names the harness generates. A spec may use them as
+ *  names (only Intent's own words are reserved, parse.ts RESERVED): the harness writes such a name
+ *  with a trailing `_` wherever it would be an identifier the target refuses — in TypeScript a type
+ *  name (a record `Model` → `Model_`; a property may be a keyword there, so records stay as they are
+ *  on the wire) — and as itself wherever it is data (JSON keys, `data-el`, the source map,
+ *  examples). A spec name never has an `_`, so a mangled name meets no other. Every other name is
+ *  written as it is. */
 export const TARGET_WORDS = new Set([
-  // Elm
+  // reserved for a target that is gone; kept, so that the names builds write do not change
   "if", "then", "else", "case", "of", "let", "in", "type", "module", "where", "import", "exposing", "as", "port", "alias", "infix", "effect",
   // TypeScript / JavaScript
   "break", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "enum", "export", "extends", "finally",
@@ -64,24 +60,11 @@ export const TARGET_WORDS = new Set([
 /** A spec name as a generated identifier (see TARGET_WORDS). */
 export const mangle = (name: string) => (TARGET_WORDS.has(name) ? `${name}_` : name);
 
-/** The spec's names a target's generated interface writes mangled (for the prompt): in Elm every
- *  name that is an identifier there, in TypeScript the type names. */
-export function mangledNames(app: App, target: "elm" | "ts"): string[] {
+/** The spec's names a target's generated interface writes mangled (for the prompt): the names
+ *  that are identifiers there, in TypeScript the type names. */
+export function mangledNames(app: App, _target: Target): string[] {
   const types = [...app.records.map((r) => r.name), ...app.choices.map((c) => c.name), ...(app.refined ?? []).map((r) => r.name)];
-  const walk = (els: Element[]): string[] => els.flatMap((e) => [e.name.slice(e.name.lastIndexOf(".") + 1), ...walk(e.children ?? [])]);
-  const values =
-    target === "ts"
-      ? types
-      : [
-          ...types,
-          ...app.choices.flatMap((c) => c.values),
-          ...app.records.flatMap((r) => r.fields.map((f) => f.name)),
-          ...app.state.map((f) => f.name),
-          ...walk(app.screen),
-          ...(app.screens ?? []).flatMap((s) => s.params.map((p) => p.name)),
-          ...(app.clients ?? []).map((c) => c.alias),
-        ];
-  return [...new Set(values.filter((n) => TARGET_WORDS.has(n)))].sort();
+  return [...new Set(types.filter((n) => TARGET_WORDS.has(n)))].sort();
 }
 
 // Names of component instances are qualified (`pager.next`): a record field uses the last part,
@@ -95,24 +78,16 @@ export const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
 export const q = (s: string) => JSON.stringify(s);
 
 /**
- * An Elm string literal. JSON's escapes are Elm's except for control characters: Elm writes
- * `\u{0001}` where JSON writes `\u0001`, and has no `\b` or `\f`.
- */
-export const elmQ = (s: string) => JSON.stringify(s).replace(/\\\\|\\u([0-9a-fA-F]{4})|\\b|\\f/g, (m, h?: string) => (m === "\\\\" ? m : h ? `\\u{${h}}` : m === "\\b" ? "\\u{0008}" : "\\u{000C}"));
-
-/**
- * Spec text inside a generated comment (TypeScript \`/** … *\/\` and \`//\`, Elm \`{-| … -}\` and \`--\`):
- * nothing in it may end the comment, open a nested one (Elm's nest), or start a new line (a line
- * comment ends there; U+2028 and U+2029 end a line in JavaScript too). Every template uses it for
- * every piece of spec text it puts in a comment.
+ * Spec text inside a generated comment (TypeScript \`/** … *\/\` and \`//\`): nothing in it may end
+ * the comment, open another, or start a new line (a line comment ends there; U+2028 and U+2029 end
+ * a line in JavaScript too). Every template uses it for every piece of spec text it puts in a
+ * comment.
  */
 export const doc = (s: string) =>
   s
     .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ")
     .replace(/\*\//g, "* /")
-    .replace(/\/\*/g, "/ *")
-    .replace(/-\}/g, "- }")
-    .replace(/\{-/g, "{ -");
+    .replace(/\/\*/g, "/ *");
 
 /** Text in HTML. */
 export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -296,9 +271,8 @@ export function writeThrough(app: App, dir: string, layerDirs: Record<string, st
   writeFileSync(join(dir, "through.ts"), genThrough(app));
 }
 
-export function html(title: string, scripts: string, elm: boolean): string {
-  const style = elm ? `<style>${STYLE}</style>` : "";
-  return `<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>${style}</head>\n<body><div id="app"></div>${scripts}<script src="focus.js"></script></body></html>\n`;
+export function html(title: string, scripts: string): string {
+  return `<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>\n<body><div id="app"></div>${scripts}<script src="focus.js"></script></body></html>\n`;
 }
 
 /** Focus and dialogs (1.1, runtime/ts/focus.ts): the same on every target, bundled as focus.js for the page. */
@@ -327,8 +301,6 @@ export function copyDrawRuntime(app: App, dir: string) {
   }
 }
 
-/** Does the app (or an api it uses) have a map type anywhere (Elm: `import Dict`)? */
-export const usesMap = (app: App): boolean => usesTypeKind(app, "Map");
 /** Does the app (or an api it uses) have an `Instant` anywhere (its type alias in the prelude)? */
 export const usesInstant = (app: App): boolean => usesTypeKind(app, "Instant");
 /** Does the app (or an api it uses) hold a `Json` anywhere (its type alias and `sameJson` in the prelude)? */
@@ -357,25 +329,21 @@ const canonicalArgs = <T,>(c: T): T => {
   };
 }
 
-/** A JSON value as code: canonical (keys in order) and spelled for the target (§9.22). */
-export function jsonCode(v: unknown, target: "ts" | "elm"): string {
-  const ts = target === "ts";
-  if (v === null) return ts ? "null" : "J.null";
-  if (typeof v === "boolean") return ts ? String(v) : `J.bool ${v ? "True" : "False"}`;
-  if (typeof v === "number") return ts ? String(v) : Number.isInteger(v) ? `J.int ${v < 0 ? `(${v})` : v}` : `J.float ${v < 0 ? `(${v})` : v}`;
-  if (typeof v === "string") return ts ? JSON.stringify(v) : `J.string ${elmQ(v)}`;
-  if (Array.isArray(v)) return ts ? `[${v.map((x) => jsonCode(x, target)).join(", ")}]` : v.length ? `J.list identity [ ${v.map((x) => jsonCode(x, target)).join(", ")} ]` : "J.list identity []";
+/** A JSON value as TypeScript code: canonical (keys in order, §9.22). */
+export function jsonCode(v: unknown): string {
+  if (v === null || typeof v === "boolean" || typeof v === "number") return String(v);
+  if (typeof v === "string") return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(jsonCode).join(", ")}]`;
   const keys = Object.keys(v as object).sort();
-  const at = (k: string) => jsonCode((v as Record<string, unknown>)[k], target);
-  return ts ? (keys.length ? `{ ${keys.map((k) => `${JSON.stringify(k)}: ${at(k)}`).join(", ")} }` : "{}") : keys.length ? `J.object [ ${keys.map((k) => `( ${elmQ(k)}, ${at(k)} )`).join(", ")} ]` : "J.object []";
+  return keys.length ? `{ ${keys.map((k) => `${JSON.stringify(k)}: ${jsonCode((v as Record<string, unknown>)[k])}`).join(", ")} }` : "{}";
 }
 
-function usesTypeKind(app: App, kind: "Map" | "Instant" | "Json"): boolean {
+function usesTypeKind(app: App, kind: "Instant" | "Json"): boolean {
   const seen = new Set<object>();
   const walk = (v: unknown): boolean => {
     if (!v || typeof v !== "object" || seen.has(v)) return false;
     seen.add(v);
-    if ((v as { k?: unknown }).k === kind && (kind !== "Map" || "of" in v)) return true;
+    if ((v as { k?: unknown }).k === kind) return true;
     return Object.values(v).some(walk);
   };
   return walk({ records: app.records, state: app.state, derive: app.derive, clients: (app.clients ?? []).map((c) => ({ records: c.contract.records, endpoints: c.contract.endpoints, events: c.contract.events })), endpoints: app.endpoints, events: app.events });

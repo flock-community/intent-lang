@@ -2,8 +2,8 @@
 // `init` is the app from its defaults; the harness restores the stored fields, then sends `Started`
 // (the message for `on start`). Stand-in app modules (a real build's are the model's) for two specs:
 // Welcome (no calls, draws: `on start` reads a stored name and changes a stored count) and Recent
-// (calls and a clock: `on start` calls an api with a stored filter). Both targets, driven as builds are: the test worker
-// and test entry, and the browser entries in a real browser (localStorage, reload). A module that
+// (calls and a clock: `on start` calls an api with a stored filter). Driven as builds are: the test
+// entry, and the browser entry in a real browser (localStorage, reload). A module that
 // does `on start` in `init`, as builds did before, fails Welcome's example.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -149,55 +149,6 @@ export const data = (m: Model): Data => ({ ...m });
 export const restore = (s: Stored, m: Model): Model => ({ ...m, name: s.name, opened: s.opened });
 `;
 
-const ELM_WELCOME = `module App exposing (Model, data, init, restore, update, view)
-
-import Spec exposing (..)
-
-
-type alias Model =
-    { die : Die, draft : String, name : String, opened : Int, greeting : String }
-
-
-init : Model
-init =
-    { die = 1, draft = "", name = "", opened = 0, greeting = "" }
-
-
-update : Draws -> Msg -> Model -> Model
-update draws msg m =
-    case msg of
-        DraftTyped t ->
-            { m | draft = t }
-
-        SaveClicked ->
-            { m | name = m.draft }
-
-        RollClicked ->
-            { m | die = draws.roll1 () }
-
-        Started ->
-            if String.trim m.name == "" then
-                { m | opened = m.opened + 1 }
-
-            else
-                { m | opened = m.opened + 1, greeting = "Welcome back, " ++ m.name }
-
-
-view : Model -> Screen
-view m =
-    { draft = m.draft, save = { enabled = True }, greeting = m.greeting, count = "Opened " ++ String.fromInt m.opened ++ " times", roll = { enabled = True }, rolled = String.fromInt m.die }
-
-
-data : Model -> Data
-data m =
-    { die = m.die, draft = m.draft, name = m.name, opened = m.opened, greeting = m.greeting }
-
-
-restore : Stored -> Model -> Model
-restore s m =
-    { m | name = s.name, opened = s.opened }
-`;
-
 // How builds did it before the harness owned the order: \`on start\` in init, on the defaults.
 const TS_WELCOME_IN_INIT = TS_WELCOME.replace(
   `export function init(): Model {\n  return { die: 1, draft: "", name: "", opened: 0, greeting: "" };\n}`,
@@ -234,56 +185,6 @@ export const data = (m: Model): Data => ({ ...m });
 export const restore = (s: Stored, m: Model): Model => ({ ...m, status: s.status });
 `;
 
-const ELM_RECENT = `module App exposing (Model, data, init, restore, update, view)
-
-import Spec exposing (..)
-
-
-type alias Model =
-    { status : Maybe Status, rows : List Ticket }
-
-
-init : Clock -> ( Model, List Call )
-init _ =
-    ( { status = Nothing, rows = [] }, [] )
-
-
-update : Clock -> Msg -> Model -> ( Model, List Call )
-update _ msg m =
-    case msg of
-        OnlyOpenClicked ->
-            ( { m | status = Just Open }, [] )
-
-        Started ->
-            case m.status of
-                Nothing ->
-                    ( m, [] )
-
-                Just s ->
-                    ( m, [ TicketsListTickets { status = Just s } ] )
-
-        TicketsListTicketsAnswered (TicketsListTickets200 rows) ->
-            ( { m | rows = rows }, [] )
-
-        _ ->
-            ( m, [] )
-
-
-view : Clock -> Model -> Screen
-view clock m =
-    { onlyOpen = { enabled = True }, today = "Today is " ++ clock.today, rows = List.map (\\t -> { key = String.fromInt t.id, subject = t.subject }) m.rows }
-
-
-data : Model -> Data
-data m =
-    { status = m.status, rows = m.rows }
-
-
-restore : Stored -> Model -> Model
-restore s m =
-    { m | status = s.status }
-`;
-
 // ---------------------------------------------------------------- the run
 
 const specDir = join("tests", ".tmp-start"); // `tested with` and `lib/` are the project's
@@ -300,10 +201,10 @@ const loadSpec = (name: string, text: string): App => {
   assert.ok(app, `${name} loads: ${diagnostics.filter((d) => d.level === "error").map((d) => d.message).join("; ")}`);
   return app!;
 };
-const build = async (app: App, target: "ts" | "elm", code: string) => {
+const build = async (app: App, target: "ts", code: string) => {
   const dir = temp(`${app.name}-${target}`);
   scaffold(app, target, dir);
-  writeFileSync(join(dir, target === "ts" ? "app.ts" : "src/App.elm"), code);
+  writeFileSync(join(dir, targetModule(target).appFile), code);
   // What a build writes for the driver (compiler/build.ts): the stored fields.
   if (usesDraws(app)) writeFileSync(join(dir, "draws.json"), JSON.stringify(drawTable(app)));
   if (usesClock(app)) writeFileSync(join(dir, "clock.json"), JSON.stringify({ start: app.startsAt ?? "2026-01-05T09:00", tickMs: 0, jobs: [] }));
@@ -323,15 +224,15 @@ try {
   assert.ok(!startsAfterRestore(load("apps/17-habits.intent.dsl", { ignoreLock: true }).app!), "stored fields without `on start`: nothing changes");
 
   // The generated interface has `Started`; the prompt says `on start` is that message, not init.
-  for (const target of ["ts", "elm"] as const) {
+  for (const target of ["ts"] as const) {
     const p = buildPrompt(target, "welcome.intent.dsl", WELCOME, "", false, false, false, false, false, true, true, false, false, [], false, false, [], true);
-    assert.match(p, /`on start` is the message `(\{ tag: \\?"Started\\?" \}|Started)`/, `${target}: the prompt names Started`);
+    assert.match(p, /`on start` is the message `\{ tag: \\?"Started\\?" \}`/, `${target}: the prompt names Started`);
     assert.doesNotMatch(buildPrompt(target, "welcome.intent.dsl", WELCOME, "", false, false, false, false, false, true, true), /is the message `.*Started/, `${target}: only when the spec has both`);
   }
 
-  // Welcome: the example passes on both targets (the restart check reads the data before `on start` changed `opened`).
+  // Welcome: the example passes (the restart check reads the data before `on start` changed `opened`).
   const examples = welcome.examples.map((example) => ({ kind: "example" as const, example }));
-  for (const [target, code] of [["ts", TS_WELCOME], ["elm", ELM_WELCOME]] as const) {
+  for (const [target, code] of [["ts", TS_WELCOME]] as const) {
     const dir = await build(welcome, target, code);
     const [r] = (await runJobs(dir, target, examples)) as ExampleResult[];
     assert.ok(r.pass, `${target}: "${r.name}" passes (${r.failure?.message})`);
@@ -352,10 +253,10 @@ try {
   const [bad] = (await runJobs(before, "ts", examples)) as ExampleResult[];
   assert.ok(!bad.pass, "on start in init misses the kept name");
   assert.match(bad.failure!.message, /greeting/);
-  console.log("ok welcome: stored fields back before `on start` (test worker, test entry and the browser, on both targets); `on start` may change them; on start in init fails the example");
+  console.log("ok welcome: stored fields back before `on start` (test entry and the browser); `on start` may change them; on start in init fails the example");
 
   // Recent: `on start`'s call carries the kept filter, after a restart and after a reload.
-  for (const [target, code] of [["ts", TS_RECENT], ["elm", ELM_RECENT]] as const) {
+  for (const [target, code] of [["ts", TS_RECENT]] as const) {
     const dir = await build(recent, target, code);
     const s = await targetModule(target).open(dir, { now: "2026-01-05T09:00", today: "2026-01-05" });
     assert.deepEqual(await s.calls!(), [], `${target}: nothing kept, so \`on start\` stops`);
@@ -382,20 +283,20 @@ try {
     assert.ok(sent.some((u) => u.includes("status=Open")), `${target}: the browser's first call after a reload carries the kept filter (${sent.join(", ") || "no call"})`);
     await page.close();
   }
-  console.log("ok recent: `on start` calls with the kept filter after a restart (test worker, test entry) and after a reload (browser), on both targets");
+  console.log("ok recent: `on start` calls with the kept filter after a restart (test entry) and after a reload (browser)");
 
   // Styled builds keep nothing yet, but `on start` still runs: the harness sends Started after init.
   // (A styled page draws nothing yet: Welcome without its die.)
   const plain = loadSpec("welcome-plain", WELCOME.replace(/\n    refined\(Die[^\n]*\n/, "\n").replace("        has(die, Die, 1)\n", "").replace(/        button\(roll[^\n]*\n        text\(rolled[^\n]*\n/, "").replace(/\n    on\(click, roll\) \{[^}]*\}\n/, ""));
   assert.ok(!usesDraws(plain) && startsAfterRestore(plain));
-  for (const target of ["ts", "elm"] as const) {
+  for (const target of ["ts"] as const) {
     const dir = temp(`styled-${target}`);
     scaffold(plain, target, dir);
     scaffoldStyled(plain, target, dir);
-    const main = readFileSync(join(dir, target === "ts" ? "main.tsx" : "src/Main.elm"), "utf8");
-    assert.match(main, target === "ts" ? /App\.update\(\{ tag: "Started" \}, App\.init\(\)\)/ : /App\.update Spec\.Started App\.init/, `${target}: the styled entry sends Started`);
+    const main = readFileSync(join(dir, "main.tsx"), "utf8");
+    assert.match(main, /App\.update\(\{ tag: "Started" \}, App\.init\(\)\)/, `${target}: the styled entry sends Started`);
   }
-  console.log("ok styled: the styled entries send Started after init");
+  console.log("ok styled: the styled entry sends Started after init");
 } finally {
   await browser.close();
   rmSync(specDir, { recursive: true, force: true });

@@ -36,7 +36,7 @@ export function tsLiteral(l: Literal): string {
 export function tsValue(app: App, l: Literal, t: Type): string {
   const inner = t.k === "Maybe" ? t.of : t;
   // A Json literal: its JSON, keys in order (§9.22); nothing is null.
-  if (inner.k === "Json") return jsonCode(canonicalJson(literalJson(l)), "ts");
+  if (inner.k === "Json") return jsonCode(canonicalJson(literalJson(l)));
   if (l.k === "list" && inner.k === "List") return `[${l.items.map((x) => tsValue(app, x, inner.of)).join(", ")}]`;
   if (l.k === "record" && inner.k === "Map") return `{ ${l.fields.map((f) => `${q(f.name)}: ${tsValue(app, f.value, inner.of)}`).join(", ")} }`;
   if (l.k === "record" && inner.k === "Named") {
@@ -46,7 +46,7 @@ export function tsValue(app: App, l: Literal, t: Type): string {
   return tsLiteral(l);
 }
 
-// ---------------------------------------------------------------- Elm
+// ---------------------------------------------------------------- the generated interface
 
 /** The app's data as TypeScript: every state field, for the checks in `always`. */
 export function tsData(app: App): string {
@@ -93,7 +93,7 @@ export function tsDomain(app: App): string {
       const unamb = r.code.alphabet === "unambiguous letters and digits";
       out.push(`/** A code: ${r.code.n} characters from ${doc(q(r.code.chars))} (${codeSize(r.code.n, r.code.chars)}): see is${r.name} and read${r.name}. */\nexport type ${mangle(r.name)} = string;\n`);
       out.push(`/** Whether a text is a valid ${r.name}${unamb ? " (read forgivingly: lower case, o for 0, i and l for 1, hyphens ignored)" : ""}. */\nexport function is${r.name}(s: string): boolean {\n  return read${r.name}(s) !== null;\n}\n\n`);
-      // The same reading as the runtime's (api.ts readCode, Elm Draw.readCode): tests/random.test.ts holds them together.
+      // The same reading as the runtime's (api.ts readCode): tests/random.test.ts holds them together.
       out.push(`/** The ${r.name} a text is, in its normal form${unamb ? ' (capitals: "k7mq-or1z" is "K7MQ0R1Z")' : ""}, or null when it is not one. Keep this form, never the text as typed. */\nexport function read${r.name}(s: string): ${mangle(r.name)} | null {\n  const t = ${unamb ? `s.replace(/-/g, "").toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1")` : "s"};\n  return [...t].length === ${r.code.n} && [...t].every((c) => ${q(r.code.chars)}.includes(c)) ? t : null;\n}\n\n`);
       continue;
     }
@@ -850,7 +850,7 @@ export function genTsCalls(app: App): string {
   out.push(`/** The events this app handles, and their payload types: an event whose payload does not fit is dropped. */\nconst EVENTS: Record<string, { tag: string; type: TypeDesc }> = { ${evs.map((e) => `${q(e.name)}: { tag: ${q(e.tag)}, type: ${typeDesc(app, e.type)} }`).join(", ")} };\n\n`);
   out.push(`/** Per alias, the events of its api this app handles. */\nexport const eventsByAlias: Record<string, string[]> = ${JSON.stringify(eventsByAlias(app))};\n\n`);
   out.push(`export function fromEvent(e: { event: string; body: unknown }): Msg | null {\n  const d = EVENTS[e.event];\n  if (!d || conforms({ 200: d.type }, { status: 200, body: e.body })) return null;\n  return { tag: d.tag, body: fromWireValue(e.body, d.type) } as unknown as Msg;\n}\n\n`);
-  out.push(`export function fromAnswer(a: Answer): Msg | null {\n  const tag = ANSWERED[a.endpoint];\n  if (!tag) return null;\n${clientEndpoints(app).some((c) => gated(app, c)) ? '  if (a.held) return { tag, answer: { status: "held" } } as unknown as Msg;\n  if (a.rejected) return { tag, answer: { status: "rejected" } } as unknown as Msg;\n' : ""}  if (a.unknown && callEndpoints.some((e) => e.name === a.endpoint && e.external)) return { tag, answer: { status: "unknown", error: a.error ?? "no answer" } } as unknown as Msg;\n  if (a.status === 0 || a.error !== undefined) return { tag, answer: { status: 0, error: a.error ?? "no answer" } } as unknown as Msg;\n  const body = a.body === undefined ? null : a.body;\n  const problem = conforms(callAnswers[a.endpoint], { status: a.status, body });\n  // One wording on every target (Elm says the same): a status the contract does not declare, or a body that does not fit it.
+  out.push(`export function fromAnswer(a: Answer): Msg | null {\n  const tag = ANSWERED[a.endpoint];\n  if (!tag) return null;\n${clientEndpoints(app).some((c) => gated(app, c)) ? '  if (a.held) return { tag, answer: { status: "held" } } as unknown as Msg;\n  if (a.rejected) return { tag, answer: { status: "rejected" } } as unknown as Msg;\n' : ""}  if (a.unknown && callEndpoints.some((e) => e.name === a.endpoint && e.external)) return { tag, answer: { status: "unknown", error: a.error ?? "no answer" } } as unknown as Msg;\n  if (a.status === 0 || a.error !== undefined) return { tag, answer: { status: 0, error: a.error ?? "no answer" } } as unknown as Msg;\n  const body = a.body === undefined ? null : a.body;\n  const problem = conforms(callAnswers[a.endpoint], { status: a.status, body });\n  // One wording on every target: a status the contract does not declare, or a body that does not fit it.
   const said = problem && !/^answered \\d+, which /.test(problem) ? \`answered \${a.status}, but the body does not fit the contract\` : problem;
   return { tag, answer: said ? { status: 0, error: \`\${a.endpoint} \${said}\` } : { status: a.status, body: fromWireValue(body, callAnswers[a.endpoint]?.[a.status]) } } as unknown as Msg;\n}\n`);
   return out.join("");
@@ -942,7 +942,7 @@ export function scaffoldTs(app: App, dir: string, layerDirs: Record<string, stri
     join(dir, "tsconfig.json"),
     JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: "es2022", module: "esnext", moduleResolution: "bundler", allowImportingTsExtensions: true, lib: ["es2022", "dom", "dom.iterable"], skipLibCheck: true, noUnusedLocals: false }, include: ["*.ts", "layers/*/*.ts"] }, null, 2),
   );
-  writeFileSync(join(dir, "index.html"), html(app.name, `<script src="main.js"></script>`, false));
+  writeFileSync(join(dir, "index.html"), html(app.name, `<script src="main.js"></script>`));
   return { appFile: join(dir, "app.ts"), specSource: spec };
 }
 

@@ -16,8 +16,8 @@ intent client <contract.intent.dsl> [--out file.ts]    a typed client for a cont
 intent schema [--write]                  the schema of the language (.dsl/intent.json)
 intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
 intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
-intent build <file.intent.dsl> [--target elm,ts] [--out dir] [--styled --kit] [--twin auto|always|off] [--skin skin.css] [--json]
-intent converge <file.intent.dsl>... [--builds N] [--targets elm,ts] [--traces N] [--length N] [--out dir] [--tag name]
+intent build <file.intent.dsl> [--target ts] [--out dir] [--styled --kit] [--twin auto|always|off] [--skin skin.css] [--json]
+intent converge <file.intent.dsl>... [--builds N] [--targets ts] [--traces N] [--length N] [--out dir] [--tag name]
 intent reanalyse <file.intent.dsl>... --out <earlier run dir>   test existing builds again
 intent mutate <api.intent.dsl> --build <dir> [--screen <screen.intent.dsl>=<dir>,…]   do the examples prove each access rule? (no LLM)
 intent doctor                            is this machine ready to build?
@@ -43,7 +43,7 @@ intent config                            the compiler's options for this project
   to the model. Out: `skin.css` and `gallery.png`. `intent build <app> --skin skin.css` gives a build
   that skin instead of the default look; `--skin a/skin.css,b/skin.css` gives it both, switched at run
   time: `?theme=b`, or the host sets `globalThis.__intentTheme` and dispatches `intenttheme`.
-- `intent run --terminal <build dir>` runs a screen build (its `screen.mjs`, TypeScript or Elm) in
+- `intent run --terminal <build dir>` runs a screen build (its `screen.mjs`) in
   the terminal: Tab and the arrows move, Enter and Space act, typing edits a field, ← → choose,
   Escape closes a dialog, Ctrl+C quits (stored data is kept next to the build). Calls are listed,
   not performed.
@@ -138,7 +138,7 @@ defaults; `intent config` shows each and where it came from.
 | `model` | `INTENT_MODEL` | a model name (pinned in `intent.lock`) |
 | `probeLlm` | `INTENT_PROBE_LLM` | the twin's probe provider (empty: the same as `llm`) |
 | `probeModel` | `INTENT_PROBE_MODEL` | the twin's probe model (empty: the same as `model`) |
-| `targets` | `INTENT_TARGETS` | targets separated by commas (`elm`, `ts`) |
+| `targets` | `INTENT_TARGETS` | targets separated by commas (`ts`) |
 | `twin` | `INTENT_TWIN` | `auto`, `always` or `off` |
 | `incremental` | `INTENT_INCREMENTAL` | `auto` (reuse the clean regions of the previous verified build of the same spec file, never of another spec with the same app name; the build log says why when it reuses nothing) or `off` |
 | `cleanCheck` | `INTENT_CLEAN_CHECK` | `always` (after an incremental build, also build from scratch and compare) or `off` |

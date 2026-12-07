@@ -1,5 +1,5 @@
-// Runs examples and action traces against a compiled build. Target-agnostic: both targets
-// expose the same Node observations and accept the same Wire events.
+// Runs examples and action traces against a compiled build. Target-agnostic: every target
+// exposes the same Node observations and accepts the same Wire events.
 // Used in-process via `runJobs`, and as a child process (`node exec.ts <dir> <target> <jobs.json>`)
 // so a hanging build can be killed.
 import { run } from "./proc.ts";

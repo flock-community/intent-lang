@@ -82,15 +82,15 @@ console.log("ok providers: anthropic and openai map content, usage and errors; t
   const { replay, promptHash } = await import("../compiler/providers/replay.ts");
   const dir = mkdtempSync(join(tmpdir(), "replay-"));
   try {
-    mkdirSync(join(dir, "elm/log"), { recursive: true });
-    writeFileSync(join(dir, "elm/log/prompt-1.md"), "build me");
-    writeFileSync(join(dir, "elm/log/response-1.md"), "```elm\nmain = 1\n```");
-    writeFileSync(join(dir, "elm/log/look-prompt-1.md"), "style me");
-    writeFileSync(join(dir, "elm/log/look-response-1.md"), "styled");
-    writeFileSync(join(dir, "elm/log/prompt-2.md"), "no answer was logged");
+    mkdirSync(join(dir, "ts/log"), { recursive: true });
+    writeFileSync(join(dir, "ts/log/prompt-1.md"), "build me");
+    writeFileSync(join(dir, "ts/log/response-1.md"), "```ts\nexport const x = 1;\n```");
+    writeFileSync(join(dir, "ts/log/look-prompt-1.md"), "style me");
+    writeFileSync(join(dir, "ts/log/look-response-1.md"), "styled");
+    writeFileSync(join(dir, "ts/log/prompt-2.md"), "no answer was logged");
     process.env.INTENT_REPLAY = dir;
     const p = replay("m");
-    assert.equal((await p.complete("sys", "build me")).text, "```elm\nmain = 1\n```", "a build log's prompt-N/response-N pair");
+    assert.equal((await p.complete("sys", "build me")).text, "```ts\nexport const x = 1;\n```", "a build log's prompt-N/response-N pair");
     assert.equal((await p.complete("other sys", "style me")).text, "styled", "a look log's pair; the system prompt does not matter");
     const miss = await p.complete("sys", "no answer was logged");
     assert.match(miss.error ?? "", new RegExp(`no recording for this prompt \\(hash ${promptHash("no answer was logged")}\\)`), "a prompt without a response is a miss, named by its hash");

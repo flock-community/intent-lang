@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { App } from "./ast.ts";
 import type { Target } from "./gen.ts";
-import { kitElm, kitTs } from "./kit.ts";
+import { kitTs } from "./kit.ts";
 import { escapeHtml, startsAfterRestore } from "./targets/shared.ts";
 import { usesDraws } from "./draws.ts";
 
@@ -63,48 +63,6 @@ export function designSummary(app: App): string {
     .join("\n");
 }
 
-const ELM_STYLED_MAIN = (app: App) => `port module Main exposing (main)
-
-import App
-import Browser
-import Html
-import Json.Encode as J
-import Look
-import Process
-import Spec
-import Task
-import Ui
-
-
-port observe : J.Value -> Cmd msg
-
-
-type Msg
-    = Ev Spec.Msg
-    | Ready
-
-
-main : Program () App.Model Msg
-main =
-    Browser.element
-        { init = \\_ -> ( ${startsAfterRestore(app) ? "App.update Spec.Started App.init" : "App.init"}, Task.perform (\\_ -> Ready) (Process.sleep 0) )
-        , update =
-            \\msg m ->
-                let
-                    next =
-                        case msg of
-                            Ev e ->
-                                App.update e m
-
-                            Ready ->
-                                m
-                in
-                ( next, observe (Ui.encode (Spec.toNode (App.view next))) )
-        , view = \\m -> Html.map Ev (Look.render (App.view m))
-        , subscriptions = \\_ -> Sub.none
-        }
-`;
-
 const TS_STYLED_MAIN = (app: App) => `import { render } from "preact";
 import * as App from "./app.ts";
 import { render as look } from "./look.tsx";
@@ -127,19 +85,6 @@ function send(e: Msg) {
 draw();
 `;
 
-export const ELM_LOOK_SKELETON = `module Look exposing (render)
-
-import Html exposing (..)
-import Html.Attributes exposing (..)
-import Html.Events exposing (..)
-import Spec exposing (..)
-
-
-render : Screen -> Html Msg
-render screen =
-    ...
-`;
-
 export const TS_LOOK_SKELETON = `import type { VNode } from "preact";
 import type { Msg, Screen /* , … */ } from "./spec.ts";
 
@@ -153,16 +98,6 @@ export function scaffoldStyled(app: App, target: Target, dir: string, useKit = f
   if (app.clockMs) throw new Error("`clock` in styled apps is not in the harness yet");
   // A styled page has no seed for draws yet: rather than draw from a fixed one, it is not built.
   if (usesDraws(app)) throw new Error("styled builds of apps that draw random values are not in the harness yet");
-  if (target === "elm") {
-    writeFileSync(join(dir, "src/Main.elm"), ELM_STYLED_MAIN(app));
-    if (useKit) writeFileSync(join(dir, "src/Kit.elm"), kitElm(app));
-    writeFileSync(join(dir, "theme.css"), useKit ? themeCss(app, "./src/Look.elm", "./src/Kit.elm") : themeCss(app, "./src/Look.elm"));
-    writeFileSync(
-      join(dir, "index.html"),
-      `<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(app.name)}</title><link rel="stylesheet" href="style.css"></head>\n<body><div id="app"></div><script src="main.js"></script><script>window.__n = 0; var app = Elm.Main.init({ node: document.getElementById("app") }); app.ports.observe.subscribe(function (v) { window.__screen = v; window.__n++; });</script></body></html>\n`,
-    );
-    return { lookFile: join(dir, "src/Look.elm") };
-  }
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "main.tsx"), TS_STYLED_MAIN(app));
   if (useKit) writeFileSync(join(dir, "kit.ts"), kitTs(app));

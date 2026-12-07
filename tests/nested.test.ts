@@ -1,5 +1,5 @@
 // Lists inside list rows (v68), without an LLM: the harness's own part. The generated helpers find an
-// inner row by its outer row's key and its own (both targets); the test driver addresses a row inside
+// inner row by its outer row's key and its own; the test driver addresses a row inside
 // a row by one `on row` per level, sends the path of keys, checks inner keys after every step, and its
 // random sessions act on inner rows; a planted bug (the right item removed from the wrong task) is
 // caught by comparing random sessions, as converge compares builds. The app module here is a stand-in
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { load, sourceMap } from "../compiler/load.ts";
-import { dataField, genElmSpec, scaffold, tsDomain } from "../compiler/gen.ts";
+import { dataField, scaffold, tsDomain } from "../compiler/gen.ts";
 import { tsTarget } from "../compiler/targets/ts.ts";
 import { keyedLists } from "../compiler/homes.ts";
 import { duplicateKey } from "../compiler/keys.ts";
@@ -44,14 +44,6 @@ try {
 } finally {
   rmSync(hdir, { recursive: true, force: true });
 }
-
-// Elm: the same helpers, the message with both keys, and the wire's path of keys.
-const elm = genElmSpec(app!);
-assert.match(elm, /updateTaskItems : String -> String -> \(Item -> Item\) -> List Task -> List Task/, "Elm: one item of one task changed");
-assert.match(elm, /removeFromTaskItems : String -> String -> List Task -> List Task/);
-assert.match(elm, /TasksItemsRemoveItemClicked String String/, "Elm: an inner row's event carries the outer key and its own");
-assert.match(elm, /\( "click", "tasks\.items\.removeItem" \) ->\n\s+Just \(TasksItemsRemoveItemClicked \(Maybe\.withDefault "" \(List\.head w\.keys\)\) w\.key\)/, "Elm: the outer key is the first of the wire's keys");
-assert.match(elm, /type alias TasksItemsRow =/, "Elm: the inner row type is named after both lists");
 
 // ---------------------------------------------------------------- source map, printer
 const map = sourceMap(app!);
@@ -181,4 +173,4 @@ try {
   rmSync(good, { recursive: true, force: true });
   rmSync(bad, { recursive: true, force: true });
 }
-console.log("ok nested: helpers for both targets, the path of keys on the wire, inner keys checked, change rules on inner rows, random sessions on inner rows, the planted bug caught");
+console.log("ok nested: the generated helpers, the path of keys on the wire, inner keys checked, change rules on inner rows, random sessions on inner rows, the planted bug caught");

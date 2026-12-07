@@ -1,4 +1,4 @@
-// The terminal host (1.1): any screen build (`screen.mjs`, TypeScript or Elm) in a terminal. The same
+// The terminal host (1.1): any screen build (`screen.mjs`) in a terminal. The same
 // screen tree, drawn as text; the same events, from keys: Tab / Shift+Tab / ↑ / ↓ move between the
 // controls, Enter or Space clicks a button or toggles a checkbox, typing edits a field, ← / → choose
 // an option, Escape dismisses the open dialog or drawer, Ctrl+C quits. Presentations and tones are

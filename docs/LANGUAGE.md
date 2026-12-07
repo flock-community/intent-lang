@@ -817,8 +817,7 @@ against its implementation in the installation's tests. Platforms so far: `std.c
 fingerprints and digest, as `intent publish` computes them; a spec with imports is not checked
 alone). A **screen** can use a platform too, for example the `@sha256` of what the user types
 (`std.crypto` has a reviewed implementation per target, and they give the same results). A platform whose code runs in the harness (like `intent.tools`) is for services
-only, and an app that uses a platform with no Elm implementation builds on TypeScript only: an Elm
-build stops with the reason before any model call.
+only.
 
 ## 4c. Look: design, components, presentations
 
@@ -899,7 +898,7 @@ per line inside the
 element. The first tone whose condition holds is the element's tone; a `tone` without `when` is
 the default (without one, an element whose conditions all fail has no tone). The host draws it (a
 theme decides what `danger` looks like). With conditions, `view` fills a field beside the element,
-`<name>Tone`, with the tone that holds (`""` in Elm, `null` in TypeScript, for none). Prove it with
+`<name>Tone`, with the tone that holds (`null` for none). Prove it with
 `see(level, tone = danger)` (or `tone = none`).
 
 ```intent-excerpt
@@ -1417,7 +1416,7 @@ app(UrgentWatch) {
   per value, a `list` per list with its rows' plain fields), so examples `see` state by name
   (`see(passedOn, 1)`, `see(told, rows = 2)`), and twin builds and random sessions compare it as for
   any app. The expanded spec shows that screen as a comment; nobody writes it.
-- **Its entry** is `job.mjs` (the TypeScript target writes it; a job does not build on Elm): an ES
+- **Its entry** is `job.mjs` (the TypeScript target writes it): an ES
   module whose default export is `{ run }`. The host imports it,
   sets its transport (`globalThis.__intentTransport`) if calls do not go
   over HTTP, and calls `run({ event: { event: "alerts.alertRaised", body } })` per event, or `run()`

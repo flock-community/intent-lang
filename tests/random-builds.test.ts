@@ -1,10 +1,10 @@
 // Draws through the harness (v69), without an LLM: stand-in app modules written for the test (a real
-// build's are the model's) for apps/36-table.intent.dsl on both targets and apps/api/invites-api.intent.dsl,
-// compiled with each target's toolchain and driven as builds are. Examples steer draws; a steered
-// value never drawn fails the example; an unsteered draw comes from the example's name, the same in
-// TypeScript and Elm; the same session (with its draws) gives the same screens on both targets; a
-// random session writes its draws down as `steer random` steps to paste; codes are read forgivingly
-// by the api; and a module that makes its own randomness is rejected.
+// build's are the model's) for apps/36-table.intent.dsl and apps/api/invites-api.intent.dsl,
+// compiled with the target's toolchain and driven as builds are. Examples steer draws; a steered
+// value never drawn fails the example; an unsteered draw comes from the example's name; the same
+// session (with its draws) gives the same screens again; a random session writes its draws down as
+// `steer random` steps to paste; codes are read forgivingly by the api; and a module that makes its
+// own randomness is rejected.
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -51,67 +51,6 @@ export function view(m: Model): Screen {
 export const data = (m: Model): Data => ({ first: m.first, second: m.second, rolled: m.rolled, deck: m.deck, hand: m.hand, drawn: m.drawn });
 `;
 
-const ELM_TABLE = `module App exposing (Model, data, init, update, view)
-
-import Spec exposing (..)
-
-
-type alias Model =
-    { first : Die, second : Die, rolled : Bool, deck : List Card, hand : List Card, drawn : Maybe Card }
-
-
-init : Model
-init =
-    { first = 1, second = 1, rolled = False, deck = deckInitial, hand = [], drawn = Nothing }
-
-
-update : Draws -> Msg -> Model -> Model
-update draws msg m =
-    case msg of
-        RollClicked ->
-            let
-                first =
-                    draws.roll1 ()
-
-                second =
-                    draws.roll2 ()
-            in
-            { m | first = first, second = second, rolled = True }
-
-        DealClicked ->
-            { m | hand = List.take 5 (draws.deal1 m.deck) }
-
-        DrawClicked ->
-            { m | drawn = draws.draw1 m.deck }
-
-
-view : Model -> Screen
-view m =
-    { roll = { enabled = True }
-    , dice =
-        if m.rolled then
-            Just (String.fromInt m.first ++ " and " ++ String.fromInt m.second)
-
-        else
-            Nothing
-    , total =
-        if m.rolled then
-            Just (String.fromInt (m.first + m.second))
-
-        else
-            Nothing
-    , deal = { enabled = True }
-    , hand = List.map (\\c -> { key = c.name, name = c.name }) m.hand
-    , draw = { enabled = True }
-    , card = Maybe.map .name m.drawn
-    }
-
-
-data : Model -> Data
-data m =
-    { first = m.first, second = m.second, rolled = m.rolled, deck = m.deck, hand = m.hand, drawn = m.drawn }
-`;
-
 const TS_INVITES = `import type { Data, Handlers, Invite, Stored } from "./spec.ts";
 import { answer, fail } from "./api.ts";
 
@@ -149,11 +88,11 @@ const temp = (name: string) => {
   return d;
 };
 try {
-  // ---------------------------------------------------------------- a screen, on both targets
+  // ---------------------------------------------------------------- a screen
   const { app } = load("apps/36-table.intent.dsl", { ignoreLock: true });
   assert.ok(app, "apps/36-table.intent.dsl loads");
   const built: Record<string, string> = {};
-  for (const [target, file, code] of [["ts", "app.ts", TS_TABLE], ["elm", "src/App.elm", ELM_TABLE]] as const) {
+  for (const [target, file, code] of [["ts", "app.ts", TS_TABLE]] as const) {
     const dir = temp(target);
     scaffold(app!, target, dir);
     writeFileSync(join(dir, file), code);
@@ -164,36 +103,36 @@ try {
     built[target] = dir;
   }
   const examples = app!.examples.map((example) => ({ kind: "example" as const, example }));
-  for (const target of ["ts", "elm"]) {
+  for (const target of ["ts"]) {
     const res = (await runJobs(built[target], target, examples)) as ExampleResult[];
     for (const r of res) assert.ok(r.pass, `${target}: example "${r.name}" passes (${r.failure?.message})`);
   }
-  console.log(`ok screen: the table's ${examples.length} examples pass on TypeScript and Elm (dice, a kept and a reversed deck, the third card steered)`);
+  console.log(`ok screen: the table's ${examples.length} examples pass (dice, a kept and a reversed deck, the third card steered)`);
 
   // A steered value that is never drawn fails the example, at its steer step.
   const ex = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("a die nobody rolls") {\n        steerRandom(Die, 6)\n        click(deal)\n        see(hand, rows = 5)\n    }\n}\n`).app!.examples[0];
-  for (const target of ["ts", "elm"]) {
+  for (const target of ["ts"]) {
     const [r] = (await runJobs(built[target], target, [{ kind: "example", example: ex }])) as ExampleResult[];
     assert.ok(!r.pass && r.failure!.line === 6, `${target}: the example fails at the steer step`);
     assert.match(r.failure!.message, /steered Die 6 was never drawn/);
   }
   console.log("ok steering: a steered value never drawn fails the example, at its step");
 
-  // Unsteered draws: the same values on both targets (the example's seed, and the place of each draw).
+  // Unsteered draws: the same values every time (the session's seed, and the place of each draw).
   const plain = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("just roll") {\n        click(roll)\n        click(deal)\n        click(draw)\n    }\n}\n`).app!.examples[0];
   const screens: Record<string, string[]> = {};
-  for (const target of ["ts", "elm"]) {
-    const [t] = (await runJobs(built[target], target, [{ kind: "trace", actions: [{ on: "click", target: "roll" }, { on: "click", target: "deal" }, { on: "click", target: "draw" }, { on: "click", target: "roll" }] }])) as TraceResult[];
+  for (const run of ["ts", "again"]) {
+    const [t] = (await runJobs(built.ts, "ts", [{ kind: "trace", actions: [{ on: "click", target: "roll" }, { on: "click", target: "deal" }, { on: "click", target: "draw" }, { on: "click", target: "roll" }] }])) as TraceResult[];
     assert.ok(!t.error, t.error ?? "");
-    screens[target] = t.steps;
+    screens[run] = t.steps;
   }
-  assert.deepEqual(screens.elm, screens.ts, "the same session draws the same dice, deck and card on Elm and TypeScript");
+  assert.deepEqual(screens.again, screens.ts, "the same session draws the same dice, deck and card again");
   const shown = JSON.parse(screens.ts[4]);
   assert.equal(shown.c.find((n: { n: string }) => n.n === "hand").rows.length, 5);
   // An example's seed is its name: another example (or none) changes nothing about this one.
   const again = (await runJobs(built.ts, "ts", [{ kind: "example", example: plain }, { kind: "example", example: plain }])) as ExampleResult[];
   assert.ok(again.every((r) => r.pass));
-  console.log("ok twins: an unsteered session gives the same screens on Elm and TypeScript, step by step");
+  console.log("ok twins: an unsteered session gives the same screens again, step by step");
 
   // A random session writes each action's draws before it; replayed, it shows the same screens.
   const explored = (await runJobs(built.ts, "ts", exploreJobs({ ...app!, examples: [] }, 6, 12, 5))) as ExploreResult[];
@@ -204,15 +143,15 @@ try {
   const steerSteps = lines.filter((l) => l.startsWith("steerRandom("));
   assert.ok(steerSteps.length > 0 && steerSteps.every((l) => parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${l}\n        click(roll)\n    }\n}\n`).diagnostics.every((d) => d.code !== "SYNTAX")), "every written steer step parses");
   const replays: Record<string, string[]> = {};
-  for (const target of ["ts", "elm"]) replays[target] = ((await runJobs(built[target], target, [{ kind: "trace", actions: withDraws!.actions }])) as TraceResult[])[0].steps;
-  assert.deepEqual(replays.elm, replays.ts, "the written session replays the same on both targets");
+  for (const run of ["ts", "again"]) replays[run] = ((await runJobs(built.ts, "ts", [{ kind: "trace", actions: withDraws!.actions }])) as TraceResult[])[0].steps;
+  assert.deepEqual(replays.again, replays.ts, "the written session replays the same");
   // Edges: over many sessions, the bounds of a die show up.
   const many = (await runJobs(built.ts, "ts", exploreJobs({ ...app!, examples: [] }, 30, 20, 9))) as ExploreResult[];
   const dice = many.flatMap((e) => e.actions.filter((a) => a.on === "random" && a.target === "Die").flatMap((a) => a.value!.split(", ")));
   assert.ok(dice.includes("1") && dice.includes("6"), "random sessions reach a die's edges");
   const orders = many.flatMap((e) => e.actions.filter((a) => a.on === "random" && a.target === "shuffle").map((a) => a.value));
   assert.ok(orders.includes("keep") || orders.includes("reverse"), "and keep or reverse a shuffle now and then");
-  console.log(`ok sessions: draws written as steps to paste (${lines.filter((l) => l.startsWith("steer")).slice(0, 2).join("; ")}), edges reached, replays agree on both targets`);
+  console.log(`ok sessions: draws written as steps to paste (${lines.filter((l) => l.startsWith("steer")).slice(0, 2).join("; ")}), edges reached, replays agree`);
 
   // Shrinking: every steered draw at its simplest.
   const simpler = simplerDraws<Action>([{ on: "random", target: "Die", value: "4, 6" }, { on: "click", target: "roll" }, { on: "random", target: "shuffle", value: "reverse" }, { on: "random", target: "pick", value: "3" }], drawTable(app!));
@@ -289,7 +228,6 @@ try {
 
   // ---------------------------------------------------------------- the build rejects its own randomness
   assert.equal(ownRandomness(TS_TABLE, "ts"), undefined);
-  assert.equal(ownRandomness(ELM_TABLE, "elm"), undefined);
   assert.match(ownRandomness(TS_TABLE.replace("draws.roll1()", "(1 + Math.floor(Math.random() * 6)) as Die"), "ts") ?? "", /Math\.random/);
   assert.match(ownRandomness(`import { randomBytes } from "node:crypto";\n${TS_INVITES}`, "ts") ?? "", /crypto/);
   assert.match(ownRandomness(TS_TABLE.replace("return {", "const k = crypto.getRandomValues(new Uint8Array(4));\n  return {"), "ts") ?? "", /crypto/);
@@ -303,16 +241,12 @@ try {
     assert.ok(ownRandomness(`${bad}\n${TS_TABLE}`, "ts"), `rejected: ${bad}`);
   for (const ok of ["const location = model.location;", "const document = { title: \"x\" }; const t = document.title2;", "const h = model.history.length;", "const f = item.fetch;", "const w = model.window;"])
     assert.equal(ownRandomness(`${ok}\n${TS_TABLE}`, "ts"), undefined, `allowed: ${ok}`);
-  for (const bad of ["import Random as R", "import   Random.Extra", "import Time", "import Task"]) assert.ok(ownRandomness(ELM_TABLE.replace("import Spec exposing (..)", `${bad}\nimport Spec exposing (..)`), "elm"), `rejected: ${bad}`);
-  assert.ok(!/"elm\/random"/.test((await import("node:fs")).readFileSync("runtime/elm/elm.json", "utf8")), "an Elm build has no elm/random");
   // In tests the module's own randomness throws, whatever the static reading missed.
   const { execFileSync } = await import("node:child_process");
   const probe = execFileSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(new URL("../runtime/ts/norandom.ts", import.meta.url).pathname)}); const t = (f) => { try { f(); return "ran"; } catch { return "threw"; } }; console.log([t(() => Math.random()), t(() => globalThis.crypto.getRandomValues(new Uint8Array(2))), t(() => crypto.randomUUID()), t(() => crypto.subtle.digest("SHA-256", new Uint8Array(1)))].join(","));`], { encoding: "utf8" }).trim();
   assert.equal(probe, "threw,threw,threw,threw", "norandom.ts: Math.random and Web Crypto throw in a test entry");
-  assert.match(ownRandomness(ELM_TABLE.replace("import Spec exposing (..)", "import Random\nimport Spec exposing (..)"), "elm") ?? "", /import Random/);
   assert.equal(ownRandomness(`// never Math.random here\n${TS_TABLE}`, "ts"), undefined, "a comment is not code");
-  assert.equal(ownRandomness(`{- no import Random -}\n${ELM_TABLE}`, "elm"), undefined);
-  console.log("ok ban: a module with Math.random, crypto or Elm's Random is rejected; comments do not count");
+  console.log("ok ban: a module with Math.random or crypto is rejected; comments do not count");
 } finally {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });
 }

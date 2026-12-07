@@ -5,7 +5,6 @@ import { targetModule } from "./targets/index.ts";
 import type { Target } from "./targets/shared.ts";
 
 export * from "./targets/shared.ts";
-export * from "./targets/elm.ts";
 export * from "./targets/ts.ts";
 
 export function scaffold(app: App, target: Target, dir: string, layerDirs: Record<string, string> = {}): { appFile: string; specSource: string } {

@@ -116,7 +116,7 @@ ${specModule}\`\`\`
 \`\`\`intent
 ${specText}\`\`\`
 
-${probe ? `# Probe mode\n\n${PROBE_RULES}\n\n` : ""}${regionRules(regions, target === "elm" ? "--" : "//")}Write ${t.appFile} now.`;
+${probe ? `# Probe mode\n\n${PROBE_RULES}\n\n` : ""}${regionRules(regions, "//")}Write ${t.appFile} now.`;
 }
 
 /** An incremental build: keep the previous build's clean regions, rewrite only the dirty ones. */

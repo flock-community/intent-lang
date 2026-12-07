@@ -1,6 +1,6 @@
 // A `Json` through the host entries (1.1, docs/design/open-data.md), without an LLM: builds of
-// apps/45-notices.intent.dsl (TypeScript and Elm, screen.mjs) and apps/46-notices-watch.intent.dsl
-// (TypeScript, job-host.mjs) with stand-in apps, run where every platform global throws. What the app
+// apps/45-notices.intent.dsl (screen.mjs) and apps/46-notices-watch.intent.dsl
+// (job-host.mjs) with stand-in apps, run where every platform global throws. What the app
 // sends is its own record (`List Action`) where the contract says `Json`: it goes out as that value's
 // JSON, keys in order. What arrives keeps what the spec did not declare (`payload`), keys in order,
 // and stored data gives it back unchanged.
@@ -11,7 +11,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { load } from "../compiler/load.ts";
 import { tsTarget } from "../compiler/targets/ts.ts";
-import { elmTarget } from "../compiler/targets/elm.ts";
 
 const GUARD = `
 for (const g of ["__intentTransport", "fetch", "crypto", "localStorage", "sessionStorage", "indexedDB", "document", "window", "location", "setTimeout", "setInterval", "queueMicrotask", "XMLHttpRequest", "EventSource", "WebSocket", "navigator"])
@@ -28,7 +27,7 @@ const SENT = [{ endpoint: "notices.notify", args: { title: "Server down", action
 const BODY = { id: 1, title: "Server down", actions: [{ type: "open", label: "Open", payload: { deep: [1] } }] };
 const KEPT = '[{"label":"Open","payload":{"deep":[1]},"type":"open"}]';
 
-// ---------------------------------------------------------------- the screen, TypeScript
+// ---------------------------------------------------------------- the screen
 const screenApp = load(new URL("../apps/45-notices.intent.dsl", import.meta.url).pathname, { ignoreLock: true }).app!;
 const TS_SCREEN = `import type { Action, Call, Json, Msg, Notice, Screen } from "./spec.ts";
 export type Model = { draft: string; actions: Action[]; shown: Notice[]; last: Json | null };
@@ -45,100 +44,38 @@ export const view = (m: Model): Screen => ({ draft: m.draft, send: { enabled: m.
 export const data = (m: Model) => m;
 export const restore = (s: { shown: Notice[]; last: Json | null }, m: Model): Model => ({ ...m, shown: s.shown, last: s.last });
 `;
-const screenHost = (file: string, awaited: boolean) => `${GUARD}
+const screenHost = (file: string) => `${GUARD}
 const { start } = (await import(${JSON.stringify(file)})).default;
 const out = {};
-const s = ${awaited ? "await " : ""}start({});
-${awaited ? "await " : ""}s.send({ on: "input", target: "draft", text: "Server down" });
-${awaited ? "await " : ""}s.send({ on: "click", target: "send" });
+const s = start({});
+s.send({ on: "input", target: "draft", text: "Server down" });
+s.send({ on: "click", target: "send" });
 out.calls = s.calls();
-${awaited ? "await " : ""}s.send({ on: "answer", target: "notices.notify", answer: { endpoint: "notices.notify", status: 201, body: ${text(BODY)} } });
-${awaited ? "await " : ""}s.send({ on: "event", target: "notices.noticeCreated", event: { event: "notices.noticeCreated", body: ${text(BODY)} } });
+s.send({ on: "answer", target: "notices.notify", answer: { endpoint: "notices.notify", status: 201, body: ${text(BODY)} } });
+s.send({ on: "event", target: "notices.noticeCreated", event: { event: "notices.noticeCreated", body: ${text(BODY)} } });
 out.stored = s.stored();
-const again = ${awaited ? "await " : ""}start({ saved: out.stored });
+const again = start({ saved: out.stored });
 out.again = again.stored();
 console.log(JSON.stringify(out));`;
-const checkScreen = (o: { calls: unknown; stored: { last: unknown; shown: unknown[] }; again: unknown }, target: string) => {
-  assert.equal(text(o.calls), text(SENT), `${target}: calls() is the one notify, the app's own records as JSON, keys in order`);
-  assert.equal(text(o.stored.last), KEPT, `${target}: stored().last keeps what the spec did not declare, keys in order`);
-  assert.equal(text(o.stored.shown), text([{ id: 1, title: "Server down", actions: JSON.parse(KEPT) }]), `${target}: a Notice's Json field the same`);
-  assert.equal(text(o.again), text(o.stored), `${target}: start({ saved: stored() }) gives it back unchanged`);
+const checkScreen = (o: { calls: unknown; stored: { last: unknown; shown: unknown[] }; again: unknown }) => {
+  assert.equal(text(o.calls), text(SENT), "calls() is the one notify, the app's own records as JSON, keys in order");
+  assert.equal(text(o.stored.last), KEPT, "stored().last keeps what the spec did not declare, keys in order");
+  assert.equal(text(o.stored.shown), text([{ id: 1, title: "Server down", actions: JSON.parse(KEPT) }]), "a Notice's Json field the same");
+  assert.equal(text(o.again), text(o.stored), "start({ saved: stored() }) gives it back unchanged");
 };
 {
   const dir = mkdtempSync(join(tmpdir(), "json-host-ts-"));
   try {
     tsTarget.scaffold(screenApp, dir, {} as never);
     writeFileSync(join(dir, "app.ts"), TS_SCREEN);
-    assert.equal(await tsTarget.compile(dir), "", "the TypeScript screen compiles");
-    checkScreen(node(screenHost(join(dir, "screen.mjs"), false)), "ts");
+    assert.equal(await tsTarget.compile(dir), "", "the screen compiles");
+    checkScreen(node(screenHost(join(dir, "screen.mjs"))));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-// ---------------------------------------------------------------- the screen, Elm
-// The alias `type alias Json = D.Value` compiles next to the module Json.Decode; `sameJson` compares.
-const ELM_SCREEN = `module App exposing (Model, data, init, restore, update, view)
-
-import Json.Encode as J
-import Spec exposing (..)
-
-
-type alias Model =
-    { draft : String, actions : List Action, shown : List Notice, last : Maybe Json }
-
-
-init : ( Model, List Call )
-init =
-    ( { draft = "", actions = actionsInitial, shown = [], last = Nothing }, [] )
-
-
-update : Msg -> Model -> ( Model, List Call )
-update msg model =
-    case msg of
-        DraftTyped t ->
-            ( { model | draft = t }, [] )
-
-        SendClicked ->
-            ( model, [ NoticesNotify { title = String.trim model.draft, actions = J.list encodeAction model.actions } ] )
-
-        NoticesNotifyAnswered (NoticesNotify201 _) ->
-            ( { model | draft = "" }, [] )
-
-        NoticesNoticeCreated n ->
-            ( { model | shown = model.shown ++ [ n ], last = if Maybe.map (sameJson n.actions) model.last == Just True then model.last else Just n.actions }, [] )
-
-        _ ->
-            ( model, [] )
-
-
-view : Model -> Screen
-view model =
-    { draft = model.draft, send = { enabled = String.trim model.draft /= "" }, shown = List.map (\\n -> { key = String.fromInt n.id, title = n.title }) model.shown }
-
-
-data : Model -> Data
-data model =
-    { draft = model.draft, actions = model.actions, shown = model.shown, last = model.last }
-
-
-restore : Stored -> Model -> Model
-restore saved model =
-    { model | shown = saved.shown, last = saved.last }
-`;
-{
-  const dir = mkdtempSync(join(tmpdir(), "json-host-elm-"));
-  try {
-    elmTarget.scaffold(screenApp, dir, {} as never);
-    writeFileSync(join(dir, "src/App.elm"), ELM_SCREEN);
-    assert.equal(await elmTarget.compile(dir), "", "the Elm screen compiles (the Json alias next to Json.Decode)");
-    checkScreen(node(screenHost(join(dir, "screen.mjs"), true)), "elm");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-// ---------------------------------------------------------------- the job, TypeScript
+// ---------------------------------------------------------------- the job
 const jobApp = load(new URL("../apps/46-notices-watch.intent.dsl", import.meta.url).pathname, { ignoreLock: true }).app!;
 const TS_JOB = `import type { Call, Data, Msg, Screen, Stored } from "./spec.ts";
 export type Model = Data;
@@ -176,4 +113,4 @@ console.log(JSON.stringify(out));`);
     rmSync(dir, { recursive: true, force: true });
   }
 }
-console.log("ok json host: a Json goes out as the app's own records' JSON and comes back with what the spec did not declare, keys in order, in calls() and stored() of screen.mjs (TypeScript and Elm) and job-host.mjs");
+console.log("ok json host: a Json goes out as the app's own records' JSON and comes back with what the spec did not declare, keys in order, in calls() and stored() of screen.mjs and job-host.mjs");

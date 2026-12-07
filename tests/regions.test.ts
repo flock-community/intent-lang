@@ -53,13 +53,4 @@ const leftover = ts.replace("// @spec derive total", "// @spec derive gone");
 assert.ok(checkIncremental(ts, leftover, "ts", ["on click add"], ["on click add"]).some((p) => /not a unit to mark/.test(p)), "a removed unit's code left behind is refused");
 assert.ok(checkIncremental(ts, ts.replace("model.n + 1", "model.n + 5"), "ts", [], ["on click add", "derive total"]).some((p) => /not dirty, but its region changed/.test(p)), "a compiler that edits a clean region is refused");
 
-// Elm uses `--` markers.
-const elm = `module App exposing (..)
--- @spec derive total
-total : Int
-total = 1
--- @end
-`;
-assert.deepEqual(checkRegions(elm, "elm", ["derive total"]), [], "Elm marks are read");
-
 console.log("ok regions: marks are checked, and an incremental edit keeps the clean regions");

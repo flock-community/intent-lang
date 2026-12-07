@@ -111,18 +111,6 @@ export function kit(app: App): Record<string, string> {
   };
 }
 
-export function kitElm(app: App): string {
-  const k = kit(app);
-  return `module Kit exposing (..)
-
-{-| Generated from the design block — do not edit. Class recipes for every built-in presentation. -}
-
-
-${Object.entries(k)
-  .map(([name, cls]) => `${name} : String\n${name} =\n    ${JSON.stringify(cls)}\n`)
-  .join("\n\n")}`;
-}
-
 export function kitTs(app: App): string {
   const k = kit(app);
   return `// Generated from the design block — do not edit. Class recipes for every built-in presentation.

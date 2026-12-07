@@ -1,4 +1,4 @@
-// The toolchains a build uses (elm, tsc, esbuild, tailwindcss), from the Intent installation.
+// The toolchains a build uses (tsc, esbuild, tailwindcss), from the Intent installation.
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { run as proc } from "./proc.ts";

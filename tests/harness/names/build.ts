@@ -19,7 +19,7 @@ const { wireType } = await import(R + "calls.ts");
 const [spec, target] = process.argv.slice(2);
 const { app } = load(spec, { ignoreLock: true });
 const base = spec.replace(/^.*\//, "").replace(/\.intent.dsl$/, "");
-const stub = join(ROOT, "tests/harness/names/stubs", `${base}.${target === "elm" ? "App.elm" : "app.ts.stub"}`);
+const stub = join(ROOT, "tests/harness/names/stubs", `${base}.app.ts.stub`);
 const dir = mkdtempSync(join(tmpdir(), "names-"));
 let result: { pass?: boolean; name?: string }[] | { error: string };
 if (target === "api") {
@@ -30,7 +30,7 @@ if (target === "api") {
   result = err ? { error: err } : await runApiJobs(dir, app.examples.map((example: unknown) => ({ kind: "api-example", example })));
 } else {
   gen.scaffold(app, target, dir, {});
-  writeFileSync(join(dir, target === "elm" ? "src/App.elm" : "app.ts"), readFileSync(stub, "utf8"));
+  writeFileSync(join(dir, "app.ts"), readFileSync(stub, "utf8"));
   const err = await targetModule(target).compile(dir);
   result = err ? { error: err } : await runJobsIsolated(dir, target, app.examples.map((example: unknown) => ({ kind: "example", example })));
 }

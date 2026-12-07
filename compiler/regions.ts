@@ -1,9 +1,9 @@
 // Code regions: the compiler marks the code each unit produced (`// @spec on click send` … `// @end`
-// in TypeScript, `-- @spec …` … `-- @end` in Elm), and the harness checks the marks like it checks
-// examples. For an incremental build it also checks that the code outside the regions and every
-// clean region are byte-identical to the previous build, so nothing changes silently
-// (docs/design/incremental.md).
+// in TypeScript), and the harness checks the marks like it checks examples. For an incremental
+// build it also checks that the code outside the regions and every clean region are byte-identical
+// to the previous build, so nothing changes silently (docs/design/incremental.md).
 import type { App } from "./ast.ts";
+import type { Target } from "./targets/shared.ts";
 import { units } from "./units.ts";
 
 export interface Region {
@@ -13,10 +13,11 @@ export interface Region {
   end: number; // the line of the `@end` marker
 }
 
-const markers = (target: "ts" | "elm") =>
-  target === "elm"
-    ? { start: /^\s*--\s*@spec\s+(.+?)\s*$/, end: /^\s*--\s*@end\s*$/, spec: (k: string) => `-- @spec ${k}`, close: "-- @end" }
-    : { start: /^\s*\/\/\s*@spec\s+(.+?)\s*$/, end: /^\s*\/\/\s*@end\s*$/, spec: (k: string) => `// @spec ${k}`, close: "// @end" };
+/** The marks, in each target's line comments. */
+const MARKERS: Record<Target, { start: RegExp; end: RegExp }> = {
+  ts: { start: /^\s*\/\/\s*@spec\s+(.+?)\s*$/, end: /^\s*\/\/\s*@end\s*$/ },
+};
+const markers = (target: Target) => MARKERS[target];
 
 /** The units the compiler must mark in the app module: the derived values and the handlers (a screen's
  * elements are composed into one `view`, so they have no region of their own). */
@@ -26,7 +27,7 @@ export function regionUnits(app: App): string[] {
 }
 
 /** The regions in a generated module, or the first structural problem with the marks. */
-export function extractRegions(code: string, target: "ts" | "elm"): { regions: Region[]; problem?: string } {
+export function extractRegions(code: string, target: Target): { regions: Region[]; problem?: string } {
   const m = markers(target);
   const regions: Region[] = [];
   let open: { key: string; start: number; body: string[] } | undefined;
@@ -52,7 +53,7 @@ export function extractRegions(code: string, target: "ts" | "elm"): { regions: R
 }
 
 /** The problems with a module's marks, given the units that must each have exactly one region. */
-export function checkRegions(code: string, target: "ts" | "elm", expected: string[]): string[] {
+export function checkRegions(code: string, target: Target, expected: string[]): string[] {
   const { regions, problem } = extractRegions(code, target);
   if (problem) return [problem];
   const problems: string[] = [];
@@ -67,7 +68,7 @@ export function checkRegions(code: string, target: "ts" | "elm", expected: strin
 }
 
 /** The code with every region (markers and body) removed: the interface and scaffolding around them. */
-export function outsideRegions(code: string, target: "ts" | "elm"): string {
+export function outsideRegions(code: string, target: Target): string {
   const m = markers(target);
   const out: string[] = [];
   let inRegion = false;
@@ -81,7 +82,7 @@ export function outsideRegions(code: string, target: "ts" | "elm"): string {
 
 /** Whether `next` may replace `prev` incrementally: the same code outside the regions, and every
  * clean region byte-identical. Returns the problems (empty: accept `next`). */
-export function checkIncremental(prev: string, next: string, target: "ts" | "elm", dirty: string[], expected: string[]): string[] {
+export function checkIncremental(prev: string, next: string, target: Target, dirty: string[], expected: string[]): string[] {
   const problems = checkRegions(next, target, expected);
   if (problems.length) return problems;
   if (outsideRegions(prev, target) !== outsideRegions(next, target)) problems.push("the code outside the regions changed");

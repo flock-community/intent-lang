@@ -1,6 +1,6 @@
 // A host transport (OurOS): the host owns calls and events end to end, instead of the generated
 // fetch/SSE. Set `globalThis.__intentTransport` before the app starts (docs/design/effects.md). The
-// runtime is the same for both targets (the Elm glue calls fetchCall and listen from calls.ts).
+// runtime is the same for every target (fetchCall and listen in calls.ts).
 import assert from "node:assert/strict";
 import { fetchCall, listen, type CallDesc, type CallOut, type Outgoing, type Transport } from "../runtime/ts/calls.ts";
 

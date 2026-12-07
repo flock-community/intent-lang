@@ -1,4 +1,4 @@
-// Following a reference (v66): the lookups the harness generates for both targets, the facts the
+// Following a reference (v66): the lookups the harness generates, the facts the
 // checker records (source map, expanded spec), and the key check the driver runs after every step.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { load, sourceMap } from "../compiler/load.ts";
 import { printApp } from "../compiler/print.ts";
-import { genElmSpec, tsDomain } from "../compiler/gen.ts";
+import { tsDomain } from "../compiler/gen.ts";
 import { duplicateKey } from "../compiler/keys.ts";
 
 const { app } = load("apps/34-ref-navigation.intent.dsl");
@@ -57,14 +57,9 @@ try {
   const d = await import(pathToFileURL(join(odir, "domain.ts")).href);
   assert.equal(d.cT([{ id: 1 }], { t: null }), null, "nothing stays nothing");
   assert.deepEqual(d.cT([{ id: 1 }], { t: 1 }), { id: 1 });
-  assert.match(genElmSpec(o.app!), /cT : List T -> C -> Maybe T\ncT rows row =\n    Maybe.andThen \(tInTs rows\) row\.t/, "Elm: Maybe.andThen for a reference that may be nothing");
 } finally {
   rmSync(odir, { recursive: true, force: true });
 }
-
-// Elm: the same lookups, in Spec.
-assert.match(genElmSpec(app!), /commentTicket : List Ticket -> Comment -> Maybe Ticket/, "Elm: the comment's ticket, or Nothing");
-assert.match(genElmSpec(app!), /ticketInTickets : List Ticket -> Int -> Maybe Ticket/, "Elm: a ticket by key");
 
 // What the checker records: each read through a reference, in the source map and the expanded spec.
 const map = sourceMap(app!);
@@ -78,4 +73,4 @@ assert.equal(duplicateKey(keys, { tickets: [{ id: 1 }, { id: 2 }] }), undefined,
 const dup = duplicateKey(keys, { tickets: [{ id: 1 }, { id: 2 }, { id: 1 }] });
 assert.ok(dup && dup.line === 29 && /two rows of `tickets` have id 1 \(rows 1 and 3\)/.test(dup.message), `a repeated key is reported (${dup?.message})`);
 
-console.log("ok refnav: lookups for both targets, nothing passed through, source map and expanded notes, unique keys");
+console.log("ok refnav: the generated lookups, nothing passed through, source map and expanded notes, unique keys");

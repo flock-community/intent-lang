@@ -1,10 +1,11 @@
-// A target is a language the compiler writes apps in. Each is a module (targets/elm.ts,
-// targets/ts.ts) behind this interface: it writes the generated interface and the entries,
-// tells the LLM what it needs to know about the language, compiles, and opens a test session.
+// A target is a language the compiler writes apps in. Each is a module (targets/ts.ts) behind
+// this interface: it writes the generated interface and the entries, tells the LLM what it needs
+// to know about the language, compiles, and opens a test session.
 // Everything else (the checker, the examples, the random sessions, twin builds) is the same for
 // every target: a target changes how an app is made, never what counts as correct.
 import type { App } from "../ast.ts";
 import type { CallOut } from "../../runtime/ts/calls.ts";
+import type { Target } from "./shared.ts";
 
 /** A running build under test: observations (the Ui node tree as JSON) out, wire events in. */
 export interface Session {
@@ -21,7 +22,7 @@ export interface Session {
 }
 
 export interface TargetModule {
-  name: "elm" | "ts";
+  name: Target;
   /** The file the LLM writes, the generated interface it reads, and the fence for code blocks. */
   appFile: string;
   specFile: string;

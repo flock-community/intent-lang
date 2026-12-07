@@ -55,7 +55,7 @@ export function conforms(answers: Record<number, TypeDesc | null> | undefined, r
 const describe = (t: TypeDesc): string =>
   t.k === "Text" ? "text" : t.k === "Int" ? "a whole number" : t.k === "Decimal" ? "a number" : t.k === "Bool" ? "true or false" : t.k === "Date" ? "a date (YYYY-MM-DD)" : t.k === "DateTime" ? "a moment (YYYY-MM-DDTHH:MM)" : t.k === "Instant" ? "an instant with a zone (YYYY-MM-DDTHH:MM:SSZ)" : t.k === "List" ? "a list" : t.k === "Map" ? `an object of ${describe(t.of)} by key` : t.k === "Json" ? "a JSON value" : t.k === "Maybe" ? describe(t.of) : t.k === "Choice" ? `one of ${(t.wire ?? t.values).join(", ")}` : t.k === "Refined" ? `a valid ${t.name}` : t.k === "Union" ? `a ${t.name} (${t.tag}: ${t.variants.map((v) => v.wire ?? v.name).join(", ")})` : "an object";
 
-/** A map's entries in the wire's order: by key, as text (§9; Elm's Dict writes the same order). A key is
+/** A map's entries in the wire's order: by key, as text (§9). A key is
  *  set as an own property, so no key (`__proto__`) can reach the object's prototype. */
 const entriesInOrder = (o: object): [string, unknown][] => Object.keys(o).sort().map((k) => [k, (o as Record<string, unknown>)[k]]);
 function mapOf(entries: [string, unknown][]): Record<string, unknown> {
@@ -186,7 +186,7 @@ function check(v: unknown, t: TypeDesc, name: string): { ok: unknown } | { error
         return c === null ? bad : { ok: c };
       }
       const x = b.ok as string | number;
-      const len = typeof x === "string" ? [...x].length : 0; // characters (code points), as on both targets
+      const len = typeof x === "string" ? [...x].length : 0; // characters (code points), as on every target
       const fits =
         t.pattern !== undefined
           ? new RegExp(t.pattern).test(String(x))

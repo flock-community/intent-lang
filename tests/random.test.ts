@@ -1,10 +1,9 @@
-// Random values (v69): the draw runtime of both targets gives the same values for the same (seed,
-// site, row, index); draws are uniform (chi-square); `not among` ends and stays uniform; codes are read
-// as their alphabet says; steering hands out values and hears what was drawn.
+// Random values (v69): the draw runtime keeps giving the same values for the same (seed, site, row,
+// index); draws are uniform (chi-square); `not among` ends and stays uniform; codes are read as their
+// alphabet says; steering hands out values and hears what was drawn.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +21,7 @@ const suit: Space = { k: "names", values: ["Hearts", "Diamonds", "Clubs", "Spade
 const wide: Space = { k: "int", lo: -1000000, hi: 3000000000 };
 const odd: Space = { k: "text", n: 3, chars: "♠♥x" };
 
-// ---------------------------------------------------------------- TypeScript ≡ Elm, on a table of vectors
+// ---------------------------------------------------------------- a table of vectors
 type Case = { form: string; seed: string; site?: string; row?: number; index?: number; space?: Space; count?: number; taken?: string[]; xs?: string[]; text?: string; n?: number };
 const cases: Case[] = [];
 for (const seed of [S1, S2])
@@ -40,8 +39,8 @@ for (const xs of [[], ["a"], ["a", "b"], ["a", "b", "c", "d", "e"], deck]) {
 }
 cases.push({ form: "fromBase", seed: S1, n: 0, site: "roll1", row: 0, index: 0, space: invite });
 cases.push({ form: "fromBase", seed: S1, n: 41, site: "roll1", row: 0, index: 0, space: invite });
-// One table of texts for every code reader: the runtime's (api.ts readCode), Draw.elm's (which the
-// generated Elm readers call) and the generated TypeScript readers (spec.ts), below.
+// One table of texts for every code reader: the runtime's (api.ts readCode) and the generated
+// readers (spec.ts), below.
 const CODE_TEXTS = ["k7mqor1z", "K7MQ-0R1Z", "ILOU1234", "ab12cd34", "AB12CD3", "", "k7mq or1z", "k7mq0r1", "K7MQ0R1Z", "308122", "30812", "３０８１２２", "0000000o", "+2", "-308122"];
 const READERS = [{ n: 8, chars: CROCKFORD, unamb: 1 }, { n: 8, chars: CROCKFORD, unamb: 0 }, { n: 6, chars: "0123456789", unamb: 0 }];
 for (const text of CODE_TEXTS) for (const r of READERS) cases.push({ form: "read", seed: "", text, index: r.unamb, space: { k: "text", n: r.n, chars: r.chars } });
@@ -58,34 +57,16 @@ function tsRun(c: Case, steer?: Steer | null): unknown {
   }
 }
 
-/** Run the cases through Draw.elm (compiled with the Elm of the fmt parity test). `steer`: an object the Elm side reads through. */
-function elmRun(cs: Case[], steer: unknown = null): Promise<unknown[]> {
-  const dir = mkdtempSync(join(tmpdir(), "drawprobe-"));
-  const r = spawnSync(join(ROOT, "node_modules/.bin/elm"), ["make", "src/DrawProbe.elm", "--optimize", `--output=${join(dir, "probe.js")}`], { cwd: join(ROOT, "tests/fmt-parity"), encoding: "utf8" });
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-  spawnSync("cp", [join(dir, "probe.js"), join(dir, "probe.cjs")]);
-  const { Elm } = createRequire(import.meta.url)(join(dir, "probe.cjs"));
-  return new Promise((done) => {
-    const app = Elm.DrawProbe.init({ flags: { cases: cs, steer } });
-    app.ports.out.subscribe((v: unknown[]) => {
-      rmSync(dir, { recursive: true, force: true });
-      done(v);
-    });
-  });
-}
-
-const elm = await elmRun(cases);
-let same = 0;
-cases.forEach((c, i) => {
-  assert.deepEqual(elm[i], tsRun(c), `case ${i} (${c.form} ${c.site ?? ""} ${JSON.stringify(c.space ?? c.xs ?? c.text)}): Elm ${JSON.stringify(elm[i])}, TypeScript ${JSON.stringify(tsRun(c))}`);
-  same++;
-});
-// A few known values, so a change to the PRF shows as a change here too (and in the snapshot of builds).
+// The whole table keeps its values: a change to the PRF, to how bytes become values or to a reader
+// shows here as another digest (and in the snapshot of builds).
+const VECTORS = "e340c36301a49e9d4b51cc0df5669245e7cbbc628ca07c63af32d7bb80105fa6";
+const drawn = cases.map((c) => tsRun(c));
+assert.equal(createHash("sha256").update(JSON.stringify(drawn)).digest("hex"), VECTORS, `the ${cases.length} vectors changed: ${JSON.stringify(drawn).slice(0, 400)}…`);
 assert.equal(tsRun({ form: "one", seed: S1, site: "roll1", row: 0, index: 0, space: die }), tsRun({ form: "one", seed: S1, site: "roll1", row: 0, index: 0, space: die }));
 assert.notEqual(tsRun({ form: "one", seed: S1, site: "deposit1", row: 0, index: 0, space: pin }), tsRun({ form: "one", seed: S1, site: "deposit1", row: 0, index: 1, space: pin }));
-console.log(`ok draws: ${same} vectors give the same values in TypeScript and Elm`);
+console.log(`ok draws: ${cases.length} vectors keep their values`);
 
-// ---------------------------------------------------------------- steering, in both targets
+// ---------------------------------------------------------------- steering
 {
   const queue = ["6", "6", "1"];
   const heard: string[] = [];
@@ -103,38 +84,20 @@ console.log(`ok draws: ${same} vectors give the same values in TypeScript and El
   assert.deepEqual(drawShuffle({ seed: S1, steer: order("keep") }, "deal1", 0, ["a", "b", "c"]), ["a", "b", "c"]);
   assert.deepEqual(drawShuffle({ seed: S1, steer: order("reverse") }, "deal1", 0, ["a", "b", "c"]), ["c", "b", "a"]);
   assert.equal(drawPick({ seed: S1, steer: order("3") }, "pick1", 0, ["a", "b", "c", "d"]), "c");
-  // The Elm side reads the same steering through an object (a Proxy in the test worker).
-  const eq: string[] = ["6", "6", "1"];
-  const eheard: string[] = [];
-  const proxy = new Proxy({}, {
-    has: () => true,
-    get: (_t, k: string) => {
-      if (k.startsWith("take|")) return k.startsWith("take|roll") ? (eq.shift() ?? null) : null;
-      if (k.startsWith("drawn|")) return eheard.push(k.slice(6)), true;
-      return undefined;
-    },
-  });
-  const [e] = await elmRun([{ form: "many", seed: S1, site: "roll1", row: 0, count: 4, space: die }], proxy);
-  assert.deepEqual(e, got, "Elm, steered the same way, draws the same");
-  assert.deepEqual(eheard.slice(0, 3), ["roll1|0|0|6", "roll1|0|1|6", "roll1|0|2|1"]);
-  // Steered picks and \`not among\` in both targets, on one table: a pick is digits only, counted from 1
-  // (\`+2\`, \`0\`, \`x\` are not steering, the draw is random), past the end is the last; a steered value
-  // that is taken is skipped.
-  const steered: { c: Case; queue: string[] }[] = [
-    ...["3", "+2", "0", "9", "x", " 2", "02"].map((v) => ({ c: { form: "pick", seed: S2, site: "pick1", row: 0, xs: ["a", "b", "c", "d"] } as Case, queue: [v] })),
-    { c: { form: "notAmong", seed: S1, site: "free1", row: 0, space: die, taken: ["6"] }, queue: ["6", "6", "2"] },
-    { c: { form: "notAmong", seed: S1, site: "free3", row: 0, space: pin, taken: ["308122", "555001"] }, queue: ["308122", "555001", "000042"] },
+  // Steered picks and \`not among\` on one table: a pick is digits only, counted from 1 (\`+2\`, \`0\`,
+  // \`x\` are not steering, the draw is random), past the end is the last; a steered value that is
+  // taken is skipped.
+  const steered: { c: Case; queue: string[]; want: unknown }[] = [
+    ...([["3", "c"], ["+2", "b"], ["0", "b"], ["9", "d"], ["x", "b"], [" 2", "b"], ["02", "b"]] as const).map(([v, want]) => ({ c: { form: "pick", seed: S2, site: "pick1", row: 0, xs: ["a", "b", "c", "d"] } as Case, queue: [v], want })),
+    { c: { form: "notAmong", seed: S1, site: "free1", row: 0, space: die, taken: ["6"] }, queue: ["6", "6", "2"], want: "2" },
+    { c: { form: "notAmong", seed: S1, site: "free3", row: 0, space: pin, taken: ["308122", "555001"] }, queue: ["308122", "555001", "000042"], want: "000042" },
   ];
-  for (const { c, queue } of steered) {
+  for (const { c, queue, want } of steered) {
     const tq = [...queue];
-    const ts = tsRun(c, { take: () => tq.shift() ?? null, drawn: () => {} });
-    const eq2 = [...queue];
-    const px = new Proxy({}, { has: () => true, get: (_t, k: string) => (k.startsWith("take|") ? (eq2.shift() ?? null) : k.startsWith("drawn|") ? true : undefined) });
-    const [ev] = await elmRun([c], px);
-    assert.deepEqual(ev, ts, `steered ${c.form} ${JSON.stringify(queue)}: Elm ${JSON.stringify(ev)}, TypeScript ${JSON.stringify(ts)}`);
+    assert.deepEqual(tsRun(c, { take: () => tq.shift() ?? null, drawn: () => {} }), want, `steered ${c.form} ${JSON.stringify(queue)}`);
   }
   assert.equal(tsRun(steered[0].c, { take: () => "3", drawn: () => {} }), "c");
-  console.log("ok steering: steered values are drawn in order, taken ones skipped, every draw heard (TypeScript and Elm)");
+  console.log("ok steering: steered values are drawn in order, taken ones skipped, every draw heard");
 }
 
 // ---------------------------------------------------------------- uniformity (chi-square)
@@ -228,7 +191,7 @@ assert.equal(readCode("12345", 6, "0123456789"), null);
     rmSync(dir, { recursive: true, force: true });
   }
 }
-console.log("ok codes: unambiguous codes are read Crockford's way, others exactly (the runtime, Draw.elm and the generated readers)");
+console.log("ok codes: unambiguous codes are read Crockford's way, others exactly (the runtime and the generated readers)");
 
 // ---------------------------------------------------------------- a seed is from the CSPRNG, never a fallback
 {

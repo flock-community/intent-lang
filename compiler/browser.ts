@@ -209,7 +209,7 @@ export async function openStyled(dir: string, app: App): Promise<StyledSession> 
   await page.waitForFunction(() => (window as any).__n > 0, undefined, { timeout: 10_000 });
   const shapes = shapeOf(app);
   const settle = async () => {
-    // Elm renders on the next animation frame and reports the screen through a port; wait until both are quiet.
+    // A page may render on a later animation frame than the one it reports its screen in; wait until both are quiet.
     await page.evaluate(
       () =>
         new Promise<void>((res) => {

@@ -42,7 +42,6 @@ delete host.__intentTransport;
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const { load } = await import("../compiler/load.ts");
-  const { buildOnce } = await import("../compiler/build.ts");
   const { scaffold } = await import("../compiler/gen.ts");
   const { TARGETS } = await import("../compiler/targets/index.ts");
   const spec = new URL("../apps/30-urgent-watch.intent.dsl", import.meta.url).pathname;
@@ -52,14 +51,9 @@ delete host.__intentTransport;
   try {
     scaffold(app!, "ts", join(dir, "ts"));
     assert.ok(existsSync(join(dir, "ts/job.ts")), "the TypeScript scaffold writes the job's entry");
-    assert.ok(TARGETS.ts.job && !TARGETS.elm.job, "only TypeScript writes a job's entry (so far)");
-    const r = await buildOnce(app!, "30-urgent-watch.intent.dsl", "", "elm", join(dir, "elm"));
-    assert.equal(r.ok, false, "a job on Elm does not build");
-    assert.match(r.attempts[0]?.detail ?? "", /job.*job\.mjs.*TypeScript harness only.*build it with the ts target/, "and says why, and what to do");
-    assert.equal(r.costUsd, 0, "without asking the model");
-    assert.ok(!existsSync(join(dir, "elm")), "and writes nothing");
+    assert.ok(TARGETS.ts.job, "the TypeScript target writes a job's entry");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
-console.log("ok headless: a job runs an event, waits for its calls, and returns its data; on Elm it is refused with the reason");
+console.log("ok headless: a job runs an event, waits for its calls, and returns its data; the TypeScript scaffold writes its entry");

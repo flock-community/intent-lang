@@ -60,7 +60,7 @@ export function localAgreement(a: Rects, b: Rects): number {
 export interface VisualReport {
   states: string[];
   pairs: { a: string; b: string; pixelDiff: number; within8: number; median: number; local: number }[];
-  byGroup: Record<string, { pixelDiff: number; within8: number; median: number; local: number }>; // elm, ts, cross
+  byGroup: Record<string, { pixelDiff: number; within8: number; median: number; local: number }>; // per target (`ts`), and `cross`: between targets
 }
 
 export function compareVisuals(builds: { id: string; dir: string }[]): VisualReport {
@@ -91,7 +91,7 @@ export function compareVisuals(builds: { id: string; dir: string }[]): VisualRep
   return {
     states,
     pairs,
-    byGroup: { elm: group((x) => t(x.a) === "elm" && t(x.b) === "elm"), ts: group((x) => t(x.a) === "ts" && t(x.b) === "ts"), cross: group((x) => t(x.a) !== t(x.b)) },
+    byGroup: { ...Object.fromEntries([...new Set(withShots.map((b) => t(b.id)))].map((k) => [k, group((x) => t(x.a) === k && t(x.b) === k)])), cross: group((x) => t(x.a) !== t(x.b)) },
   };
 }
 

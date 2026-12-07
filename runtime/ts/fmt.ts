@@ -1,4 +1,4 @@
-// Standard formatting and parsing helpers. Must behave exactly like runtime/elm/Fmt.elm.
+// Standard formatting and parsing helpers. tests/fmt.test.ts holds their values.
 
 /** `x` with exactly `places` decimals, rounding half away from zero. fixed(2, 1.005) === "1.01" */
 export function fixed(places: number, x: number): string {

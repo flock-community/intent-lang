@@ -1,7 +1,4 @@
 node_modules/
-elm-stuff/
-tests/fmt-parity/probe.js
-tests/fmt-parity/probe.cjs
 # Run outputs: keep the logs, the history and the reports; not the builds themselves.
 runs/*/*
 !runs/*/report*.md

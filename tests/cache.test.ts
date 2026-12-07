@@ -17,7 +17,7 @@ const here = new URL("..", import.meta.url).pathname;
 // ---------------------------------------------------------------- H4: what a build is keyed on
 {
   const files = harnessFiles().map((f) => f.slice(here.length));
-  for (const f of ["compiler/access.ts", "compiler/draws.ts", "compiler/drawer.ts", "compiler/refs.ts", "compiler/kit.ts", "compiler/keys.ts", "compiler/fuzz.ts", "compiler/look.ts", "compiler/browser.ts", "compiler/alphabets.ts", "compiler/homes.ts", "compiler/profile.ts", "compiler/units.ts", "compiler/cachedir.ts", "compiler/providers/anthropic.ts", "runtime/ts/access.ts", "runtime/ts/platform/std.crypto.ts", "runtime/elm/Draw.elm", "lib/std/http/apiKey.intent.dsl"])
+  for (const f of ["compiler/access.ts", "compiler/draws.ts", "compiler/drawer.ts", "compiler/refs.ts", "compiler/kit.ts", "compiler/keys.ts", "compiler/fuzz.ts", "compiler/look.ts", "compiler/browser.ts", "compiler/alphabets.ts", "compiler/homes.ts", "compiler/profile.ts", "compiler/units.ts", "compiler/cachedir.ts", "compiler/providers/anthropic.ts", "runtime/ts/access.ts", "runtime/ts/platform/std.crypto.ts", "runtime/ts/draw.ts", "lib/std/http/apiKey.intent.dsl"])
     assert.ok(files.includes(f), `the harness digest reads ${f}`);
   const k = (o: object) => cacheKey("app X {}", "ts", o);
   assert.notEqual(k({ sessions: 24 }), k({ sessions: 4 }), "fewer sessions is another build");

@@ -5,8 +5,8 @@
 // discard) see the same values: the counter-based idea of Philox and JAX's `fold_in`.
 //
 // Bytes become values by rejection sampling (no modulo bias), `not among` rejects taken values (and
-// lists the free ones when half or more are taken), shuffles are Fisher–Yates. The same code is
-// runtime/elm/Draw.elm; tests/random.test.ts holds the two to identical values.
+// lists the free ones when half or more are taken), shuffles are Fisher–Yates. tests/random.test.ts
+// holds the values of a table of draws.
 //
 // In production each event's seed is 32 bytes from the platform's CSPRNG (`freshSeed`). In tests the
 // driver gives every event `eventSeed(runBase(name), n)` and a `Steer`: it may hand out a value for a
@@ -17,7 +17,7 @@ import { sha256Bytes } from "./platform/std.crypto.ts";
  * What a test driver does to the draws: `take` a steered value (or null), and hear what was `drawn`.
  * With `plan`, the entry first runs the event with a steer that only notes the places asked (its
  * result is dropped), and hands them to `plan`: steered values then go to the draws in the spec's
- * order, never in the order a build happens to evaluate them (Elm evaluates a `let` bottom-up).
+ * order, never in the order a build happens to evaluate them.
  */
 export type Steer = { take(key: string, n: number): string | null; drawn(key: string, value: string): void; plan?(asked: [string, number][]): void };
 
@@ -69,7 +69,7 @@ export function hmac(key: Uint8Array, msg: Uint8Array): Uint8Array {
 /** A run's base key: the SHA-256 of its name (an example's name, a random session's seed). */
 export const runBase = (name: string): Uint8Array => sha256Bytes(utf8(name));
 
-/** The seed of the n-th event of a run (tests), or of a page (Elm in the browser: its base seed and an event counter). */
+/** The seed of the n-th event of a run (tests), or of a host's session (its base seed and an event counter). */
 export const eventSeed = (base: Uint8Array, n: number): string => hexOf(hmac(base, utf8(`event|${n}`)));
 
 /** 32 bytes from the platform's CSPRNG (Web Crypto in the browser, Node's in a service), as hex. */

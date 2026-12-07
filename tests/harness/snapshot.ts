@@ -47,7 +47,7 @@ for (const spec of specs.sort()) {
   if (!layer && hasChangeRules(app)) out.push(`${spec} changes.json ${h(JSON.stringify(changePlan(app), null, 2))}`);
   const stage = stageSentences(app);
   if (!layer && (stage.invariants.length || stage.changes.length)) out.push(`${spec} invariants-prompt ${h(invariantsPrompt(app, text))}`);
-  for (const target of layer || api ? ["ts"] : ["elm", "ts"]) {
+  for (const target of ["ts"]) {
     const dir = mkdtempSync(join(tmpdir(), "snap-"));
     try {
       const { specSource } = layer ? scaffoldLayer(app, dir) : api ? scaffoldApi(app, dir, layerDirs) : gen.scaffold(app, target, dir, layerDirs);

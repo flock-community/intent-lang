@@ -52,7 +52,7 @@
   --pad: 1.25rem;
 }
 
-/* ---------- tone variables (inherit into Elm wrappers) ---------- */
+/* ---------- tone variables (inherited by what is inside) ---------- */
 [data-tone] { --tone-text: var(--color-text); --tone-soft: var(--color-neutral-soft); --tone-border: var(--color-neutral-border); --tone-fill: var(--color-text-muted); }
 [data-tone="muted"] { --tone-text: var(--color-text-muted); --tone-soft: var(--color-neutral-soft); --tone-border: var(--color-neutral-border); --tone-fill: var(--color-text-muted); }
 [data-tone="info"] { --tone-text: var(--color-info-text); --tone-soft: var(--color-info-soft); --tone-border: var(--color-info-border); --tone-fill: var(--color-info-fill); }

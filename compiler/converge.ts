@@ -12,6 +12,7 @@ import { apiTraces, callText } from "./api.ts";
 import { layerTraces, readLayerConfig, requestText } from "./layer.ts";
 import { actionText, asExample, compare, exploreJobs, makeTraces, type Divergence } from "./fuzz.ts";
 import { ROOT, type Target } from "./gen.ts";
+import { TARGETS, targetModule } from "./targets/index.ts";
 import { runStyledTraces } from "./look.ts";
 import { closeBrowser } from "./browser.ts";
 import { compareVisuals, contactSheet, type VisualReport } from "./visual.ts";
@@ -57,7 +58,7 @@ interface AppReport {
   app: string;
   file: string;
   builds: { id: string; ok: boolean; attempts: number; failedAttempts?: number; costUsd: number; seconds: number; firstFailure?: string }[];
-  agreement: { all?: number; elm?: number; ts?: number; crossTarget?: number };
+  agreement: { all?: number; crossTarget?: number } & Partial<Record<Target, number>>;
   matchMajority: Record<string, number>;
   codeSimilarity: Partial<Record<Target, number>>;
   divergences: Divergence[];
@@ -86,8 +87,8 @@ export async function converge(files: string[], o: ConvergeOptions): Promise<App
       // What building its providers and layers cost (twin builds, once per run), counted in its cost column.
       const depsCostUsd = deps.costUsd;
       const jobs: Promise<BuildResult & { id: string }>[] = [];
-      // A service, a layer or a job has one target (TypeScript): no Elm builds to count against it.
-      const targets = app.profile === "api" || app.kind === "layer" || app.profile === "job" ? o.targets.filter((t) => t === "ts") : o.targets;
+      // A service, a layer or a job is built by the targets that can build it: no other builds to count against it.
+      const targets = app.profile === "api" || app.kind === "layer" ? o.targets.filter((t) => TARGETS[t].service) : app.profile === "job" ? o.targets.filter((t) => TARGETS[t].job) : o.targets;
       for (const target of targets)
         for (let i = 1; i <= o.builds; i++) {
           const id = `${target}-${i}`;
@@ -112,7 +113,7 @@ export async function reanalyse(files: string[], o: ConvergeOptions): Promise<Ap
     const name = specName(file);
     const dir = join(o.out, name);
     const results = readdirSync(dir)
-      .filter((id) => /^(elm|ts)-\d+$/.test(id))
+      .filter((id) => o.targets.some((t) => new RegExp(`^${t}-\\d+$`).test(id)))
       .map((id) => ({ ...(JSON.parse(readFileSync(join(dir, id, "build.json"), "utf8")) as BuildResult), id }));
     reports.push(await analyse(file, name, app!, results, o));
   }
@@ -193,11 +194,10 @@ async function analyse(file: string, name: string, app: App, results: (BuildResu
   // (with fewer than two builds there is nothing to compare)
   const all = ordered.size ? cmp(ordered) : { agree: 0, total: n, divergences: [], matchMajority: new Map<string, number>() };
 
-  // Cross-target: does the majority behaviour of Elm equal that of TS?
+  // Cross-target: is the majority behaviour of every target that has builds the same?
   let crossTarget: number | undefined;
-  const elmIds = [...ordered.keys()].filter((k) => k.startsWith("elm"));
-  const tsIds = [...ordered.keys()].filter((k) => k.startsWith("ts"));
-  if (elmIds.length && tsIds.length) {
+  const perTarget = o.targets.map((t) => [...ordered.keys()].filter((k) => k.startsWith(`${t}-`))).filter((ids) => ids.length);
+  if (perTarget.length >= 2) {
     let same = 0;
     for (let ti = 0; ti < n; ti++) {
       const major = (ids: string[]) => {
@@ -208,14 +208,15 @@ async function analyse(file: string, name: string, app: App, results: (BuildResu
         }
         return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
       };
-      if (major(elmIds) === major(tsIds) && major(elmIds) !== "CRASH") same++; // both crashing is not agreement
+      const first = major(perTarget[0]);
+      if (first !== "CRASH" && perTarget.every((ids) => major(ids) === first)) same++; // all crashing is not agreement
     }
     crossTarget = same / n;
   }
 
   const codeSimilarity: Partial<Record<Target, number>> = {};
   for (const t of o.targets) {
-    const codes = ok.filter((r) => r.target === t).map((r) => readFileSync(join(r.dir, layer ? "layer.ts" : t === "elm" ? "src/App.elm" : "app.ts"), "utf8"));
+    const codes = ok.filter((r) => r.target === t).map((r) => readFileSync(join(r.dir, layer ? "layer.ts" : targetModule(t).appFile), "utf8"));
     const sims: number[] = [];
     for (let i = 0; i < codes.length; i++) for (let j = i + 1; j < codes.length; j++) sims.push(similarity(codes[i], codes[j]));
     if (sims.length) codeSimilarity[t] = sims.reduce((a, b) => a + b, 0) / sims.length;
@@ -233,7 +234,7 @@ async function analyse(file: string, name: string, app: App, results: (BuildResu
       seconds: Math.round(r.ms / 1000),
       firstFailure: r.attempts.find((a) => !String(a.stage).endsWith("ok"))?.detail.slice(0, 300),
     })),
-    agreement: { all: ordered.size >= 2 ? all.agree / n : undefined, elm: rate(sub((id) => id.startsWith("elm"))), ts: rate(sub((id) => id.startsWith("ts"))), crossTarget },
+    agreement: { all: ordered.size >= 2 ? all.agree / n : undefined, ...Object.fromEntries(o.targets.map((t) => [t, rate(sub((id) => id.startsWith(`${t}-`)))])), crossTarget },
     matchMajority: Object.fromEntries([...all.matchMajority].map(([k, v]) => [k, v / n])),
     codeSimilarity,
     divergences: all.divergences,
@@ -249,24 +250,30 @@ const pct = (x?: number) => (x === undefined ? "–" : `${Math.round(x * 100)}%`
 
 export function renderReport(reports: AppReport[], o: ConvergeOptions): string {
   const out: string[] = [`# Convergence report — ${o.tag}`, "", `${o.builds} builds per target (${o.targets.join(", ")}), ${o.traces} random sessions × ${o.length} actions per app.`, ""];
-  out.push("| App | Builds OK | First-try OK | `always` held | Same app: all | Elm | TS | Elm≡TS | Code sim. Elm / TS | Cost |", "|---|---|---|---|---|---|---|---|---|---|");
+  // A column per target, and one for the targets against each other when there are several.
+  const names = o.targets.map((t) => t.toUpperCase());
+  const cross = o.targets.length > 1;
+  out.push(`| App | Builds OK | First-try OK | \`always\` held | Same app: all | ${names.join(" | ")} | ${cross ? `${names.join("≡")} | ` : ""}Code sim. ${names.join(" / ")} | Cost |`, `|---|---|---|---|---|${names.map(() => "---|").join("")}${cross ? "---|" : ""}---|---|`);
   for (const r of reports) {
     const ok = r.builds.filter((b) => b.ok).length;
     const first = r.builds.filter((b) => b.ok && (b.failedAttempts ?? b.attempts - 1) === 0).length;
     const cost = r.builds.reduce((s, b) => s + b.costUsd, 0) + (r.depsCostUsd ?? 0);
     const held = r.builds.filter((b) => b.ok && !r.violations?.[b.id]).length;
-    out.push(`| ${r.app} | ${ok}/${r.builds.length} | ${first}/${r.builds.length} | ${held}/${ok} | ${pct(r.agreement.all)} | ${pct(r.agreement.elm)} | ${pct(r.agreement.ts)} | ${pct(r.agreement.crossTarget)} | ${pct(r.codeSimilarity.elm)} / ${pct(r.codeSimilarity.ts)} | $${cost.toFixed(2)} |`);
+    out.push(`| ${r.app} | ${ok}/${r.builds.length} | ${first}/${r.builds.length} | ${held}/${ok} | ${pct(r.agreement.all)} | ${o.targets.map((t) => pct(r.agreement[t])).join(" | ")} | ${cross ? `${pct(r.agreement.crossTarget)} | ` : ""}${o.targets.map((t) => pct(r.codeSimilarity[t])).join(" / ")} | $${cost.toFixed(2)} |`);
   }
   out.push("", "*Same app* = share of random sessions in which every build showed identical screens after every action. *Cost* includes the twin builds of the app's providers and layers made for this run (a cached one costs nothing).", "");
   const styled = reports.filter((r) => r.visual);
   if (styled.length) {
-    out.push("### Looks (styled builds)", "", "| App | Page = logic | Pixels differ: Elm / TS / Elm↔TS | Local layout agrees: Elm / TS / Elm↔TS | Boxes within 8px (absolute) | Median box offset (px) |", "|---|---|---|---|---|---|");
+    // Per target, then (with several) between targets.
+    const groups = [...o.targets, ...(cross ? ["cross"] : [])];
+    const heads = [...names, ...(cross ? [names.join("↔")] : [])].join(" / ");
+    out.push("### Looks (styled builds)", "", `| App | Page = logic | Pixels differ: ${heads} | Local layout agrees: ${heads} | Boxes within 8px (absolute) | Median box offset (px) |`, "|---|---|---|---|---|---|");
     for (const r of styled) {
-      const v = r.visual!.byGroup;
+      const v = groups.map((g) => r.visual!.byGroup[g] ?? { pixelDiff: NaN, within8: NaN, median: NaN, local: NaN });
       const okBuilds = r.builds.filter((b) => b.ok).length;
       const faithful = okBuilds - Object.keys(r.fidelity ?? {}).length;
       const p = (x: number) => (Number.isNaN(x) ? "–" : `${(x * 100).toFixed(1)}%`);
-      out.push(`| ${r.app} | ${faithful}/${okBuilds} | ${p(v.elm.pixelDiff)} / ${p(v.ts.pixelDiff)} / ${p(v.cross.pixelDiff)} | ${pct(v.elm.local)} / ${pct(v.ts.local)} / ${pct(v.cross.local)} | ${pct(v.elm.within8)} / ${pct(v.ts.within8)} / ${pct(v.cross.within8)} | ${[v.elm.median, v.ts.median, v.cross.median].map((m) => (Number.isNaN(m) ? "–" : m.toFixed(0))).join(" / ")} |`);
+      out.push(`| ${r.app} | ${faithful}/${okBuilds} | ${v.map((g) => p(g.pixelDiff)).join(" / ")} | ${v.map((g) => pct(g.local)).join(" / ")} | ${v.map((g) => pct(g.within8)).join(" / ")} | ${v.map((g) => (Number.isNaN(g.median) ? "–" : g.median.toFixed(0))).join(" / ")} |`);
     }
     out.push("", "*Page = logic*: builds whose page showed exactly the logic's screen in every session. *Pixels differ*: average share of differing pixels between two builds' screenshots of the same state. *Local layout agrees*: share of elements whose position relative to their parent, and whose size, are within 8px, so one taller block counts once instead of shifting everything below it. *Boxes within 8px (absolute)*: the same on absolute page positions.", "");
   }

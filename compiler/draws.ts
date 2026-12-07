@@ -1,12 +1,13 @@
 // Random values (v69, docs/design/v1-random.md): the five draw forms, where they are in a spec (their
 // sites), what each draws from (its space), and the checks on them. A value is drawn from a type that
 // lists its values (a choice, an `Int from a to b`, a code `Text of 6 digits`); the harness draws it
-// (runtime/ts/draw.ts, runtime/elm/Draw.elm), never a build. Each site is a typed function in the
-// generated interface (`draws.deposit1(taken)`), keyed by its place so twin builds see the same values.
+// (runtime/ts/draw.ts), never a build. Each site is a typed function in the generated interface
+// (`draws.deposit1(taken)`), keyed by its place so twin builds see the same values.
 import type { App, Diagnostic, Literal, Type } from "./ast.ts";
 import { LINE_BASE } from "./ast.ts";
 import { codeBits, codeSize } from "./alphabets.ts";
 import type { Space } from "../runtime/ts/draw.ts";
+import type { Target } from "./targets/shared.ts";
 export type { Space };
 
 type Err = (l: number, c: string, m: string, col?: number) => void;
@@ -424,27 +425,17 @@ export function tsViews(code: string): { noComments: string; codeOnly: string } 
 
 /** What an app module may import: the generated interface and the harness's reviewed helpers, nothing that can make randomness. */
 const TS_IMPORTS = new Set(["./spec.ts", "./fmt.ts", "./api.ts"]);
-const ELM_IMPORTS = new Set(["Spec", "Fmt", "Array", "Basics", "Bitwise", "Char", "Dict", "List", "Maybe", "Result", "Set", "String", "Tuple", "Json.Decode", "Json.Encode", "Regex"]);
 
 /**
  * A build that makes its own randomness is rejected before its examples run: draws come from the
  * harness (secure in production, steerable in tests). The module the LLM wrote may import only the
- * generated interface and the harness's helpers (\`./spec.ts\`, \`./fmt.ts\`, \`./api.ts\`; Elm: \`Spec\`,
- * \`Fmt\` and elm/core's pure modules), and uses no source of randomness or time in any spelling it
- * can be caught in: \`Math\` other than \`Math.<function>\`, \`crypto\`, \`performance\`, \`Date.now\`,
+ * generated interface and the harness's helpers (\`./spec.ts\`, \`./fmt.ts\`, \`./api.ts\`), and
+ * uses no source of randomness or time in any spelling it can be caught in: \`Math\` other than \`Math.<function>\`, \`crypto\`, \`performance\`, \`Date.now\`,
  * \`new Date()\`, a dynamic \`import\`, \`require\`, \`eval\`, \`Function\`, or a global read by a
  * computed name, nor the platform (`fetch`, timers, storage, `document.…`, `window.…`). Comments and the text of strings do not count. In tests \`Math.random\` and
  * \`crypto\` also throw (runtime/ts/norandom.ts): what a static reading misses still fails. The reason, or undefined.
  */
-export function ownRandomness(code: string, target: "elm" | "ts"): string | undefined {
-  if (target === "elm") {
-    // Elm's comments nest: strip the innermost first.
-    let src = code;
-    for (let prev = ""; prev !== src; ) (prev = src), (src = src.replace(/\{-(?:(?!\{-|-\})[\s\S])*-\}/g, " "));
-    src = src.replace(/--.*$/gm, "");
-    for (const m of src.matchAll(/^\s*import\s+([A-Z][\w.]*)/gm)) if (!ELM_IMPORTS.has(m[1])) return `\`import ${m[1]}\` (an app module imports Spec, Fmt and elm/core's pure modules)`;
-    return undefined;
-  }
+export function ownRandomness(code: string, _target: Target): string | undefined {
   const { noComments, codeOnly } = tsViews(code);
   for (const m of noComments.matchAll(/(?:^|[;\s])(?:import|export)\b[^;"'`]*?\bfrom\s*["']([^"']+)["']|(?:^|[;\s])import\s*["']([^"']+)["']/g)) {
     const from = m[1] ?? m[2];

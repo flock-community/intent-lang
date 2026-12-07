@@ -8,20 +8,20 @@ import { canonical, checkSee, describe, resolve, stepToAction, type Action, type
 import { ROOT, type Target } from "./gen.ts";
 import { complete, extractCode } from "./llm.ts";
 import { SYSTEM } from "./prompt.ts";
-import { designSummary, ELM_LOOK_SKELETON, scaffoldStyled, TS_LOOK_SKELETON } from "./styled.ts";
+import { designSummary, scaffoldStyled, TS_LOOK_SKELETON } from "./styled.ts";
 import { compileStyled } from "./toolchain.ts";
 import { KIT_GUIDE } from "./kit.ts";
 import { where as whereIn } from "./load.ts";
 
 export const DOM_CONTRACT = `The harness finds and drives every element through data attributes. It checks, in a real browser, that the page shows exactly what the Screen says. Rules:
-1. Every element of the spec's screen except headings gets data-el="<its name>" on exactly one DOM element, only while it is visible. When its Screen field is Nothing/null it is not in the DOM at all.
+1. Every element of the spec's screen except headings gets data-el="<its name>" on exactly one DOM element, only while it is visible. When its Screen field is null it is not in the DOM at all.
 2. text: data-el goes on the innermost element that holds the text itself (for a table cell: the element inside the <td>, never the <td>); its text content is exactly the value (surrounding whitespace is ignored). Decorations (dots, icons) must have no text: empty elements, inline SVG, or aria-hidden without text.
 3. field: data-el on the <input> or <textarea> itself; value = the Screen value; every keystroke sends the Typed event with the full text.
 4. button: data-el on the <button>. Its text is exactly the label; an \`icon\` button may show a symbol instead, but then aria-label is exactly the label. Use the disabled attribute when it is not enabled.
 5. checkbox: data-el on an <input type="checkbox">, or on an element with role="switch" and aria-checked="true"/"false". Toggling (a click) sends the Toggled event.
 6. select: either data-el on a native <select> whose option values are the choice values (option text = labels), or data-el on a container holding one element per option with data-option="<Value>" (the value name, not the label) and aria-selected="true" (tabs, chips), aria-pressed="true" (segmented) or aria-current="page" (nav) on the chosen one. Clicking an option sends the Chosen event. Options appear in the order of the choice.
 7. progress: data-el on a <progress max="100" value="…"> or on an element with role="progressbar" and aria-valuenow.
-8. list: data-el on the list container; each row is one element with data-row="<the row's key>" (the key the Screen gives the row, the one its events carry). Row elements go inside their row. A row may hold an inner list (a list inside a row, its own data-el) whose rows are data-row elements inside it: an element belongs to its nearest data-row, so the inner rows must be inside their outer row. An inner row's events carry the outer row's key and its own (TypeScript: \`outerKey\` and \`key\`; Elm: the outer key first). Inside a table row, the inner list goes in a cell of its own as a plain stacked list.
+8. list: data-el on the list container; each row is one element with data-row="<the row's key>" (the key the Screen gives the row, the one its events carry). Row elements go inside their row. A row may hold an inner list (a list inside a row, its own data-el) whose rows are data-row elements inside it: an element belongs to its nearest data-row, so the inner rows must be inside their outer row. An inner row's events carry the outer row's key and its own (\`outerKey\` and \`key\`). Inside a table row, the inner list goes in a cell of its own as a plain stacked list.
 9. section: data-el on the section's container; its elements are inside it. A section shown as dialog or drawer whose app handles it (a Dismissed event) sends Dismissed when the user presses Escape inside it, and on a click on its backdrop. A section with nothing visible in it may be left out. A section title (\`section(x, "Title")\`) and field labels are shown as written.
 10. Nothing else may carry data-el, data-row or data-option.`;
 
@@ -35,11 +35,7 @@ const STYLE_RULES = `Styling rules:
 - Follow the design's look, each component's look and each element's look sentence.
 - Show only what the spec names (§9, Look): no extra logos, icons, column headers, labels, helper texts or decorations unless a look sentence asks for them.`;
 
-const TARGET = {
-  elm: `Target: Elm 0.19, elm/html. You write \`src/Look.elm\`, exposing exactly \`render : Screen -> Html Msg\`.
-- Available: elm/core, elm/html (Html, Html.Attributes, Html.Events), elm/json, and the generated \`Spec\` module (types, Msg constructors, and \`<choice>Label\`/\`<choice>ToString\`/\`<choice>Values\` helpers). Nothing else; no Debug.
-- Data attributes: \`Html.Attributes.attribute "data-el" "name"\`; ARIA the same way. Inline SVG needs the elm/svg package, which is not available: draw icons with characters or styled empty elements.
-- Events: \`onClick (ShownOpenClicked row.key)\`, \`onInput DraftTyped\`, \`onClick (StatusFilterChosen v)\`, \`onInput (\\\\v -> …)\` for a native select via \`<choice>FromString\`.`,
+const TARGET: Record<Target, string> = {
   ts: `Target: TypeScript + Preact (TSX). You write \`look.tsx\`, exporting exactly \`render(screen: Screen, send: (msg: Msg) => void): VNode\`.
 - Available: preact (import type { VNode } from "preact"), and the generated \`./spec.ts\` (types, and \`<choice>Values\`/\`<choice>Labels\`). Nothing else. Import with explicit extensions: \`import type { … } from "./spec.ts"\`.
 - JSX uses class= (not className). Events: onClick={() => send({ tag: "ShownOpenClicked", key: row.key })}, onInput={(e) => send({ tag: "DraftTyped", text: (e.target as HTMLInputElement).value })}.
@@ -48,7 +44,6 @@ const TARGET = {
 
 export function buildLookPrompt(app: App, target: Target, specFile: string, specText: string, specModule: string, kitSource?: string): string {
   const language = readFileSync(join(ROOT, "docs/LANGUAGE.md"), "utf8");
-  const lang = target === "elm" ? "elm" : "tsx";
   return `# Language reference
 
 ${language}
@@ -59,18 +54,18 @@ The app's logic is already compiled: a separate module turns the state into the 
 
 ${TARGET[target]}
 
-\`\`\`${lang}
-${target === "elm" ? ELM_LOOK_SKELETON : TS_LOOK_SKELETON}\`\`\`
+\`\`\`tsx
+${TS_LOOK_SKELETON}\`\`\`
 
 ## Design tokens (generated from the spec's design block)
 
 ${designSummary(app)}
 
-${kitSource ? `## The Kit (${target === "elm" ? "src/Kit.elm, \`import Kit\`" : "kit.ts, \`import { kit } from \"./kit.ts\"\`"})
+${kitSource ? `## The Kit (kit.ts, \`import { kit } from "./kit.ts"\`)
 
 ${KIT_GUIDE}
 
-\`\`\`${target === "elm" ? "elm" : "ts"}
+\`\`\`ts
 ${kitSource}\`\`\`
 
 ` : ""}## DOM contract
@@ -79,9 +74,9 @@ ${DOM_CONTRACT}
 
 ## ${STYLE_RULES}
 
-# Generated interface (${target === "elm" ? "src/Spec.elm" : "spec.ts"})
+# Generated interface (spec.ts)
 
-\`\`\`${target === "elm" ? "elm" : "ts"}
+\`\`\`ts
 ${specModule}\`\`\`
 
 # The spec (${specFile})
@@ -89,7 +84,7 @@ ${specModule}\`\`\`
 \`\`\`intent
 ${specText}\`\`\`
 
-Write ${target === "elm" ? "src/Look.elm" : "look.tsx"} now.`;
+Write look.tsx now.`;
 }
 
 export interface LookResult {
@@ -171,14 +166,14 @@ export async function buildLook(app: App, specFile: string, specText: string, ta
   const { lookFile } = scaffoldStyled(app, target, dir, useKit);
   writeFileSync(join(dir, ".spec.intent.dsl"), specText);
   mkdirSync(join(dir, "shots"), { recursive: true });
-  const kitSource = useKit ? readFileSync(join(dir, target === "elm" ? "src/Kit.elm" : "kit.ts"), "utf8") : undefined;
+  const kitSource = useKit ? readFileSync(join(dir, "kit.ts"), "utf8") : undefined;
   const base = buildLookPrompt(app, target, specFile, specText, specModule, kitSource);
   const res: LookResult = { ok: false, attempts: [], costUsd: 0, ms: 0 };
   let code = "";
   let problems = "";
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const prompt = problems
-      ? `${base}\n\n# Your previous attempt\n\n\`\`\`${target === "elm" ? "elm" : "tsx"}\n${code}\`\`\`\n\n# Problems with it\n\n${problems}\n\nFix these problems. Keep everything else as it is. Reply with the complete corrected module.`
+      ? `${base}\n\n# Your previous attempt\n\n\`\`\`tsx\n${code}\`\`\`\n\n# Problems with it\n\n${problems}\n\nFix these problems. Keep everything else as it is. Reply with the complete corrected module.`
       : base;
     writeFileSync(join(dir, `log/look-prompt-${attempt}.md`), prompt);
     const r = await complete(SYSTEM, prompt);
