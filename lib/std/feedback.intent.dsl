@@ -4,8 +4,17 @@ bundle(std.feedback) {
 
     component(Toast) {
         look("A short message that floats at the bottom right until it is dismissed.")
+        contract {
+            operation(show, "shows the message until it is dismissed or another one replaces it; an empty message shows no toast") {
+                param(message, Text)
+            }
+            screen {
+                text(message)
+                button(dismiss)
+            }
+        }
         state {
-            has(message, Text, "")  // set it to show a message; empty means no toast
+            has(message, Text, "")  // the message that is shown; empty means no toast
         }
         screen {
             text(message, as = toast) {
@@ -14,6 +23,9 @@ bundle(std.feedback) {
             button(dismiss, "Dismiss", as = icon) {
                 visibleWhen("@message is not empty")
             }
+        }
+        operation(show) {
+            step("set @message to the given @message")
         }
         on(click, dismiss) {
             step("clear @message")

@@ -38,7 +38,7 @@ export function units(app: App): Unit[] {
   for (const r of app.refined ?? []) add("type", r.name, r.line, { base: r.base, pattern: r.pattern, min: r.min, max: r.max, minLength: r.minLength, maxLength: r.maxLength }, []);
   for (const c of app.choices) add("choice", c.name, c.line, c, []);
   for (const r of app.records) add("record", r.name, r.line, { key: r.key, fields: r.fields.map((f) => ({ name: f.name, type: f.type })) }, r.fields.flatMap((f) => typesOf(f.type)));
-  for (const c of app.components) add("component", c.name, c.line, { base: c.base, look: c.look, params: c.params }, []);
+  for (const c of app.components) add("component", c.name, c.line, { base: c.base, look: c.look, params: c.params, ...(c.contract ? { contract: c.contract } : {}) }, []);
 
   for (const f of app.state) add("state", f.name, f.line, { type: f.type, default: f.default, stored: f.stored }, typesOf(f.type));
   for (const p of app.params ?? []) add("param", p.name, p.line, p, []);

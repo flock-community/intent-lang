@@ -37,8 +37,11 @@ const KEYWORDS: Record<string, Entry> = {
   bundle: k("bundle(area.name) { … }", "A library: records, choices, types, components and a design that other specs import.", {
     arguments: [A], block: [...HEADER, ...TYPES, "design", "component"], required: ["language"], single: ["language", "design"],
   }),
-  contract: k("contract(area.name) { … }", "What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples.", {
-    arguments: [A], block: [...HEADER, "profile", ...TYPES, "endpoint", "event", "everyEndpoint", "examplesStartAt", "example"], required: ["language"], single: ["language", "profile", "examplesStartAt"],
+  // One keyword, two places: a spec of its own (what goes over the wire of an api), and the first block of a
+  // behaviour component (its ports). A schema says of a keyword what its block holds, not where it stands, so the
+  // block is both lists; lower.ts says what belongs where, and asks a contract of its own for its `language`.
+  contract: k("contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } }", "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive; nothing outside the component reaches past them.", {
+    arguments: [A], block: [...HEADER, "profile", ...TYPES, "endpoint", "event", "everyEndpoint", "examplesStartAt", "example", "param", "provides", "operation", "screen"], single: ["language", "profile", "examplesStartAt", "screen"],
   }),
   layer: k("layer(area.name) { … }", "What wraps every request of an api, or every call of a client.", {
     arguments: [A],
@@ -65,7 +68,7 @@ const KEYWORDS: Record<string, Entry> = {
   clock: k("clock(1s)", "How often the app's clock ticks.", { arguments: [A] }),
   every: k("every(15m) { step(\"…\") }", "Recurring work of an api.", { arguments: [A], block: BODY }),
   everyEndpoint: k("everyEndpoint { answers(401, Problem) }", "What any endpoint may answer.", { block: ["answers"], required: ["answers"] }),
-  event: k("event(ticketCreated, Ticket)", "Something an api announces, and what it carries.", { arguments: [A, A] }),
+  event: k('event(ticketCreated, Ticket) or, in a component\'s contract, event(pageChanged, Int, "the user went to another page")', "Something an api or a component announces, and what it carries. In a component's contract it has its sentence.", { arguments: [A, A, S] }),
   endpoint: k('endpoint(createTicket, POST, "/tickets") { … }', "An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract.", {
     arguments: [A, A, S], block: ["path", "query", "body", "answers", "returns", "effect", "undoneBy", ...BODY], single: ["returns", "effect", "undoneBy"],
   }),
@@ -101,10 +104,13 @@ const KEYWORDS: Record<string, Entry> = {
   font: k("font(sans)", "sans, serif or mono.", { arguments: [A] }),
   radius: k("radius(large)", "none, small, medium, large, xl or full.", { arguments: [A] }),
   density: k("density(comfortable)", "compact, comfortable or spacious.", { arguments: [A] }),
-  component: k('component(StatCard, "A small label above a large number.", as = card) or component(Pager) { … }', "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses.", {
-    arguments: [A, S], block: ["look", "param", "examplesWith", ...BLOCKS], single: ["examplesWith"],
+  component: k('component(StatCard, "A small label above a large number.", as = card) or component(Pager) { contract { … } … }', "A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses.", {
+    arguments: [A, S], block: ["look", "contract", "param", "examplesWith", "operation", ...BLOCKS], single: ["contract", "examplesWith"],
   }),
-  param: k('param(size, Int, default = 5, doc = "Rows per page")', "A param of a component or a layer.", { arguments: [A, A] }),
+  param: k('param(size, Int, "how many rows a page has", default = 5)', "A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation, or of a layer.", { arguments: [A, A, S] }),
+  operation: k('operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body', "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own.", {
+    arguments: [A, S], block: ["param", "returns", "answers", ...BODY],
+  }),
   examplesWith: k("examplesWith { set(size, 2) }", "What the examples run with: the params, and for a component also sample records and choices, the state of its host and its slots.", { block: ["set", "has", "stored", "fill", "record", "choice", "union"] }),
 
   // ---- screens
@@ -139,7 +145,7 @@ const KEYWORDS: Record<string, Entry> = {
   beforeEveryRequest: k("beforeEveryRequest { … }", "What a layer does before the api sees a request.", { block: BODY }),
   afterEveryAnswer: k("afterEveryAnswer { … }", "What a layer does to every answer.", { block: BODY }),
   beforeEveryCall: k("beforeEveryCall { … }", "What a client's layer does to every call that goes out.", { block: BODY }),
-  provides: k("provides(caller, Text)", "A value a layer hands to the api behind it.", { arguments: [A, A] }),
+  provides: k('provides(caller, Text) or, in a component\'s contract, provides(visible, List(T), "the items on the page that is shown")', "A value a layer hands to the api behind it, or a value the user of a component can read at any time.", { arguments: [A, A, S] }),
   actsAs: k("actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)", "How a test acts as a caller: the header it sends, and the key that is theirs.", { arguments: [] }),
   function: k("function(sha256, Text, text = Text)", "A function of a platform: its name, what it gives, and its params.", { arguments: [A, A] }),
 

@@ -202,9 +202,17 @@ writeFileSync(join(dir, "paged.intent.dsl"), `app(Child) {
     extends(shop.page)
 
     override {
-        component(Pager, "Compact.", as = footer) {
-            param(items, doc = "the list")
-            param(size, default = 3)
+        component(Pager, "Compact.", of = T, as = footer) {
+            contract {
+                param(items, List(T), "the list")
+                param(size, Int, "how many rows a page has", default = 3)
+                provides(visible, List(T), "the items on the page that is shown")
+                screen {
+                    text(pageInfo)
+                    button(previous)
+                    button(next)
+                }
+            }
             state {
                 has(page, Int, 1)
             }
@@ -237,6 +245,19 @@ writeFileSync(join(dir, "paged.intent.dsl"), `app(Child) {
         see(shown, rows = 5)
         see(pager.pageInfo, "1/2")
     }
+}
+`);
+// A refinement that reaches into a component of its base.
+writeFileSync(join(dir, "reach.intent.dsl"), `app(Child) {
+    purpose("The paged list, with the pager's own text changed from outside.")
+    language(2)
+    extends(shop.page)
+
+    override {
+        text(pager.pageInfo, "{pager.page}")
+    }
+
+    dropElement(pager.previous)
 }
 `);
 
@@ -312,6 +333,11 @@ try {
   assert.ok(!ds.some((d) => d.level === "error"), `an imported component is overridden (got ${codes(ds)})`);
   const expanded: string = inProject(dir, `import { printApp } from ${JSON.stringify(join(ROOT, "compiler/print.ts"))}; console.log(JSON.stringify(printApp(load(${JSON.stringify(join(dir, "paged.intent.dsl"))}).app)));`);
   assert.match(expanded, /text\(pager\.pageInfo, "\{pager\.current\}\/\{pager\.pageCount\}"\)/, "the override's elements are the instance's");
+  // SEALED: a refinement replaces a whole component; it does not change what is inside one.
+  lock(dir, "reach.intent.dsl");
+  ds = check(dir, "reach.intent.dsl");
+  assert.ok(has(ds, "SEALED", 7, "reach.intent.dsl") && has(ds, "SEALED", 10, "reach.intent.dsl"), `a refinement that reaches into a component is SEALED at each place (got ${codes(ds)})`);
+  assert.match(ds.find((d) => d.code === "SEALED")!.message, /`override \{ component\(Pager\) \{ … \} \}`/, "and the message says what a refinement can do");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

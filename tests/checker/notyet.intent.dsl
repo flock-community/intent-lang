@@ -11,6 +11,11 @@ app(NotYet) {
     )
 
     component(Counter) {  // expect: UNUSED
+        contract {
+            screen {
+                text(shown)
+            }
+        }
         state {
             has(value, Int, 0)
         }

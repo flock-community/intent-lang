@@ -63,6 +63,46 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, sealed components — **a behaviour component is known by its contract** (step 3 of
+  docs/design/modules.md, slice 3a; docs/design/language-3.md is the chapter it comes from). This
+  changes what a checked spec means, without a new `language(…)` line: it is the first slice of
+  the language that replaces language 2 (docs/design/modules.md, step 3), not an addition under
+  docs/STABILITY.md. Every spec of this repository is converted, and a spec that reaches into a
+  component is now an error that says what to write. A component with state, a screen or handlers starts with a `contract { … }` block:
+  `param(name, Type, "sentence", default = …)` (what its user gives), `provides(name, Type,
+  "sentence")` (what its user reads: `@pager.visible`), `operation(name, "sentence") { param(p,
+  Type) }` (what its user asks for: `step("call @pager.goTo with page = 1")`), `event(name, Type,
+  "sentence")` (what it announces: `on(event, pager.pageChanged) { … "its body" … }`) and `screen {
+  button(next) … slot(body) }` (the elements examples may drive, and the slots a `use` may fill).
+  The body keeps the contract: a state or derived value for every `provides`, one `operation(name)
+  { … }` block per operation (its steps read "the given @p"), the listed elements with their kinds.
+  An `operation(name) { … }` the contract does not list is the component's own, called by its own
+  steps. `publish @event with <value>` is a step of the component; after it only `publish` steps
+  follow. **New keyword:** `operation`; `contract`, `param`, `provides`, `event` and `screen` also
+  stand in a component's contract. **New codes:** `NO_CONTRACT` (behaviour without a contract),
+  `CONTRACT` for a component (the body does not keep its contract), `SEALED` (something outside
+  reaches past the contract: a state or derived value in a sentence, a hole, `is =`, `visibleWhen`,
+  `enabledWhen`, or as what a step sets; a handler on a component's element; an example on an
+  element the contract does not list; a fill of a slot it does not list; a call of a private
+  operation; a refinement's `override`, `addTo`, `dropElement` or `dropHandler` inside a
+  component), `PUBLISH_LAST`, `CYCLE` (a call that leads back to itself through operations and
+  event handlers); a `param` outside the contract is `SYNTAX` and says where it goes; `returns` and
+  `answers` in a component's operation are `NOT_YET`. **Expansion:** components are still inlined.
+  A call is replaced by the operation's steps, with the call's values in the place of "the given
+  @p" (in parentheses unless a text, a number or a single name); a `publish` is replaced by the
+  app's handler of that event, with the published value in the place of "its body", or dropped
+  when nobody listens. So `intent expand` of an app reads as before, apart from wording, and the
+  expanded spec has no contract, call or publish left. **Registry:** the surface of a sealed
+  component is its contract (`takes`, `provides`, `operation`, `event`, `element` with its kind,
+  `slot`), so what is inside may change in a patch; `intent publish` records, for an import that
+  the lock does not pin to a version, the registry's latest version of it. **Converted:** `Pager`
+  (`std.list`: `goTo(page)`, provides `visible` and `current`), `Toast` (`std.feedback`:
+  `show(message)`), `Stepper` (`ui.controls`: provides `value`), `Table` and `Dialog` of
+  `apps/44-team`, and the nine specs that set `@pager.page` or `@toast.message` (they call `goTo`
+  and `show`; a step that did two things is two steps). `std.list` and `std.feedback` are
+  published as 2.0.0. **Not in this slice** (next): `always` and `example` in a contract, the
+  example steps `given`, `call(op, …)`, `see` of a provided value or an event, operations that
+  give a value back, and sealing the rows of a component's own list.
 - 2, the targets — **the Elm target is removed.** The language does not change, and no spec
   changes. TypeScript is the one target now, for screens, apis and jobs; Kotlin for apis comes
   next (docs/design/modules.md, "Decided", point 4). `--target`, `--targets` and the `targets`

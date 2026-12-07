@@ -3,7 +3,13 @@ app(Unscoped) {
     language(2)
 
     component(Counter) {
-        param(step, default = 1)
+        contract {
+            param(step, Int, "how much a click adds", default = 1)
+            screen {
+                text(shown)
+                button(up)
+            }
+        }
         state {
             has(value, Int, 0)
         }

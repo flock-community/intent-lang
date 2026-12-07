@@ -182,58 +182,59 @@ app(CommunityWorkshops) {
     }
 
     on(choose, filter) {
-        step("set @pager.page to 1")
-        step("set @toast.message to 'Showing all events.' when @filter is @All; 'Showing events with places left.' when @filter is @Open")
+        step("call @pager.goTo with page = 1")
+        step("call @toast.show with message = 'Showing all events.' when @filter is @All; 'Showing events with places left.' when @filter is @Open")
     }
 
     on(choose, chosenEvent) {
         step("clear @cancelEmail")
-        step("set @toast.message to 'Managing {chosenEvent}.'")
+        step("call @toast.show with message = 'Managing {chosenEvent}.'")
     }
 
     on(click, pick) {
         step("set @chosenEvent to the @title of that workshop")
         step("clear @cancelEmail")
-        step("set @toast.message to 'Managing {chosenEvent}.'")
+        step("call @toast.show with message = 'Managing {chosenEvent}.'")
     }
 
     on(click, signUp) {
         if("@name is blank") {
-            step("set @toast.message to 'Please enter a name.'")
+            step("call @toast.show with message = 'Please enter a name.'")
             stop
         }
         if("@emailIsValid is false") {
-            step("set @toast.message to 'Please enter a valid email address.'")
+            step("call @toast.show with message = 'Please enter a valid email address.'")
             stop
         }
         if("a signup for @chosenEvent already has the @email (both trimmed, compared ignoring upper and lower case)") {
-            step("set @toast.message to '{@email, trimmed} is already on the list for {chosenEvent}.'")
+            step("call @toast.show with message = '{@email, trimmed} is already on the list for {chosenEvent}.'")
             stop
         }
         if("@placesLeft is above 0") {
-            step("add a @Signup with workshop @chosenEvent, @name trimmed, @email trimmed and @status @Confirmed to @signups, and set @toast.message to '{@name, trimmed} is signed up for {chosenEvent}.'")
+            step("add a @Signup with workshop @chosenEvent, @name trimmed, @email trimmed and @status @Confirmed to @signups")
+            step("call @toast.show with message = '{@name, trimmed} is signed up for {chosenEvent}.'")
         }
         else {
-            step("add a @Signup with workshop @chosenEvent, @name trimmed, @email trimmed and @status @Waiting to @signups, and set @toast.message to '{chosenEvent} is full. {@name, trimmed} is number {n} on the waiting list.' where n is the number of @waitingList after adding")
+            step("add a @Signup with workshop @chosenEvent, @name trimmed, @email trimmed and @status @Waiting to @signups")
+            step("call @toast.show with message = '{chosenEvent} is full. {@name, trimmed} is number {n} on the waiting list.' where n is the number of @waitingList after adding")
         }
         step("clear @name and @email")
-        if("@pager.page is above @pager.pageCount") {
-            step("set @pager.page to @pager.pageCount")
-        }
+        step("call @pager.goTo with page = @pager.current")
     }
 
     on(click, cancel) {
         step("find the signup for @chosenEvent whose @email equals @cancelEmail, both trimmed, compared ignoring upper and lower case")
         if("there is none") {
-            step("set @toast.message to 'No sign-up for {@cancelEmail, trimmed} on {chosenEvent}.'")
+            step("call @toast.show with message = 'No sign-up for {@cancelEmail, trimmed} on {chosenEvent}.'")
             stop
         }
         step("remove that signup from @signups")
         if("it was @Confirmed and @waitingList is not empty") {
-            step("set the @status of the first signup in @waitingList to @Confirmed and set @toast.message to 'Cancelled {a}. {b} moved up from the waiting list.' where a is the @name of the removed signup and b the @name of the promoted one")
+            step("set the @status of the first signup in @waitingList to @Confirmed")
+            step("call @toast.show with message = 'Cancelled {a}. {b} moved up from the waiting list.' where a is the @name of the removed signup and b the @name of the promoted one")
         }
         else {
-            step("set @toast.message to \"Cancelled {a}'s sign-up for {chosenEvent}.\" where a is the @name of the removed signup")
+            step("call @toast.show with message = \"Cancelled {a}'s sign-up for {chosenEvent}.\" where a is the @name of the removed signup")
         }
         step("clear @cancelEmail")
     }
@@ -243,7 +244,7 @@ app(CommunityWorkshops) {
         rule("Nobody is @Waiting for an event while that event has places left: a freed place always goes to the first @Waiting signup for that event.")
         rule("One @email (ignoring upper and lower case) appears at most once per workshop in @signups.")
         rule("The waiting list keeps sign-up order; a promoted person keeps their position relative to the other @attendees.")
-        rule("Every click on signUp, cancel or pick and every choice of @filter or @chosenEvent sets @toast.message.")
+        rule("Every click on signUp, cancel or pick and every choice of @filter or @chosenEvent shows a message in the toast.")
     }
 
     always {

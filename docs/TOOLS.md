@@ -33,7 +33,8 @@ intent config                            the compiler's options for this project
   expanded, and each line marked with where it came from (`// from lib/std/list.intent.dsl:5`). Its
   first line says the spec is expanded (`// expanded by intent expand: …`): only such a spec may
   declare a component's qualified names (`has(pager.page, Int, 1)`, `button(pager.next, "Next")`),
-  so the expanded spec reads back as it is printed. An author who writes one gets a `SYNTAX` error.
+  so the expanded spec reads back as it is printed. A call of a component's operation is printed as the
+  operation's steps, and a `publish` as the steps of the app's handler for that event. An author who writes one gets a `SYNTAX` error.
 - A **theme** (`theme(stad) { look("…") }`, its look in words; optionally `tokens("stad.tokens.json")`,
   W3C design tokens): `intent build themes/stad.theme.dsl` has the model write its
   skin, one stylesheet for the plain renderer's DOM keyed only on the contract of
@@ -103,12 +104,18 @@ own `lib/` always wins, so bundles can be developed in place.
 
 `intent publish lib/x/y.intent.dsl` publishes a bundle with a **computed** version:
 
-- **major:** a name, field, choice value, param, element, state or derived value is removed or
-  changed: a record field's type, a choice value's wire name, a bundle's `always` or change rule,
-  a contract's endpoint signature, param and answer types, and its events; a param becomes
-  required, or an example of the bundle's demo app changed or disappeared (its behaviour changed);
+- **major:** a name, field or choice value is removed or changed: a record field's type, a choice
+  value's wire name, a bundle's `always` or change rule, a contract's endpoint signature, param
+  and answer types, and its events; of a component, what its `contract` block says: a param (its
+  type; one that becomes required), a provided value, an operation and its params, an event, a
+  listed element or slot; or an example of the bundle's demo app changed or disappeared (its
+  behaviour changed);
 - **minor:** something is added;
-- **patch:** anything else.
+- **patch:** anything else. What is inside a component (its state, derived values, elements the
+  contract does not list, the steps of its operations) is not part of the version.
+
+A published spec requires the versions its imports are pinned to in `intent.lock`; an import that
+is not pinned (the publisher's own `lib/`) requires the registry's latest version of it.
 
 A bundle is published together with its demo app (`lib/x/y.demo.intent.dsl`), which must pass the
 checker. A published app is its own demo. The registry is static files (`index.json` plus one
@@ -243,6 +250,11 @@ project's levels; `intent check` also runs the project's own rule sets. It adds 
 | `NO_EXAMPLES` | warning | the app has no examples |
 | `LOCK` | error | a bundle is not locked, or changed since it was locked (§4d); a warning when the language reference or the model changed since `intent lock` (a changed model stops `intent build` and `intent converge`) |
 | `UNSCOPED` | warning | inside a component, one of its own names is not written with `@` |
+| `NO_CONTRACT` | error | a behaviour component (state, a screen, handlers) without a `contract` block: its first block says its ports and the elements examples may drive |
+| `CONTRACT` | error | (a component) the body does not keep its contract: a `provides` without a state or derived value of that name, or of another type; an operation without its `operation(name) { … }` block; a listed element that is not in the body's screen, or of another kind; a `publish` of an event the contract does not have |
+| `SEALED` | error | something outside a component reaches past its contract: `@pager.page` in a sentence, a template hole, `is =`, `visibleWhen`, `enabledWhen`, or as what a step sets; a provided value a step changes; a handler on one of its elements (`on(click, pager.next)`); an example on an element the contract does not list; a `fill` of a slot it does not list; a call of the component's own operation; `override`, `addTo`, `dropElement` or `dropHandler` into a component. The message names what the contract offers instead |
+| `PUBLISH_LAST` | error | a step after a step that publishes an event (a `publish` step, or a call of an operation that publishes): an event is announced when the handler is done |
+| `CYCLE` | error | a call of an operation that leads back to itself, through operations and the handlers of events |
 | `IMPORT` | error | a name comes from a spec this file does not import itself (add the `import` it names) |
 | `UNREACHABLE` | error | a step after `stop` or `answer` in the same block |
 | `NO_ANSWER` | error | an endpoint that does not `answer` on every path |
@@ -282,8 +294,8 @@ without reading its files. Each is proven by its own examples (a bundle by its d
 
 | Name | Kind | Gives | Params (default) |
 |---|---|---|---|
-| `std.list` | bundle | `Pager` (as a footer): shows a list one page at a time; `@pager.visible` is the page's rows, `@pager.page` the page asked for, `pageInfo` ("Page 2 of 3"), `previous`, `next` | `items` (a state or derived list, required), `size` (`5`) |
-| `std.feedback` | bundle | `Toast`: a message at the bottom right until dismissed; set `@toast.message`, `dismiss` clears it | none |
+| `std.list` | bundle | `Pager` (as a footer): shows a list one page at a time; provides `@pager.visible` (the page's rows) and `@pager.current` (the page shown); operation `call @pager.goTo with page = 1`; elements `pageInfo` ("Page 2 of 3"), `previous`, `next` | `items` (a state or derived list, required), `size` (`5`) |
+| `std.feedback` | bundle | `Toast`: a message at the bottom right until dismissed; operation `call @toast.show with message = 'Saved'`; elements `message`, `dismiss` (clears it) | none |
 | `std.text` | bundle | refined types: `Email` (something@domain.tld, no spaces), `Token` (32 hex digits: a secret of 128 bits) | none |
 | `std.crypto` | platform | `sha256` of a `text`: a Text of 64 lower-case hex digits, for screens and services | none |
 | `std.actions` | client layer | agreement before an `effect(external)` call (§4i): `Permission` (`endpoint`, `count`, `per`, `upTo`, `approver`) | `agree` (`listOf()`), `rejected` (`listOf()`), `stop` (`false`), `fourEyes` (`false`), `requester` (`nothing`) |

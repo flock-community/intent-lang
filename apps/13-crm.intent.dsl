@@ -165,11 +165,11 @@ app(Crm) {
     }
 
     on(type, search) {
-        step("set @contactPager.page to 1")
+        step("call @contactPager.goTo with page = 1")
     }
 
     on(choose, stageFilter) {
-        step("set @dealPager.page to 1")
+        step("call @dealPager.goTo with page = 1")
     }
 
     on(click, newContact) {
@@ -180,8 +180,9 @@ app(Crm) {
     on(click, create) {
         step("add a @Contact to the end of @contacts with @id = the highest @id + 1, and @name, @company and @email = @newName, @newCompany and @newEmail, each trimmed")
         step("set @showNew to false")
-        step("set @toast.message to 'Added <the new name>'")
-        step("clear @search and set @contactPager.page to 1")
+        step("call @toast.show with message = 'Added <the new name>'")
+        step("clear @search")
+        step("call @contactPager.goTo with page = 1")
     }
 
     on(click, cancel) {
@@ -190,12 +191,12 @@ app(Crm) {
 
     on(click, advance) {
         step("a @Lead deal moves to @Proposal; a @Proposal deal moves to @Won")
-        step("set @toast.message to '<title> moved to <its new stage>'")
+        step("call @toast.show with message = '<title> moved to <its new stage>'")
     }
 
     on(click, lose) {
         step("set the @stage of that deal to @Lost")
-        step("set @toast.message to '<title> marked as lost'")
+        step("call @toast.show with message = '<title> marked as lost'")
     }
 
     always {

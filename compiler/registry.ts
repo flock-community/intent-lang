@@ -162,7 +162,7 @@ export const depPath = (name: string, version: string) => join(DEPS, `${name}@${
 
 /**
  * The exported surface of a bundle: names, record fields and their types, choice values and their
- * wire names, component params and elements, the `always` and change rules (a bundle's conformance
+ * wire names, a component's contract (its ports, the elements and slots it lists), the `always` and change rules (a bundle's conformance
  * tests), and for a contract the wire (endpoints, params, answers, events). Removing or changing any
  * entry is a major version; adding one is a minor.
  */
@@ -195,10 +195,20 @@ export function apiOf(b: App): string[] {
   for (const c of b.components) {
     out.push(`component ${c.name}`);
     for (const p of c.params ?? []) out.push(`param ${c.name}.${p.name}${p.default !== undefined ? "?" : ""}`);
-    const walk = (els: App["screen"]) => els.forEach((e) => (e.kind !== "heading" && out.push(`element ${c.name}.${e.name}`), walk(e.children)));
-    walk(c.body?.screen ?? []);
-    for (const f of c.body?.state ?? []) out.push(`state ${c.name}.${f.name}`);
-    for (const d of c.body?.derive ?? []) out.push(`derive ${c.name}.${d.name}`);
+    if (c.contract) {
+      // A sealed component: its surface is its contract (its ports, the elements and slots it lists), never what its body holds.
+      // (`takes`, not `param`: whether a param must be given is the entry above, its type is this one.)
+      for (const p of c.params ?? []) out.push(`takes ${c.name}.${p.name}: ${words(p.type ?? "")}`);
+      for (const p of c.contract.provides) out.push(`provides ${c.name}.${p.name}: ${words(p.type)}`);
+      for (const o of c.contract.operations) out.push(`operation ${c.name}.${o.name}(${o.params.map((p) => `${p.name}: ${words(p.type)}`).join(", ")})`);
+      for (const e of c.contract.events) out.push(`event ${c.name}.${e.name}: ${words(e.type)}`);
+      for (const e of c.contract.elements) out.push(`${e.kind === "slot" ? "slot" : "element"} ${c.name}.${e.name}${e.kind === "slot" ? "" : `: ${e.kind}`}`);
+    } else {
+      const walk = (els: App["screen"]) => els.forEach((e) => (e.kind !== "heading" && out.push(`element ${c.name}.${e.name}`), walk(e.children)));
+      walk(c.body?.screen ?? []);
+      for (const f of c.body?.state ?? []) out.push(`state ${c.name}.${f.name}`);
+      for (const d of c.body?.derive ?? []) out.push(`derive ${c.name}.${d.name}`);
+    }
     if (c.body) rules(c.body, `${c.name}: `);
   }
   if (b.design) out.push("design");
@@ -257,8 +267,10 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   const { readLockVersions } = await import("./load.ts");
   const pinned = readLockVersions();
   const requires: Record<string, string> = {};
-  for (const imp of app.imports ?? []) requires[imp.bundle] = pinned.get(imp.bundle) ?? "1.0.0";
-  if (app.extends) requires[app.extends.name] = pinned.get(app.extends.name) ?? "1.0.0";
+  // An import that is not pinned is the publisher's own source: the registry's latest version of it.
+  const latest = (b: string) => Object.keys(index.bundles[b]?.versions ?? {}).sort(cmpVersion).pop();
+  for (const imp of app.imports ?? []) requires[imp.bundle] = pinned.get(imp.bundle) ?? latest(imp.bundle) ?? "1.0.0";
+  if (app.extends) requires[app.extends.name] = pinned.get(app.extends.name) ?? latest(app.extends.name) ?? "1.0.0";
   index.bundles[name] ??= { versions: {} };
   index.bundles[name].versions[next.version] = { sha: digest, file, requires, published: new Date().toISOString(), api, examples: demoExamples };
   writeFileSync(join(registry, "index.json"), JSON.stringify(index, null, 2) + "\n");

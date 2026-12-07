@@ -12,8 +12,8 @@ spec is written and what it means (every keyword in §10, the defaults in §9, t
 sentence may say); it is also exactly what the compiler reads. Read it before writing. This skill is about using the
 language *well*.
 
-This skill matches **language 2** (dsl-lang, `docs/LANGUAGE.md`): every statement is
-`keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
+This skill matches **language 2 with sealed components** (dsl-lang, `docs/LANGUAGE.md`): every
+statement is `keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
 what stays the same; `docs/CHANGELOG.md` holds the history). Besides the core it has a record
 without fields, a choice with one value, a contract with only events and `Map(T)` (values by text
 keys not known ahead, such as a theme's colour per role; prefer a record whenever the keys are
@@ -23,9 +23,15 @@ several records, such as a schedule that is daily or weekly: write each variant 
 never one record with optional fields that only some kinds use), and `Json`, a value whose shape
 someone else owns: hold it and pass it on, never describe or read it. Say what a state *means*
 with `tone` (`tone(danger, when = "@left is 0")`), never with `look` words about colours: the theme
-of the host decides how it looks. A component that shows the app's own content has slots
-(`slot(body)`, filled by `fill(body) { … }` in the `use`); one that works on any record has a type
-parameter (`component(Table, of = T)`, `param(rows, List(T))`). Never copy a component to change
+of the host decides how it looks. A component with behaviour is **sealed**: it is known by its
+`contract { … }`, its first block, which says what you set (`param`), what it gives back
+(`provides`), what it can be asked to do (`operation`), what it tells (`event`) and which of its
+elements exist for examples (`screen { button(next) … }`). Whatever the contract does not say is
+the component's own and cannot be reached from outside (`SEALED`; the message says what the
+contract offers). A component that shows the app's own content has slots
+(`slot(body)`, listed in the contract's `screen`, filled by `fill(body) { … }` in the `use`); one
+that works on any record has a type parameter (`component(Table, of = T)`, with
+`param(rows, List(T), "the rows to show")` in its contract). Never copy a component to change
 what it contains. Prove a component with examples inside it (`examplesWith { … }` says what they
 run with), written in its own names; build the bundle (`intent build lib/x/y.intent.dsl`) to run
 them. A dialog says what Escape does (`on(dismiss, ask) { … }`) and proves it with
@@ -80,8 +86,10 @@ Look at the project's bundles and the standard library before writing anything y
 tools' reference lists the standard library, with every param):
 
 - Paging: `use(pager, Pager) { set(items, sorted) }` (from `std.list`): show `@pager.visible`;
-  `size` is 5 unless you say.
-- Messages after an action: `use(toast, Toast)` (from `std.feedback`); set `@toast.message`.
+  `size` is 5 unless you say. Go to a page with `step("call @pager.goTo with page = 1")`;
+  `@pager.current` is the page that is shown.
+- Messages after an action: `use(toast, Toast)` (from `std.feedback`); show one with
+  `step("call @toast.show with message = 'Saved'")`.
 - Emails and secrets: `import(std.text)` gives `Email` and `Token` (128 bits).
 - A service's plumbing: the layers `std.http.secure`, `std.http.cors`, `std.http.apiKey`, and
   `std.http.sendKey` for the screen (§5g); agreement before an external call: `std.actions` (§5i).
@@ -92,9 +100,14 @@ arrive through another spec: a screen that says `uses(support.ticketsApi, as = t
 contract's own records with that line, and writes `import(support.tickets)` only for the names of
 the domain bundle the contract imports (`Ticket`, `@Solved`). A contract is never imported. Place
 a component with `use(name, Component) { … }`, with its bindings in the block
-(`set(items, sorted)`: a bare name, or a value) and, when needed, `visibleWhen("…")`. Then refer
-to its names as `@name.x` in your sentences and handlers
-(`step("set @toast.message to 'Saved'")`), and as `name.x` in examples (`click(pager.next)`). A
+(`set(items, sorted)`: a bare name, or a value) and, when needed, `visibleWhen("…")`. Then use
+what its contract offers, and nothing else: read a provided value as `@name.x` in your sentences
+(`@pager.visible`), ask for an operation with a step of its own
+(`step("call @toast.show with message = 'Saved'")`; several arguments as
+`with a = …, b = …`), react to an event with `on(event, name.changed) { … }` (its steps say
+"its body" for the value that came with it), and name its listed elements as `name.x` in examples
+(`click(pager.next)`, `see(toast.message, "Saved")`). A step never sets a component's state: when
+the component has no operation for what you need, that is a candidate change to its contract. A
 bundle's `design` becomes yours; your own `design` lines override it. If a bundle
 *almost* fits, do not copy it into the app: note what is missing (a param, a component) as a
 candidate change to the bundle, and tell the user.
@@ -359,8 +372,9 @@ Habits that make builds identical *and* correct:
   can never pass (the checker says so where it can tell).
 - **Name things by their domain:** `type`, `class`, `when`, `new` or a record `Model` are fine
   names. Only Intent's own words are reserved (`key`, `nothing`, `true`, `false`, `random`, and the
-  type words). A component's own names are qualified only where you use them (`@pager.page`,
-  `click(pager.next)`); never declare `pager.page` yourself: that is what `intent expand` prints.
+  type words). A component's own names are qualified only where you use them (`@pager.visible`,
+  `click(pager.next)`); never declare `pager.page` yourself: that is what `intent expand` prints,
+  with every call replaced by the operation's steps.
 
 ## 4. Check, review, build
 
@@ -384,6 +398,11 @@ usually mean:
 - `UNPROVEN`: the element is never checked by an example. Add a `see`.
 - `UNANCHORED`: the sentence names nothing declared, so it is probably vague.
 - `UNSCOPED`: inside a component, write its own names with `@` (`@page`).
+- `SEALED` (an error): the spec reaches into a component. Use what the message says the contract
+  offers: a provided value, `call @name.operation`, an event, a listed element.
+- `NO_CONTRACT`, `CONTRACT` (errors): a component with behaviour has no `contract { … }`, or its
+  body does not keep it (a provided value, an operation or a listed element is missing).
+- `PUBLISH_LAST` (an error): steps follow a `publish`. Move the publish to the end.
 - `UNMARKED`: a sentence uses a declared name without `@`. Mark it, or reword if you meant the English word.
 - `IMPORT`: a name arrives through another spec. Add the `import` the message names.
 - `NOT_YET`: the language cannot say this yet. Tell the user, and propose the addition
@@ -438,7 +457,8 @@ copying it (§4e of the reference):
 - `intent lock` pins the base. After a base update, review every `BASE_CHANGED` override.
 - The base may itself be a refinement: extend the most specific app that fits, never a copy
   of it. To change a component the base imports, `override { component(<Name>) { … } }` with its
-  whole definition; every `use` of it in the base gets yours.
+  whole definition; every `use` of it in the base gets yours. A refinement never reaches into a
+  component (`override { element(pager.next) … }` is `SEALED`).
 - If your override would help everyone, propose it to the base (as a param or a rule)
   instead of keeping it private.
 
@@ -485,8 +505,8 @@ A payload whose shape belongs to someone else — the host decides a notificatio
 contract owns an action's `payload` — is `Json`: carry it, compare it, never read it. What you send
 yourself you write as your own record; it fits a `Json` param as it is. Never declare an empty
 record for it: an empty record drops every field it did not declare.
-Inside one app (between components, or a screen and its logic), there is no wire and no
-contract to write: component params and the generated interfaces are the contract.
+Inside one app (between a screen and its logic), there is no wire and no API contract to write.
+A component has its own, smaller contract: the `contract { … }` block it starts with (§6).
 
 ## 5g. What every API needs: use layers, don't write them
 
@@ -729,16 +749,34 @@ should not update it again.
 
 - Start the file with `bundle(area.name) {` in `lib/area/name.intent.dsl`. A bundle holds records,
   choices, components and a design. Behaviour lives inside components.
-- In components, declare `param`s (with defaults where sensible:
-  `param(size, Int, default = 5, doc = "Rows per page")`), and write every own name
-  and param with `@` (`@page`, `@items`).
+- A component with behaviour starts with its `contract { … }`: write it first, as the whole of
+  what an app may know. Every line has a sentence that says what it means:
+  - `param(size, Int, "how many rows a page has", default = 5)`: what the app sets (defaults where
+    sensible);
+  - `provides(visible, List(T), "the items on the page that is shown")`: a value the app may
+    read; the body has a state or derived value of that name;
+  - `operation(goTo, "shows that page, or the last page when there are fewer") { param(page, Int) }`:
+    what the app may ask for; the body has one `operation(goTo) { step("set @page to the given @page") }`
+    whose steps read a parameter as "the given @page". An operation the contract does not list is
+    private: the component's own steps call it (`step("call @reset")`);
+  - `event(pageChanged, Int, "the page that is now shown")`: what the component tells; its steps
+    say `step("publish @pageChanged with @page")`, always as the last steps of a handler or
+    operation;
+  - `screen { text(pageInfo) button(previous) button(next) slot(cells) }`: the elements (and
+    slots) an app's examples and fills may name. Leave out what is only how it is built.
+- Keep state out of the contract: offer an operation that does the whole thing (`show`, `goTo`,
+  `reset`) instead of a value to set, and let the component clamp and reset itself. Write every
+  own name and param with `@` (`@page`, `@items`).
+- A component that only names a look (`component(StatCard, "…", as = card)`) has no contract.
 - Prove the bundle with a demo app, `lib/area/name.demo.intent.dsl`, whose examples cover its
   behaviour. Build it before other apps rely on it.
 - After any change: check the demo and the apps that use the bundle, then run `intent lock`.
   A bundle change affects every app, so review it like an API change.
 - Publish with `intent publish lib/area/name.intent.dsl`. The
   version is computed: a removed or changed name, field type, wire name, `always` or change rule,
-  contract event, or a changed demo example is a new major version. Add, don't change, when you can.
+  contract event, or a changed demo example is a new major version. Of a sealed component only the
+  contract counts (its params, provided values, operations, events and listed elements): what is
+  inside may change freely. Add, don't change, when you can.
 
 ## Lessons from authors
 
@@ -753,6 +791,12 @@ remembering when you write or review a spec:
 - `visibleWhen` in a `use` and where an element's `as =` goes were unclear;
 - a component's own state can go stale (a page past the end): components must clamp
   or reset their own state, not every app;
+- **call an operation, never set a component's state:** apps used to write
+  `set @toast.message to …` and `set @pager.page to 1`, and one clamped the pager's page itself.
+  Each of them broke when the component changed inside. A component is sealed now: write
+  `call @toast.show with message = …` and `call @pager.goTo with page = 1`, each as a step of its
+  own (split "clear @search and set the page to 1" into two steps), and read `SEALED` as "ask
+  the bundle for an operation", never as "find another way in";
 - "confirmed never exceeds capacity" can now be an `always` check per row (v14); authors
   before v14 had to keep it in words;
 - the second round of authors (reservations, library) asked what may go inside `{…}`, how to

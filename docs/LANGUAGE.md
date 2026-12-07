@@ -666,7 +666,7 @@ Binding (checked by the compiler):
 - `text(x)` alone shows state `x`, derived value `x`, or — inside a list — the row
   item's field `x`. Otherwise it shows a template string (`text(x, "{count} left")`)
   or a sentence (`text(x, is = "…")`).
-- Inside a template hole `{…}`: a declared name (`{count}`, `{toast.message}`), a field of
+- Inside a template hole `{…}`: a declared name (`{count}`, `{stepper.value}`), a field of
   the row's item inside a list (`{title}`), a name with a display format (`{total as money}`),
   or a short phrase over declared names (`{the number of attendees}`, `{14 days after @today}`). Keep
   holes short: name longer computations in `derive`. Display formats: `as money` (two
@@ -937,31 +937,94 @@ import, say) is an `IMPORT` error that names the spec to import. So a reader can
 where a name comes from without leaving the file. A bundle's
 `design` becomes the app's design; the app's own `design` lines override it.
 
-**Behaviour components** have parameters and their own state, derived values, screen,
-events, rules and `always` checks:
+**Behaviour components** have their own state, derived values, screen, handlers, rules and `always`
+checks. A behaviour component is known by its **contract**, its first block: everything outside the
+component reads the contract, and reaches nothing past it.
 
 ```intent-excerpt
-component(Pager, "The page info on the left; previous and next on the right.", as = footer) {
-    param(items, doc = "the list to show one page at a time")  // required
-    param(size, default = 5)                                   // with a default
+component(Pager, "The page info on the left; previous and next on the right.", of = T, as = footer) {
+    contract {
+        param(items, List(T), "the list to show one page at a time")
+        param(size, Int, "how many rows a page has", default = 5)
+        provides(visible, List(T), "the items on the page that is shown")
+        operation(goTo, "shows that page, or the last page when there are fewer") {
+            param(page, Int)
+        }
+        event(pageChanged, Int, "the user went to another page with a button; it carries the page's number")
+        screen {
+            text(pageInfo)
+            button(previous)
+            button(next)
+        }
+    }
     state {
         has(page, Int, 1)
     }
     derive {
         let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
-        let(visible, "the @items on page @page, @size per page")
+        let(current, "the smaller of @page and @pageCount")
+        let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
     }
     screen {
-        text(pageInfo, "Page {page} of {pageCount}")
+        text(pageInfo, "Page {current} of {pageCount}")
+        button(previous, "Previous", as = secondary) {
+            enabledWhen("@current is above 1")
+        }
         button(next, "Next", as = secondary) {
-            enabledWhen("@page is below @pageCount")
+            enabledWhen("@current is below @pageCount")
         }
     }
+    operation(goTo) {
+        step("set @page to the given @page")
+    }
+    on(click, previous) {
+        step("set @page to @current - 1")
+        step("publish @pageChanged with @current")
+    }
     on(click, next) {
-        step("increase @page by 1")
+        step("set @page to @current + 1")
+        step("publish @pageChanged with @current")
     }
 }
 ```
+
+**The contract** is a list of ports, each with its name, its type and a sentence that says what it
+means (the contract is all its user gets to read), and the elements examples may drive:
+
+| In `contract { … }` | Direction | What it is |
+|---|---|---|
+| `param(size, Int, "how many rows a page has", default = 5)` | in | a value the user gives with `set(size, …)` in `use`; without `default` it must be given |
+| `provides(visible, List(T), "the items on the page that is shown")` | out | a value the user reads at any time: `@pager.visible` |
+| `operation(goTo, "shows that page") { param(page, Int) }` | in | something the user asks for, at a moment: `step("call @pager.goTo with page = 1")`. It is done at once, within the step that calls it, and gives nothing back |
+| `event(pageChanged, Int, "the user went to another page")` | out | something the component announces, at a moment, with what it carries: `on(event, pager.pageChanged) { … }` |
+| `screen { text(pageInfo) button(next) slot(body) }` | | the elements an example may drive and check, by kind and name, and the slots a `use` may fill |
+
+A behaviour component without a `contract` block is an error (`NO_CONTRACT`); a `param` outside it is
+`SYNTAX`. A component that is only a look (§4c) has no contract. An operation that gives a value
+(`returns`) or answers later (`answers`) is not there yet for a component (`NOT_YET`).
+
+**The body** is what follows the `contract` block. It is the component's own:
+
+- Every `provides` port has a state value or a derived value of the same name; when the body writes
+  its type, it is the contract's.
+- Every operation of the contract has exactly one `operation(goTo) { … }` block, with the statements
+  of a handler (`step`, `if`, `else`, `forEach`). Its steps read its params as "the given @page";
+  `@page` alone is the component's own `page`.
+- An `operation(name) { … }` block that the contract does not list is the component's own operation.
+  Only its own handlers and operations call it: `step("call @nextPhase")`, or `step("call @rename with
+  title = @draft")` when its steps read "the given @title". What several handlers share is written
+  this way, once.
+- An event is announced by the step `publish @pageChanged with <value>`, and only there: nothing is
+  announced by itself, not when a param changes and not when an operation runs. After a step that
+  publishes, only steps that publish may follow in that handler or operation (`PUBLISH_LAST`), so an
+  event carries the values as the handler left them. A call of an operation that publishes counts as
+  a step that publishes.
+- The body's `screen` has every element the contract's `screen` lists, of the same kind, and may have
+  more. State, derived values, elements, handlers and operations the contract does not name are the
+  component's own.
+- What the body does not keep of its contract is a `CONTRACT` error on the line that is wrong: a
+  provided value without a value, an operation without its block, a listed element that is not there
+  or is of another kind, a `publish` of an event the contract does not have.
 
 Inside a component, write its own names and its params with `@` (`@page`, `@items`), so that
 every use gets its own copy. The checker warns (`UNSCOPED`) when you don't.
@@ -973,12 +1036,21 @@ or records the examples need (`has(samples, List(Sample)) { columns(…) row(…
 line). Each component with examples runs in a host app of its own:
 the bundle's declarations, that state, one `use` of the component, and its examples (`click(next)`
 becomes `click(pager.next)`), checked with the bundle and built and verified like any app
-(`intent build lib/ui/controls.intent.dsl`). They are part of the bundle's version: a changed one is a
+(`intent build lib/ui/controls.intent.dsl`). Like every user of the component, they drive and check the
+elements its contract lists. They are part of the bundle's version: a changed one is a
 major version. A demo app still proves how components work together.
 
 ```intent-excerpt
 component(Stepper) {
-    param(highest, Int, default = 10)
+    contract {
+        param(highest, Int, "the highest value the number can reach", default = 10)
+        provides(value, Int, "the number as it stands")
+        screen {
+            button(down)
+            text(shown)
+            button(up)
+        }
+    }
     state {
         has(value, Int, 0)
     }
@@ -1009,7 +1081,17 @@ component(Stepper) {
 }
 ```
 
-An app places a component with `use`, and binds its params with `set` in its block:
+**Using a component.** An app places a component with `use`, by a name of its own, and what it can
+write about it is this, and nothing else:
+
+| The app wants to | Writes | Where |
+|---|---|---|
+| give a param | `set(items, sorted)` | in the block of `use` |
+| read a provided value | `@pager.visible` | in any sentence |
+| ask for an operation | `step("call @pager.goTo with page = 1")` | in a handler, as a step of its own |
+| react to an event | `on(event, pager.pageChanged) { … }`, where "its body" is what the event carries | as a handler |
+| fill a slot | `fill(body) { … }` | in the block of `use` |
+| drive it in an example | `click(pager.next)`, `see(pager.pageInfo, "Page 2 of 2")` | in an example or `always`, for the elements the contract lists |
 
 ```intent-excerpt
 screen {
@@ -1023,7 +1105,11 @@ screen {
 }
 
 on(type, search) {
-    step("set @pager.page to 1")
+    step("call @pager.goTo with page = 1")
+}
+
+on(event, pager.pageChanged) {
+    step("set @lastPage to its body")
 }
 
 example("paging") {
@@ -1032,12 +1118,23 @@ example("paging") {
 }
 ```
 
-Everything in the component is then called `<use name>.<name>`: `pager.next`, `pager.page`,
-`pager.visible`. The app can read and set these names in its own sentences, handlers and
-examples (`step("set @toast.message to 'Saved'")`). A binding value (`set(items, sorted)`) is a
-name or a literal, without `@`.
+- A binding value (`set(items, sorted)`) is a name or a literal, without `@`.
+- A call is a step of its own: `call @pager.goTo with page = 1`, with a value for every param of the
+  operation (`with page = 1, size = @n`); a value is a literal, a name or a phrase. The operation's
+  steps happen within that step, so the step after it sees what they did.
+- The handler of an event runs where the event is published, after the component's own steps. When
+  the app has no handler for an event, nothing happens. A call that leads back to itself, through
+  operations and handlers of events, is an error (`CYCLE`).
+- **Sealed.** Everything else of the component is its own, and reaching for it is a `SEALED` error
+  that names what the contract offers instead: `@pager.page` in a sentence, a template hole, `is =`,
+  `visibleWhen`, `enabledWhen` or as what a step sets, clears or increases ("`page` is not in the
+  contract of `Pager`; it offers the operation `goTo`"); a provided value as what a step changes; a
+  handler on one of its elements (`on(click, pager.next)`: react to its events instead); an example
+  that clicks or sees an element the contract does not list; a `fill` of a slot it does not list; a
+  call of an operation that is the component's own.
 
-A `use` can also take `visibleWhen("…")` and `look("…")`, like any element:
+A `use` can also take `visibleWhen("…")` and `look("…")`, like any element; they are the app's own,
+about the component as a whole:
 
 ```intent-excerpt
 use(pager, Pager) {
@@ -1049,16 +1146,22 @@ use(pager, Pager) {
 The look of a bundle component's elements belongs to the bundle; an app cannot restyle
 them one by one. Change the design, or propose a change to the bundle.
 
-**Typed params and slots.** A param may say its type (`param(rows, List(T))`, `param(size, Int,
-default = 5)`), and a component may have type parameters (`component(Table, of = T)`): each `use` binds them by
-what it binds (`set(rows, people)`, a `List(Person)`, makes `T` Person), and a binding of the wrong
-type is a `TYPE` error on its line. A `slot` is a place in the component's screen that the using
-app fills with its own elements (`slot(body)`; a slot with elements in a block of its own shows
-those when the app gives none). The app fills it in its `use` block, with `fill` and the slot's name:
+**Type parameters and slots.** A component may have type parameters (`component(Table, of = T)`):
+each `use` tells them by what it sets (`set(rows, people)`, a `List(Person)`, makes `T` Person), and
+a value of the wrong type is a `TYPE` error on its line. A `slot` is a place in the component's
+screen that the using app fills with its own elements (`slot(body)`; a slot with elements in a block
+of its own shows those when the app gives none). The contract's `screen` lists the slots a `use` may
+fill, and the app fills one in its `use` block, with `fill` and the slot's name:
 
 ```intent-excerpt
 component(Table, of = T) {
-    param(rows, List(T))
+    contract {
+        param(rows, List(T), "the rows to show")
+        screen {
+            list(shown)
+            slot(cells)
+        }
+    }
     screen {
         list(shown, of = T, is = "@rows", as = table) {
             slot(cells, "what each row shows")
@@ -1066,7 +1169,14 @@ component(Table, of = T) {
     }
 }
 component(Dialog, as = dialog) {
-    param(question)
+    contract {
+        param(question, Text, "what the dialog asks")
+        screen {
+            text(title)
+            slot(body)
+            slot(actions)
+        }
+    }
     screen {
         text(title, "{question}", as = title)
         slot(body)
@@ -1121,19 +1231,22 @@ app(Helpdesk) {
     …
     record(Ticket) {  // from lib/support/tickets.intent.dsl:8
     …
-        has(pager.page, Int, 1)  // the page asked for — from lib/std/list.intent.dsl:9
+        has(pager.page, Int, 1)  // the page asked for — from lib/std/list.intent.dsl:21
     …
-        let(pager.pageCount, "the number of @sorted divided by 5, rounded up, but at least 1")  // from lib/std/list.intent.dsl:12
+        let(pager.pageCount, "the number of @sorted divided by 5, rounded up, but at least 1")  // from lib/std/list.intent.dsl:24
     …
-            button(pager.next, "Next", as = secondary) {  // from lib/std/list.intent.dsl:21
+            button(pager.next, "Next", as = secondary) {  // from lib/std/list.intent.dsl:33
                 enabledWhen("@pager.current is below @pager.pageCount")
             }
     …
-    on(click, pager.next) {  // from lib/std/list.intent.dsl:28
+    on(click, pager.next) {  // from lib/std/list.intent.dsl:43
 ```
 
 An author never declares a qualified name (`SYNTAX`; only a spec with that first line may): it is
-declared inside its component, and written `@pager.page` where it is used.
+declared inside its component. In the expanded spec a call of an operation reads as the operation's
+steps, with "the given @page" as the call gave it (in parentheses when it is more than a literal or a
+name), and a `publish` reads as the steps of the app's handler for that event, with "its body" as the
+step gave it.
 
 ## 4e. Refinement: improving someone else's app
 
@@ -1184,6 +1297,9 @@ app(SupportDesk) {
   first, and every app in the chain is locked. A chain that comes back to itself is an error.
 - An `override` of a component also replaces a component the base imports from a bundle: every `use` of it
   in the base gets the override.
+- A component of the base is sealed for a refinement too: `override`, `addTo`, `dropElement` and
+  `dropHandler` do not reach into it (`SEALED`: `pager.next` is the component's own). A refinement
+  replaces the whole component (`override { component(Pager) { … } }`), or the `use` that places it.
 - An override that many specs make is a sign that the base is missing something (a param,
   a rule); propose it to the base's author.
 
@@ -1890,7 +2006,7 @@ Idioms the compiler reads the same way every time:
           stop
       }
       elseIf("@chosenCount is 3 or more") {
-          step("set @toast.message to '{chosen} already has 3 books out'")
+          step("call @toast.show with message = '{chosen} already has 3 books out'")
           stop
       }
       step("add a @Loan to @loans with …")
@@ -1966,8 +2082,8 @@ Idioms the compiler reads the same way every time:
   @Ticket …`, "the new ticket" names the row just added; in the handler of an element in a row,
   "that ticket" is the clicked row; in an endpoint with a `ref(Ticket)` param, "that ticket" is the
   row the request names (§4f). A phrase with no such row before it is `NO_ROW`.
-- **Messages in handlers** refer to the clicked row's fields by name: `step("set @toast.message to
-  'Cancelled {guest} at {time}'")` inside `on(click, cancel)` of a row.
+- **Messages in handlers** refer to the clicked row's fields by name: `step("call @toast.show with
+  message = 'Cancelled {guest} at {time}'")` inside `on(click, cancel)` of a row.
 - **Named intermediate values:** give a value a name in `derive` and use that name (for
   example `let(quantity, "@amount read as a whole number")`), instead of repeating the phrase.
 
@@ -2326,6 +2442,12 @@ something when it wants different behaviour.
     every build writes the same bytes; nothing else changes (a number as read, `null` kept). Two
     `Json` values are the same when that text is the same. A missing `Json` is required (§9.18);
     `null` is a value. A `Json` cannot be drawn.
+23. **Components.** An event of a component that its user has no handler for is dropped: nothing
+    happens, and nothing waits for a handler. An operation changes only what its steps say; it
+    publishes nothing unless a step says so. A type parameter that no `set` tells (the value's type is
+    not written down) stays open where the component's body does not need it; where it does (the rows
+    of a list, the type of its state or of a typed derived value) the `use` is a `BAD_BINDING` error.
+    An operation the contract does not list takes the params its steps name ("the given @title").
 
 ## 10. The schema and the keywords
 
@@ -2345,7 +2467,7 @@ Every keyword, with an example and the section that says what it means in full:
 |---|---|---|
 | `app` | `app(Name) { … }` | An app: its data, its screens or endpoints, what happens, and the examples that prove it. |
 | `bundle` | `bundle(area.name) { … }` | A library: records, choices, types, components and a design that other specs import. |
-| `contract` | `contract(area.name) { … }` | What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples. |
+| `contract` | `contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } }` | A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive; nothing outside the component reaches past them. |
 | `layer` | `layer(area.name) { … }` | What wraps every request of an api, or every call of a client. |
 | `platform` | `platform(area.name) { … }` | Functions the installation implements: their signatures, the records they take and give, and examples. |
 | `purpose` | `purpose("What it is for.")` | What the spec is for, in a sentence. Comes first in the block. |
@@ -2369,7 +2491,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `clock` | `clock(1s)` | How often the app's clock ticks. |
 | `every` | `every(15m) { step("…") }` | Recurring work of an api. |
 | `everyEndpoint` | `everyEndpoint { answers(401, Problem) }` | What any endpoint may answer. |
-| `event` | `event(ticketCreated, Ticket)` | Something an api announces, and what it carries. |
+| `event` | `event(ticketCreated, Ticket) or, in a component's contract, event(pageChanged, Int, "the user went to another page")` | Something an api or a component announces, and what it carries. In a component's contract it has its sentence. |
 | `endpoint` | `endpoint(createTicket, POST, "/tickets") { … }` | An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract. |
 | `path` | `path(id, Int)` | A param in the path of an endpoint or a screen. |
 | `query` | `query(status, Status)` | A param in the query of an endpoint. |
@@ -2409,8 +2531,9 @@ Every keyword, with an example and the section that says what it means in full:
 | `font` | `font(sans)` | sans, serif or mono. |
 | `radius` | `radius(large)` | none, small, medium, large, xl or full. |
 | `density` | `density(comfortable)` | compact, comfortable or spacious. |
-| `component` | `component(StatCard, "A small label above a large number.", as = card) or component(Pager) { … }` | A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. |
-| `param` | `param(size, Int, default = 5, doc = "Rows per page")` | A param of a component or a layer. |
+| `component` | `component(StatCard, "A small label above a large number.", as = card) or component(Pager) { contract { … } … }` | A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses. |
+| `param` | `param(size, Int, "how many rows a page has", default = 5)` | A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation, or of a layer. |
+| `operation` | `operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body` | Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. |
 | `examplesWith` | `examplesWith { set(size, 2) }` | What the examples run with: the params, and for a component also sample records and choices, the state of its host and its slots. |
 
 ### The screen
@@ -2461,7 +2584,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `beforeEveryRequest` | `beforeEveryRequest { … }` | What a layer does before the api sees a request. |
 | `afterEveryAnswer` | `afterEveryAnswer { … }` | What a layer does to every answer. |
 | `beforeEveryCall` | `beforeEveryCall { … }` | What a client's layer does to every call that goes out. |
-| `provides` | `provides(caller, Text)` | A value a layer hands to the api behind it. |
+| `provides` | `provides(caller, Text) or, in a component's contract, provides(visible, List(T), "the items on the page that is shown")` | A value a layer hands to the api behind it, or a value the user of a component can read at any time. |
 | `actsAs` | `actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)` | How a test acts as a caller: the header it sends, and the key that is theirs. |
 | `function` | `function(sha256, Text, text = Text)` | A function of a platform: its name, what it gives, and its params. |
 

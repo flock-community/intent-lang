@@ -11,11 +11,11 @@ app(ToastDemo) {
     }
 
     on(click, save) {
-        step("set @toast.message to 'Saved'")
+        step("call @toast.show with message = 'Saved'")
     }
 
     on(click, fail) {
-        step("set @toast.message to 'Could not save'")
+        step("call @toast.show with message = 'Could not save'")
     }
 
     example("a message appears and is dismissed") {

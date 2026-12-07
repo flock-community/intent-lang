@@ -88,7 +88,7 @@
       ]
     },
     "contract": {
-      "description": "What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples. As in: contract(area.name) { … }",
+      "description": "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive; nothing outside the component reaches past them. As in: contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } }",
       "arguments": [
         "any"
       ],
@@ -105,15 +105,17 @@
         "event",
         "everyEndpoint",
         "examplesStartAt",
-        "example"
+        "example",
+        "param",
+        "provides",
+        "operation",
+        "screen"
       ],
       "single": [
         "language",
         "profile",
-        "examplesStartAt"
-      ],
-      "required": [
-        "language"
+        "examplesStartAt",
+        "screen"
       ]
     },
     "layer": {
@@ -306,10 +308,11 @@
       ]
     },
     "event": {
-      "description": "Something an api announces, and what it carries. As in: event(ticketCreated, Ticket)",
+      "description": "Something an api or a component announces, and what it carries. In a component's contract it has its sentence. As in: event(ticketCreated, Ticket) or, in a component's contract, event(pageChanged, Int, \"the user went to another page\")",
       "arguments": [
         "any",
-        "any"
+        "any",
+        "string"
       ]
     },
     "endpoint": {
@@ -556,15 +559,17 @@
       ]
     },
     "component": {
-      "description": "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. As in: component(StatCard, \"A small label above a large number.\", as = card) or component(Pager) { … }",
+      "description": "A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses. As in: component(StatCard, \"A small label above a large number.\", as = card) or component(Pager) { contract { … } … }",
       "arguments": [
         "any",
         "string"
       ],
       "block": [
         "look",
+        "contract",
         "param",
         "examplesWith",
+        "operation",
         "state",
         "derive",
         "screen",
@@ -574,14 +579,35 @@
         "example"
       ],
       "single": [
+        "contract",
         "examplesWith"
       ]
     },
     "param": {
-      "description": "A param of a component or a layer. As in: param(size, Int, default = 5, doc = \"Rows per page\")",
+      "description": "A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation, or of a layer. As in: param(size, Int, \"how many rows a page has\", default = 5)",
       "arguments": [
         "any",
-        "any"
+        "any",
+        "string"
+      ]
+    },
+    "operation": {
+      "description": "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. As in: operation(goTo, \"shows that page\") { param(page, Int) } in a contract, operation(goTo) { step(\"set @page to the given @page\") } in the body",
+      "arguments": [
+        "any",
+        "string"
+      ],
+      "block": [
+        "param",
+        "returns",
+        "answers",
+        "step",
+        "if",
+        "elseIf",
+        "else",
+        "forEach",
+        "answer",
+        "stop"
       ]
     },
     "examplesWith": {
@@ -958,10 +984,11 @@
       ]
     },
     "provides": {
-      "description": "A value a layer hands to the api behind it. As in: provides(caller, Text)",
+      "description": "A value a layer hands to the api behind it, or a value the user of a component can read at any time. As in: provides(caller, Text) or, in a component's contract, provides(visible, List(T), \"the items on the page that is shown\")",
       "arguments": [
         "any",
-        "any"
+        "any",
+        "string"
       ]
     },
     "actsAs": {

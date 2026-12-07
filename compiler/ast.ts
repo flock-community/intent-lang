@@ -204,6 +204,36 @@ export interface Param {
   line: number;
 }
 
+/** A port of a component's contract: its name, its type as written (a type parameter is resolved per `use`) and what it means. */
+export interface Port {
+  name: string;
+  type: string;
+  doc: string;
+  line: number;
+}
+
+/**
+ * The `contract` block of a behaviour component: all its user gets to read, and all its user can reach.
+ * Its params are the component's `params`; the rest is here.
+ */
+export interface Contract {
+  provides: Port[]; // values the user reads: `@pager.visible`
+  operations: { name: string; doc: string; params: { name: string; type: string; line: number }[]; line: number }[]; // `call @pager.goTo with page = 1`
+  events: Port[]; // `on(event, pager.pageChanged)`: "its body" is what the event carries
+  elements: { kind: string; name: string; line: number }[]; // what examples may drive and check; a slot (`kind` "slot") is what a `use` may fill
+  line: number;
+}
+
+/** `operation(goTo) { … }` in a component's body: what an operation does, in the statements of a handler. */
+export interface Operation {
+  name: string;
+  body: Stmt[];
+  steps: string[];
+  stepLines: number[];
+  line: number;
+  note?: string;
+}
+
 export interface Component {
   name: string;
   base?: string; // the built-in presentation it starts from
@@ -214,6 +244,7 @@ export interface Component {
   // 1.1: what the component's own examples run with (`examples with { … }`), as written: the host's
   // state fields (`samples: List Text = …`), the `use`'s bindings and slot fills. Its examples are in body.examples.
   examplesWith?: { lines: string[]; line: number };
+  contract?: Contract; // a behaviour component is known by its contract: nothing outside reaches past it
   body?: App; // behaviour components: their state, derive, screen, handlers, rules and always
   from?: string; // the bundle it was imported from
 }
@@ -304,6 +335,8 @@ export interface App {
   screen: Element[]; // every element, of every screen (each tagged with its screen when there are several)
   screens?: ScreenDecl[]; // several screens (`screen <name> "<path>" { … }`); one unnamed screen when absent
   handlers: Handler[];
+  operations?: Operation[]; // a component's body only: its operations, the contract's and its private ones (inlined where they are called)
+  reached?: string[]; // names inside components that this spec reached for (reported as SEALED), so they are not reported again as undeclared
   rules: string[];
   ruleLines?: number[]; // the line of each rule
   ruleBy?: ("human" | "ai")[];

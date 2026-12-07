@@ -26,14 +26,30 @@ const items = `    choice(Size, Small(wire = "s"), Large(wire = "l"))
     }
 
     component(Items) {
+        contract {
+            provides(count, Int, "how many items there are")
+            operation(sort, "puts the items in order of their names")
+            screen {
+                list(shown)
+            }
+        }
+
         state {
             has(items, List(Item), listOf())
+        }
+
+        derive {
+            let(count, Int, "the number of @items")
         }
 
         screen {
             list(shown, of = Item) {
                 text(name)
             }
+        }
+
+        operation(sort) {
+            step("sort @items by @name from A to Z")
         }
 
         always {
@@ -51,8 +67,40 @@ for (const e of ["field Item.name: Text", "field Item.size: Size", "wire Size.Sm
 // Unchanged: a patch.
 assert.equal(bump(bundle(items), bundle(items)).version, "1.0.1");
 
+// A sealed component's surface is its contract: what it is given, provides, can be asked and shows.
+for (const e of ["component Items", "provides Items.count: Int", "operation Items.sort()", "element Items.shown: list"])
+  assert.ok(surface.includes(e), `the surface has \`${e}\` (got ${surface.join("; ")})`);
+assert.ok(!surface.some((e) => /Items\.items|state/.test(e)), `what is inside the component is not on the surface (got ${surface.join("; ")})`);
+// What is inside may change freely: a patch.
+let r = bump(bundle(items), bundle(items.replace("sort @items by @name from A to Z", "sort @items by @name from A to Z, and for equal names by @id")));
+assert.equal(r.version, "1.0.1", `a changed operation body is a patch (${r.why})`);
+r = bump(bundle(items), bundle(items.replace("has(items, List(Item), listOf())", "has(items, List(Item), listOf())\n            has(seen, Int, 0)")));
+assert.equal(r.version, "1.0.1", `a state added inside is a patch (${r.why})`);
+// A port removed or changed: major. A port added: minor.
+const sealedNoSort = items.replace('            operation(sort, "puts the items in order of their names")\n', "").replace(/        operation\(sort\) \{\n.*\n        \}\n\n/, "");
+assert.ok(!api(bundle(sealedNoSort)).includes("operation Items.sort()"), api(bundle(sealedNoSort)).join("; "));
+assert.deepEqual(parseSyntax(bundle(sealedNoSort)).diagnostics, [], "the bundle without the operation reads");
+r = bump(bundle(items), bundle(sealedNoSort));
+assert.equal(r.version, "2.0.0", `a removed operation is major (${r.why})`);
+assert.ok(r.why.includes("removed: operation Items.sort()"), r.why.join("; "));
+r = bump(bundle(sealedNoSort), bundle(items));
+assert.equal(r.version, "1.1.0", `an added operation is minor (${r.why})`);
+r = bump(bundle(items), bundle(items.replace('provides(count, Int, "how many items there are")', 'provides(count, Decimal, "how many items there are")').replace("let(count, Int,", "let(count, Decimal,")));
+assert.equal(r.version, "2.0.0", `a provided value's type change is major (${r.why})`);
+// A param with a default may be added (minor); one that must be given, or another type, is major.
+const limited = items.replace("        contract {\n", '        contract {\n            param(limit, Int, "how many items it shows", default = 5)\n');
+assert.ok(api(bundle(limited)).includes("param Items.limit?") && api(bundle(limited)).includes("takes Items.limit: Int"), api(bundle(limited)).join("; "));
+r = bump(bundle(items), bundle(limited));
+assert.equal(r.version, "1.1.0", `an added param with a default is minor (${r.why})`);
+r = bump(bundle(items), bundle(limited.replace(", default = 5", "")));
+assert.equal(r.version, "2.0.0", `an added param that must be given is major (${r.why})`);
+r = bump(bundle(limited), bundle(limited.replace("param(limit, Int,", "param(limit, Decimal,")));
+assert.equal(r.version, "2.0.0", `a param's type change is major (${r.why})`);
+r = bump(bundle(items), bundle(items.replace("                list(shown)\n", "")));
+assert.equal(r.version, "2.0.0", `an element taken off the contract is major (${r.why})`);
+
 // A record field's type changed in a (non-contract) bundle: major.
-let r = bump(bundle(items), bundle(items.replace("has(name, Text)", "has(name, Int)")));
+r = bump(bundle(items), bundle(items.replace("has(name, Text)", "has(name, Int)")));
 assert.equal(r.version, "2.0.0", `a field type change is major (${r.why})`);
 assert.ok(r.why.some((w) => w === "removed: field Item.name: Text"));
 

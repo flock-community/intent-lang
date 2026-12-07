@@ -24,6 +24,30 @@
             "1086915fb1507f96",
             "78ca07d07eb02c78"
           ]
+        },
+        "2.0.0": {
+          "sha": "2f36008853021b69",
+          "file": "std/list/2.0.0.intent.dsl",
+          "requires": {},
+          "published": "2026-12-07T14:12:13.488Z",
+          "api": [
+            "component Pager",
+            "element Pager.next: button",
+            "element Pager.pageInfo: text",
+            "element Pager.previous: button",
+            "operation Pager.goTo(page: Int)",
+            "param Pager.items",
+            "param Pager.size?",
+            "provides Pager.current: Int",
+            "provides Pager.visible: List T",
+            "takes Pager.items: List T",
+            "takes Pager.size: Int"
+          ],
+          "examples": [
+            "2264b34352eaf794",
+            "1086915fb1507f96",
+            "78ca07d07eb02c78"
+          ]
         }
       }
     },
@@ -39,6 +63,22 @@
             "element Toast.dismiss",
             "element Toast.message",
             "state Toast.message"
+          ],
+          "examples": [
+            "d5d23f72aa37e763",
+            "d9e4b58da2dac8e7"
+          ]
+        },
+        "2.0.0": {
+          "sha": "3dc5616de5d26b7e",
+          "file": "std/feedback/2.0.0.intent.dsl",
+          "requires": {},
+          "published": "2026-12-07T14:12:14.440Z",
+          "api": [
+            "component Toast",
+            "element Toast.dismiss: button",
+            "element Toast.message: text",
+            "operation Toast.show(message: Text)"
           ],
           "examples": [
             "d5d23f72aa37e763",
@@ -124,6 +164,57 @@
             "record Bar.count",
             "record Bar.label",
             "record Bar.share"
+          ],
+          "examples": [
+            "b05cdc1b386d645e",
+            "ab310667f73e031c",
+            "cfc3bac3ce54f57f",
+            "ce064330b9553c40",
+            "ac0b11896d87d96e",
+            "003ca06250fa0f17",
+            "bfe0b6c1124ae34c",
+            "fbf44cdcbf7bfe15",
+            "542eadcb692525e5"
+          ]
+        },
+        "1.1.0": {
+          "sha": "6f53c2e1faf7d323",
+          "file": "support/helpdesk/1.1.0.intent.dsl",
+          "requires": {
+            "ui.admin": "1.0.0",
+            "std.list": "2.0.0",
+            "std.feedback": "2.0.0",
+            "support.tickets": "1.0.0"
+          },
+          "published": "2026-12-07T14:12:22.038Z",
+          "api": [
+            "always see shown has at most 5 rows",
+            "choice Page.Inbox",
+            "choice Page.Reports",
+            "choice Page.Settings",
+            "choice Sort.ByPriority",
+            "choice Sort.Newest",
+            "choice Sort.Oldest",
+            "choice StatusFilter.AllTickets",
+            "choice StatusFilter.OnlyOpen",
+            "choice StatusFilter.OnlyPending",
+            "choice StatusFilter.OnlySolved",
+            "field Bar.count: Int",
+            "field Bar.label: Text",
+            "field Bar.share: Int",
+            "record Bar.count",
+            "record Bar.label",
+            "record Bar.share",
+            "wire Page.Inbox = Inbox",
+            "wire Page.Reports = Reports",
+            "wire Page.Settings = Settings",
+            "wire Sort.ByPriority = ByPriority",
+            "wire Sort.Newest = Newest",
+            "wire Sort.Oldest = Oldest",
+            "wire StatusFilter.AllTickets = AllTickets",
+            "wire StatusFilter.OnlyOpen = OnlyOpen",
+            "wire StatusFilter.OnlyPending = OnlyPending",
+            "wire StatusFilter.OnlySolved = OnlySolved"
           ],
           "examples": [
             "b05cdc1b386d645e",

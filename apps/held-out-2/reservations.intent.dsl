@@ -149,26 +149,26 @@ app(Reservations) {
 
     on(click, book) {
         if("@guestName is blank") {
-            step("set @toast.message to \"Enter the guest's name\"")
+            step("call @toast.show with message = \"Enter the guest's name\"")
             stop
         }
         if("@phoneNumber is blank or contains no digit") {
-            step("set @toast.message to 'Enter a phone number'")
+            step("call @toast.show with message = 'Enter a phone number'")
             stop
         }
         if("@partySize is not a whole number from 1 to 6") {
-            step("set @toast.message to 'Party size must be a whole number from 1 to 6'")
+            step("call @toast.show with message = 'Party size must be a whole number from 1 to 6'")
             stop
         }
         if("there is no @slotChoice") {
-            step("set @toast.message to 'Choose a time slot'")
+            step("call @toast.show with message = 'Choose a time slot'")
             stop
         }
         if("@bestTable is 0") {
-            step("set @toast.message to 'No free table for a party of {partySize} at {slotChoice}'")
+            step("call @toast.show with message = 'No free table for a party of {partySize} at {slotChoice}'")
             stop
         }
-        step("set @toast.message to 'Booked table {bestTable} for {cleanName} at {slotChoice}'")
+        step("call @toast.show with message = 'Booked table {bestTable} for {cleanName} at {slotChoice}'")
         step("add a @Reservation to the end of @reservations with @id @nextId, @guest @cleanName, @phone @cleanPhone, @party @partySize, @time @slotChoice, @tableNo @bestTable (as computed before adding) and @status @Booked")
         step("increase @nextId by 1")
         step("clear @guestName, @phoneNumber and @partyText; keep @slotChoice")
@@ -176,11 +176,11 @@ app(Reservations) {
 
     on(click, arrive) {
         step("set the @status of that reservation to @Arrived")
-        step("set @toast.message to 'Marked {guest} as arrived', with the @guest of that reservation")
+        step("call @toast.show with message = 'Marked {guest} as arrived', with the @guest of that reservation")
     }
 
     on(click, cancel) {
-        step("set @toast.message to 'Cancelled {guest} at {time}', with the @guest and @time of that reservation")
+        step("call @toast.show with message = 'Cancelled {guest} at {time}', with the @guest and @time of that reservation")
         step("remove that reservation from @reservations")
     }
 

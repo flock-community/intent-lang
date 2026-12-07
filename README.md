@@ -319,9 +319,19 @@ Specs can now reuse specs. A **bundle** (`lib/std/list.intent.dsl`, starting wit
 holds records, choices, components and a design. An app pulls it in with `import(std.list)`.
 
 ```
-component(Pager, "The page info on the left; the previous and next buttons on the right.", as = footer) {
-    param(items, doc = "the list to show one page at a time: a state or derived list")
-    param(size, default = 5)
+component(Pager, "The page info on the left; the previous and next buttons on the right.", of = T, as = footer) {
+    contract {
+        param(items, List(T), "the list to show one page at a time: a state or derived list")
+        param(size, Int, "how many rows a page has", default = 5)
+        provides(visible, List(T), "the items on the page that is shown")
+        operation(goTo, "shows that page, or the last page when there are fewer") {
+            param(page, Int)
+        }
+        screen {
+            text(pageInfo)
+            button(next)
+        }
+    }
     state {
         has(page, Int, 1)
     }
@@ -336,15 +346,21 @@ component(Pager, "The page info on the left; the previous and next buttons on th
             enabledWhen("@current is below @pageCount")
         }
     }
+    operation(goTo) {
+        step("set @page to the given @page")
+    }
     on(click, next) {
         step("set @page to @current + 1")
     }
 }
 ```
 
-An app uses it with `use(pager, Pager)` and bindings in its block (`set(items, sorted)`). The
-compiler expands this deterministically: names become `pager.next`, `pager.page`, and the
-DOM gets `data-el="pager.next"`.
+An app uses it with `use(pager, Pager)` and bindings in its block (`set(items, sorted)`). A behaviour
+component is known by its `contract` block, and nothing outside it reaches past the contract: the app
+reads `@pager.visible`, asks `call @pager.goTo with page = 1`, and its examples drive the elements the
+contract lists; `@pager.page` is a `SEALED` error. The compiler expands this deterministically: names
+become `pager.next`, `pager.page`, a call becomes the operation's steps, and the DOM gets
+`data-el="pager.next"`.
 
 - `intent.lock` pins every bundle by content hash. A bundle that changes without being re-locked
   fails the check.

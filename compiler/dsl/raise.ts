@@ -419,13 +419,45 @@ export function raise(source: string): string {
     else return false;
     return true;
   };
+  /** A line of a component's `contract` block: a port with its type and its sentence, or the elements it lists. */
+  const port = (n: Line, depth: number) => {
+    let m: RegExpMatchArray | null;
+    if ((m = n.text.match(new RegExp(`^param\\s+(${LOWER})\\s*:\\s*([A-Za-z][\\w ]*?)\\s+(${STR})(?:\\s*=\\s*(.+))?$`)))) {
+      let def: string | undefined;
+      if (m[4] !== undefined) {
+        const v = m[4].trim();
+        const parts = splitTop(v);
+        def = re(DECL).test(v) && !["true", "false", "nothing"].includes(v) ? path(v) : parts.length > 1 ? `listOf(${parts.map((x) => lit(x, n)).join(", ")})` : lit(v, n);
+      }
+      say(n, depth, `param(${m[1]}, ${type(m[2], n)}, ${text(m[3])}${def !== undefined ? `, default = ${def}` : ""})`);
+    } else if ((m = n.text.match(new RegExp(`^(provides|event)\\s+(${LOWER})\\s*:\\s*([A-Za-z][\\w ]*?)\\s+(${STR})$`)))) say(n, depth, `${m[1]}(${m[2]}, ${type(m[3], n)}, ${text(m[4])})`);
+    else if ((m = n.text.match(re(`operation\\s+(${LOWER})\\s+(${STR})`)))) {
+      const head = `operation(${m[1]}, ${text(m[2])})`;
+      const params = () =>
+        n.children.forEach((x) => {
+          const pm = x.text.match(re(`param\\s+(${LOWER})\\s*:\\s*(.+)`)) ?? fail(x, "not a param of an operation");
+          say(x, depth + 1, `param(${pm[1]}, ${type(pm[2], x)})`);
+        });
+      n.children.length ? open(n, depth, head, params) : say(n, depth, head);
+    } else if (n.text === "screen")
+      open(n, depth, "screen", () =>
+        n.children.forEach((x) => {
+          const em = x.text.match(re(`([a-z]+)\\s+(${LOWER})`)) ?? fail(x, "not an element of a contract");
+          say(x, depth + 1, `${em[1]}(${em[2]})`);
+        }),
+      );
+    else fail(n, "not something a contract holds");
+  };
   const component = (n: Line, depth: number, m: RegExpMatchArray) => {
     const of = m[2]?.split(",").map((x) => x.trim());
     const head = `component(${m[1]}${m[4] ? `, ${text(m[4])}` : ""}${of ? `, of = ${of.length > 1 ? `listOf(${of.join(", ")})` : of[0]}` : ""}${m[3] ? `, as = ${m[3]}` : ""})`;
     if (!n.children.length) return say(n, depth, head);
     open(n, depth, head, () => {
       for (const c of n.children) {
+        let om: RegExpMatchArray | null;
         if (re(STR).test(c.text)) say(c, depth + 1, `look(${text(c.text)})`);
+        else if (c.text === "contract") open(c, depth + 1, "contract", () => c.children.forEach((x) => port(x, depth + 2)));
+        else if ((om = c.text.match(re(`operation\\s+(${LOWER})`)))) open(c, depth + 1, `operation(${om[1]})`, () => body(c.children, depth + 2));
         else if (c.text.startsWith("param")) param(c, depth + 1, true);
         else if (/^examples\s+with$/.test(c.text))
           open(c, depth + 1, "examplesWith", () => {

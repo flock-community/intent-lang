@@ -92,20 +92,20 @@ app(ExpenseApprovals) {
 
     on(click, submit) {
         if("@descriptionDraft is blank") {
-            step("set @toast.message to 'Please enter a description.'")
+            step("call @toast.show with message = 'Please enter a description.'")
             stop
         }
         if("@amountDraft is not a valid @AmountText") {
-            step("set @toast.message to 'The amount must be more than 0.00 and at most 5000.00 euros.'")
+            step("call @toast.show with message = 'The amount must be more than 0.00 and at most 5000.00 euros.'")
             stop
         }
         if("@amountValue is not a valid @Amount") {
-            step("set @toast.message to 'The amount must be more than 0.00 and at most 5000.00 euros.'")
+            step("call @toast.show with message = 'The amount must be more than 0.00 and at most 5000.00 euros.'")
             stop
         }
         step("add an @Expense to the end of @expenses with @id = the highest @id in @expenses + 1, or 1 when there is none, @description = @descriptionDraft trimmed, @amount = @amountValue, @category = @categoryDraft, @status @Pending")
         step("clear @descriptionDraft and @amountDraft")
-        step("set @toast.message to ''")
+        step("call @toast.show with message = ''")
     }
 
     on(click, approve) {

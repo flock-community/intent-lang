@@ -15,7 +15,7 @@ export { parseString, suggest, typeToString };
 import { withStdQuality } from "./quality.ts";
 import { isDsl, lower } from "./dsl/lower.ts";
 import { declaredNames, refsIn, resolves, sentences, usedByAlias, usesClock } from "./refs.ts";
-import type { ScreenDecl, Stmt, App, Binding, LayerUse, Check, ChoiceDecl, Component, Diagnostic, Element, ElementKind, Endpoint, Example, Field, Handler, Literal, Param, RecordDecl, RefinedDecl, RowRef, Step, Type, Verb } from "./ast.ts";
+import type { ScreenDecl, Stmt, App, Binding, LayerUse, Check, ChoiceDecl, Component, Contract, Diagnostic, Element, ElementKind, Endpoint, Example, Field, Handler, Literal, Param, RecordDecl, RefinedDecl, RowRef, Step, Type, Verb } from "./ast.ts";
 
 interface Line {
   text: string;
@@ -704,7 +704,7 @@ function parseRefinement(node: Line, ctx: Ctx): Refinement | undefined {
 
 /**
  * `component Name [as base] ["look"]`. A component with only a look styles elements (`… as Name`).
- * With `param`s and blocks it is a behaviour component, instantiated by `use x = Name`.
+ * With a `contract` and blocks it is a behaviour component, instantiated by `use x = Name`.
  */
 function parseComponent(node: Line, name: string, base: string | undefined, lookStr: string | undefined, ctx: Ctx): Component {
   const { err } = ctx;
@@ -713,27 +713,183 @@ function parseComponent(node: Line, name: string, base: string | undefined, look
   const body = emptyApp();
   let hasBody = false;
   let examplesWith: Component["examplesWith"];
+  let contract: Contract | undefined;
+  const PARAM = new RegExp(`^param\\s+(${LOWER})(?:\\s*:\\s*([A-Za-z][\\w ]*?))?(?:\\s+(${STR}))?(?:\\s*=\\s*(.+))?$`);
   for (const c of node.children) {
     let m: RegExpMatchArray | null;
     const str = parseString(c.text);
     if (str !== undefined) looks.push(str);
-    else if ((m = c.text.match(new RegExp(`^param\\s+(${LOWER})(?:\\s*:\\s*([A-Za-z][\\w ]*?))?(?:\\s+(${STR}))?(?:\\s*=\\s*(.+))?$`)))) {
-      if (params.some((p) => p.name === m![1])) err(c.line, "DUPLICATE", `param \`${m[1]}\` is declared twice`, c.indent + 1);
-      params.push({ name: m[1], ...(m[2] ? { type: m[2].trim() } : {}), doc: m[3] ? parseString(m[3]) : undefined, default: m[4]?.trim(), line: c.line });
+    else if (c.text === "contract") {
+      if (contract) err(c.line, "DUPLICATE", `component ${name} has one \`contract\` block`, c.indent + 1);
+      else if (hasBody || examplesWith) err(c.line, "SYNTAX", `\`contract\` is the first block of component ${name}: what follows it is the body`, c.indent + 1);
+      contract = parseContract(c, name, params, err);
+    } else if (PARAM.test(c.text)) {
+      const pm = c.text.match(PARAM)!;
+      err(c.line, "SYNTAX", `a param is a port: it stands in the \`contract\` block of component ${name}, with its type and a sentence that says what it means: \`contract { param(${pm[1]}, ${pm[2] ? portType(pm[2]) : "Type"}, "what it is") }\``, c.indent + 1);
+      // Still a param, so that what uses it says nothing more about this mistake.
+      if (!params.some((p) => p.name === pm[1])) params.push({ name: pm[1], ...(pm[2] ? { type: pm[2].trim() } : {}), doc: pm[3] ? parseString(pm[3]) : undefined, default: pm[4]?.trim(), line: c.line });
+    } else if ((m = c.text.match(new RegExp(`^operation\\s+(${LOWER})$`)))) {
+      // What an operation does: the statements of a handler. One the contract does not list is the component's own.
+      hasBody = true;
+      if (body.operations?.some((o) => o.name === m![1])) err(c.line, "DUPLICATE", `component ${name} says twice what \`${m[1]}\` does: an operation has one \`operation(${m[1]}) { … }\` block`, c.indent + 1);
+      else (body.operations ??= []).push({ name: m[1], ...parseBody(c, err), line: c.line, note: c.note });
     } else if (/^examples\s+with$/.test(c.text)) {
       // 1.1: what the component's examples run with, kept as written for its host app (componentHosts).
       // Written back with braces, as the canonical layout (the host is read like any spec).
       const text = (l: Line, ind: string): string[] => (l.children.length ? [`${ind}${l.text} {`, ...l.children.flatMap((x) => text(x, ind + "  ")), `${ind}}`] : [`${ind}${l.text}`]);
       examplesWith = { lines: c.children.flatMap((x) => text(x, "")), line: c.line };
     } else if (parseBlock(c, body, ctx, "component")) hasBody = true;
-    else err(c.line, "SYNTAX", 'inside a component: `look("…")`, `param(name)`, or a block (state, derive, screen, on, always, rules)', c.indent + 1);
+    else err(c.line, "SYNTAX", 'inside a component: `look("…")`, `contract { … }`, `operation(name) { … }`, or a block (state, derive, screen, on, always, rules)', c.indent + 1);
   }
   const look = looks.filter(Boolean).join(" ");
-  if (!look && !hasBody) err(node.line, "SYNTAX", `component ${name} needs a look: \`component(${name}, "…")\`, or behaviour blocks`);
+  if (!look && !hasBody && !contract) err(node.line, "SYNTAX", `component ${name} needs a look: \`component(${name}, "…")\`, or a \`contract\` and behaviour blocks`);
   if (base && !Object.values(PRESENTATIONS).some((ps) => ps.includes(base))) err(node.line, "UNKNOWN_NAME", `\`${base}\` is not a built-in presentation`);
   if (hasBody && !body.screen.length) err(node.line, "SYNTAX", `component ${name} has behaviour but no \`screen\``);
   if (examplesWith && !body.examples.length) err(examplesWith.line, "SYNTAX", `component ${name} has \`examplesWith\` but no \`example\``);
-  return { name, base, look, line: node.line, params: hasBody ? params : undefined, body: hasBody ? body : undefined, ...(examplesWith ? { examplesWith } : {}) };
+  // A behaviour component is known by its contract: there is no open form.
+  if (hasBody && !contract) err(node.line, "NO_CONTRACT", `component ${name} has behaviour but no \`contract\` block: its first block says what its user gives it (\`param\`), reads (\`provides\`), asks of it (\`operation\`), hears from it (\`event\`), and which elements examples may drive (\`screen\`); nothing outside the component reaches past it`);
+  if (contract && !hasBody) err(contract.line, "SYNTAX", `component ${name} has a \`contract\` but no body: a component that is only a look has no contract`);
+  if (contract && hasBody) checkContract(name, contract, body, err);
+  return { name, base, look, line: node.line, params: hasBody || contract ? params : undefined, body: hasBody ? body : undefined, ...(contract ? { contract } : {}), ...(examplesWith ? { examplesWith } : {}) };
+}
+
+/** A port's type as a spec writes it (`List(T)`), from the type as the contract's line holds it. */
+const portType = (s: string): string => ((t) => (t ? typeToString(t) : s.trim()))(parseType(s.trim()));
+
+/** What a contract's `screen` may list: an element by its kind, or a slot. */
+const CONTRACT_ELEMENTS = ["text", "field", "button", "checkbox", "select", "list", "section", "progress", "slot"];
+
+/** The `contract` block of a component: `param`, `provides`, `operation`, `event` lines, each with its sentence, and `screen`. */
+function parseContract(node: Line, comp: string, params: Param[], err: Err): Contract {
+  const contract: Contract = { provides: [], operations: [], events: [], elements: [], line: node.line };
+  const taken = new Map<string, string>();
+  const claim = (n: string, what: string, c: Line) => {
+    if (taken.has(n)) err(c.line, "DUPLICATE", `the contract of ${comp} names \`${n}\` twice (${taken.get(n)}, ${what}): a port has a name of its own`, c.indent + 1);
+    else taken.set(n, what);
+  };
+  for (const c of node.children) {
+    let m: RegExpMatchArray | null;
+    if ((m = c.text.match(new RegExp(`^param\\s+(${LOWER})\\s*:\\s*([A-Za-z][\\w ]*?)\\s+(${STR})(?:\\s*=\\s*(.+))?$`)))) {
+      claim(m[1], "a param", c);
+      params.push({ name: m[1], type: m[2].trim(), doc: parseString(m[3]), default: m[4]?.trim(), line: c.line });
+    } else if ((m = c.text.match(new RegExp(`^(provides|event)\\s+(${LOWER})\\s*:\\s*([A-Za-z][\\w ]*?)\\s+(${STR})$`)))) {
+      claim(m[2], m[1] === "provides" ? "a provided value" : "an event", c);
+      (m[1] === "provides" ? contract.provides : contract.events).push({ name: m[2], type: m[3].trim(), doc: parseString(m[4])!, line: c.line });
+    } else if ((m = c.text.match(new RegExp(`^operation\\s+(${LOWER})\\s+(${STR})$`)))) {
+      claim(m[1], "an operation", c);
+      const op: Contract["operations"][number] = { name: m[1], doc: parseString(m[2])!, params: [], line: c.line };
+      for (const x of c.children) {
+        const pm = x.text.match(new RegExp(`^param\\s+(${LOWER})\\s*:\\s*(.+)$`));
+        if (!pm) err(x.line, "SYNTAX", "in the contract an operation holds its params: `param(page, Int)`", x.indent + 1);
+        else if (op.params.some((p) => p.name === pm[1])) err(x.line, "DUPLICATE", `operation \`${op.name}\` has \`${pm[1]}\` twice`, x.indent + 1);
+        else op.params.push({ name: pm[1], type: pm[2].trim(), line: x.line });
+      }
+      contract.operations.push(op);
+    } else if (c.text === "screen") {
+      for (const x of c.children) {
+        const em = x.text.match(new RegExp(`^([a-z]+)\\s+(${LOWER})$`));
+        if (!em || !CONTRACT_ELEMENTS.includes(em[1]) || x.children.length) err(x.line, "SYNTAX", "the contract's `screen` lists elements by kind and name (`button(next)`), and slots (`slot(body)`)", x.indent + 1);
+        else if (contract.elements.some((e) => e.name === em[2])) err(x.line, "DUPLICATE", `the contract of ${comp} lists \`${em[2]}\` twice`, x.indent + 1);
+        else contract.elements.push({ kind: em[1], name: em[2], line: x.line });
+      }
+    } else err(c.line, "SYNTAX", "a contract holds ports, each with its type and a sentence that says what it means: `param(name, Type, \"…\")`, `provides(name, Type, \"…\")`, `operation(name, \"…\") { param(p, Type) }`, `event(name, Type, \"…\")`, and `screen { … }` with the elements examples may drive", c.indent + 1);
+  }
+  return contract;
+}
+
+/** Is this step `publish @event with <value>`? Then its event and its value. */
+export const publishOf = (text: string): { event: string; value: string } | undefined => {
+  const m = text.match(/^publish\s+@([a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)*)\s+with\s+(.+)$/);
+  return m ? { event: m[1], value: m[2].trim() } : undefined;
+};
+
+/** Is this step a call of an operation, and nothing else? `call @goTo with page = 1`, `call @pager.goTo`. */
+export const callOf = (text: string): { operation: string; args: string } | undefined => {
+  const m = text.match(/^call\s+@([a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)*)(?:\s+with\s+(.+))?$/);
+  return m ? { operation: m[1], args: (m[2] ?? "").trim() } : undefined;
+};
+
+/**
+ * An event is announced when the handler that published it is done: after a step that publishes (a
+ * `publish` step, or a call of an operation that publishes) only such steps may follow.
+ */
+export function checkPublishLast(body: Stmt[], publishes: (step: string) => boolean, err: Err, what: string) {
+  const only = (s: Stmt): boolean => (s.k === "step" ? publishes(s.text) : s.k === "stop" ? true : s.k === "if" ? s.branches.every((b) => b.body.every(only)) : s.k === "for" ? s.body.every(only) : false);
+  const lineOf = (s: Stmt): number => (s.k === "if" ? s.branches[0].line : s.line);
+  const walk = (stmts: Stmt[]): boolean => {
+    let seen = false;
+    for (const s of stmts) {
+      if (seen && !only(s)) err(lineOf(s), "PUBLISH_LAST", `${what}: after a step that publishes an event only \`publish\` steps may follow, so the event is announced when everything else is done; move this before the \`publish\``);
+      const inner = s.k === "step" ? publishes(s.text) : s.k === "if" ? s.branches.map((b) => walk(b.body)).some(Boolean) : s.k === "for" ? walk(s.body) : false;
+      // A loop runs its steps again after it published: it publishes, and nothing else.
+      if (s.k === "for" && inner && !s.body.every(only)) err(s.line, "PUBLISH_LAST", `${what}: a \`forEach\` that publishes holds only \`publish\` steps (its steps would run again after an event was announced)`);
+      seen ||= inner;
+    }
+    return seen;
+  };
+  walk(body);
+}
+
+/**
+ * The body keeps what the contract promises: a value for every `provides`, one block for every operation,
+ * every listed element with its kind, and no event announced that the contract does not name.
+ */
+function checkContract(comp: string, contract: Contract, body: App, err: Err) {
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
+  for (const p of contract.provides) {
+    const f = body.state.find((x) => x.name === p.name);
+    const d = body.derive.find((x) => x.name === p.name);
+    const has = f ? lineType(f.type) : d?.type ? lineType(d.type) : undefined;
+    if (!f && !d) err(p.line, "CONTRACT", `the contract of ${comp} provides \`${p.name}\`, but the body has no state or derived value of that name: \`let(${p.name}, "…")\` in \`derive\`, or \`has(${p.name}, …)\` in \`state\``);
+    else if (has !== undefined && norm(has) !== norm(p.type)) err((f ?? d)!.line, "CONTRACT", `the contract of ${comp} provides \`${p.name}\` as ${portType(p.type)}, but the body's \`${p.name}\` is ${portType(has)}`);
+  }
+  // "the given @page": a param of that operation (one the contract does not list takes what its steps name).
+  for (const o of body.operations ?? []) {
+    const declared = contract.operations.find((x) => x.name === o.name);
+    if (!declared) continue;
+    o.steps.forEach((st, i) => {
+      for (const m of st.matchAll(/\bthe given @([a-z][A-Za-z0-9]*)/g))
+        if (!declared.params.some((p) => p.name === m[1])) err(o.stepLines[i] ?? o.line, "UNKNOWN_NAME", `\`the given @${m[1]}\`: the operation \`${o.name}\` of ${comp} has no param \`${m[1]}\`${declared.params.length ? ` (${declared.params.map((p) => p.name).join(", ")})` : ""}; add \`param(${m[1]}, Type)\` to its line in the contract`);
+    });
+  }
+  for (const o of contract.operations)
+    if (!body.operations?.some((x) => x.name === o.name)) err(o.line, "CONTRACT", `the contract of ${comp} has the operation \`${o.name}\`, but the body does not say what it does: \`operation(${o.name}) { … }\``);
+  // An element as the body has it: by name, not inside a row (a row's elements are the list's).
+  // A slot may stand anywhere, also in a row: it is the user's place.
+  const find = (els: Element[], n: string, inRow = false): Element | undefined => {
+    for (const e of els) {
+      if (e.name === n && e.kind !== "heading" && (!inRow || e.slot)) return e;
+      const inner = find(e.children, n, inRow || (e.kind === "list" && !e.slot));
+      if (inner) return inner;
+    }
+  };
+  for (const e of contract.elements) {
+    const el = find(body.screen, e.name);
+    const kind = el?.slot ? "slot" : el?.kind;
+    if (!el) err(e.line, "CONTRACT", `the contract of ${comp} lists \`${e.kind}(${e.name})\`, but the body's screen has no \`${e.name}\``);
+    else if (kind !== e.kind) err(e.line, "CONTRACT", `the contract of ${comp} lists \`${e.name}\` as a ${e.kind}, but in the body it is a ${kind}`);
+  }
+  // `publish @event with <value>`: only an event of the contract, and only as the last thing a handler does.
+  const events = new Set(contract.events.map((e) => e.name));
+  for (const b of [...body.handlers.map((h) => ({ ...h, what: `on(${h.verb}${h.target ? `, ${h.target}` : ""})` })), ...(body.operations ?? []).map((o) => ({ ...o, what: `operation(${o.name})` }))]) {
+    b.steps.forEach((st, i) => {
+      const line = b.stepLines?.[i] ?? b.line;
+      const p = publishOf(st);
+      if (p && !events.has(p.event)) err(line, "CONTRACT", `\`${b.what}\` of ${comp} publishes \`${p.event}\`, which is not an event of its contract${events.size ? ` (${[...events].join(", ")})` : ""}: \`event(${p.event}, Type, "…")\` in the \`contract\` block`);
+      else if (!p && /(^|[\s,;])publish(es)?\s+@/.test(st)) err(line, "STEP", `an event is announced by a step of its own: \`step("publish @event with <value>")\``);
+    });
+  }
+  // Which of its own operations publish, through the operations they call.
+  const ops = new Map((body.operations ?? []).map((o) => [o.name, o]));
+  const publishing = new Set<string>();
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const o of ops.values())
+      if (!publishing.has(o.name) && o.steps.some((st) => publishOf(st) || publishing.has(callOf(st)?.operation ?? ""))) (publishing.add(o.name), (grew = true));
+  }
+  const publishes = (st: string) => !!publishOf(st) || publishing.has(callOf(st)?.operation ?? "");
+  for (const h of body.handlers) if (h.body) checkPublishLast(h.body, publishes, err, `\`on(${h.verb}${h.target ? `, ${h.target}` : ""})\` of ${comp}`);
+  for (const o of body.operations ?? []) checkPublishLast(o.body, publishes, err, `\`operation(${o.name})\` of ${comp}`);
 }
 
 /**
@@ -1025,6 +1181,7 @@ function checkRefs(app: App, err: Err) {
         else if (p.in !== q[1]) err(s.line, "UNKNOWN_NAME", `\`${q[2]}\` is a ${p.in} param, not ${q[1]}: write \`@${p.in}.${q[2]}\``);
       } else if (r === "Json" && !names.has("Json")) continue; // `a random @Json`: the type (1.1), and RANDOM says why it cannot be drawn
       else if (afterJson(app, s.text, r)) continue; // `@answer's @text`: a read into a Json, which the typer refuses (TYPE)
+      else if (app.reached?.includes(r)) continue; // inside a component: SEALED said so
       else if (!resolves(r, names)) err(s.line, "UNKNOWN_NAME", `\`@${r}\` (${s.where}) is not declared${suggest(r, [...names])}`);
     }
   }

@@ -178,15 +178,15 @@ app(Helpdesk) {
     }
 
     on(type, search) {
-        step("set @pager.page to 1")
+        step("call @pager.goTo with page = 1")
     }
 
     on(choose, statusFilter) {
-        step("set @pager.page to 1")
+        step("call @pager.goTo with page = 1")
     }
 
     on(choose, sort) {
-        step("set @pager.page to 1")
+        step("call @pager.goTo with page = 1")
     }
 
     on(choose, page) {
@@ -211,7 +211,7 @@ app(Helpdesk) {
             step("set its @status to @Pending")
         }
         step("clear @reply")
-        step("set @toast.message to 'Reply sent'")
+        step("call @toast.show with message = 'Reply sent'")
     }
 
     on(click, solve) {
@@ -219,7 +219,7 @@ app(Helpdesk) {
             stop
         }
         step("set the @status of @current to @Solved")
-        step("set @toast.message to 'Ticket #<id of current> solved'")
+        step("call @toast.show with message = 'Ticket #<id of current> solved'")
     }
 
     on(click, newTicket) {
@@ -230,8 +230,9 @@ app(Helpdesk) {
     on(click, create) {
         step("add a @Ticket to the end of @tickets with @id = the highest @id + 1, @subject = @newSubject trimmed, @customer = @newCustomer trimmed, @priority = @newPriority, @status @Open and @assignee = nothing")
         step("set @showNew to false")
-        step("set @toast.message to 'Ticket #<new id> created', followed by ' · customer notified' when @notifyCustomer")
-        step("set @page to @Inbox, @search to '', @statusFilter to @AllTickets, @sort to @Newest and @pager.page to 1")
+        step("call @toast.show with message = 'Ticket #<new id> created', followed by ' · customer notified' when @notifyCustomer")
+        step("set @page to @Inbox, @search to '', @statusFilter to @AllTickets and @sort to @Newest")
+        step("call @pager.goTo with page = 1")
     }
 
     on(click, cancel) {

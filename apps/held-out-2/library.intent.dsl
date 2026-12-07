@@ -175,22 +175,22 @@ app(Library) {
 
     on(click, nextDay) {
         step("increase @today by 1")
-        step("set @toast.message to 'It is now day {today}'")
+        step("call @toast.show with message = 'It is now day {today}'")
     }
 
     on(type, search) {
-        step("set @pager.page to 1")
+        step("call @pager.goTo with page = 1")
     }
 
     on(choose, chosen) {
         if("there is a @chosen") {
-            step("set @toast.message to 'Showing loans of {@chosen}'")
+            step("call @toast.show with message = 'Showing loans of {@chosen}'")
         }
     }
 
     on(click, clearMember) {
         step("clear @chosen")
-        step("set @toast.message to 'No member picked'")
+        step("call @toast.show with message = 'No member picked'")
     }
 
     on(click, lend) {
@@ -198,25 +198,25 @@ app(Library) {
             stop
         }
         if("@chosenLoans has a loan whose book is that book's @title") {
-            step("set @toast.message to \"Cannot lend {that book's @title}: {@chosenMember's @name} already has it\"")
+            step("call @toast.show with message = \"Cannot lend {that book's @title}: {@chosenMember's @name} already has it\"")
             stop
         }
         if("that book's @copies minus the number of @loans whose book is that book's @title is 0 or less") {
-            step("set @toast.message to \"Cannot lend {that book's @title}: no copies left\"")
+            step("call @toast.show with message = \"Cannot lend {that book's @title}: no copies left\"")
             stop
         }
         if("@chosenCount is 3 or more") {
-            step("set @toast.message to \"Cannot lend {that book's @title}: {@chosenMember's @name} already has 3 books out\"")
+            step("call @toast.show with message = \"Cannot lend {that book's @title}: {@chosenMember's @name} already has 3 books out\"")
             stop
         }
         step("add a @Loan to @loans with @id @nextLoanId, book that book's @title, member the @number of @chosenMember, @lentOn @today and @due 14 days after @today")
         step("increase @nextLoanId by 1")
-        step("set @toast.message to \"Lent {that book's @title} to {@chosenMember's @name}, due day {14 days after @today}\"")
+        step("call @toast.show with message = \"Lent {that book's @title} to {@chosenMember's @name}, due day {14 days after @today}\"")
     }
 
     on(click, takeBack) {
         step("remove that loan from @loans")
-        step("set @toast.message to \"{that loan's book} returned by {the @name of the member whose @number is that loan's member, or \"a member\" when there is none}\"")
+        step("call @toast.show with message = \"{that loan's book} returned by {the @name of the member whose @number is that loan's member, or \"a member\" when there is none}\"")
     }
 
     rules {

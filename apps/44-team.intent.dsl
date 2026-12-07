@@ -10,7 +10,14 @@ app(Team) {
 
     component(Table, of = T) {
         look("Rows of any record, with a count below them; what each row shows is the app's.")
-        param(rows, List(T), doc = "the rows to show")
+        contract {
+            param(rows, List(T), "the rows to show")
+            screen {
+                list(shown)
+                slot(cells)
+                text(count)
+            }
+        }
         screen {
             list(shown, of = T, is = "@rows", as = table) {
                 slot(cells, "what each row shows")
@@ -21,7 +28,14 @@ app(Team) {
 
     component(Dialog, as = dialog) {
         look("A question over the page: its content and its actions are the app's.")
-        param(question, doc = "what the dialog asks")
+        contract {
+            param(question, Text, "what the dialog asks")
+            screen {
+                text(title)
+                slot(body)
+                slot(actions)
+            }
+        }
         screen {
             text(title, "{question}", as = title)
             slot(body, "what the dialog says or asks for")

@@ -3,8 +3,14 @@ app(Components) {
     language(2)
 
     component(Counter, "A small counter.", as = card) {
-        param(start, default = 0)
-        param(step)
+        contract {
+            param(start, Int, "the number it starts from", default = 0)
+            param(step, Int, "how much a click adds")
+            screen {
+                text(label)
+                button(up)
+            }
+        }
         state {
             has(value, Int, 0)
         }

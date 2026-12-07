@@ -72,7 +72,26 @@ export function refine(base: App, child: App, refinements: Refinement[], err: Er
   app.imports = [...(base.imports ?? []), ...(child.imports ?? [])];
   const overridden = new Set<string>();
 
+  // A component of the base is sealed for a refinement too: what is inside it (`pager.next`) is not the base's to change.
+  const uses = new Map<string, string>();
+  const findUses = (els: Element[]) => els.forEach((e) => (e.kind === "use" && e.component && uses.set(e.name, e.component), findUses(e.children), Object.values(e.fills ?? {}).forEach(findUses)));
+  findUses(app.screen);
+  const inside = (name: string, line: number, what: string): boolean => {
+    const inst = name.includes(".") ? name.split(".")[0] : undefined;
+    const comp = inst !== undefined ? uses.get(inst) : undefined;
+    if (comp === undefined) return false;
+    err(line, "SEALED", `${what}: \`${name}\` is inside the component \`${comp}\`, and a refinement does not reach into a component; it replaces the whole component: \`override { component(${comp}) { … } }\``);
+    return true;
+  };
+
   for (const r of refinements) {
+    if (r.op === "override-element" && inside(r.element.name, r.line, "`override`")) continue;
+    if (r.op === "override-derive" && inside(r.name, r.line, "`override`")) continue;
+    if (r.op === "override-state" && inside(r.field.name, r.line, "`override`")) continue;
+    if (r.op === "override-handler" && inside(r.handler.target, r.line, `\`override { on(${r.handler.verb}, ${r.handler.target}) }\``)) continue;
+    if (r.op === "add-elements" && (inside(r.into, r.line, "`addTo`") || (uses.has(r.into) && inside(`${r.into}.${r.after ?? "…"}`, r.line, "`addTo`")))) continue;
+    if (r.op === "drop-element" && inside(r.name, r.line, "`dropElement`")) continue;
+    if (r.op === "drop-handler" && inside(r.target, r.line, `\`dropHandler(${r.verb}, ${r.target})\``)) continue;
     switch (r.op) {
       case "override-element": {
         const f = findElement(app.screen, r.element.name);

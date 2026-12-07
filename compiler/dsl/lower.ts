@@ -591,6 +591,42 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     const text = sentence(all, a) ?? a.fail(s, "`let` needs its sentence");
     if (n !== undefined && text !== undefined && a.done()) emit(s, indent, `${n}${t !== undefined ? `: ${t}` : ""} = ${text}`);
   };
+  /** A port with its type and its sentence: `param(size, Int, "how many rows a page has", default = 5)`, `provides(…)`, `event(…)`. */
+  const port = (c: DslCall, indent: number) => {
+    const a = new Args(c);
+    const n = name(a.need("a name"), a);
+    const t = type(a.need("its type"), a);
+    const doc = str(a.need("a sentence that says what it means"), a, "a sentence");
+    const dv = c.name === "param" ? a.opt("default") : undefined;
+    const d = !dv ? undefined : dv.kind === "call" && dv.name === "listOf" && dv.arguments.length ? dv.arguments.map((x) => lit(x.value, a)).join(", ") : lit(dv, a, true);
+    if (n !== undefined && t !== undefined && doc !== undefined && a.done()) emit(c, indent, `${c.name} ${n}: ${t} ${q(doc)}${d !== undefined ? ` = ${d}` : ""}`);
+  };
+  /** The `contract` block of a component: its ports, and the elements examples may drive. */
+  const contractBlock = (s: DslCall, indent: number) => {
+    if (new Args(s).done()) emit(s, indent, "contract");
+    for (const c of kids(s)) {
+      if (c.name === "param" || c.name === "provides" || c.name === "event") port(c, indent + 1);
+      else if (c.name === "operation") {
+        const a = new Args(c);
+        const n = name(a.need("a name"), a);
+        const doc = str(a.need("a sentence that says what it does"), a, "a sentence");
+        if (n !== undefined && doc !== undefined && a.done()) emit(c, indent + 1, `operation ${n} ${q(doc)}`);
+        for (const x of kids(c)) {
+          if (x.name === "param") typed(x, indent + 2, "param ");
+          else if (x.name === "returns" || x.name === "answers") err(x, `an operation of a component is done at once and gives nothing back, so far: \`${x.name}\` is not there yet`, "NOT_YET");
+          else err(x, `in the contract an operation holds its params (\`param(page, Int)\`); what it does stands in the body: \`operation(${n ?? "name"}) { … }\``);
+        }
+      } else if (c.name === "screen") {
+        if (new Args(c).done()) emit(c, indent + 1, "screen");
+        for (const x of kids(c)) {
+          const a = new Args(x);
+          const n = x.name === "heading" || x.name === "use" ? a.fail(x, `the contract's \`screen\` lists elements by kind and name (\`button(next)\`), and slots (\`slot(body)\`)`) : name(a.need("the element's name"), a);
+          if (x.block || a.pos_().length || a.others().length) a.fail(x, `the contract's \`screen\` gives an element only its kind and its name: \`${x.name}(${n ?? "name"})\`; what it shows stands in the body`);
+          if (n !== undefined && a.done()) emit(x, indent + 2, `${x.name} ${n}`);
+        }
+      } else err(c, `\`${c.name}\` is not a port: the \`contract\` of a component holds \`param\`, \`provides\`, \`operation\`, \`event\` and \`screen\``);
+    }
+  };
   const component = (s: DslCall, indent: number, prefix = "") => {
     const a = new Args(s);
     const n = name(a.need("a name"), a);
@@ -606,8 +642,19 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         const la = new Args(c);
         const text = str(la.need("the look, in words"), la);
         if (text !== undefined && la.done()) emit(c, indent + 1, q(text));
-      } else if (c.name === "param") param(c, indent + 1);
-      else if (c.name === "examplesWith") {
+      } else if (c.name === "contract") contractBlock(c, indent + 1);
+      else if (c.name === "param") param(c, indent + 1); // outside the contract: the checker says where it goes
+      else if (c.name === "operation") {
+        // What an operation does: the statements of a handler. Its sentence and its params stand in the contract.
+        const oa = new Args(c);
+        const on = name(oa.need("the operation's name"), oa);
+        if (oa.pos_().length) oa.fail(oa.pos_()[0].value, "in the body an operation has only its name (its sentence and its params stand in the `contract` block)");
+        if (on !== undefined && oa.done()) emit(c, indent + 1, `operation ${on}`);
+        for (const x of kids(c)) {
+          if (x.name === "param" || x.name === "returns" || x.name === "answers") err(x, `\`${x.name}\` stands in the operation's line of the \`contract\` block; here stand its steps`);
+          else body(x, indent + 2);
+        }
+      } else if (c.name === "examplesWith") {
         // What the component's examples run with: sample records and choices, the host's state, the params and the slots.
         if (new Args(c).done()) emit(c, indent + 1, "examples with");
         for (const x of kids(c)) {
@@ -767,6 +814,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         }
         return;
       case "component": return component(s, 0);
+      case "operation": return void err(s, "an `operation` belongs to a component: its line in the `contract` block, and `operation(name) { … }` in the body");
       case "param": return param(s, 0);
       case "provides": return typed(s, 0, "provides ");
       case "beforeEveryRequest": case "afterEveryAnswer": case "beforeEveryCall":
@@ -880,7 +928,13 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     const n = name(a.need("its name"), a);
     if (n !== undefined && a.done()) emit(root, 0, `${root.name} ${n}`);
     let header = true;
+    // A contract of its own says its language (in a component the `contract` block takes it from its file).
+    if (root.name === "contract" && !kids(root).some((c) => c.name === "language")) err(root, "`contract` requires `language` in its block");
     for (const c of kids(root)) {
+      if (root.name === "contract" && ["param", "provides", "operation", "screen"].includes(c.name)) {
+        err(c, `\`${c.name}\` stands in the \`contract\` block of a component (\`component(Name) { contract { … } }\`); a contract of its own holds types, endpoints, events and examples`);
+        continue;
+      }
       if (c.name === "purpose") {
         const ca = new Args(c);
         const text = str(ca.need("what it is for, in a sentence"), ca);

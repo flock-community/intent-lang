@@ -4,7 +4,15 @@ bundle(ui.controls) {
 
     component(Stepper) {
         look("A number from 0 up to a highest value, one step at a time.")
-        param(highest, Int, default = 10)
+        contract {
+            param(highest, Int, "the highest value the number can reach", default = 10)
+            provides(value, Int, "the number as it stands, from 0 up to the highest value")
+            screen {
+                button(down)
+                text(shown)
+                button(up)
+            }
+        }
         state {
             has(value, Int, 0)
         }

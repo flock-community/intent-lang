@@ -14,7 +14,7 @@ import { readProject } from "./registry.ts";
 import { LINE_BASE, type App, type ChoiceDecl, type Component, type Diagnostic, type Design, type Element, type RecordDecl, type RefinedDecl, type Type } from "./ast.ts";
 import { expandUses } from "./expand.ts";
 import { PROJECT_ROOT, ROOT } from "./gen.ts";
-import { needsLanguage, checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
+import { callOf, needsLanguage, checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
 import { baseTarget, refine, targetOf } from "./refine.ts";
 import { checkHosts } from "./hosts.ts";
 import { model } from "./llm.ts";
@@ -611,7 +611,9 @@ function lintComponent(c: Component, warn: (line: number, code: string, message:
       if (locals.has(w) && !refsIn(text).includes(w) && !text.includes(`{${w}}`)) return warn(line, "UNSCOPED", `\`${w}\` belongs to component ${c.name}; write \`@${w}\` so each use gets its own`);
   };
   for (const d of body.derive) check(d.sentence, d.line);
-  for (const h of body.handlers) h.steps.forEach((s, i) => check(s, h.stepLines?.[i] ?? h.line)); // on the step's own line
+  // In a call, `page = …` names the operation's param, not a name of the component.
+  const said = (s: string) => (callOf(s) ? s.replace(/(^|[\s,])([a-z][A-Za-z0-9]*)\s*=(?!=)/g, "$1") : s);
+  for (const h of [...body.handlers, ...(body.operations ?? [])]) h.steps.forEach((s, i) => check(said(s), h.stepLines?.[i] ?? h.line)); // on the step's own line
   for (const r of body.rules) check(r, c.line);
   const walk = (els: typeof body.screen) => {
     for (const el of els) {

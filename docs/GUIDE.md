@@ -248,16 +248,30 @@ always {
 ## 4. Reuse: bundles, components and a design
 
 Specs reuse specs. A **bundle** is a library under `lib/`. `lib/std/list.intent.dsl` offers a
-pager as a **behaviour component**: it has params, its own state, a screen and handlers.
+pager as a **behaviour component**. Its first block is its **contract**: what an app gives it
+(`param`), reads from it (`provides`), asks of it (`operation`), and which elements examples may
+drive (`screen`). What follows is its body: its own state, screen and handlers, which nothing outside
+it can reach.
 
 ```intent
 bundle(std.list) {
     purpose("Showing long lists in pieces.")
     language(2)
 
-    component(Pager, "The page info on the left; the previous and next buttons on the right.", as = footer) {
-        param(items, doc = "the list to show one page at a time: a state or derived list")
-        param(size, default = 5)
+    component(Pager, "The page info on the left; the previous and next buttons on the right.", of = T, as = footer) {
+        contract {
+            param(items, List(T), "the list to show one page at a time: a state or derived list")
+            param(size, Int, "how many rows a page has", default = 5)
+            provides(visible, List(T), "the items on the page that is shown")
+            operation(goTo, "shows that page, or the last page when there are fewer") {
+                param(page, Int)
+            }
+            screen {
+                text(pageInfo)
+                button(previous)
+                button(next)
+            }
+        }
         state {
             has(page, Int, 1)
         }
@@ -274,6 +288,9 @@ bundle(std.list) {
             button(next, "Next", as = secondary) {
                 enabledWhen("@current is below @pageCount")
             }
+        }
+        operation(goTo) {
+            step("set @page to the given @page")
         }
         on(click, previous) {
             step("set @page to @current - 1")
@@ -300,8 +317,10 @@ An app imports the bundle and places the component with `use`, binding its param
                 }
 ```
 
-Everything inside is then called `pager.…`: an example says `click(pager.next)` and
-`see(pager.pageInfo, "Page 2 of 2")`.
+The app reaches the pager through its contract: a list shows `@pager.visible`, a handler says
+`step("call @pager.goTo with page = 1")`, and an example says `click(pager.next)` and
+`see(pager.pageInfo, "Page 2 of 2")`. `@pager.page` is the pager's own: writing it is a `SEALED`
+error that names the operation to call instead.
 
 **Looks** are words too. A bundle can carry a `design` (`lib/ui/admin.intent.dsl`):
 

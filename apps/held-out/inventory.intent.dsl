@@ -142,20 +142,20 @@ app(Inventory) {
     }
 
     on(type, search) {
-        step("set @pager.page to 1")
+        step("call @pager.goTo with page = 1")
     }
 
     on(choose, category) {
-        step("set @pager.page to 1")
+        step("call @pager.goTo with page = 1")
     }
 
     on(choose, sortBy) {
-        step("set @pager.page to 1")
+        step("call @pager.goTo with page = 1")
     }
 
     on(click, receive) {
         if("@quantity is not a number or is not above 0") {
-            step("set @toast.message to 'Enter a whole number above 0'")
+            step("call @toast.show with message = 'Enter a whole number above 0'")
             stop  // @parts, @history and @amount stay unchanged
         }
         if("there is no part in @parts whose @name is @partChoice") {
@@ -163,25 +163,25 @@ app(Inventory) {
         }
         step("increase the @stock of that part by @quantity")
         step("put a new @Movement with part = @partChoice, @quantity = @quantity and @direction = @In at the front of @history, then keep only the first 8 items of @history")
-        step("set @toast.message to 'Received {quantity} × {partChoice}'")
+        step("call @toast.show with message = 'Received {quantity} × {partChoice}'")
         step("clear @amount")
     }
 
     on(click, pick) {
         if("@quantity is not a number or is not above 0") {
-            step("set @toast.message to 'Enter a whole number above 0'")
+            step("call @toast.show with message = 'Enter a whole number above 0'")
             stop  // @parts, @history and @amount stay unchanged
         }
         if("there is no part in @parts whose @name is @partChoice") {
             stop  // the select offers only the parts in @parts
         }
         if("@quantity is above the @stock of that part") {
-            step("set @toast.message to 'Cannot pick {quantity} × {partChoice}: only {that @stock} in stock'")
+            step("call @toast.show with message = 'Cannot pick {quantity} × {partChoice}: only {that @stock} in stock'")
             stop  // @stock never goes below 0; @parts, @history and @amount stay unchanged
         }
         step("decrease the @stock of that part by @quantity")
         step("put a new @Movement with part = @partChoice, @quantity = @quantity and @direction = @Out at the front of @history, then keep only the first 8 items of @history")
-        step("set @toast.message to 'Picked {quantity} × {partChoice}'")
+        step("call @toast.show with message = 'Picked {quantity} × {partChoice}'")
         step("clear @amount")
     }
 

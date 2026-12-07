@@ -161,7 +161,8 @@ A version is computed by `intent publish`, not chosen (`compiler/registry.ts`, `
 fingerprints of the demo's examples:
 
 - **major:** an entry is removed or changed: a name, a record field or its type, a choice value or
-  its wire name, a component param, element, state or derived value, an `always` or change rule
+  its wire name, a port of a component's contract (a param, a provided value, an operation and its
+  params, an event) or an element or slot it lists, an `always` or change rule
   (the bundle's or a component's: its conformance tests); a param becomes required; a demo example
   changed or disappeared. For a contract, the endpoint signatures, the param and answer types and
   its events (with their payload types) count as well.

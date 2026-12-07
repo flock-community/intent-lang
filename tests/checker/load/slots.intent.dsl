@@ -11,8 +11,13 @@ app(Slots) {
     }
 
     component(Pair, of = T) {
-        param(left, List(T))
-        param(right, List(T))
+        contract {
+            param(left, List(T), "the rows of the first list")
+            param(right, List(T), "the rows of the second list")
+            screen {
+                slot(cells)
+            }
+        }
         screen {
             list(a, of = T, is = "@left") {
                 slot(cells)
@@ -24,7 +29,12 @@ app(Slots) {
     }
 
     component(Box) {
-        param(size, Int, default = 1)
+        contract {
+            param(size, Int, "how large the box is", default = 1)
+            screen {
+                slot(body)
+            }
+        }
         screen {
             slot(body)
         }
