@@ -1,7 +1,7 @@
 # Plan: Intent as code — modules, contracts, plugins and a code repository
 
 Status: plan, fifth draft. Steps 0 to 2 are done: the baseline, the new language on paper, and the spike
-on the grain. Step 3 has started: the Elm target is removed. It was reviewed twice, and the last section says what
+on the grain. Step 3 has started: the Elm target is removed and components are sealed. It was reviewed twice, and the last section says what
 each review, the decisions after them and the spike changed.
 
 ## Decided
@@ -356,7 +356,7 @@ skill and the changelog.
 | 0 | | **Baseline.** Converge on the apps with components (12, 13, 44) and on one app each with calls (15), rows inside rows (33), a clock (04) and several screens (19). First-try rate, same-app rate, cost, prompt size, code likeness. | **Done** (`runs/m0-baseline-sonnet/`, `claude-sonnet-5-5`): 21 of 21 builds passed at the first try, every app behaved the same in all three builds, code likeness 44% to 77%, $1.62 in all. |
 | 1 | contracts | **The new language on paper.** **Done** (`language-3.md`: three rounds with fresh models, and every point that was open is decided there). Contracts at every boundary: component, service, layer, platform and system. The four ports, the example steps over ports, what each plugin's words are. Then models that have never seen it write specs from the draft reference alone, and what they get wrong changes the draft. | A fresh model writes a component with a contract, an app that uses it and a system of two modules, and they read as intended. |
 | 2 | repository | **A spike on the grain** (thrown away after; beside step 1). The baseline apps: the plugin owns state and signatures, and the model writes one function per unit from sentences and signatures. | **Done** (`runs/m2-spike/`): the grain is the unit. Written one call per unit, 21 of 21 builds passed at the first try, every app behaved the same in its three builds, and 82% of the units came out identical in all three. Apps put together from the units of six different builds all passed too. A whole app written one call per unit costs about 13 times the baseline, and written in one call it costs the same. |
-| 3 | contracts | **The new language in the compiler** (started: the Elm target is removed, and sealed components are next). Contracts everywhere and the sealed check, standalone contracts with `implements`, the example steps over ports and a component host that runs them, `intent seal` and `intent show`. The specs of `apps/` and `lib/` are converted. Language 2 and the Elm target are removed. | Every spec of the repository checks under the new language. The checker refuses `@pager.page` and names `goTo`. One app checks against two libraries that implement the same contract, by changing an import. Converge is no worse than the baseline. |
+| 3 | contracts | **The new language in the compiler** (two slices are in: the Elm target is removed, and behaviour components are sealed by a `contract` block, with `Pager`, `Toast`, `Stepper`, `Table` and `Dialog` converted. After sealing, on Sonnet: 9 of 9 builds of apps 12, 13 and 44 pass, 8 at the first try, and each app behaves the same in its three builds, `runs/m3a-sealed-sonnet`. Next: a contract's own examples and the host that runs them, `examplesWith { wire }`, contracts for platforms, layers and services, `intent seal` and `intent show`, then `language(3)`). Contracts everywhere and the sealed check, standalone contracts with `implements`, the example steps over ports and a component host that runs them, `intent seal` and `intent show`. The specs of `apps/` and `lib/` are converted. Language 2 and the Elm target are removed. | Every spec of the repository checks under the new language. The checker refuses `@pager.page` and names `goTo`. One app checks against two libraries that implement the same contract, by changing an import. Converge is no worse than the baseline. |
 | 4 | contracts | **Systems.** The `system` spec, its wiring, and examples that run across modules. | The notices API, the screen on it and the job on it (apps 45 and 46) are one system whose example runs through all three. A system that offers and needs a contract runs inside a larger one. |
 | 5 | repository | **The code repository** at the grain of the unit: the stable tree in the configured directory, the lock with proofs, keep-if-unchanged, rebuilding on a new model or plugin, the hand-edit check, `--clean`. | On an app of the helpdesk's size: a new example changes no code file, a changed label calls no model, and a changed handler or derived value changes only its own file. A new model pin rebuilds every unit, and with `rebuild` off it rebuilds none. `--clean` agrees with the tree on every measured app. |
 | 6 | repository | **The sharpness measures:** agreement per unit as the gate, and pinned and likeness as numbers in `converge` and in the build report. | A planted vague sentence is reported at its own line in every run. A planted unit that no example reaches is reported as not pinned. |
@@ -385,6 +385,12 @@ the whole reference.
   `apps/`, 13 declare a type and 16 have none after checking, `pager.visible` among them. In the new
   language those must say their type. The conversion has to add it, and the checker's inference has to be
   available outside `compiler/fit.ts`.
+- **`publish` and a call after it.** While components are inlined, a call of an operation that publishes
+  counts as a publish, so nothing but publishes may follow it, in the app's handler too. No converted
+  component publishes yet. Linking (step 7) lifts this: events are then queued at run time.
+- **The registry's first versions are in the open form.** `std.list` and `std.feedback` 1.0.0 no longer
+  check, and 2.0.0 are the sealed ones. `examples/consumer` still pins 1.0.0 (its lock was stale before)
+  and is converted with the rest in step 3.
 - **Two sentences for one port.** A contract says what `visible` means, and the body's `let(visible, …)`
   says how. Only the contract's examples check that the two agree.
 - **One target is one check fewer.** Today a screen is built in Elm and in TypeScript and the two are
