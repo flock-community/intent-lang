@@ -25,12 +25,51 @@ says what it means, because the contract is all its user gets to read.
 | `event` | out | something the module announces, at a moment, with what it carries | `event(pageChanged, Int, "the user went to another page")` |
 
 - A `param` without `default` must be given.
-- An `operation` may have params of its own in its block, and `returns(Type)` when it gives a value back.
+- An `operation` may have params of its own in its block.
 - A domain adds its own ports:
   - An HTTP contract writes an operation as an `endpoint` with a method, a path and the statuses it may
     answer.
   - A screen contract has a `screen` block that lists the elements a user can see and act on, and its
     slots.
+
+### At once, or later
+
+A contract says of every operation whether it is done at once or answers later. The user writes
+different things for the two, so it has to be visible in the contract.
+
+| In the operation's block | The operation | The user writes |
+|---|---|---|
+| nothing | is done at once, within the step that calls it, and gives nothing back | `step("call @pager.goTo with page = 1")` |
+| `returns(Type)` | is done at once and gives a value | the value in a sentence: `"the @sha256 of the given @source"` |
+| `answers(Type)`, once or more | answers later, with one of these | `step("call @docs.summarize with text = @draft")`, and a handler `on(answer, docs.summarize) { … }` |
+
+```
+operation(goTo, "shows that page") { param(page, Int) }
+operation(sha256, "the hash, as 64 hex digits") { param(text, Text) returns(Text) }
+operation(summarize, "a summary of the text, in a few sentences") {
+    param(text, Text)
+    answers(Summary)
+    answers(Problem)
+}
+endpoint(createTicket, POST, "/tickets") {     // an HTTP endpoint always answers later
+    body(subject, Text)
+    answers(201, Ticket)
+    answers(400, Problem)
+}
+```
+
+- **At once** means: no waiting and no failure. The step after the call sees the result. Such an operation
+  can only be offered by a module that is built into the user's own build: a component (`use`), a layer
+  (`behind`, `through`) or a platform (`import`).
+- **Later** means: the answer is an event of its own. Until it comes the user goes on, and it may come
+  late, not at all, or as a failure. The user says what happens then in `on(answer, …)`.
+- A contract that has an operation with `returns`, or one with neither `returns` nor `answers`, can't be
+  named by `uses` or wired in a system: those reach a module that runs somewhere else.
+- A component, a layer or a platform may also have operations that answer later.
+- `answers(201, Ticket)`, with a status, is the HTTP form. In `on(answer, …)` the handler tells the
+  answers apart ("its status is 201", or "its body is a @Problem"). Its `else` covers an answer that is
+  none of the declared ones, or that never came.
+- An event is always "at a moment": it arrives after the step that published it.
 
 ### Writing a contract
 
@@ -140,6 +179,31 @@ component(Pager, of = T) {
 A module has exactly one contract: its own `contract` block, or one `implements` line. The contract's
 `always` rules and examples are tests that every implementation has to pass.
 
+A contract declares the types its ports need with `record` and `choice`, or imports them. `Problem` is
+built in. A contract on its own has a `purpose` and a `language` line, like every file. A `contract` block
+inside a module has neither: the module's file has them. An `endpoint` and an `event` need their sentence
+like any port.
+
+A **platform** is a contract that the installation implements in reviewed code, so it has no body. Its
+block is the contract, and a spec gets it with `import`:
+
+```
+platform(std.crypto) {
+    purpose("Hashes that need exact, reviewed code.")
+    language(3)
+
+    operation(sha256, "the hash of the text, as 64 lower-case hex digits") {
+        param(text, Text)
+        returns(Text)
+    }
+
+    example("the standard's test vector") {
+        call(sha256, text = "abc")
+        see(sha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
+}
+```
+
 A `component` that is only a look (`component(StatCard, "A small label above a large number.", as = card)`)
 has no state and no behaviour. It is not a module and has no contract.
 
@@ -152,8 +216,9 @@ What the user of a module can write, and nothing else:
 | give a param | `set(items, sorted)` | in the block of `use`, `behind` or `through` |
 | read a provided value | `@pager.visible` | in any sentence |
 | ask for an operation | `step("call @pager.goTo with page = 1")` | in a handler |
+| use what an operation returns at once | `"the @sha256 of the given @source"` | in any sentence |
 | react to an event | `on(event, pager.pageChanged) { … }`, where "its body" is what the event carries | as a handler |
-| react to an operation's answer, when the module is reached over a network | `on(answer, tickets.createTicket) { … }` | as a handler |
+| react to the answer of an operation that answers later | `on(answer, tickets.createTicket) { … }` | as a handler |
 | fill a slot | `fill(body) { … }` | in the block of `use` |
 | drive it in an example | `click(pager.next)`, `see(pager.pageInfo, "Page 2 of 2")`, `see(pager.visible, rows = 2)` | in an example |
 
@@ -192,9 +257,40 @@ There are three ways to name the module you use:
 
 - `use(name, Component)` places a component on the screen. The component comes from an `import`. To use
   another implementation of the same contract, change the import.
-- `uses(area.contract, as = name)` says the app calls whatever implements that contract. Which module that
-  is, is said by a system (below), or by `testedWith("file")` in its block for the app's own examples.
+- `uses(area.contract, as = name)` says the module calls whatever implements that contract. Which module
+  that is, is said by a system (below). For the module's own examples it is said by `examplesWith`.
 - `behind(name, area.layer)` and `through(area.layer)` put a layer around a service or around a client.
+
+### What a module's examples run with
+
+A module's examples need the things around it. One block says what they are:
+
+```
+app(TicketsUi) {
+    purpose("A small front end for the tickets API.")
+    language(3)
+    uses(support.ticketsApi, as = tickets)
+
+    examplesWith {
+        wire(tickets, "services/tickets-api.intent.dsl")
+    }
+    …
+    example("another agent adds a ticket") {
+        call(tickets.createTicket, subject = "Coffee machine broken", customer = "Iris", priority = Low)
+        see(rows, rows = 9)
+    }
+}
+```
+
+- `wire(alias, "file")` names the module that answers a `uses` in this module's examples. It is a real
+  module that implements the contract, built and verified on its own. It is never a mock. It starts fresh
+  for every example, so the examples can count on its starting data, and it shares the example's clock
+  and chance.
+- A call is answered right after the step that made it, before the next `see`. The events it caused
+  arrive right after its answer.
+- `set(param, value)` gives a param of a component or a layer, and `has(…)` gives sample state.
+- A `call(alias.operation, …)` in an example is another user of that module: this module does not get
+  the answer, only the events that follow.
 
 ### Examples of a contract
 
@@ -204,6 +300,8 @@ An example in a contract uses only the contract's ports and the elements of its 
 |---|---|
 | `given(items, listOf(1, 2, 3))` | the param has this value from here on |
 | `call(goTo, page = 2)` | the user asks for the operation |
+| `call(sha256, text = "abc")`, then `see(sha256, "ba78…")` | what an operation returned at once |
+| `call(createTicket, subject = "Printer")`, then `see(createTicket.status, 201)`, `see(createTicket.body.subject, "Printer")` | the answer of an operation that answers later, once it has come |
 | `see(visible, rows = 2)`, `see(visible, listOf(3))` | the provided value, checked like any value |
 | `see(pageChanged, 2)`, `see(pageChanged, absent)` | the last event of that name, however many there were, carried this; or none was announced since the example began |
 | `click(next)`, `see(pageInfo, "Page 2 of 2")`, `see(next, disabled)` | the listed elements, as in any example |
@@ -244,7 +342,8 @@ system(Desk) {
 }
 ```
 
-- `runs(name, "file")` is one module of the system, by the name the system gives it.
+- `runs(name, "file")` is one module of the system, by the name the system gives it. The file may be
+  another system.
 - `wire(alias, name)` in its block says which module answers the `uses` that the module calls `alias`.
   That module must implement the contract the `uses` names. Every `uses` of every module is wired.
 - The alias is the module's own name for what it uses, and the second name is the system's. They may be
@@ -252,7 +351,45 @@ system(Desk) {
 - An example of a system has `at(name) { … }` blocks. The steps in a block are steps of that module's own
   examples, and they may check whatever those may check. Blocks run in the order they are written. Before
   a block runs, every call, answer and event that the blocks before it caused has arrived.
+- In a system a module's own `examplesWith` wiring is not used: the system's wiring is.
+- The names a system gives (its modules, and its own `uses`) are the system's. They don't clash with
+  names inside a module: a system may call a need `pay` while a screen in it has a button `pay`.
+
+**A system is a module.** It can offer contracts to the outside and need contracts from the outside, so
+a system can be one of the modules of a larger system:
+
+```
+system(Shop) {
+    purpose("The shop: its orders service and the checkout screen. Payments are someone else's.")
+    language(3)
+
+    implements(shop.ordersApi, by = orders)
+    uses(pay.paymentsApi, as = pay)
+
+    runs(orders, "services/orders-api.intent.dsl") {
+        wire(payments, pay)
+    }
+    runs(checkout, "apps/checkout.intent.dsl") {
+        wire(orders, orders)
+    }
+
+    examplesWith {
+        wire(pay, "services/test-payments.intent.dsl")
+    }
+}
+```
+
+- `implements(contract, by = name)` says the system offers that contract, and which of its modules
+  answers it.
+- `uses(contract, as = name)` in a system is something the system needs from outside. A module's `uses`
+  can be wired to it. The system that this one runs in wires it, and `examplesWith` wires it for this
+  system's own examples.
+- A `uses` of a system that nothing wires is not an error in the system's file. It is one in a larger
+  system that runs this one without wiring it. A contract that a system offers and nobody uses is fine.
+- `at(name)` names a module of this system. When that module is itself a system, the block can do only
+  what a user of its contracts can do. What happens inside it is for its own examples.
 - A system has no state and no behaviour of its own.
+- Where each module runs, and at which address, is not in a spec. That is the deployment's.
 <!-- chapter:end -->
 
 ## What changes for each construct of language 2
@@ -267,23 +404,23 @@ system(Desk) {
 | `platform(std.crypto) { function(sha256, Text, text = Text) example(…) }` | A platform is a contract that the installation implements. Its block is the contract: `operation(sha256, "…") { param(text, Text) returns(Text) }`. |
 | `contract(support.ticketsApi) { endpoint(…) event(…) }` and `implements(support.ticketsApi)` | Unchanged. Every `endpoint` and `event` gets a sentence. |
 | An API app that declares its endpoints itself, with method and path | The signatures move into a `contract` block. The body keeps `endpoint(name) { … }` with the steps. |
-| `uses(support.ticketsApi, as = tickets) { testedWith("…") }` | Unchanged for the app's own examples. A `system` wires it for everything else. |
+| `uses(support.ticketsApi, as = tickets) { testedWith("…") }` | `uses(support.ticketsApi, as = tickets)`, and `examplesWith { wire(tickets, "…") }` for the app's own examples. A `system` wires it for everything else. |
+| `function(sha256, Text, text = Text)`, and endpoints with `answers` | Every operation says whether it is done at once (`returns`, or nothing) or answers later (`answers`). |
 | `on(event, alerts.alertRaised)`, `on(answer, tickets.createTicket)`, `call @tickets.createTicket with …` | Unchanged. A component's events and operations are used the same way. |
 | The registry counts every state value, derived value and element of a component as its public surface | It counts the contract: the ports, the listed elements, the rules and the examples. |
 | `language(2)` | `language(3)`. Language 2 is no longer read. `intent seal` converts a spec. |
 
 ## Open points
 
-- **Sync and async.** A component's operation is done within the step that calls it. An operation that is
-  reached over a network answers later (`on(answer, …)`). The chapter says "when the module is reached
-  over a network". Whether a spec should be able to tell from the contract alone is open.
-- **`returns` for a component's operation.** A platform's operation gives a value that a sentence reads
-  ("the @sha256 of the given @source"). Whether a component's operation may also give one is open. The
-  chapter allows it and does not show it.
-- **What a system says beyond wiring.** Where each module runs, how a call travels between two modules,
-  and rules that hold across modules (`always` in a system) are not in the chapter yet.
-- **`testedWith`.** It is a system of two, written inside the app. It could go once systems exist, at the
-  cost of a system file for every screen that calls an API.
+- **Rules across modules.** A system has examples, but no `always` rules yet. "Every order the checkout
+  shows exists in the orders service" is the kind of rule a system would want. It can only speak of what
+  contracts name, and it needs random sessions over several modules at once.
+- **Who a module is to another.** A service with `access` rules gives each caller a key, and the caller
+  sends it through a client layer. Today both sides write the key in their own file. A system is where
+  that pairing would be said once.
+- **Answers a module can assume without a provider.** A module's examples run with a real provider. A
+  cheaper check with answers drawn from the contract alone (any status and any body the contract allows)
+  would test a module against every possible provider. It can be added later without a new word.
 - **A module named like a keyword.** One model named a system's module `screen`. Whether a name a system
   gives may be a keyword is open.
 - **What an app's example may see of its own state.** The models were unsure whether `see(changes, 3)`
@@ -311,3 +448,47 @@ allowed or not, and list what was unclear.
   sure how an example sees a state value.
 
 The words `operation`, `provides`, `given`, `at`, `wire` and `runs` stay as they are.
+
+
+## Decided after round 1
+
+Three points were open after round 1.
+
+1. **A contract shows whether an operation is done at once or answers later.** `returns` or nothing means
+   at once, and `answers` means later. It also decides how a contract can be reached: only a contract
+   whose operations all answer later can be named by `uses` and wired in a system.
+2. **What a system says** was decided from what the specs of this repository need. Three pairs of apps
+   already share one service (two apps on the payments API, a screen and a job on the notices API, two
+   apps on the alerts API), and nothing runs them together. No service calls another yet. So a system
+   says four things: which modules run, which module answers each `uses`, what the system itself offers
+   and needs, and examples across modules. Because it can offer and need contracts, a system is a module,
+   and systems nest. That is all an architecture needs to be checked. Where things run stays out of the
+   spec, as the reference already says for services.
+3. **`testedWith` is replaced by `wire` in `examplesWith`.** It named the service a screen's examples run
+   against. The idea stays, because the reference chose it on purpose: "tests run against the real
+   provider, not mocks". Only the place and the word change. `examplesWith` already says what a
+   component's examples run with, and `wire` is the word a system uses for the same thing. So there is one
+   place for "what my examples run with" and one word for "this answers that".
+
+## Round 2 with fresh models
+
+The same three models, fresh again, got the chapter with the three decisions in it. They wrote a
+contract with an operation that answers later, a platform, the start of a screen in language 3, a system
+that needs payments from outside and offers its orders API, and a larger system that runs it. They judged
+seven lines as allowed or not.
+
+- **All three wrote the same systems.** `Shop` came out the same in all three answers, down to
+  `implements(shop.ordersApi, by = orders)`, `wire(payments, pay)` and `examplesWith`. `Mall` wired the
+  shop's need to the real payments service in all three.
+- **All 21 allowed-or-not answers were as intended,** among them: a contract with `returns` can't be
+  named by `uses`, an operation that answers later gives no value to a sentence, and an example can't
+  see a wired service's private state.
+- **What was unclear, and is now said:** how a platform is written; where a contract's types come from;
+  how an example checks a returned value or a later answer; when answers arrive in a module's own
+  examples; how a handler tells several answers apart; that a built-in module may answer later; that a
+  system's names don't clash with names inside its modules; what an `at` block can do with a nested
+  system; and that an unwired need of a system is no error in its own file.
+- **Not about this chapter:** an example that relies on a service's starting data has to know that data.
+  All three models said so. It is how `testedWith` works today, and a system's examples have the same
+  need. The reference has to say where a reader finds it.
+

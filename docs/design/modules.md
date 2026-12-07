@@ -162,19 +162,21 @@ component nothing can be overridden. A refinement replaces the whole component.
 
 A system is the contract level above apps: which module implements each contract, and what is wired to
 what. Today a screen names the API it is tested with (`uses(…) { testedWith("…") }`), and nothing says
-what runs together.
+what runs together. In the new language a module says what its own examples run with in `examplesWith`
+(`wire(tickets, "…")`, a real module, never a mock), and a system says it for everything else.
 
 ```
 system(Desk) {
     runs(api, "services/tickets-api.intent.dsl")            // implements support.ticketsApi
-    runs(inbox, "apps/tickets-ui.intent.dsl") { uses(tickets, api) }
-    runs(watch, "apps/urgent-watch.intent.dsl") { uses(alerts, api) }
+    runs(inbox, "apps/tickets-ui.intent.dsl") { wire(tickets, api) }
+    runs(watch, "apps/urgent-watch.intent.dsl") { wire(alerts, api) }
     example("a ticket made on screen reaches the watch job") { … }
 }
 ```
 
 Its examples run across modules. Each module is built on its own and linked by its contract, so a system
-is checked without building anything twice. The words are settled in step 1.
+is checked without building anything twice. A system can itself offer and need contracts, so it is a
+module, and systems nest. `language-3.md` has the chapter, and what two rounds with fresh models changed.
 
 ### The new language
 
@@ -338,10 +340,10 @@ skill and the changelog.
 | # | Track | Step | Done when |
 |---|---|---|---|
 | 0 | | **Baseline.** Converge on the apps with components (12, 13, 44) and on one app each with calls (15), rows inside rows (33), a clock (04) and several screens (19). First-try rate, same-app rate, cost, prompt size, code likeness. | **Done** (`runs/m0-baseline-sonnet/`, `claude-sonnet-5-5`): 21 of 21 builds passed at the first try, every app behaved the same in all three builds, code likeness 44% to 77%, $1.62 in all. |
-| 1 | contracts | **The new language on paper** (`language-3.md`; round 1 with fresh models is done). Contracts at every boundary: component, service, layer, platform and system. The four ports, the example steps over ports, what each plugin's words are. Then models that have never seen it write specs from the draft reference alone, and what they get wrong changes the draft. | A fresh model writes a component with a contract, an app that uses it and a system of two modules, and they read as intended. |
+| 1 | contracts | **The new language on paper** (`language-3.md`; two rounds with fresh models are done, and the three points that were open are decided there). Contracts at every boundary: component, service, layer, platform and system. The four ports, the example steps over ports, what each plugin's words are. Then models that have never seen it write specs from the draft reference alone, and what they get wrong changes the draft. | A fresh model writes a component with a contract, an app that uses it and a system of two modules, and they read as intended. |
 | 2 | repository | **A spike on the grain** (thrown away after; beside step 1). The baseline apps: the plugin owns state and signatures, and the model writes one function per unit from sentences and signatures. | We know whether first-try rate, same-app rate and cost hold against the baseline. If they do, the grain is the unit. If not, it is the module, with regions that the harness places for the model to fill, and steps 5 and 6 work per region. |
 | 3 | contracts | **The new language in the compiler.** Contracts everywhere and the sealed check, standalone contracts with `implements`, the example steps over ports and a component host that runs them, `intent seal` and `intent show`. The specs of `apps/` and `lib/` are converted. Language 2 and the Elm target are removed. | Every spec of the repository checks under the new language. The checker refuses `@pager.page` and names `goTo`. One app checks against two libraries that implement the same contract, by changing an import. Converge is no worse than the baseline. |
-| 4 | contracts | **Systems.** The `system` spec, its wiring, and examples that run across modules. | A screen and the API it calls (apps 15 and its service) are one system whose example runs through both. |
+| 4 | contracts | **Systems.** The `system` spec, its wiring, and examples that run across modules. | The notices API, the screen on it and the job on it (apps 45 and 46) are one system whose example runs through all three. A system that offers and needs a contract runs inside a larger one. |
 | 5 | repository | **The code repository** at the grain step 2 chose: the stable tree in the configured directory, the lock with proofs, keep-if-unchanged, rebuilding on a new model or plugin, the hand-edit check, `--clean`. | On an app of the helpdesk's size: a new example changes no code file, a changed label calls no model, and a changed handler or derived value changes only its own file. A new model pin rebuilds every unit, and with `rebuild` off it rebuilds none. `--clean` agrees with the tree on every measured app. |
 | 6 | repository | **The sharpness measures:** agreement per unit as the gate, and pinned and likeness as numbers in `converge` and in the build report. | A planted vague sentence is reported at its own line in every run. A planted unit that no example reaches is reported as not pinned. |
 | 7 | contracts | **Link modules.** First `Pager` and `Toast`, then slots, rows and type parameters (app 44). | App 12 builds with `Pager` and `Toast` linked, and its prompt no longer holds their bodies. Cost per build is below the baseline. Two apps that use `Pager` run byte-identical `Pager` code. The same-app rate is reported for the app's own units, so linked code doesn't flatter it. |
