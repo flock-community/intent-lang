@@ -117,3 +117,15 @@ console.log("ok providers: anthropic and openai map content, usage and errors; t
   }
   console.log("ok providers: replay answers from build logs and recordings by prompt; INTENT_RECORD records every answered call");
 }
+
+// A child process that ends before it has read its input (a `claude -p` that failed at once), or that
+// cannot be started, is a failed call for the provider to retry. It never ends the run that made it.
+{
+  const { run } = await import("../compiler/proc.ts");
+  const early = await run("true", [], { input: "x".repeat(8_000_000) });
+  assert.equal(early.code, 0, "a child that ends without reading its input ends with its own code");
+  const missing = await run("no-such-command-intent-test", [], { input: "x" });
+  assert.equal(missing.ok, false, "a command that cannot be started is a failure");
+  assert.match(missing.stderr, /ENOENT/);
+  console.log("ok proc: a child that ends early or cannot start is a failed call, never a crash");
+}
