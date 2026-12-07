@@ -1,7 +1,20 @@
 # Plan: Intent as code — modules, contracts, plugins and a code repository
 
-Status: plan, third draft. Nothing here is built. It was reviewed twice, and the last section says what
-each review changed.
+Status: plan, fourth draft. Nothing here is built. It was reviewed twice, and the last section says what
+each review and the decisions after them changed.
+
+## Decided
+
+1. **A new language replaces language 2.** There is no backwards compatibility: the specs of this
+   repository are converted, and language 2 is no longer read, as happened with language 1.
+2. **The generated code lives in the repository it is generated from,** in a directory the compiler's
+   options name.
+3. **A new model or a new plugin rebuilds what it wrote, by itself.** No schedule. An option turns this
+   off.
+4. **Targets are TypeScript and Kotlin now,** JavaScript and Rust later. Elm is dropped.
+5. **Contracts come first,** between every kind of module, systems of several services included.
+6. **Measurements run with `claude -p`,** the compiler's default provider. It works from a session
+   like the one this plan was written in.
 `core-and-extensions.md` stays as the detail of the plugin track (step 9).
 
 ## What we want
@@ -16,7 +29,7 @@ each review changed.
 5. **The repository is still disposable.** Delete it and build again: the result behaves the same and
    reads almost the same. Where it doesn't, the intent was too vague, and the build says where.
 6. **The compiler stays small and stable.** What it knows about a domain (screens, HTTP, jobs) or a target
-   language (Elm, TypeScript, Kotlin) lives in plugins. A new domain or target is a new plugin, and a
+   language (TypeScript, Kotlin, later Rust) lives in plugins. A new domain or target is a new plugin, and a
    change in one is a change of that plugin, not of the compiler.
 
 ## What is different about programming by intent
@@ -117,8 +130,8 @@ example("paging") {
 }
 ```
 
-- **A `contract` block seals the component.** Outside it, only the ports are visible. `@pager.page` is an
-  error that names the port to use.
+- **Every component has a `contract` block, and it seals the component.** Outside it, only the ports are
+  visible. `@pager.page` is an error that names the port to use.
 - **Every port has a sentence and a type.** The contract is all that the app's author and the model that
   writes the app get to read, so it has to say what each port means. A sealed component declares its
   params only in the contract, and they are values at run time. Today a param's value is pasted into
@@ -134,8 +147,8 @@ example("paging") {
   swaps one for the other by changing an import. This is how a design-system library replaces a plain one.
 - **The version follows the contract.** For a sealed component `intent publish` counts its ports, its
   elements, its rules and its examples. A change to private state is a patch.
-- **Tools for both writers.** `intent seal <bundle>` proposes a contract block for each component from how
-  the specs of the project use it. `intent show std.list` prints a library's contracts, which is what an
+- **Tools for both writers.** `intent seal <bundle>` writes a contract block for each component from how
+  the specs of the project use it. It is how the specs of this repository are converted. `intent show std.list` prints a library's contracts, which is what an
   author reads before using it.
 
 ### Refinement
@@ -145,21 +158,44 @@ gains from the code repository (below): a refined app has the same units as its 
 overrides, so it links the base's verified unit files and builds only the difference. Inside a sealed
 component nothing can be overridden. A refinement replaces the whole component.
 
-### Stability
+### Systems
 
-Everything here is an addition to language 2. A component without a `contract` block works as it does
-today. Language 2 has no experimental stage: a word that is released stays until an edition. So the words
-are tried on paper with held-out authors before any of them is released (step 2). A quality hint (the quality rules are not frozen) suggests a contract for a library's components.
-Requiring one is a question for a next edition. Sealing a published component is a major version of its
-library, computed as such.
+A system is the contract level above apps: which module implements each contract, and what is wired to
+what. Today a screen names the API it is tested with (`uses(…) { testedWith("…") }`), and nothing says
+what runs together.
+
+```
+system(Desk) {
+    runs(api, "services/tickets-api.intent.dsl")            // implements support.ticketsApi
+    runs(inbox, "apps/tickets-ui.intent.dsl") { uses(tickets, api) }
+    runs(watch, "apps/urgent-watch.intent.dsl") { uses(alerts, api) }
+    example("a ticket made on screen reaches the watch job") { … }
+}
+```
+
+Its examples run across modules. Each module is built on its own and linked by its contract, so a system
+is checked without building anything twice. The words are settled in step 1.
+
+### The new language
+
+Contracts are not optional in it, and that removes the hard cases of the earlier drafts:
+
+- There are no open components beside sealed ones. Every module has a contract.
+- A derived value whose type the checker can't work out must say its type. That is an error the old
+  language could not add.
+- Params are declared in one place, the contract.
+- Words can still change until the new language is stamped. `docs/STABILITY.md` is written again then.
+- The earlier measurements stay in `runs/history.jsonl` as the record of language 2. The baseline of
+  step 0 is the bridge: the same apps, measured before and after their conversion.
 
 ## The code repository
 
-A build writes a tree that is meant to be committed, in the project's repository or in one of its own.
-(`intent build --out` exists, but it writes a build directory that is not meant to be kept.)
+A build writes a tree that is meant to be committed, in the repository the specs are in. Where it goes
+is an option of the compiler (`out` in `intent.project`, or `--out`), with a default beside the specs.
+(`intent build --out` exists, but today it writes a build directory that is not meant to be kept.)
 
 ```
-out/helpdesk/ts/
+generated/helpdesk/ts/
   units.lock                  per unit: the digest of its intent, the hash of its file, its proof
   harness/                    written by the plugins: types, state, glue, entries
   app/
@@ -193,15 +229,16 @@ its unit, and the unit names its spec line.
 
 - A changed sentence makes its own unit stale. What uses that unit calls it through its signature, so it
   stays, unless the type changed.
-- A new version of a plugin rewrites that plugin's files in `harness/`. No model is called. Units stay
-  unless the plugin's unit interface changed, which is a major version of the plugin.
+- A new version of a plugin rewrites that plugin's files in `harness/`. Its units are written again when
+  its unit interface or its part of the reference changed.
 - A changed label, presentation or tone is drawn by the plugin. No model is called.
 - A fix to what a spec *means* (a soundness fix) raises the plugin's meaning version, which is in the
   key of the unit kinds it touches. Those units become stale.
-- A new model still stops the build until `intent lock` pins it, as STABILITY.md promises. After that,
-  kept units stay: they were verified by their behaviour. The lock says which model wrote each unit, the
-  build reports how many units are from an earlier pin, and `--clean` (below) shows what the new model
-  would write.
+- A new model writes every unit again, on the first build after `intent lock` pins it. The lock says
+  which model wrote each unit, so the build knows which are due.
+- Both of these happen by themselves, with no schedule. The option `rebuild` in the compiler's options
+  turns them off. Units are then kept, because they were verified by their behaviour, the build reports
+  how many are from an earlier model or plugin, and `--clean` (below) shows what would change.
 - **A file that was edited by hand** no longer matches its hash. The build stops with the unit's spec
   line: generated code is never patched, and the fix is a spec change.
 
@@ -236,7 +273,7 @@ A library publishes the verified code of its sealed modules next to its spec:
 
 ```
 registry/std/list/2.0.0.intent.dsl
-registry/std/list/2.0.0/ts/…  elm/…        the verified unit files, per target and plugin interface
+registry/std/list/2.0.0/ts/…  kotlin/…     the verified unit files, per target and plugin interface
 registry/std/list/2.0.0/proof.json         examples and rules passed, twin sessions, model, plugin versions
 ```
 
@@ -275,7 +312,7 @@ Everything else is a plugin. There are two kinds, and a build combines them.
 | Kind | Holds | Examples |
 |---|---|---|
 | **Domain plugin** | The words of a domain: keywords, elements, verbs, the example steps, defaults for silences, its unit kinds, how a port looks in the domain, and its part of the reference. | `ui`, `http`, `job`; later `cli`, `agent` |
-| **Target plugin** (a domain in a language) | The code side: the generated harness, the unit signatures and the module interface in that language, the test driver, and its part of the prompt. | `ui` in Elm, `ui` in TypeScript, `http` in TypeScript; later `http` in Kotlin |
+| **Target plugin** (a domain in a language) | The code side: the generated harness, the unit signatures and the module interface in that language, the test driver, and its part of the prompt. | `ui`, `http` and `job` in TypeScript; next `http` in Kotlin; later JavaScript and Rust |
 
 - **A plugin is versioned and pinned** in `intent.lock`, like a library. A build report says "the
   `http` Kotlin plugin went from 1.2 to 1.3". It never has to say "the compiler changed".
@@ -292,59 +329,56 @@ Everything else is a plugin. There are two kinds, and a build combines them.
 
 ## Steps
 
-Three tracks. Each step is measured with `intent converge` before and after. Each step that changes the
-language also changes the reference, the spec-writing skill and the changelog. Existing specs stay as they
-are unless a step says otherwise.
+Three tracks. Each step is measured with `intent converge` before and after, on TypeScript, with the
+`claude -p` provider. Each step that changes the language also changes the reference, the spec-writing
+skill and the changelog.
 
 | # | Track | Step | Done when |
 |---|---|---|---|
 | 0 | | **Baseline.** Converge on the apps with components (12, 13, 44) and on one app each with calls, rows inside rows, a clock or draws, and several screens. First-try rate, same-app rate, cost, prompt size, code likeness. | Recorded in `runs/history.jsonl`. |
-| 1 | repository | **A spike on the grain** (thrown away after). TypeScript, the baseline apps: the plugin owns state and signatures, and the model writes one function per unit from sentences and signatures. | We know whether first-try rate, same-app rate and cost hold against the baseline. If they do, the grain is the unit. If not, it is the module, with regions that the harness places for the model to fill, and steps 4 and 5 work per region. |
-| 2 | contracts | **The contract design on paper, tried by held-out authors.** The whole of it: the block and the standalone contract, the four ports, the example steps over ports, and how `endpoint`, `function` and a layer's words map onto it. | Held-out authors write a sealed component and an app that uses it from the draft reference alone. The words are chosen. |
-| 3 | contracts | **Contracts for components, still copied in.** The `contract` block, the sealed check, the new example steps and a component host that runs them, `intent seal` and `intent show`. `std.list` and `std.feedback` get contract examples and become sealed in a major version, and the apps that use them follow. STABILITY.md §6 says what a sealed component's version counts. | The checker refuses `@pager.page` and names `goTo`. Converge on apps 12 and 13 is no worse than the baseline. |
-| 4 | repository | **The code repository** at the grain step 1 chose: the stable tree, the lock with proofs, keep-if-unchanged, the hand-edit check, `--clean`. STABILITY.md §5 and §8 say what is promised of it. | On an app of the helpdesk's size: a new example changes no code file, a changed label calls no model, and a changed handler or derived value changes only its own file. `--clean` agrees with the tree on every measured app. |
-| 5 | repository | **The sharpness measures:** agreement per unit as the gate, and pinned and likeness as numbers in `converge` and in the build report. | A planted vague sentence is reported at its own line in every run. A planted unit that no example reaches is reported as not pinned. |
-| 6 | contracts | **Link sealed components.** First `Pager` and `Toast` in TypeScript, then slots, rows and type parameters (app 44), then Elm. | App 12 builds with `Pager` and `Toast` linked, and its prompt no longer holds their bodies. Cost per build is below the baseline. Two apps that use `Pager` run byte-identical `Pager` code. The same-app rate is reported for the app's own units, so linked code doesn't flatter it. |
-| 7 | contracts | **Publish and verify.** Unit files, contracts, source maps and proofs in the registry, per target and plugin interface. The install runs the contract's examples. A refined app links its base's units. | A fresh project builds app 12 without one model call for `std.list`. |
-| 8 | contracts | **Standalone contracts and swapping,** as designed in step 2. The reference describes `endpoint` and `function` as operations. | One app builds against two libraries that implement the same contract, by changing an import. |
+| 1 | contracts | **The new language on paper.** Contracts at every boundary: component, service, layer, platform and system. The four ports, the example steps over ports, what each plugin's words are. Then models that have never seen it write specs from the draft reference alone, and what they get wrong changes the draft. | A fresh model writes a component with a contract, an app that uses it and a system of two modules, and they read as intended. |
+| 2 | repository | **A spike on the grain** (thrown away after; beside step 1). The baseline apps: the plugin owns state and signatures, and the model writes one function per unit from sentences and signatures. | We know whether first-try rate, same-app rate and cost hold against the baseline. If they do, the grain is the unit. If not, it is the module, with regions that the harness places for the model to fill, and steps 5 and 6 work per region. |
+| 3 | contracts | **The new language in the compiler.** Contracts everywhere and the sealed check, standalone contracts with `implements`, the example steps over ports and a component host that runs them, `intent seal` and `intent show`. The specs of `apps/` and `lib/` are converted. Language 2 and the Elm target are removed. | Every spec of the repository checks under the new language. The checker refuses `@pager.page` and names `goTo`. One app checks against two libraries that implement the same contract, by changing an import. Converge is no worse than the baseline. |
+| 4 | contracts | **Systems.** The `system` spec, its wiring, and examples that run across modules. | A screen and the API it calls (apps 15 and its service) are one system whose example runs through both. |
+| 5 | repository | **The code repository** at the grain step 2 chose: the stable tree in the configured directory, the lock with proofs, keep-if-unchanged, rebuilding on a new model or plugin, the hand-edit check, `--clean`. | On an app of the helpdesk's size: a new example changes no code file, a changed label calls no model, and a changed handler or derived value changes only its own file. A new model pin rebuilds every unit, and with `rebuild` off it rebuilds none. `--clean` agrees with the tree on every measured app. |
+| 6 | repository | **The sharpness measures:** agreement per unit as the gate, and pinned and likeness as numbers in `converge` and in the build report. | A planted vague sentence is reported at its own line in every run. A planted unit that no example reaches is reported as not pinned. |
+| 7 | contracts | **Link modules.** First `Pager` and `Toast`, then slots, rows and type parameters (app 44). | App 12 builds with `Pager` and `Toast` linked, and its prompt no longer holds their bodies. Cost per build is below the baseline. Two apps that use `Pager` run byte-identical `Pager` code. The same-app rate is reported for the app's own units, so linked code doesn't flatter it. |
+| 8 | contracts | **Publish and verify.** Unit files, contracts, source maps and proofs in the registry, per target and plugin interface. The install runs the contract's examples. A refined app links its base's units. | A fresh project builds app 12 without one model call for `std.list`. |
 | 9 | plugins | **Domain knowledge out of the compiler** (`core-and-extensions.md`, steps 1 to 4), then plugin versions in the lock and the reference split per plugin. It can start beside step 3. | Each commit of this track leaves the generated schema and the harness snapshot as its parent had them. No `profile === …` check is left in the compiler. |
-| 10 | plugins | **New plugins as the proof.** `http` in Kotlin, then `cli`, components for APIs (a resource), `agent`, and a `system` spec that says which implementation of each contract runs where. | Each arrives with no edit to the compiler. |
+| 10 | plugins | **`http` in Kotlin,** as the first plugin that is new. Then `cli`, components for APIs (a resource), `agent`, and JavaScript and Rust. | An API builds in Kotlin and passes the same examples as in TypeScript. Each plugin arrives with no edit to the compiler. |
 
-Order: 0 to 8, with 9 beside them from step 3 on. The spike comes first because the layout of the
-repository and of the module interface depend on its answer. The paper design comes before any word is
-released. Contracts for components come next because they carry no risk to the builds and everything
-after them needs them.
+Order: 0, then 1 and 2 beside each other, then 3 to 8, with 9 beside them from step 3 on. Contracts come
+first. The spike runs early because the layout of the repository and of the module interface depend on
+its answer.
 
 ## Risks and open questions
 
 - **Writing unit by unit may cost quality.** Small functions can be less coherent than one module written
   in one go. Step 1 measures it before anything is built on it.
 - **Derived values without a known type.** A unit's signature needs its type. Of the 71 derived values in
-  `apps/`, 13 declare a type and 16 have none after checking, `pager.visible` among them. Asking the
-  author for the type would be a new error on specs that pass today, which language 2 doesn't allow. So
-  the checker's inference has to be widened and made available outside `compiler/fit.ts`, and a unit whose
-  type stays unknown is written in one file with the units that read it.
+  `apps/`, 13 declare a type and 16 have none after checking, `pager.visible` among them. In the new
+  language those must say their type. The conversion has to add it, and the checker's inference has to be
+  available outside `compiler/fit.ts`.
 - **Two sentences for one port.** A contract says what `visible` means, and the body's `let(visible, …)`
   says how. Only the contract's examples check that the two agree.
-- **Elm is harder than TypeScript** for the module interface: nested state, message mapping and typed
-  slots. TypeScript goes first, and Elm may stay at "copied in" longer.
+- **One target is one check fewer.** Today a screen is built in Elm and in TypeScript and the two are
+  compared. Without Elm that cross-check is gone for screens until a second screen target exists. The
+  twin build stays. For APIs, Kotlin beside TypeScript brings the cross-check back.
 - **A cycle between an app and a component:** a param that depends on what the component provides. The
   unit graph can detect it. The checker has to refuse it for a sealed component.
 - **Type parameters.** A component that only passes `T` through links as it is. One whose sentences read
   fields of `T` has to be built per binding, or stay copied in.
 - **Styled builds and themes** draw the element tree. A linked module's tree is the same tree, but the
   styled build has not been tried with one.
-- **The model pin.** A linked directory was written by the model its library pinned. The plan accepts
-  that, because behaviour is verified, not authorship. `intent.lock` should list it.
+- **A new model and linked libraries.** A library's code was written by the model its library pinned.
+  A new model in the app rebuilds the app's own units, not the library's: that code is the library's to
+  rebuild and publish. `intent.lock` lists which model wrote what.
 - **Likeness needs a measure** that formatting and naming don't move, and a baseline per unit kind before
   any number means something.
-- **Names.** `operation`, `provides` for components, `on(call, …)` and the `contract` block are proposals.
-  Step 2 settles them. The editor's schema has one entry per keyword, so a `contract` block inside a
-  component shares its entry with the `contract` file: the editor allows the union of what both take, the
-  schema can no longer require `language` in it, and the compiler tells the two apart. Another word for
-  the block avoids this, at the cost of two words for one idea.
-- **The held-out apps** are measurement records that reach into `Toast`. Whether they move to the sealed
-  `std.feedback` or stay on the last open version has to be decided in step 2.
+- **Names.** `operation`, `provides` for components, `on(call, …)`, `runs` and the `contract` block are
+  proposals. Step 1 settles them. The editor's schema has one entry per keyword, so a `contract` block
+  inside a component shares its entry with the `contract` file: the editor allows the union of what both
+  take, and the compiler tells the two apart.
 
 ## What the review changed
 
@@ -390,3 +424,15 @@ promise. It found three steps that could not work as written and three wrong cla
 20. **Slots, rows and type parameters** got their own part of the linking step.
 21. **The measurements were made sound:** the same-app rate is reported without linked code, and the
     plugin track's "unchanged snapshot" is per commit.
+
+**The decisions after the reviews** (the list at the top) changed the plan once more.
+
+22. **Contracts are not optional.** With no backwards compatibility there is one kind of component, a
+    type can be required, and params live in one place. The section on staying compatible is gone.
+23. **Systems moved from the last step to the fourth,** and into the paper design.
+24. **Elm is out.** The steps and the measurements are on TypeScript, and Kotlin for APIs is the first
+    new plugin.
+25. **A new model or plugin rebuilds by itself,** with an option to keep units. (This replaces point 6
+    and the second half of point 18.)
+26. **The held-out round became a test by fresh models** of the draft reference, and it no longer gates
+    a release: words can change until the new language is stamped.
