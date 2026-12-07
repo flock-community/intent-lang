@@ -3,7 +3,7 @@
 Status: draft for step 1 of `modules.md`. Nothing here is built. The chapter below is written the way
 the reference would say it, so that a model that has never seen it can be asked to write specs from it.
 What those models get wrong changes the chapter. The last sections say what changes for each construct
-of language 2, and what is still open.
+of language 2, what each round with fresh models changed, and what was decided after it.
 
 <!-- chapter:start -->
 ## Modules and contracts
@@ -179,6 +179,37 @@ component(Pager, of = T) {
 A module has exactly one contract: its own `contract` block, or one `implements` line. The contract's
 `always` rules and examples are tests that every implementation has to pass.
 
+A screen app or a job that nothing calls, and that needs nothing given to it, writes no `contract` block.
+Its contract is the one its domain gives: a screen app shows the elements of its screen, and a job shows
+its state. It writes a `contract` block when whatever runs it has to give it something:
+
+```
+app(UrgentWatch) {
+    purpose("Passes every urgent alert on to the people on call.")
+    language(3)
+    profile(job)
+    contract {
+        param(alertsKey, Text, "the key this job calls the alerts service with")
+    }
+    uses(notify.alertsApi, as = alerts) {
+        through(std.http.sendKey) {
+            set(key, alertsKey)
+        }
+    }
+    …
+}
+```
+
+A module's params are given by whatever runs it, always with `set(param, value)`: in the block of `use`
+for a component, of `behind` or `through` for a layer, of `runs` for a module of a system, and in
+`examplesWith` for the module's own examples. The value is a literal, or the name of a state value, a
+derived value or a param of the module that gives it. A job with a `contract` block still shows its
+state to examples.
+
+A key is a value like any other. A screen gets it from the person who signs in, as state. A job or a
+service that calls a guarded service gets it as a param. The keys a spec writes are sample keys for
+examples. The real ones are the deployment's, like addresses.
+
 A contract declares the types its ports need with `record` and `choice`, or imports them. `Problem` is
 built in. A contract on its own has a `purpose` and a `language` line, like every file. A `contract` block
 inside a module has neither: the module's file has them. An `endpoint` and an `event` need their sentence
@@ -288,7 +319,15 @@ app(TicketsUi) {
   and chance.
 - A call is answered right after the step that made it, before the next `see`. The events it caused
   arrive right after its answer.
-- `set(param, value)` gives a param of a component or a layer, and `has(…)` gives sample state.
+- `set(param, value)` gives a param of this module, and `has(…)` gives sample state of this module.
+  `wire`, `set` and `has` lines stand together in the one block.
+- An example sees what the module's domain shows, and nothing else. In a screen app that is the elements
+  of the screen: `see(changes, 3)` needs an element `changes`, and state that is on no element can't be
+  seen. In a job it is the job's state. In a service it is its answers, its events and its audit. What
+  has to hold for state that nothing shows is said by an `always` rule.
+- The starting data of a wired module is in the `state` block of the file that `wire` names. An example
+  that counts on it ("9 rows") depends on that file: when its starting data changes, the examples of
+  every module that wires it run again.
 - A `call(alias.operation, …)` in an example is another user of that module: this module does not get
   the answer, only the events that follow.
 
@@ -304,6 +343,7 @@ An example in a contract uses only the contract's ports and the elements of its 
 | `call(createTicket, subject = "Printer")`, then `see(createTicket.status, 201)`, `see(createTicket.body.subject, "Printer")` | the answer of an operation that answers later, once it has come |
 | `see(visible, rows = 2)`, `see(visible, listOf(3))` | the provided value, checked like any value |
 | `see(pageChanged, 2)`, `see(pageChanged, absent)` | the last event of that name, however many there were, carried this; or none was announced since the example began |
+| `see(ticketCreated.body.subject, "Printer")` | a field of what the last event carried, when that is a record. `see(pageChanged, 2)` is short for `see(pageChanged.body, 2)` |
 | `click(next)`, `see(pageInfo, "Page 2 of 2")`, `see(next, disabled)` | the listed elements, as in any example |
 
 The contract's `screen` gives an element only its name and kind. What the element shows is fixed by the
@@ -346,14 +386,26 @@ system(Desk) {
   another system.
 - `wire(alias, name)` in its block says which module answers the `uses` that the module calls `alias`.
   That module must implement the contract the `uses` names. Every `uses` of every module is wired.
+- `set(param, value)` in its block gives a param of that module: `runs(watch, "…") { wire(alerts, api)
+  set(alertsKey, "k-watch-01") }`. Every param without a default is set.
 - The alias is the module's own name for what it uses, and the second name is the system's. They may be
   the same word: `wire(api, api)`.
 - An example of a system has `at(name) { … }` blocks. The steps in a block are steps of that module's own
   examples, and they may check whatever those may check. Blocks run in the order they are written. Before
-  a block runs, every call, answer and event that the blocks before it caused has arrived.
+  a block runs, every call, answer and event that the blocks before it caused has arrived, and whatever
+  those caused in turn, until nothing is pending.
+- At a service, `see` reads its last events whoever's call caused them. An answer is seen only for a
+  call the block itself made: `at(api) { call(listTickets) see(listTickets.body, rows = 9) }`.
 - In a system a module's own `examplesWith` wiring is not used: the system's wiring is.
 - The names a system gives (its modules, and its own `uses`) are the system's. They don't clash with
   names inside a module: a system may call a need `pay` while a screen in it has a button `pay`.
+- A name a system gives follows the rule for every name: it may be any word except the few the language
+  keeps for itself (`nothing`, `true`, `false`, `random`, the type words, and `key`, which only a param
+  may be called). A keyword is not one
+  of them, because a name never stands where a keyword does: `runs(screen, "…")` and `at(screen) { … }`
+  are fine.
+- Every module's own `always` rules are checked after every step of a system's example too. A system has
+  no `always` rules of its own: what has to hold across modules is shown by an example.
 
 **A system is a module.** It can offer contracts to the outside and need contracts from the outside, so
 a system can be one of the modules of a larger system:
@@ -388,6 +440,9 @@ system(Shop) {
   system that runs this one without wiring it. A contract that a system offers and nobody uses is fine.
 - `at(name)` names a module of this system. When that module is itself a system, the block can do only
   what a user of its contracts can do. What happens inside it is for its own examples.
+- A system may have `param` lines, each with its type and sentence, and pass them on:
+  `runs(watch, "…") { set(alertsKey, watchKey) }`. The system that runs this one sets them, and
+  `examplesWith` sets them for this system's own examples.
 - A system has no state and no behaviour of its own.
 - Where each module runs, and at which address, is not in a spec. That is the deployment's.
 <!-- chapter:end -->
@@ -408,24 +463,9 @@ system(Shop) {
 | `function(sha256, Text, text = Text)`, and endpoints with `answers` | Every operation says whether it is done at once (`returns`, or nothing) or answers later (`answers`). |
 | `on(event, alerts.alertRaised)`, `on(answer, tickets.createTicket)`, `call @tickets.createTicket with …` | Unchanged. A component's events and operations are used the same way. |
 | The registry counts every state value, derived value and element of a component as its public surface | It counts the contract: the ports, the listed elements, the rules and the examples. |
+| A screen app or a job | Unchanged, with no `contract` block, unless it takes a param (a key for a guarded service). A system sets it. |
+| An example that sees state | Unchanged: an example sees what the domain shows (a screen's elements, a job's state, a service's answers, events and audit). |
 | `language(2)` | `language(3)`. Language 2 is no longer read. `intent seal` converts a spec. |
-
-## Open points
-
-- **Rules across modules.** A system has examples, but no `always` rules yet. "Every order the checkout
-  shows exists in the orders service" is the kind of rule a system would want. It can only speak of what
-  contracts name, and it needs random sessions over several modules at once.
-- **Who a module is to another.** A service with `access` rules gives each caller a key, and the caller
-  sends it through a client layer. Today both sides write the key in their own file. A system is where
-  that pairing would be said once.
-- **Answers a module can assume without a provider.** A module's examples run with a real provider. A
-  cheaper check with answers drawn from the contract alone (any status and any body the contract allows)
-  would test a module against every possible provider. It can be added later without a new word.
-- **A module named like a keyword.** One model named a system's module `screen`. Whether a name a system
-  gives may be a keyword is open.
-- **What an app's example may see of its own state.** The models were unsure whether `see(changes, 3)`
-  works in a screen app or needs an element. That is the base language, not this chapter, but the new
-  reference has to say it once, in one place.
 
 ## Round 1 with fresh models
 
@@ -492,3 +532,58 @@ seven lines as allowed or not.
   All three models said so. It is how `testedWith` works today, and a system's examples have the same
   need. The reference has to say where a reader finds it.
 
+## Decided after round 2
+
+Six points were still open. They are decided from what the specs of this repository do today.
+
+1. **A system has no `always` rules.** A rule across modules has to read a service's data, and that is
+   behind its contract: a service shows answers and events, never its state. So a system checks every
+   module's own rules in its examples, and shows what holds across modules with an example. A rule
+   becomes possible when a service's contract can provide a value (see below).
+2. **A key is a param.** Every screen in `apps/` that sends a key takes it from the person who signs in,
+   and no job or service sends one yet. A module with no person gets its key as a `param` of its own
+   contract, set by the system that runs it. That needs no new word, and it is why a screen app or a job
+   may have a `contract` block.
+3. **A module's examples always run with a real provider.** Answers drawn from the contract alone are not
+   in the language.
+4. **A system's module may be named like a keyword.** The rule for names is the one every name has.
+5. **An example sees what the domain shows.** This is what the compiler does today: `see(changes, 3)`
+   on a state value of a screen app is `UNKNOWN_NAME: no element`. The chapter now says it in one place.
+6. **The starting data of a wired module is read in its file,** and `intent show <file>` prints it with
+   the contract. The examples that count on it depend on that file.
+
+A screen app or a job that nothing calls and that takes no param writes no `contract` block. Without
+this, "every module has a contract" would put an empty block in every app.
+
+## Later, with a need
+
+These are not open. They wait for a spec that needs them.
+
+- **A value that a service provides.** A `provides` port on a contract that is reached with `uses`: a
+  value its users can always read, kept up to date by the plugin. With it a system could have `always`
+  rules ("every order the checkout shows is one the orders service has").
+- **A stand-in for a provider.** Random sessions of a module against every answer its `uses` contract
+  allows, to test it against providers that don't exist yet.
+
+## Round 3 with fresh models
+
+The same three models, fresh again, got the chapter with the six decisions in it. They wrote a job that
+calls a guarded service with no person to sign in, and a system that runs it beside a screen and the
+service. They judged eight lines as allowed or not.
+
+- **All three wrote the same thing:** a `contract` block with one `param` for the key, `through` that
+  passes it on, `examplesWith` with `wire` and `set` together, and `set(stockKey, "k-watch-01")` in the
+  system's `runs` block. The screen got no `set`, because its key is the person's.
+- **All 24 allowed-or-not answers were as intended,** among them: state that no element shows can't be
+  seen, a system has no `always`, a module may be called `screen` but not `key`, an app may have no
+  `contract` block, and a param without a default must be set by the system.
+- **What was unclear, and is now said:** that `key` is kept for params (the chapter used it as one
+  while calling it reserved); what the value of `set` may be; that a job with a `contract` block still
+  shows its state; that `wire`, `set` and `has` stand in one block; the two forms of seeing an event;
+  that a system can have params and pass them on; that "arrived" covers a chain across modules; and
+  whose answers a block at a service sees.
+- **Not about this chapter:** how a module that only listens gets a guarded service's events, and what
+  a contract says about being guarded. Both are the base language's (events per listener, `access`),
+  and the new reference keeps them.
+- **One answer went wrong outside the language:** Haiku's first answer was complete, and then filled up
+  with tool calls that it made up. Its specs and answers were read from the part before that.

@@ -65,6 +65,10 @@ The final measurements of the stamped language are done (README, "Phase 7"; `run
 
 Next:
 
+0. **The plan in `docs/design/modules.md`:** a new language in which every module is known by its
+   contract (`docs/design/language-3.md` is its draft chapter), a code repository with one file per unit,
+   libraries that are built once, and domain knowledge in plugins. It replaces language 2 when its step 3
+   lands. Until then the compiler reads language 2 and everything below holds.
 1. **The candidates in `docs/CHANGELOG.md`, "Next candidates"**, as additions to language 2 or
    for a next edition. The main ones: a terminal renderer of the same screens (explicit
    sizes first), trees and a third level of rows, access beyond v1 (field-level, tenants, bearer

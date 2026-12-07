@@ -15,6 +15,13 @@ each review and the decisions after them changed.
 5. **Contracts come first,** between every kind of module, systems of several services included.
 6. **Measurements run with `claude -p`,** the compiler's default provider. It works from a session
    like the one this plan was written in.
+7. **Builds and measurements of this plan use `claude-sonnet-5-5`.** The repository's pin
+   (`intent.lock`, and the default in `compiler/config.ts`) stays on `claude-opus-5-5` while language 2
+   is what the compiler reads, so its recorded rounds stay comparable. The pin moves to Sonnet in step 3,
+   when the new reference is locked anyway.
+8. **"A new model or a new plugin" in decision 3 means both:** a new model pin, and a new version of a
+   domain or target plugin.
+
 `core-and-extensions.md` stays as the detail of the plugin track (step 9).
 
 ## What we want
@@ -99,9 +106,9 @@ operation that answers with a value.
 ```
 component(Pager, of = T) {
     contract {
-        param(items, List(T), doc = "the list to show one page at a time")
-        param(size, Int, default = 5)
-        provides(visible, List(T), "the @items on the page that is shown")
+        param(items, List(T), "the list to show one page at a time")
+        param(size, Int, "how many rows a page has", default = 5)
+        provides(visible, List(T), "the items on the page that is shown")
         operation(goTo, "shows that page, or the last one when there are fewer") { param(page, Int) }
         event(pageChanged, Int, "the user went to another page")
         always { see(visible, rows = atMost(size)) }
@@ -110,8 +117,8 @@ component(Pager, of = T) {
     state { has(page, Int, 1) }             // private from here on
     derive { … let(visible, "…") }
     screen { … button(next, "Next") }
-    on(call, goTo) { step("set @page to the given @page") }
-    on(click, next) { step("increase @page by 1") step("publish @pageChanged with @current") }
+    operation(goTo) { step("set @page to the given @page") }
+    on(click, next) { step("set @page to @current + 1") step("publish @pageChanged with @current") }
 }
 ```
 
@@ -142,8 +149,8 @@ example("paging") {
   of their own today.
 - **Elements stay visible to examples.** A user sees the Next button, so an example may click it and see
   it, and it keeps its `data-el` (`pager.next`). The app's handlers and sentences can't reach it.
-- **A contract can stand alone.** `contract(ui.pager) { … }` in a library, and
-  `component(Pager, implements = ui.pager)`. Two libraries can then implement one contract, and an app
+- **A contract can stand alone.** `contract(ui.pager) { … }` in a library, and a component whose first
+  line is `implements(ui.pager)`. Two libraries can then implement one contract, and an app
   swaps one for the other by changing an import. This is how a design-system library replaces a plain one.
 - **The version follows the contract.** For a sealed component `intent publish` counts its ports, its
   elements, its rules and its examples. A change to private state is a patch.
@@ -340,7 +347,7 @@ skill and the changelog.
 | # | Track | Step | Done when |
 |---|---|---|---|
 | 0 | | **Baseline.** Converge on the apps with components (12, 13, 44) and on one app each with calls (15), rows inside rows (33), a clock (04) and several screens (19). First-try rate, same-app rate, cost, prompt size, code likeness. | **Done** (`runs/m0-baseline-sonnet/`, `claude-sonnet-5-5`): 21 of 21 builds passed at the first try, every app behaved the same in all three builds, code likeness 44% to 77%, $1.62 in all. |
-| 1 | contracts | **The new language on paper** (`language-3.md`; two rounds with fresh models are done, and the three points that were open are decided there). Contracts at every boundary: component, service, layer, platform and system. The four ports, the example steps over ports, what each plugin's words are. Then models that have never seen it write specs from the draft reference alone, and what they get wrong changes the draft. | A fresh model writes a component with a contract, an app that uses it and a system of two modules, and they read as intended. |
+| 1 | contracts | **The new language on paper.** **Done** (`language-3.md`: three rounds with fresh models, and every point that was open is decided there). Contracts at every boundary: component, service, layer, platform and system. The four ports, the example steps over ports, what each plugin's words are. Then models that have never seen it write specs from the draft reference alone, and what they get wrong changes the draft. | A fresh model writes a component with a contract, an app that uses it and a system of two modules, and they read as intended. |
 | 2 | repository | **A spike on the grain** (thrown away after; beside step 1). The baseline apps: the plugin owns state and signatures, and the model writes one function per unit from sentences and signatures. | We know whether first-try rate, same-app rate and cost hold against the baseline. If they do, the grain is the unit. If not, it is the module, with regions that the harness places for the model to fill, and steps 5 and 6 work per region. |
 | 3 | contracts | **The new language in the compiler.** Contracts everywhere and the sealed check, standalone contracts with `implements`, the example steps over ports and a component host that runs them, `intent seal` and `intent show`. The specs of `apps/` and `lib/` are converted. Language 2 and the Elm target are removed. | Every spec of the repository checks under the new language. The checker refuses `@pager.page` and names `goTo`. One app checks against two libraries that implement the same contract, by changing an import. Converge is no worse than the baseline. |
 | 4 | contracts | **Systems.** The `system` spec, its wiring, and examples that run across modules. | The notices API, the screen on it and the job on it (apps 45 and 46) are one system whose example runs through all three. A system that offers and needs a contract runs inside a larger one. |
@@ -358,7 +365,7 @@ its answer.
 ## Risks and open questions
 
 - **Writing unit by unit may cost quality.** Small functions can be less coherent than one module written
-  in one go. Step 1 measures it before anything is built on it.
+  in one go. Step 2 measures it before anything is built on it.
 - **Derived values without a known type.** A unit's signature needs its type. Of the 71 derived values in
   `apps/`, 13 declare a type and 16 have none after checking, `pager.visible` among them. In the new
   language those must say their type. The conversion has to add it, and the checker's inference has to be
@@ -379,8 +386,8 @@ its answer.
   rebuild and publish. `intent.lock` lists which model wrote what.
 - **Likeness needs a measure** that formatting and naming don't move, and a baseline per unit kind before
   any number means something.
-- **Names.** `operation`, `provides` for components, `on(call, …)`, `runs` and the `contract` block are
-  proposals. Step 1 settles them. The editor's schema has one entry per keyword, so a `contract` block
+- **Names.** Step 1 settled them: `operation`, `provides`, `event`, `runs`, `wire`, `at` and the
+  `contract` block. The editor's schema has one entry per keyword, so a `contract` block
   inside a component shares its entry with the `contract` file: the editor allows the union of what both
   take, and the compiler tells the two apart.
 
