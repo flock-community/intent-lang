@@ -1,0 +1,43 @@
+apps/12-helpdesk-bundled.intent.dsl:58:1: warning LONG_SENTENCE: this sentence has 51 words (derive byPriority) (name its parts in `derive`)
+apps/12-helpdesk-bundled.intent.dsl: ok — 0 error(s), 1 warning(s)
+apps/13-crm.intent.dsl: ok — 0 error(s), 0 warning(s)
+apps/44-team.intent.dsl: ok — 0 error(s), 0 warning(s)
+apps/15-tickets-ui.intent.dsl: ok — 0 error(s), 0 warning(s)
+apps/19-ticket-pages.intent.dsl: ok — 0 error(s), 0 warning(s)
+apps/33-order-lines.intent.dsl: ok — 0 error(s), 0 warning(s)
+apps/04-pomodoro.intent.dsl: ok — 0 error(s), 0 warning(s)
+15-tickets-ui: building the provider apps/api/tickets-api.intent.dsl first
+15-tickets-ui: provider tickets: A: attempt 1: ok
+15-tickets-ui: provider tickets: B (probe): attempt 1: ok
+15-tickets-ui: provider tickets: the probe's reading behaves the same (40 sessions): the spec is unambiguous here
+13-crm ts-1: attempt 1: ok
+12-helpdesk-bundled ts-3: attempt 1: ok
+12-helpdesk-bundled ts-1: attempt 1: ok
+12-helpdesk-bundled ts-2: attempt 1: ok
+44-team ts-1: attempt 1: ok
+44-team ts-2: attempt 1: ok
+44-team ts-3: attempt 1: ok
+19-ticket-pages ts-1: attempt 1: ok
+19-ticket-pages ts-2: attempt 1: ok
+13-crm ts-2: attempt 1: ok
+13-crm ts-3: attempt 1: ok
+19-ticket-pages ts-3: attempt 1: ok
+33-order-lines ts-1: attempt 1: ok
+04-pomodoro ts-1: attempt 1: ok
+33-order-lines ts-2: attempt 1: ok
+33-order-lines ts-3: attempt 1: ok
+04-pomodoro ts-2: attempt 1: ok
+04-pomodoro ts-3: attempt 1: ok
+15-tickets-ui ts-1: attempt 1: ok
+15-tickets-ui ts-2: attempt 1: ok
+15-tickets-ui ts-3: attempt 1: ok
+# Convergence report — m0-baseline-sonnet
+
+3 builds per target (ts), 40 random sessions × 25 actions per app.
+
+|---|---|---|---|---|---|---|---|---|---|
+
+*Same app* = share of random sessions in which every build showed identical screens after every action. *Cost* includes the twin builds of the app's providers and layers made for this run (a cached one costs nothing).
+
+full report: /tmp/claude-0/s/031488083160/scratchpad/measure/runs/m0-baseline-sonnet/report.md
+exit 0
