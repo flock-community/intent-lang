@@ -56,7 +56,7 @@ export function spelling(app: App, warn: Warn) {
     const lines = ep.steps.map((t, i) => ({ t, line: ep.stepLines?.[i] ?? ep.line })).filter((x) => /@newToken\b/.test(x.t));
     const uses = lines.reduce((n, x) => n + (x.t.match(/@newToken\b/g) ?? []).length, 0);
     for (const x of lines)
-      warn(x.line, "SPELLING", uses === 1 ? "`@newToken` is written `a random @Token` (`import(std.text)` gives `refined(Token, Text, count = 32, alphabet = \"hex digits\")`)" : `\`@newToken\` is written \`a random @Token\` (\`import(std.text)\`), one value per draw: endpoint ${ep.name} uses it ${uses} times, so draw it once where it is stored (\`add … with @secret = a random @Token\`) and refer to that row after (\`… = the new api key's @secret\`)`);
+      warn(x.line, "SPELLING", uses === 1 ? "`@newToken` is written `a random @Token` (`import(std.text)` gives `refined(\"Token\", Text, count = 32, alphabet = \"hex digits\")`)" : `\`@newToken\` is written \`a random @Token\` (\`import(std.text)\`), one value per draw: endpoint ${ep.name} uses it ${uses} times, so draw it once where it is stored (\`add … with @secret = a random @Token\`) and refer to that row after (\`… = the new api key's @secret\`)`);
   }
   // Reading a reference's own row is following it: `its @ticket's @subject`, `@x exists`.
   for (const n of app.facts?.navSpelling ?? [])
@@ -132,7 +132,7 @@ export function shadowed(app: App, warn: Warn) {
   for (const { el, list, outer } of elementsWithList(app)) {
     if (!list || el.kind === "heading" || el.line >= LINE_BASE || !has(list, el.name)) continue;
     if (appNames.has(el.name)) warn(el.line, "SHADOWED", `\`${el.name}\` is a field of ${list.of} and also an app-level name; inside the row it means the row's field. Rename the app-level one to avoid mix-ups`);
-    else if (has(outer, el.name)) warn(el.line, "SHADOWED", `\`${el.name}\` is a field of ${list.of} and of ${outer!.of} around it; inside the inner row it shows the ${list.of}'s. Rename one of the fields, or write \`text(${el.name}, is = "…")\` to say which`);
+    else if (has(outer, el.name)) warn(el.line, "SHADOWED", `\`${el.name}\` is a field of ${list.of} and of ${outer!.of} around it; inside the inner row it shows the ${list.of}'s. Rename one of the fields, or write \`text("${el.name}", is = "…")\` to say which`);
   }
 }
 
@@ -159,10 +159,10 @@ export function noHandler(app: App, warn: Warn) {
       if (line >= LINE_BASE) continue;
       for (const m of st.matchAll(/\bcall\s+@?([a-z]\w*)\.([a-z]\w*)/gi))
         if (app.clients?.find((c) => c.alias === m[1])?.contract.endpoints?.some((e) => e.name === m[2]) && !handled.has(`answer ${m[1]}.${m[2]}`))
-          warn(line, "NO_HANDLER", `\`${m[1]}.${m[2]}\` is called, but its answer is ignored: add \`on(answer, ${m[1]}.${m[2]}) { … }\``);
+          warn(line, "NO_HANDLER", `\`${m[1]}.${m[2]}\` is called, but its answer is ignored: add \`on(answer, of = ${m[1]}.${m[2]}) { … }\``);
       for (const m of st.matchAll(/\bundo\s+@?([a-z]\w*)\.([a-z]\w*)/gi)) {
         const by = app.clients?.find((c) => c.alias === m[1])?.contract.endpoints?.find((e) => e.name === m[2])?.undoneBy?.endpoint;
-        if (by && !handled.has(`answer ${m[1]}.${by}`)) warn(line, "NO_HANDLER", `undoing \`${m[1]}.${m[2]}\` calls \`${m[1]}.${by}\`, but its answer is ignored: add \`on(answer, ${m[1]}.${by}) { … }\``);
+        if (by && !handled.has(`answer ${m[1]}.${by}`)) warn(line, "NO_HANDLER", `undoing \`${m[1]}.${m[2]}\` calls \`${m[1]}.${by}\`, but its answer is ignored: add \`on(answer, of = ${m[1]}.${by}) { … }\``);
       }
     }
   for (const { el } of elementsWithList(app)) if (el.kind === "button" && el.line < LINE_BASE && !handled.has(`click ${el.name}`)) warn(el.line, "NO_HANDLER", `button \`${el.name}\` has no \`on(click, ${el.name}) { … }\``);
@@ -227,7 +227,7 @@ export function overridesProof(app: App, warn: Warn) {
 export function untyped(app: App, warn: Warn) {
   for (const { name, where } of app.facts?.untypedDerived ?? []) {
     const d = app.derive.find((x) => x.name === name);
-    if (d && d.line < LINE_BASE) warn(d.line, "UNTYPED", `\`${name}\` is used where its type matters (${where}), but the checker cannot tell its type: declare it (\`let(${name}, <Type>, "…")\`) so the sentences that use it are checked`);
+    if (d && d.line < LINE_BASE) warn(d.line, "UNTYPED", `\`${name}\` is used where its type matters (${where}), but the checker cannot tell its type: declare it (\`let("${name}", <Type>, "…")\`) so the sentences that use it are checked`);
   }
 }
 
@@ -496,7 +496,7 @@ export function guessable(app: App, warn: Warn) {
       if (bits === undefined || bits >= 128) continue;
       // A param the contract declares (held-out round 4, K5): said at the implementation's endpoint.
       const line = p.line < LINE_BASE ? p.line : ep.line;
-      warn(line, "GUESSABLE", `\`${p.in}(${p.name}, ${(t as { name: string }).name})\`${p.line < LINE_BASE ? "" : ` (in the contract of endpoint ${ep.name})`} takes a drawn ${(t as { name: string }).name} as input, and it has ${Number.isInteger(bits) ? bits : bits.toFixed(1)} bits: with no limit on attempts it can be guessed. Give it 128 bits or more (\`refined(Code, Text, count = 22, alphabet = "letters and digits")\`), or limit the attempts (OWASP ASVS 11.5.1; NIST SP 800-63B-4 §3.2.2)`);
+      warn(line, "GUESSABLE", `\`${p.in}(${p.name}, ${(t as { name: string }).name})\`${p.line < LINE_BASE ? "" : ` (in the contract of endpoint ${ep.name})`} takes a drawn ${(t as { name: string }).name} as input, and it has ${Number.isInteger(bits) ? bits : bits.toFixed(1)} bits: with no limit on attempts it can be guessed. Give it 128 bits or more (\`refined("Code", Text, count = 22, alphabet = "letters and digits")\`), or limit the attempts (OWASP ASVS 11.5.1; NIST SP 800-63B-4 §3.2.2)`);
     }
   }
 }
@@ -613,7 +613,7 @@ export function languageSpelling(app: App, warn: Warn) {
     if ((m = t.match(/\bthe error in its body\b/)) && once(s.line, m[0])) says(s.line, m[0], "the error", "an answer's message is `the error`");
     for (const m of t.matchAll(/\bthe\s+@([a-z]\w*)\s+(?:in|of)\s+its\s+body\b/g)) if (once(s.line, m[0])) says(s.line, m[0], `its body's @${m[1]}`, "a field of an answer or an event is `its body's @f`");
   }
-  // The row an endpoint's request names: `path(id, ref(Ticket))`, then `if("that ticket does not exist") { answer("404 '…'") }`.
+  // The row an endpoint's request names: `path("id", ref(Ticket))`, then `if("that ticket does not exist") { answer("404 '…'") }`.
   for (const ep of app.endpoints ?? []) {
     if (ep.line >= LINE_BASE) continue;
     const refs = ep.params.filter((p) => (p.type.k === "Maybe" ? p.type.of : p.type).k === "Ref");
@@ -670,7 +670,7 @@ export function languageSpelling(app: App, warn: Warn) {
     // A select that always has a choice (a text default of its own, never un-picked) is a plain `Text`.
     if (!f || f.line >= LINE_BASE || f.type.k !== "Text" || (f.default?.k === "text" && f.default.v !== "")) continue;
     const d = f.default ? ', ""' : "";
-    says(f.line, `has(${p.name}, Text${d})`, `has(${p.name}, Maybe(Text)${d || !p.rec ? ", nothing" : ""})`, `\`select(${p.name}, from = …)\` holds what is chosen, or nothing when none is (never a "" stand-in)`);
+    says(f.line, `has("${p.name}", Text${d})`, `has("${p.name}", Maybe(Text)${d || !p.rec ? ", nothing" : ""})`, `\`select("${p.name}", from = …)\` holds what is chosen, or nothing when none is (never a "" stand-in)`);
   }
   for (const s of sentences(app)) {
     if (s.line >= LINE_BASE) continue;

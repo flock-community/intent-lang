@@ -1,48 +1,48 @@
-app(Board) {
+app("Board") {
     purpose("A tiny kanban board with three columns and at most three cards in progress.")
     language(2)
-    choice(Column, Todo, Doing, Done)
+    choice("Column", Todo, Doing, Done)
 
-    record(Card) {
-        has(title, Text)
-        has(column, Column)
+    record("Card") {
+        has("title", Text)
+        has("column", Column)
     }
 
     state {
-        has(cards, List(Card), listOf())
-        has(draft, Text, "")
+        has("cards", List(Card), listOf())
+        has("draft", Text, "")
     }
 
     derive {
-        let(full, "there are 3 @cards in @Doing")
+        let("full", "there are 3 @cards in @Doing")
     }
 
     screen {
-        field(draft, "New card")
-        button(add, "Add") {
+        field("draft", "New card")
+        button("add", "Add") {
             enabledWhen("@draft is not blank")
         }
         heading("To do")
-        list(todo, of = Card, is = "the @cards in @Todo") {
-            text(title)
-            button(start, "Start") {
+        list("todo", of = Card, is = "the @cards in @Todo") {
+            text("title")
+            button("start", "Start") {
                 enabledWhen("not @full")
             }
         }
         heading("Doing")
-        list(doing, of = Card, is = "the @cards in @Doing") {
-            text(title)
-            button(back, "Back")
-            button(finish, "Finish")
+        list("doing", of = Card, is = "the @cards in @Doing") {
+            text("doingTitle", is = "@title")
+            button("back", "Back")
+            button("finish", "Finish")
         }
         heading("Done")
-        list(done, of = Card, is = "the @cards in @Done") {
-            text(title)
-            button(reopen, "Reopen") {
+        list("done", of = Card, is = "the @cards in @Done") {
+            text("doneTitle", is = "@title")
+            button("reopen", "Reopen") {
                 enabledWhen("not @full")
             }
         }
-        text(wip, "Doing {number of @cards in @Doing}/3")
+        text("wip", "Doing {number of @cards in @Doing}/3")
     }
 
     on(click, add) {
@@ -85,7 +85,7 @@ app(Board) {
         see(doing, rows = 1)
         see(wip, "Doing 1/3")
         click(finish, row = 1)
-        see(title, "Write report", row = 1, of = done)
+        see(doneTitle, "Write report", row = 1, of = done)
     }
 
     example("blank cards cannot be added") {

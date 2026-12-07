@@ -1,4 +1,4 @@
-app(ClinicBooking) {
+app("ClinicBooking") {
     purpose("The clinic's booking page for patients: sign in with your key, book an open slot, see your own bookings with their codes, and cancel one up to 24 hours before the appointment.")
     language(2)
 
@@ -22,52 +22,52 @@ app(ClinicBooking) {
     }
 
     state {
-        has(keyDraft, Text, "")
-        has(apiKey, Text, "")
-        has(open, List(Slot), listOf())
-        has(mine, List(Booking), listOf())
-        has(message, Text, "")
-        has(problem, Text, "")
+        has("keyDraft", Text, "")
+        has("apiKey", Text, "")
+        has("open", List(Slot), listOf())
+        has("mine", List(Booking), listOf())
+        has("message", Text, "")
+        has("problem", Text, "")
     }
 
     screen {
         heading("Book an appointment", as = title)
-        section(signIn, "Sign in", as = card) {
+        section("signIn", "Sign in", as = card) {
             visibleWhen("@apiKey is blank")
-            field(keyDraft, "Your key", as = password)
-            button(signInButton, "Sign in", as = primary) {
+            field("keyDraft", "Your key", as = password)
+            button("signInButton", "Sign in", as = primary) {
                 enabledWhen("@keyDraft is not blank")
             }
         }
-        text(message, as = toast) {
+        text("message", as = toast) {
             visibleWhen("@message is not blank")
         }
-        text(problem, as = alert) {
+        text("problem", as = alert) {
             visibleWhen("@problem is not blank")
         }
-        section(booking, "Open appointments", as = card) {
+        section("booking", "Open appointments", as = card) {
             visibleWhen("@apiKey is not blank")
-            list(open, of = Slot, as = table) {
-                text(when, "{start as a moment}")
-                text(doctor)
-                button(bookSlot, "Book", as = primary)
+            list("open", of = Slot, as = table) {
+                text("when", "{start as a moment}")
+                text("doctor")
+                button("bookSlot", "Book", as = primary)
             }
-            text(noOpen, "No open appointments right now.", as = caption) {
+            text("noOpen", "No open appointments right now.", as = caption) {
                 visibleWhen("@open is empty")
             }
         }
-        section(bookingsCard, "My appointments", as = card) {
+        section("bookingsCard", "My appointments", as = card) {
             visibleWhen("@apiKey is not blank")
-            list(mine, of = Booking, as = table) {
-                text(myWhen, "{start as a moment}")
-                text(myDoctor, "{doctor}")
-                text(code, as = code)
-                text(state, is = "'Cancelled' when its @status is @Cancelled, otherwise 'Booked'", as = badge)
-                button(cancel, "Cancel", as = secondary) {
+            list("mine", of = Booking, as = table) {
+                text("myWhen", "{start as a moment}")
+                text("myDoctor", "{doctor}")
+                text("code", as = code)
+                text("state", is = "'Cancelled' when its @status is @Cancelled, otherwise 'Booked'", as = badge)
+                button("cancel", "Cancel", as = secondary) {
                     visibleWhen("its @status is @Booked")
                 }
             }
-            text(noMine, "You have no appointments.", as = caption) {
+            text("noMine", "You have no appointments.", as = caption) {
                 visibleWhen("@mine is empty")
             }
         }
@@ -81,7 +81,7 @@ app(ClinicBooking) {
         step("call @clinic.myBookings")
     }
 
-    on(answer, clinic.openSlots) {
+    on(answer, of = clinic.openSlots) {
         if("its status is 200") {
             step("set @open to its body")
         }
@@ -90,7 +90,7 @@ app(ClinicBooking) {
         }
     }
 
-    on(answer, clinic.myBookings) {
+    on(answer, of = clinic.myBookings) {
         if("its status is 200") {
             step("set @mine to its body")
         }
@@ -105,7 +105,7 @@ app(ClinicBooking) {
         step("call @clinic.book with @slotId = that slot's @id")
     }
 
-    on(answer, clinic.book) {
+    on(answer, of = clinic.book) {
         if("its status is 201") {
             step("set @message to \"Booked. Your code is {its body's @code}\"")
             step("call @clinic.openSlots")
@@ -123,7 +123,7 @@ app(ClinicBooking) {
         step("call @clinic.cancelBooking with @id = that booking's @id")
     }
 
-    on(answer, clinic.cancelBooking) {
+    on(answer, of = clinic.cancelBooking) {
         if("its status is 200") {
             step("set @message to \"Cancelled the appointment with code {its body's @code}\"")
             step("call @clinic.openSlots")

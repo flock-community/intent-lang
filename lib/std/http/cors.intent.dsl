@@ -1,11 +1,11 @@
-layer(std.http.cors) {
+layer("std.http.cors") {
     purpose("Lets web pages on other origins call the API: only the origins you allow, with the methods and headers you allow.")
     purpose("Pages served from the API's own origin need none of this.")
     language(2)
 
-    param(origins, List(Text), default = listOf())  // origins that may call, exactly as browsers send them ("https://desk.example"); empty: any origin
-    param(headers, List(Text), default = "content-type")  // request headers a page may send
-    param(maxAge, Int, default = 600)  // seconds a browser may remember a preflight's answer
+    param("origins", List(Text), default = listOf())  // origins that may call, exactly as browsers send them ("https://desk.example"); empty: any origin
+    param("headers", List(Text), default = "content-type")  // request headers a page may send
+    param("maxAge", Int, default = 600)  // seconds a browser may remember a preflight's answer
 
     beforeEveryRequest {
         step("a header whose value is blank counts as absent, here and in after every answer")

@@ -50,17 +50,17 @@ for (const spec of all) {
 }
 assert.ok(printed >= 80, `only ${printed} specs were printed`);
 
-// An empty label is printed as it was given: `button(add, "")` (a button without one is an error).
+// An empty label is printed as it was given: `button("add", "")` (a button without one is an error).
 const empty = join(dir, "empty.intent.dsl");
-writeFileSync(empty, `app(EmptyLabel) {
+writeFileSync(empty, `app("EmptyLabel") {
     purpose("A button with an empty label.")
     language(2)
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
     screen {
-        text(shown, is = "@count")
-        button(add, "")
+        text("shown", is = "@count")
+        button("add", "")
     }
     on(click, add) {
         step("increase @count by 1")
@@ -72,6 +72,6 @@ writeFileSync(empty, `app(EmptyLabel) {
 }
 `);
 const e = load(empty, { ignoreLock: true }).app!;
-assert.match(printApp(e), /^        button\(add, ""\)$/m, "an empty label survives print");
+assert.match(printApp(e), /^        button\("add", ""\)$/m, "an empty label survives print");
 
 console.log(`ok print: ${steps} example steps in ${specs.length} specs read back the same; ${printed} expanded specs (apps/, lib/) check clean again`);

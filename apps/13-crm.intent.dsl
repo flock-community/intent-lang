@@ -1,4 +1,4 @@
-app(Crm) {
+app("Crm") {
     purpose("A small CRM: keep track of customers and the deals in progress.")
     language(2)
     import(ui.admin)
@@ -6,11 +6,11 @@ app(Crm) {
     import(std.feedback)
     import(std.text)
 
-    component(StageBadge, "Tinted per value: Lead in info, Proposal in warning, Won in success, Lost in neutral.", as = badge)
+    component("StageBadge", "Tinted per value: Lead in info, Proposal in warning, Won in success, Lost in neutral.", as = badge)
 
-    choice(Page, Contacts, Deals)
-    choice(Stage, Lead, Proposal, Won, Lost)
-    choice(StageFilter,
+    choice("Page", Contacts, Deals)
+    choice("Stage", Lead, Proposal, Won, Lost)
+    choice("StageFilter",
         AllStages("All"),
         OnlyLead("Lead"),
         OnlyProposal("Proposal"),
@@ -18,24 +18,24 @@ app(Crm) {
         OnlyLost("Lost")
     )
 
-    record(Contact) {
-        has(id, Int)
-        has(name, Text)
-        has(company, Text)
-        has(email, Text)
+    record("Contact") {
+        has("id", Int)
+        has("name", Text)
+        has("company", Text)
+        has("email", Text)
     }
 
-    record(Deal) {
-        has(id, Int)
-        has(title, Text)
-        has(contact, Text)  // the name of the contact
-        has(value, Decimal)
-        has(stage, Stage)
+    record("Deal") {
+        has("id", Int)
+        has("title", Text)
+        has("contact", Text)  // the name of the contact
+        has("value", Decimal)
+        has("stage", Stage)
     }
 
     state {
-        has(page, Page, Contacts)
-        has(contacts, List(Contact)) {
+        has("page", Page, Contacts)
+        has("contacts", List(Contact)) {
             columns(id, name, company, email)
             row(1, "Ada Visser", "Northwind", "ada@northwind.nl")
             row(2, "Bram de Jong", "Acme", "bram@acme.com")
@@ -45,7 +45,7 @@ app(Crm) {
             row(6, "Femke Bos", "Umbrella", "femke@umbrella.org")
             row(7, "Gijs Kok", "Northwind", "gijs@northwind.nl")
         }
-        has(deals, List(Deal)) {
+        has("deals", List(Deal)) {
             columns(id, title, contact, value, stage)
             row(1, "Website redesign", "Ada Visser", 12000, Proposal)
             row(2, "Support contract", "Bram de Jong", 4800, Won)
@@ -57,111 +57,111 @@ app(Crm) {
             row(8, "Analytics setup", "Femke Bos", 5200, Lead)
             row(9, "Cloud hosting", "Ada Visser", 9600, Won)
         }
-        has(search, Text, "")
-        has(stageFilter, StageFilter, AllStages)
-        has(showNew, Bool, false)
-        has(newName, Text, "")
-        has(newCompany, Text, "")
-        has(newEmail, Text, "")
+        has("search", Text, "")
+        has("stageFilter", StageFilter, AllStages)
+        has("showNew", Bool, false)
+        has("newName", Text, "")
+        has("newCompany", Text, "")
+        has("newEmail", Text, "")
     }
 
     derive {
-        let(foundContacts, "the @contacts whose @name or @company contains @search (trimmed, ignoring case), sorted by @name from A to Z")
-        let(filteredDeals, "the @deals whose @stage fits @stageFilter (@AllStages fits every @stage), highest @value first, and for equal values the lowest @id first")
-        let(pipelineValue, "the sum of @value over the @deals in @stage @Lead or @Proposal")
-        let(wonValue, "the sum of @value over the @Won @deals")
-        let(winRate, "the number of @Won @deals × 100 divided by the number of @Won and @Lost @deals together, rounded down; 0 when there are none")
-        let(emailValid, "@newEmail, trimmed, is a valid @Email")
+        let("foundContacts", "the @contacts whose @name or @company contains @search (trimmed, ignoring case), sorted by @name from A to Z")
+        let("filteredDeals", "the @deals whose @stage fits @stageFilter (@AllStages fits every @stage), highest @value first, and for equal values the lowest @id first")
+        let("pipelineValue", "the sum of @value over the @deals in @stage @Lead or @Proposal")
+        let("wonValue", "the sum of @value over the @Won @deals")
+        let("winRate", "the number of @Won @deals × 100 divided by the number of @Won and @Lost @deals together, rounded down; 0 when there are none")
+        let("emailValid", "@newEmail, trimmed, is a valid @Email")
     }
 
     screen {
-        section(sidebar, as = sidebar) {
+        section("sidebar", as = sidebar) {
             heading("Pipeline", as = title)
-            select(page, as = nav)
-            section(account, as = footer) {
-                text(userInitials, "JW", as = avatar)
-                text(userName, "Jo de Wit", as = caption)
+            select("page", as = nav)
+            section("account", as = footer) {
+                text("userInitials", "JW", as = avatar)
+                text("userName", "Jo de Wit", as = caption)
             }
         }
-        section(content, as = main) {
-            section(header, as = header) {
-                text(pageTitle, is = "the label of @page", as = title)
-                button(newContact, "New contact", as = primary) {
+        section("content", as = main) {
+            section("header", as = header) {
+                text("pageTitle", is = "the label of @page", as = title)
+                button("newContact", "New contact", as = primary) {
                     visibleWhen("@page is @Contacts")
                 }
             }
-            section(stats, as = grid) {
-                section(pipelineStat, as = StatCard) {
-                    text(pipelineLabel, "Pipeline")
-                    text(pipelineAmount, is = "@pipelineValue as money")
+            section("stats", as = grid) {
+                section("pipelineStat", as = StatCard) {
+                    text("pipelineLabel", "Pipeline")
+                    text("pipelineAmount", is = "@pipelineValue as money")
                 }
-                section(wonStat, as = StatCard) {
-                    text(wonLabel, "Won")
-                    text(wonAmount, is = "@wonValue as money")
+                section("wonStat", as = StatCard) {
+                    text("wonLabel", "Won")
+                    text("wonAmount", is = "@wonValue as money")
                 }
-                section(rateStat, as = StatCard) {
-                    text(rateLabel, "Win rate")
-                    text(rateValue, "{winRate}%")
+                section("rateStat", as = StatCard) {
+                    text("rateLabel", "Win rate")
+                    text("rateValue", "{winRate}%")
                 }
             }
-            section(contactsCard, as = card) {
+            section("contactsCard", as = card) {
                 visibleWhen("@page is @Contacts")
-                section(contactFilters, as = toolbar) {
-                    field(search, "Search contacts", as = search)
+                section("contactFilters", as = toolbar) {
+                    field("search", "Search contacts", as = search)
                 }
-                list(shownContacts, of = Contact, is = "@contactPager.visible", as = table) {
-                    text(name)
-                    text(company)
-                    text(email)
-                    text(dealCount, is = "the number of @deals whose contact is this contact's @name")
+                list("shownContacts", of = Contact, is = "@contactPager.visible", as = table) {
+                    text("name")
+                    text("company")
+                    text("email")
+                    text("dealCount", is = "the number of @deals whose contact is this contact's @name")
                 }
-                section(noContacts, as = EmptyState) {
+                section("noContacts", as = EmptyState) {
                     visibleWhen("shownContacts is empty")
-                    text(noContactsTitle, "No contacts found")
-                    text(noContactsHint, "Try another search.")
+                    text("noContactsTitle", "No contacts found")
+                    text("noContactsHint", "Try another search.")
                 }
-                use(contactPager, Pager) {
+                use("contactPager", Pager) {
                     set(items, foundContacts)
                     set(size, 4)
                 }
             }
-            section(dealsCard, as = card) {
+            section("dealsCard", as = card) {
                 visibleWhen("@page is @Deals")
-                section(dealFilters, as = toolbar) {
-                    select(stageFilter, as = chips)
+                section("dealFilters", as = toolbar) {
+                    select("stageFilter", as = chips)
                 }
-                list(shownDeals, of = Deal, is = "@dealPager.visible", as = table) {
-                    text(title)
-                    text(contact)
-                    text(value, is = "@value as money")
-                    text(stage, as = StageBadge)
-                    button(advance, "Advance", as = secondary) {
+                list("shownDeals", of = Deal, is = "@dealPager.visible", as = table) {
+                    text("title")
+                    text("contact")
+                    text("value", is = "@value as money")
+                    text("stage", as = StageBadge)
+                    button("advance", "Advance", as = secondary) {
                         enabledWhen("the deal is in @stage @Lead or @Proposal")
                     }
-                    button(lose, "Mark lost", as = ghost) {
+                    button("lose", "Mark lost", as = ghost) {
                         enabledWhen("the deal is in @stage @Lead or @Proposal")
                     }
                 }
-                use(dealPager, Pager) {
+                use("dealPager", Pager) {
                     set(items, filteredDeals)
                     set(size, 5)
                 }
             }
         }
-        section(newDialog, "New contact", as = dialog) {
+        section("newDialog", "New contact", as = dialog) {
             visibleWhen("@showNew")
-            field(newName, "Name")
-            field(newCompany, "Company")
-            field(newEmail, "Email")
-            text(emailProblem, "Enter a valid email address", as = caption) {
+            field("newName", "Name")
+            field("newCompany", "Company")
+            field("newEmail", "Email")
+            text("emailProblem", "Enter a valid email address", as = caption) {
                 visibleWhen("@newEmail is not blank and not @emailValid")
             }
-            button(create, "Add contact", as = primary) {
+            button("create", "Add contact", as = primary) {
                 enabledWhen("@newName is not blank and @emailValid")
             }
-            button(cancel, "Cancel", as = secondary)
+            button("cancel", "Cancel", as = secondary)
         }
-        use(toast, Toast)
+        use("toast", Toast)
     }
 
     on(type, search) {
@@ -228,7 +228,7 @@ app(Crm) {
         see(noContactsHint, "Try another search.")
         snapshot("no contacts")
         type("", into = search)
-        click(contactPager.next)
+        click(contactPager, part = "next")
         see(contactPager.pageInfo, "Page 2 of 2")
         see(shownContacts, rows = 3)
         see(name, "Gijs Kok", row = 3)
@@ -265,7 +265,7 @@ app(Crm) {
         see(wonAmount, "35400.00")
         see(pipelineAmount, "30700.00")
         see(rateValue, "80%")
-        click(toast.dismiss)
+        click(toast, part = "dismiss")
         see(toast.message, hidden)
     }
 
@@ -294,7 +294,7 @@ app(Crm) {
         click(create)
         see(newDialog, hidden)
         see(toast.message, "Added Hanna Vos")
-        click(contactPager.next)
+        click(contactPager, part = "next")
         see(name, "Hanna Vos", row = 4)
         see(email, "hanna@vos.nl", row = 4)
         see(dealCount, "0", row = 4)

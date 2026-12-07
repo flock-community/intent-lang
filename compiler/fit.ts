@@ -1157,7 +1157,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
     // A draw is one of the five forms; \`random\` or \`shuffled\` anywhere else would be judgement (v69).
     if (kind !== "always" && kind !== "rules") {
       const stray = strayDraw(text);
-      if (stray) say("RANDOM", `\`${stray}\` in \`${text.trim()}\` is not a draw the language knows: a random value is ${DRAW_FORMS} (the type lists its values: \`refined(Die, Int, min = 1, max = 6)\`)`);
+      if (stray) say("RANDOM", `\`${stray}\` in \`${text.trim()}\` is not a draw the language knows: a random value is ${DRAW_FORMS} (the type lists its values: \`refined("Die", Int, min = 1, max = 6)\`)`);
     }
     // A change form (`@x before`, `… was …`, `the new @xs`) reads the state before a step and after it:
     // only a rule in `always` sees both. A handler, a derived value or a screen reads one state.
@@ -1169,7 +1169,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
     if (kind === "always")
       for (const m of text.matchAll(DELTA_RE)) {
         const rec = recordOf(listItem(typeOfValue(typeExpr("@" + m[2], scope, row))));
-        if (rec && !keyOf(rec)) say("NO_KEY", `\`the ${m[1]} @${m[2]}\`: ${rec} has no key, so its rows cannot be matched before and after a step: name its key field \`id\`, or mark one \`key(code, Text)\``);
+        if (rec && !keyOf(rec)) say("NO_KEY", `\`the ${m[1]} @${m[2]}\`: ${rec} has no key, so its rows cannot be matched before and after a step: name its key field \`id\`, or mark one \`key("code", Text)\``);
       }
 
     // increase / decrease @x by …: a number
@@ -1645,7 +1645,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
       const rec = records.get(s.record);
       if (!rec) typed = false;
       else {
-        if (!keyOf(s.record)) say("NO_KEY", `\`${c.subjectText} ${words}\`: ${s.record} has no key, so its rows cannot be matched before and after a step: name its key field \`id\`, or mark one \`key(code, Text)\``);
+        if (!keyOf(s.record)) say("NO_KEY", `\`${c.subjectText} ${words}\`: ${s.record} has no key, so its rows cannot be matched before and after a step: name its key field \`id\`, or mark one \`key("code", Text)\``);
         const lists = homeLists(app, s.record);
         if (s.list && !lists.includes(s.list)) say("TYPE", `\`in @${s.list}\`: ${state.has(s.list) ? `@${s.list} is ${show(state.get(s.list)!)}` : `@${s.list} is not a state field`}, not a state list of ${s.record}${lists.length ? ` (${lists.map((l) => `@${l}`).join(", ")} ${lists.length > 1 ? "are" : "is"})` : ""}`);
         const home = homeOf(app, s.record);
@@ -1790,7 +1790,7 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
       } else if (s.k === "for") {
         const lt = typeOfValue(typeExpr(s.list, scope, row));
         const f: Fit = lt ? { k: "type", t: lt } : UNKNOWN;
-        if (f.k === "type" && f.t.k === "Maybe" && s.line < LINE_BASE) err(s.line, "NOTHING", `\`forEach(${s.name}, in = ${/^@[a-z][\w.]*$/.test(s.list) ? s.list.slice(1) : JSON.stringify(s.list)})\`: the list may be nothing (${show(f.t)}); ${NOTHING_HOW} (${where})`);
+        if (f.k === "type" && f.t.k === "Maybe" && s.line < LINE_BASE) err(s.line, "NOTHING", `\`forEach("${s.name}", in = ${/^@[a-z][\w.]*$/.test(s.list) ? s.list.slice(1) : JSON.stringify(s.list)})\`: the list may be nothing (${show(f.t)}); ${NOTHING_HOW} (${where})`);
         const inner = new Map(scope);
         const item = f.k === "type" ? listItem(f.t) : undefined;
         if (item) inner.set(s.name, item);
@@ -1834,8 +1834,8 @@ const checkPairs = (list: string, field: (f: string) => Type | undefined, owner:
       if (el.kind === "list" && el.expr && el.line < LINE_BASE && records.has(el.of ?? "")) {
         const t = typeOfValue(typeExpr(el.expr, own, inner));
         const item = t && listItem(t);
-        if (t && !item) err(el.line, "TYPE", `\`list(${el.name}, of = ${el.of}, is = "…")\`: the value is ${show(t)}, not a list (${where})`);
-        else if (item && strip(item).k === "Named" && records.has((strip(item) as { name: string }).name) && (strip(item) as { name: string }).name !== el.of) err(el.line, "TYPE", `\`list(${el.name}, of = ${el.of}, is = "…")\`: the value is ${show(t!)}, so its rows are not ${el.of}s (${where})`);
+        if (t && !item) err(el.line, "TYPE", `\`list("${el.name}", of = ${el.of}, is = "…")\`: the value is ${show(t)}, not a list (${where})`);
+        else if (item && strip(item).k === "Named" && records.has((strip(item) as { name: string }).name) && (strip(item) as { name: string }).name !== el.of) err(el.line, "TYPE", `\`list("${el.name}", of = ${el.of}, is = "…")\`: the value is ${show(t!)}, so its rows are not ${el.of}s (${where})`);
       }
       elements(el.children, record ? [...rows, record] : rows, own);
     }

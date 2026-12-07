@@ -1,23 +1,23 @@
-app(AdminDemo) {
+app("AdminDemo") {
     purpose("Proves ui.admin: its design, a StatCard and an EmptyState.")
     language(2)
 
     import(ui.admin)
 
     state {
-        has(count, Int, 3)
+        has("count", Int, 3)
     }
 
     screen {
-        section(stat, as = StatCard) {
-            text(statLabel, "Open")
-            text(statValue, is = "@count")
+        section("stat", as = StatCard) {
+            text("statLabel", "Open")
+            text("statValue", is = "@count")
         }
-        button(clear, "Clear")
-        section(empty, as = EmptyState) {
+        button("clear", "Clear")
+        section("empty", as = EmptyState) {
             visibleWhen("@count is 0")
-            text(nothingTitle, "Nothing open")
-            text(nothingHint, "New items show up here.")
+            text("nothingTitle", "Nothing open")
+            text("nothingHint", "New items show up here.")
         }
     }
 

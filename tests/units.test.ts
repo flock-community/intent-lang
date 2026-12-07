@@ -15,29 +15,29 @@ const app = (src: string) => {
 };
 
 // The same app, with the record's `subject` a Text or an Int, and the state fields in either order.
-const spec = (subject: string, order = false) => `app(Units) {
+const spec = (subject: string, order = false) => `app("Units") {
     purpose("A tiny app for testing units.")
     language(2)
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, ${subject})
+    record("Ticket") {
+        has("id", Int)
+        has("subject", ${subject})
     }
 
     state {
-${order ? `        has(picked, Text, "")
-        has(count, Int, 0)` : `        has(count, Int, 0)
-        has(picked, Text, "")`}
-        has(tickets, List(Ticket), listOf())
+${order ? `        has("picked", Text, "")
+        has("count", Int, 0)` : `        has("count", Int, 0)
+        has("picked", Text, "")`}
+        has("tickets", List(Ticket), listOf())
     }
 
     derive {
-        let(total, "the number of @tickets")
+        let("total", "the number of @tickets")
     }
 
     screen {
-        text(total, is = "@total")
-        button(up, "+")
+        text("total", is = "@total")
+        button("up", "+")
     }
 
     on(click, up) {
@@ -76,7 +76,7 @@ for (const k of ["derive total", "element total"])
 assert.ok(d.clean.includes("on click up"), "`on click up` is untouched");
 
 // Removing a unit dirties what depended on it.
-const removed = diffUnits(a, units(app(spec("Text").replace('        let(total, "the number of @tickets")\n', ""))));
+const removed = diffUnits(a, units(app(spec("Text").replace('        let("total", "the number of @tickets")\n', ""))));
 assert.ok(removed.removed.includes("derive total"), "the gone derive is reported removed");
 assert.ok(removed.dirty.includes("element total"), "the element that read it is dirty");
 
@@ -89,23 +89,23 @@ assert.equal(orderByDirty([trace("a"), trace("up")], ["on click up"])[0][0].targ
 
 // An incremental rewrite is only for region units: an element or other behaviour unit without a
 // region (a label change) needs a full build, so nothing changes silently.
-const elementEdit = app(spec("Text").replace('button(up, "+")', 'button(up, "++")'));
+const elementEdit = app(spec("Text").replace('button("up", "+")', 'button("up", "++")'));
 assert.equal(planIncremental(elementEdit, { code: "", units: a }), undefined, "an element change needs a full build");
 const handlerEdit = app(spec("Text").replace('step("increase @count by 1")', 'step("increase @count by 2")'));
 assert.ok(planIncremental(handlerEdit, { code: "", units: a }), "a handler change can be rewritten in place");
 
 // A rule is prose the compiler reads for everything: changing one rewrites all behaviour.
-const ruled = (word: string) => `app(Ruled) {
+const ruled = (word: string) => `app("Ruled") {
     purpose("Rules.")
     language(2)
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(count)
-        button(up, "+")
+        text("count")
+        button("up", "+")
     }
 
     rules {
@@ -120,19 +120,19 @@ const ruled = (word: string) => `app(Ruled) {
 const rd = diffUnits(units(app(ruled("end"))), units(app(ruled("start"))));
 assert.deepEqual(rd.dirty, ["element count", "element up", "on click up"], "a changed rule dirties every behaviour unit");
 
-// Several screens may reuse a name: each screen's element is its own unit (`about/title`).
-const screens = units(app(`app(Screens) {
+// An element is a unit of its screen (`about/aboutTitle`); its name is its own in the whole file.
+const screens = units(app(`app("Screens") {
     purpose("Two screens.")
     language(2)
 
-    screen(home, "/") {
-        text(title, "Home")
-        button(back, "Back")
+    screen("home", "/") {
+        text("title", "Home")
+        button("back", "Back")
     }
 
-    screen(about, "/about") {
-        text(title, "About")
-        button(back, "Back")
+    screen("about", "/about") {
+        text("aboutTitle", "About")
+        button("aboutBack", "Back")
     }
 
     on(click, back) {
@@ -140,7 +140,7 @@ const screens = units(app(`app(Screens) {
     }
 }
 `));
-assert.deepEqual(screens.filter((u) => u.kind === "element").map((u) => u.key), ["element home/title", "element home/back", "element about/title", "element about/back"], "one unit per screen's element");
+assert.deepEqual(screens.filter((u) => u.kind === "element").map((u) => u.key), ["element home/title", "element home/back", "element about/aboutTitle", "element about/aboutBack"], "one unit per screen's element");
 
 // Held-out round 4 (H2): the store is the spec file's, not the app's name. Two specs that both say
 // \`app Todo\` never reuse each other's build, and a build says why it reuses nothing.

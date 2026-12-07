@@ -1,16 +1,16 @@
-app(Hash) {
+app("Hash") {
     purpose("Show the SHA-256 of what you type, computed by the installation's reviewed code.")
     language(2)
     import(std.crypto)
 
     state {
-        has(draft, Text, "")
+        has("draft", Text, "")
     }
 
     screen {
-        text(heading, "SHA-256")
-        field(draft)
-        text(digest, is = "the @sha256 of @draft")
+        text("heading", "SHA-256")
+        field("draft")
+        text("digest", is = "the @sha256 of @draft")
     }
 
     example("nothing typed yet") {

@@ -1,4 +1,4 @@
-app(Approval) {
+app("Approval") {
     purpose("A payment that goes out only after a person allows it: without a permission the call waits, a one-time permission lets one payment through, Reject drops that payment (the next one waits for approval again), and Stop blocks every external call.")
     purpose("This is a brake in the screen (std.actions), against an agent acting too fast; it is not access control: the payment service decides who may pay, refund and look up charges.")
     language(2)
@@ -14,26 +14,26 @@ app(Approval) {
     }
 
     state {
-        stored(permissions, List(Permission), listOf())
-        stored(rejected, List(Text), listOf())
-        stored(stopped, Bool, false)
-        stored(waiting, Bool, false)
-        stored(message, Text, "")
+        stored("permissions", List(Permission), listOf())
+        stored("rejected", List(Text), listOf())
+        stored("stopped", Bool, false)
+        stored("waiting", Bool, false)
+        stored("message", Text, "")
     }
 
     screen {
-        text(pass, "Yoga, 10 classes: € 125.00")
-        button(buy, "Pay") {
+        text("pass", "Yoga, 10 classes: € 125.00")
+        button("buy", "Pay") {
             enabledWhen("not @waiting")
         }
-        button(allow, "Approve") {
+        button("allow", "Approve") {
             enabledWhen("@waiting")
         }
-        button(reject, "Reject") {
+        button("reject", "Reject") {
             enabledWhen("@waiting")
         }
-        button(stop, "Stop everything")
-        text(message) {
+        button("stop", "Stop everything")
+        text("message") {
             visibleWhen("@message is not empty")
         }
     }
@@ -55,7 +55,7 @@ app(Approval) {
         step("set @stopped to true")
     }
 
-    on(answer, pay.charge) {
+    on(answer, of = pay.charge) {
         if("its status is held") {
             step("set @waiting to true")
             step("set @message to 'Waiting for approval'")

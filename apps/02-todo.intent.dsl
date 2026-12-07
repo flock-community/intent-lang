@@ -1,39 +1,39 @@
-app(Todo) {
+app("Todo") {
     purpose("A short list of things to do today.")
     language(2)
-    record(Item) {
-        has(title, Text)
-        has(done, Bool, false)
+    record("Item") {
+        has("title", Text)
+        has("done", Bool, false)
     }
 
-    choice(Filter, All, Open, Finished)
+    choice("Filter", All, Open, Finished)
 
     state {
-        has(items, List(Item), listOf())
-        has(draft, Text, "")
-        has(filter, Filter, All)
+        has("items", List(Item), listOf())
+        has("draft", Text, "")
+        has("filter", Filter, All)
     }
 
     derive {
-        let(shown, "the @items that match @filter: @All shows every item, @Open the @items not @done, @Finished the @items that are @done")
+        let("shown", "the @items that match @filter: @All shows every item, @Open the @items not @done, @Finished the @items that are @done")
     }
 
     screen {
         heading("Today")
-        field(draft, "New item")
-        button(add, "Add") {
+        field("draft", "New item")
+        button("add", "Add") {
             enabledWhen("@draft is not blank")
         }
-        select(filter, "Show")
-        list(shown, of = Item) {
-            checkbox(done)
-            text(title)
-            button(remove, "Delete")
+        select("filter", "Show")
+        list("shown", of = Item) {
+            checkbox("done")
+            text("title")
+            button("remove", "Delete")
         }
-        text(empty, "Nothing here") {
+        text("empty", "Nothing here") {
             visibleWhen("@shown is empty")
         }
-        text(remaining, "{number of @items not @done} left")
+        text("remaining", "{number of @items not @done} left")
     }
 
     on(click, add) {

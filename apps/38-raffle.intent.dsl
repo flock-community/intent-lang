@@ -1,4 +1,4 @@
-app(Raffle) {
+app("Raffle") {
     purpose("Enter the prize draw by name and see your ticket code; every entry is listed, oldest first.")
     language(2)
 
@@ -7,24 +7,24 @@ app(Raffle) {
     }
 
     state {
-        has(draft, Text, "")
-        has(entries, List(Entry), listOf())
-        has(message, Maybe(Text), nothing)  // what the last entry gave, or why it was refused
+        has("draft", Text, "")
+        has("entries", List(Entry), listOf())
+        has("message", Maybe(Text), nothing)  // what the last entry gave, or why it was refused
     }
 
     screen {
         heading("Prize draw")
-        field(draft, "Your name")
-        button(enter, "Enter the draw", as = primary) {
+        field("draft", "Your name")
+        button("enter", "Enter the draw", as = primary) {
             enabledWhen("@draft is not blank")
         }
-        text(message) {
+        text("message") {
             visibleWhen("there is a @message")
         }
-        list(entries, of = Entry, as = table) {
-            text(name)
-            text(code)
-            text(day, "{its @enteredOn as a date}")
+        list("entries", of = Entry, as = table) {
+            text("name")
+            text("code")
+            text("day", "{its @enteredOn as a date}")
         }
     }
 
@@ -32,7 +32,7 @@ app(Raffle) {
         step("call @raffle.listEntries")
     }
 
-    on(answer, raffle.listEntries) {
+    on(answer, of = raffle.listEntries) {
         if("its status is 200") {
             step("set @entries to its body")
         }
@@ -42,7 +42,7 @@ app(Raffle) {
         step("call @raffle.enter with @name = @draft")
     }
 
-    on(answer, raffle.enter) {
+    on(answer, of = raffle.enter) {
         if("its status is 201") {
             step("set @message to \"Your ticket code is {its body's @code}\"")
             step("clear @draft")

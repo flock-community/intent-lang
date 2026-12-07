@@ -1,4 +1,4 @@
-app(Reminders) {
+app("Reminders") {
     purpose("Two quick reminders and the list of reminders, earliest first, each at its moment in UTC.")
     language(2)
 
@@ -7,19 +7,19 @@ app(Reminders) {
     }
 
     state {
-        has(rows, List(Reminder), listOf())
-        has(problem, Text, "")
+        has("rows", List(Reminder), listOf())
+        has("problem", Text, "")
     }
 
     screen {
-        button(standup, "Standup at 06:30 UTC")
-        button(call, "Call Ann at 07:00 UTC")
-        text(problem)
-        list(rows, of = Reminder) {
-            text(text)
-            text(at)
+        button("standup", "Standup at 06:30 UTC")
+        button("call", "Call Ann at 07:00 UTC")
+        text("problem")
+        list("rows", of = Reminder) {
+            text("text")
+            text("at")
         }
-        text(earliest, is = "\"First: {the @at of the first of @rows, or \"nothing yet\"}\"")
+        text("earliest", is = "\"First: {the @at of the first of @rows, or \"nothing yet\"}\"")
     }
 
     on(start) {
@@ -34,7 +34,7 @@ app(Reminders) {
         step("call @reminders.remind with @text = 'Call Ann' and @at = 2026-09-24T07:00:00Z")
     }
 
-    on(answer, reminders.remind) {
+    on(answer, of = reminders.remind) {
         if("its status is 201") {
             step("clear @problem")
             step("call @reminders.due")
@@ -44,7 +44,7 @@ app(Reminders) {
         }
     }
 
-    on(answer, reminders.due) {
+    on(answer, of = reminders.due) {
         if("its status is 200") {
             step("set @rows to its body")
         }

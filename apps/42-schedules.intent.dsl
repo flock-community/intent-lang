@@ -1,4 +1,4 @@
-app(Schedules) {
+app("Schedules") {
     purpose("Plan two jobs, one daily and one weekly, and see every job with when it runs.")
     language(2)
 
@@ -7,15 +7,15 @@ app(Schedules) {
     }
 
     state {
-        has(rows, List(Schedule), listOf())
+        has("rows", List(Schedule), listOf())
     }
 
     screen {
-        button(daily, "Report every day at 09:00")
-        button(weekly, "Backup every Monday at 02:00")
-        list(rows, of = Schedule) {
-            text(job)
-            text(when, is = "\"{for a Daily trigger: \"daily, \" and its @at; for a Weekly trigger: \"every ' and its @day and ', ' and its @at}'")
+        button("daily", "Report every day at 09:00")
+        button("weekly", "Backup every Monday at 02:00")
+        list("rows", of = Schedule) {
+            text("job")
+            text("when", is = "\"{for a Daily trigger: \"daily, \" and its @at; for a Weekly trigger: \"every ' and its @day and ', ' and its @at}'")
         }
     }
 
@@ -31,13 +31,13 @@ app(Schedules) {
         step("call @plans.plan with @job = 'Backup' and @trigger = (a @Weekly with @day = @Mon and @at = '02:00')")
     }
 
-    on(answer, plans.plan) {
+    on(answer, of = plans.plan) {
         if("its status is 201") {
             step("call @plans.schedules")
         }
     }
 
-    on(answer, plans.schedules) {
+    on(answer, of = plans.schedules) {
         if("its status is 200") {
             step("set @rows to its body")
         }

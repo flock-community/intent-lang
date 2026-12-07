@@ -1,4 +1,4 @@
-app(RefNavigation) {
+app("RefNavigation") {
     purpose("A comment feed: each comment follows its reference to the ticket it is about, and still reads well when that ticket is removed.")
     language(2)
     design {
@@ -9,65 +9,65 @@ app(RefNavigation) {
         radius(large)
     }
 
-    choice(Status, Open, Closed)
+    choice("Status", Open, Closed)
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, Text)
-        has(status, Status)
+    record("Ticket") {
+        has("id", Int)
+        has("subject", Text)
+        has("status", Status)
     }
 
-    record(Comment) {
-        has(id, Int)
-        has(ticket, ref(Ticket))
-        has(body, Text)
+    record("Comment") {
+        has("id", Int)
+        has("ticket", ref(Ticket))
+        has("body", Text)
     }
 
     state {
-        has(tickets, List(Ticket)) {
+        has("tickets", List(Ticket)) {
             columns(id, subject, status)
             row(1, "Cannot log in", Open)
             row(2, "Wrong VAT on the invoice", Open)
         }
-        has(comments, List(Comment)) {
+        has("comments", List(Comment)) {
             columns(id, ticket, body)
             row(1, 1, "Looking into the reset flow.")
             row(2, 2, "Corrected and re-sent.")
             row(3, 1, "The reset link works again.")
         }
-        has(chosen, Maybe(ref(Ticket)), nothing)
+        has("chosen", Maybe(ref(Ticket)), nothing)
     }
 
     derive {
-        let(onOpen, "the @comments whose @ticket's @status is @Open")
+        let("onOpen", "the @comments whose @ticket's @status is @Open")
     }
 
     screen {
-        section(board, as = card) {
+        section("board", as = card) {
             heading("Tickets")
-            list(tickets, of = Ticket, as = table) {
-                text(subject)
-                text(status)
-                button(removeTicket, "Remove")
+            list("tickets", of = Ticket, as = table) {
+                text("subject")
+                text("status")
+                button("removeTicket", "Remove")
             }
         }
-        section(feed, as = card) {
+        section("feed", as = card) {
             heading("Comments")
-            text(openCount, "{the number of @onOpen} on open tickets")
-            list(comments, of = Comment, as = timeline) {
-                text(body)
-                text(about, is = "\"on {its @ticket's @subject, or \"a removed ticket\" when there is none}\"")
-                button(openTicket, "Open ticket") {
+            text("openCount", "{the number of @onOpen} on open tickets")
+            list("comments", of = Comment, as = timeline) {
+                text("body")
+                text("about", is = "\"on {its @ticket's @subject, or \"a removed ticket\" when there is none}\"")
+                button("openTicket", "Open ticket") {
                     enabledWhen("its @ticket exists")
                 }
-                button(closeTicket, "Close ticket") {
+                button("closeTicket", "Close ticket") {
                     enabledWhen("its @ticket exists")
                 }
             }
         }
-        section(detail, as = card) {
+        section("detail", as = card) {
             visibleWhen("there is a @chosen")
-            text(chosenSubject, is = "@chosen's @subject, or '(removed)' when there is none")
+            text("chosenSubject", is = "@chosen's @subject, or '(removed)' when there is none")
         }
     }
 

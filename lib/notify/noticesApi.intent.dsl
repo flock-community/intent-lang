@@ -1,22 +1,22 @@
-contract(notify.noticesApi) {
+contract("notify.noticesApi") {
     purpose("Notices and the actions the host offers with each. The service keeps the actions as they came: the host decides their shape.")
     language(2)
 
-    record(Notice) {
-        has(id, Int)
-        has(title, Text)
-        has(actions, Json)  // what the host offers with it; the host decides the shape
+    record("Notice") {
+        has("id", Int)
+        has("title", Text)
+        has("actions", Json)  // what the host offers with it; the host decides the shape
     }
 
-    event(noticeCreated, Notice)  // a notice was added, by anyone
+    event("noticeCreated", Notice)  // a notice was added, by anyone
 
-    endpoint(notify, POST, "/notices") {
-        body(title, Text)
-        body(actions, Json)
+    endpoint("notify", POST, "/notices") {
+        body("title", Text)
+        body("actions", Json)
         answers(201, Notice)
     }
 
-    endpoint(latest, GET, "/notices/latest") {
+    endpoint("latest", GET, "/notices/latest") {
         answers(200, Notice)
         answers(404, Problem)
     }

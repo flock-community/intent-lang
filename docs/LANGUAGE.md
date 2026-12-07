@@ -21,24 +21,24 @@ derivative that must be rebuildable at any moment and behave the same every time
 
 ## 2. Files and lexical rules
 
-A spec is a file `<name>.intent.dsl` (UTF‑8) that holds **one statement**: `app(Name) { … }`, or
+A spec is a file `<name>.intent.dsl` (UTF‑8) that holds **one statement**: `app("Name") { … }`, or
 `bundle`, `contract`, `layer` or `platform`, with everything else in its block. It is written in
 dsl-lang (the syntax of Kotlin calls, nothing more), and there is one syntax rule: **every statement
 is a keyword called with values, and a block if it has parts**.
 
 ```intent
-app(Counter) {
+app("Counter") {
     purpose("Count clicks.")
     language(2)
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(count)
-        button(add, "+1")
-        button(reset, "Reset") {
+        text("count")
+        button("add", "+1")
+        button("reset", "Reset") {
             enabledWhen("@count is above 0")
         }
     }
@@ -69,16 +69,25 @@ Seven rules hold for every keyword:
    block, indent 4 spaces per level.
 2. **A spec is one statement**: `app`, `bundle`, `contract`, `layer` or `platform`. `purpose("…")`,
    what the spec is for, comes first in its block, then `language(2)`; the rest follows in any order.
-3. **What you name is a bare name**: an element, a record, a field, a type, a choice's value
-   (`add`, `Ticket`, `std.list.Pager`, `pager.next`). A part that is not a name goes in backticks:
-   `` header.`x-api-key` ``, `` listTickets.`body[1]`.id ``.
+3. **What a statement declares is a name between quotes; what it refers to is a bare name.**
+   `button("add", "Add")` declares the element `add`, `record("Ticket")` a record,
+   `has("title", Text)` a field, `app("Todo")` the app: the name is the statement's first value.
+   Everything that points at something is bare: `click(add)`, `List(Ticket)`, `import(std.list)`,
+   and so are a choice's values and the words of the language (`Int`, `Open`, `POST`, `disabled`).
+   A part of a bare name that is not a name goes in backticks (`` header.`x-api-key` ``); an item
+   of a list is written with its index (`listTickets.body[1].id`).
+   **An element has one name in the whole file**, and a step or a handler refers to it by that
+   name: an editor goes from `click(add)` to `button("add", …)` and back, and renames both. An
+   element that another file declares is named by a text in `part =`: one of a component behind a
+   `use` (`click(pager, part = "next")`, `type("Late", into = ask, part = "reason")`), or one of
+   the app this spec extends (`click(part = "export")`).
 4. **What you say is a string**: a label, a purpose, a path, a template, and every sentence (in
    `step`, `if`, `visibleWhen`, `let`, `rule`, …). Inside a sentence, a text stands between single
    quotes: `step("set @toast to 'Reply sent'")`. An apostrophe inside a word (`that ticket's @id`)
    is not a quote.
 5. **The first values say what and which; an option has a name**: `type("Milk", into = draft)`,
-   `see(title, "Milk", row = 1)`, `list(shown, of = Item)`, `section(sidebar, as = sidebar)`,
-   `text(total, is = "the sum of @amount over @lines")`.
+   `see(title, "Milk", row = 1)`, `list("shown", of = Item)`, `section("sidebar", as = sidebar)`,
+   `text("total", is = "the sum of @amount over @lines")`.
 6. **Types and values are written as calls**, never with their own punctuation:
 
    | | Written |
@@ -99,7 +108,7 @@ Seven rules hold for every keyword:
 
    ```intent-excerpt
    state {
-       has(tickets, List(Ticket)) {
+       has("tickets", List(Ticket)) {
            columns(id, subject, status)
            row(1, "Cannot log in", Open)
            row(2, "Invoice missing", Solved)
@@ -121,7 +130,7 @@ The rest of this section is what stands inside those statements.
   }
   ```
 
-  Declarations and fixed places need no `@`: `button(add, "Add")`, `on(click, add)`, `click(add)`,
+  Declarations and fixed places need no `@`: `button("add", "Add")`, `on(click, add)`, `click(add)`,
   `see(count, 2)`, bindings (`set(items, sorted)`), options (`into = draft`). In a template string, a
   hole holds a lone name (`"Page {page} of {pageCount}"`) or a phrase with references
   (`"{number of @items not @done} left"`).
@@ -187,7 +196,7 @@ The rest of this section is what stands inside those statements.
   it).
 
   A derived value has the type its form gives (`the number of …` is an Int, `the @tickets whose …` a
-  list of tickets, `the ticket whose …` a ticket or nothing) or the one it declares (`let(total,
+  list of tickets, `the ticket whose …` a ticket or nothing) or the one it declares (`let("total",
   Decimal, "…")`, checked against its form); when neither is known and it is used where its type
   matters, the checker hints (`UNTYPED`) to declare it. A reference followed by more words that compute
   (`@count plus 1`, `@draft, trimmed`) is left alone: this check never guesses — except about
@@ -243,25 +252,25 @@ The rest of this section is what stands inside those statements.
 After `purpose` and `language`, the block of an app holds these statements, in any order:
 
 ```
-app(Name) { … }                 // the spec: all that follows stands in its block
+app("Name") { … }                 // the spec: all that follows stands in its block
 purpose("What it is for.")      // first in the block
 language(2)                     // then the language
-bundle(std.name) { … }          // a library file instead of an app (§4d)
+bundle("std.name") { … }          // a library file instead of an app (§4d)
 import(std.list)                // reuse a bundle (§4d)
 extends(support.helpdesk)       // refine a published app (§4e): override, add to, drop
-record(Name) { … }              // a data shape: `has(field, Type)` or `has(field, Type, default)` lines (`record(Ping)`: none; its value is `recordOf()`)
-choice(Name, A, B("Bee"), C)    // a closed set of values (one or more); an optional "label" is what users see
-choice(Level, Info(wire = "info"), Urgent(wire = "urgent"))   // a wire name: how the value is written in JSON (§4h)
-union(Trigger, Daily(wire = "daily"), Weekly(wire = "weekly"))   // one of these records, told apart by `kind` (or `by = type`)
-refined(Email, Text, matching = "…")   // a refined type: a base type with one precise rule (§3a)
+record("Name") { … }              // a data shape: `has("field", Type)` or `has("field", Type, default)` lines (`record("Ping")`: none; its value is `recordOf()`)
+choice("Name", A, B("Bee"), C)    // a closed set of values (one or more); an optional "label" is what users see
+choice("Level", Info(wire = "info"), Urgent(wire = "urgent"))   // a wire name: how the value is written in JSON (§4h)
+union("Trigger", Daily(wire = "daily"), Weekly(wire = "weekly"))   // one of these records, told apart by `kind` (or `by = type`)
+refined("Email", Text, matching = "…")   // a refined type: a base type with one precise rule (§3a)
 design { … }                    // optional: how the app looks (§4c)
-component(Name, "look")         // optional: a reusable look for sections/elements (§4c)
-state { … }                     // what the app remembers: `has(field, Type, default)` or `stored(field, Type, default)` lines
+component("Name", "look")         // optional: a reusable look for sections/elements (§4c)
+state { … }                     // what the app remembers: `has("field", Type, default)` or `stored("field", Type, default)` lines
 clock(1s)                       // optional: the app receives a tick every interval
-derive { … }                    // named values computed from state: `let(name, "sentence")`, or `let(name, Type, "sentence")` (its type, checked)
+derive { … }                    // named values computed from state: `let("name", "sentence")`, or `let("name", Type, "sentence")` (its type, checked)
 screen { … }                    // what the user sees, top to bottom (§4)
-screen(name, "/path") { … }     // or several screens, each with its address (§4a)
-behind(auth, std.http.apiKey) { … }   // an api runs behind a layer (§4j), its params bound in the block
+screen("name", "/path") { … }     // or several screens, each with its address (§4a)
+behind("auth", std.http.apiKey) { … }   // an api runs behind a layer (§4j), its params bound in the block
 on(verb, element) { … }         // what happens (§5): `step("sentence")` lines
 rules { … }                     // guidance in words: `rule("sentence")` lines; `rules(by = ai) { … }` for rules an LLM wrote
 always { … }                    // what must always hold, checked after every step: `see(…)` steps (the screen) and `rule("sentence")` lines (the data, also before and after a step)
@@ -272,7 +281,7 @@ Types: `Text`, `Int`, `Decimal`, `Bool`, `Date`, `DateTime`, `Instant`, `List(T)
 record name, a choice name, and `ref(X)` — a field holding record `X`'s key (see the next
 paragraph). `Maybe(T)` is a value that may be absent, and works like Kotlin's `T?`: nothing
 is what other languages call null or none. Say so instead of using a stand-in such as `0` or `""`
-(`has(selected, Maybe(Int), nothing)`, then `visibleWhen("there is a @selected")` and `step("set
+(`has("selected", Maybe(Int), nothing)`, then `visibleWhen("there is a @selected")` and `step("set
 @selected to nothing")`). A `Maybe(T)` is not a `T`: wherever a sentence needs a `T`, it says what
 happens when there is none (the rules are in §2). On the wire nothing is `null` (§9.18).
 `Maybe` holds what stands in its parentheses: `List(Maybe(Text))` is a list of texts that may each
@@ -287,8 +296,8 @@ that one form (`2026-09-24T09:00:00+02:00` is `2026-09-24T07:00:00Z`; a fraction
 dropped), so instants compare and sort as they are written; one without a zone is refused. An
 `Instant` is not a `DateTime`: there is no conversion between them yet (it needs a time zone), and
 `@now` is a `DateTime`. A spec's own record, choice or type named `Instant` keeps its meaning.
-A **union** is a value that is one of several records: `union(Trigger, Daily, Weekly)`, with a
-`record(Daily)` that has `at` (a `Clock`) and a `record(Weekly)` that has `day` (a `Day`) and `at`.
+A **union** is a value that is one of several records: `union("Trigger", Daily, Weekly)`, with a
+`record("Daily")` that has `at` (a `Clock`) and a `record("Weekly")` that has `day` (a `Day`) and `at`.
 On the wire it is the
 record's JSON with a tag field, `kind` unless the union says `by = <field>`, whose value is the
 variant's name, or its wire name when the union gives them (`Daily(wire = "daily"), Weekly(wire =
@@ -300,14 +309,14 @@ example: `call(plan, trigger = recordOf(kind = "weekly", day = "mon", at = "02:0
 `see(plan.body.trigger.kind, "Weekly")`. A variant is a record of its own; it has no field named like the
 tag, and a union of unions is not in the language yet (`NOT_YET`).
 `Map(T)` holds values by text keys that are not known ahead (a theme's colour per role name:
-`has(colors, Map(Color), recordOf())`); on the wire it is a JSON object. Say what a sentence does
+`has("colors", Map(Color), recordOf())`); on the wire it is a JSON object. Say what a sentence does
 with it in words (`the colour for 'primary' in @colors, or 'none'`, `set the colour for @role in
 @colors to @color`, `the number of keys in @colors`); in an example, `see(theme.body.primary,
 "#334466")` reads a key and `see(theme.body, recordOf())` an empty map. A screen shows what is read
 from a map, not the map itself.
 `Json` is a value whose shape the spec does not own: whatever JSON another system sends or
 expects there (a notification's `actions`, which the host decides; a chat's `answer`; an
-action's `payload`, whose shape belongs to another contract). An app holds it (`has(answer,
+action's `payload`, whose shape belongs to another contract). An app holds it (`has("answer",
 Maybe(Json), nothing)`, a record's field, a param, a payload), passes it on (`set`, `add … to`,
 `call … with`, `publish … with`, `answer … with`) and compares it (`@a is @b`: the same JSON);
 it never reads into it: `@answer's @text`, a template hole, `sorted by` it and a sentence about
@@ -325,21 +334,21 @@ Literals of the time types: `date("2026-09-24")` (a Date) and `date("2026-09-24 
 DateTime `"2026-09-24T09:00"`; an example compares them as written in the spec
 (`see(deposit.body.expiresAt, date("2026-09-27 09:00"))`).
 
-**A reference is declared, not left in a comment.** `has(ticket, ref(Ticket))` says the field holds a
-`Ticket`'s key. A record's key is the field declared with `key` (`key(code, Text)`), or else its field named
+**A reference is declared, not left in a comment.** `has("ticket", ref(Ticket))` says the field holds a
+`Ticket`'s key. A record's key is the field declared with `key` (`key("code", Text)`), or else its field named
 `id`; the order of the fields never matters. A key is an `Int` or a `Text` (or a refined type of
 one) and is always there. The checker resolves and types the reference, so a seeded row must hold a
 key of the right type, and a record with no key cannot be referenced (`NO_KEY`).
 
 ```intent-excerpt
-record(Ticket) {
-    has(id, Int)                // the key: the field named `id`
-    has(subject, Text)
+record("Ticket") {
+    has("id", Int)                // the key: the field named `id`
+    has("subject", Text)
 }
 
-record(Comment) {
-    has(ticket, ref(Ticket))    // holds a Ticket's id
-    has(body, Text)
+record("Comment") {
+    has("ticket", ref(Ticket))    // holds a Ticket's id
+    has("body", Text)
 }
 ```
 
@@ -348,7 +357,7 @@ gives nothing, as for a row that is gone).
 
 The field holds the key, not the row. **Following it** reads the row it points at, in the record's
 **home list**: the one state field of type `List(Ticket)` (not a derived value, not a component's).
-When the app has none or several, the field names it — `has(ticket, ref(Ticket, in = tickets))` — else
+When the app has none or several, the field names it — `has("ticket", ref(Ticket, in = tickets))` — else
 following it is an error (`HOME`); holding and comparing the key needs no home. The home's key is
 unique: the checker checks the seeded rows (`DUPLICATE`), the harness every step.
 
@@ -386,8 +395,8 @@ field starts from its default each time the app starts. Mark what the user would
 
 ```intent-excerpt
 state {
-    stored(habits, List(Habit), listOf())
-    has(draft, Text, "")
+    stored("habits", List(Habit), listOf())
+    has("draft", Text, "")
 }
 ```
 
@@ -407,7 +416,7 @@ fields take the record's defaults:
 
 ```intent-excerpt
 state {
-    has(products, List(Product)) {
+    has("products", List(Product)) {
         columns(name, price, stock)
         row("Apple", 0.40, 10)
         row("Bread", 2.35, 3)
@@ -426,25 +435,25 @@ created, shown and removed only through their row, and gone when it is removed. 
 their own or are shared (a ticket's comments, a book's author) are a list of their own with a `ref`
 back. An inner record's key is unique **within its row** (two orders may both have line 1): a row
 inside a row is named by the path of keys, its row's and its own. The inner record may hold a list
-of plain values (`has(tags, List(Text))`) but not a list of records again (a third level is
+of plain values (`has("tags", List(Text))`) but not a list of records again (a third level is
 `NOT_YET`), and a record never holds a list of its own kind (a tree).
 
 ```intent-excerpt
-record(Item) {
-    has(id, Int)
-    has(label, Text)
-    has(done, Bool, false)
+record("Item") {
+    has("id", Int)
+    has("label", Text)
+    has("done", Bool, false)
 }
 
-record(Task) {
-    has(id, Int)
-    has(title, Text)
-    has(items, List(Item), listOf())
-    has(newItem, Text, "")      // what is typed into this task's "New item" field
+record("Task") {
+    has("id", Int)
+    has("title", Text)
+    has("items", List(Item), listOf())
+    has("newItem", Text, "")      // what is typed into this task's "New item" field
 }
 
 state {
-    stored(tasks, List(Task)) {
+    stored("tasks", List(Task)) {
         columns(id, title, items)
         row(1, "Groceries", listOf(recordOf(id = 1, label = "Milk"), recordOf(id = 2, label = "Eggs", done = true)))
         row(2, "Taxes", listOf())
@@ -464,14 +473,14 @@ A refined type is a base type with one precise rule. It is defined once, and eve
 it the same way:
 
 ```intent-excerpt
-refined(Email, Text, matching = "[^@\s]+@[^@\s]+\.[^@\s]+")    // the whole text must match
-refined(Age, Int, min = 0, max = 150)                           // inclusive
-refined(Price, Decimal, min = 0)
-refined(Title, Text, minLength = 1, maxLength = 80)             // characters; also `maxLength = 80` or `minLength = 1` alone
-refined(PickupCode, Text, count = 6, alphabet = "digits")       // a code: exactly 6 characters of an alphabet
+refined("Email", Text, matching = "[^@\s]+@[^@\s]+\.[^@\s]+")    // the whole text must match
+refined("Age", Int, min = 0, max = 150)                           // inclusive
+refined("Price", Decimal, min = 0)
+refined("Title", Text, minLength = 1, maxLength = 80)             // characters; also `maxLength = 80` or `minLength = 1` alone
+refined("PickupCode", Text, count = 6, alphabet = "digits")       // a code: exactly 6 characters of an alphabet
 ```
 
-- Use it like any type: `has(mail, Email)`, `body(email, Email)`, `List(Email)`.
+- Use it like any type: `has("mail", Email)`, `body("email", Email)`, `List(Email)`.
 - A pattern is read as it is written (`\d` is a digit, `\s` a space); only `\"` stands for a quote.
 - A text's length counts characters (an emoji is one), the same on every target.
 - In sentences, "is a valid Email" means exactly the rule. The harness generates the check for
@@ -511,10 +520,10 @@ next to the check. Literals (seed data, defaults, examples) are written in the n
 A spec reads the clock with `@today` (a Date) and `@now` (a DateTime), in any sentence:
 
 ```intent-excerpt
-button(done, "Done today") {
+button("done", "Done today") {
     enabledWhen("this habit has no @Done on @today")
 }
-text(date, "{the weekday of @today} {@today as a date}")
+text("date", "{the weekday of @today} {@today as a date}")
 ```
 
 - Dates and moments compare and sort as you would expect ("before", "after", "the latest").
@@ -549,9 +558,9 @@ like it reads the clock, and never stores it:
 sizes(Compact, Standard)
 
 screen {
-    list(notes, of = Note) {
+    list("notes", of = Note) {
         visibleWhen("@size is @Standard")
-        text(body)
+        text("body")
     }
 }
 ```
@@ -572,8 +581,8 @@ A random value is drawn from a **type that lists its values**: a choice, a refin
 every draw is uniform over it:
 
 ```intent-excerpt
-refined(Die, Int, min = 1, max = 6)
-refined(PickupCode, Text, count = 6, alphabet = "digits")
+refined("Die", Int, min = 1, max = 6)
+refined("PickupCode", Text, count = 6, alphabet = "digits")
 
 on(click, roll) {
     step("set @first to a random @Die")
@@ -596,7 +605,7 @@ on(click, deal) {
 - **Each draw is one value.** A draw in a step gives a new value each time the step runs (each row,
   in a `forEach`). To use a value twice, keep it and refer to it: `add an @ApiKey … with @secret =
   a random @Token`, then `answer("201 with … the new api key's @secret")`. A derived value that draws
-  (an api's `let(freeCode, "a random @PickupCode not among the @code of @waiting")`) is drawn once per
+  (an api's `let("freeCode", "a random @PickupCode not among the @code of @waiting")`) is drawn once per
   event (a request, a click, a tick, a run of recurring work) and keeps that value for the whole
   event: every sentence that reads it in that event gets the same value, also after what it
   excludes has changed. The next event draws again.
@@ -607,10 +616,10 @@ on(click, deal) {
   profile(api)
 
   derive {
-      let(freeCode, "a random @PickupCode not among the @code of @waiting")
+      let("freeCode", "a random @PickupCode not among the @code of @waiting")
   }
 
-  endpoint(deposit) {
+  endpoint("deposit") {
       if("there is no @freeCode") {
           answer("409 'No pickup code is free'")
       }
@@ -637,16 +646,16 @@ on(click, deal) {
 | Element | Form | Shows | User can |
 |---|---|---|---|
 | `heading` | `heading("Static text")` | fixed text | — |
-| `text` | `text(name)`, `text(name, "template")` or `text(name, is = "sentence")` | a text value | — |
-| `field` | `field(name, "Label")` | an editable text box | type |
-| `button` | `button(name, "Label")` or `button(name, is = "sentence")` | a button | click |
-| `checkbox` | `checkbox(name)` or `checkbox(name, "Label")` | a tick box | toggle |
-| `select` | `select(name)` or `select(name, "Label")` | one value of a choice | choose |
-| `select … from` | `select(name, from = list.field)` or `select(name, "Label", from = list.field)` | one of the texts `field` of the items in `list`, or none | choose |
-| `list` | `list(name, of = Type)` or `list(name, of = Type, is = "sentence")` | rows; children are the row's elements | act on a row |
-| `section` | `section(name)` or `section(name, "Title")` | a group; children are elements | — |
-| `progress` | `progress(name)`, `progress(name, "Label")`, with `is = "sentence"` or without | a value 0–100 as a bar | — |
-| `use` | `use(name, Component)` + `set(…)` bindings in its block | a behaviour component (§4d) | what it offers |
+| `text` | `text("name")`, `text("name", "template")` or `text("name", is = "sentence")` | a text value | — |
+| `field` | `field("name", "Label")` | an editable text box | type |
+| `button` | `button("name", "Label")` or `button("name", is = "sentence")` | a button | click |
+| `checkbox` | `checkbox("name")` or `checkbox("name", "Label")` | a tick box | toggle |
+| `select` | `select("name")` or `select("name", "Label")` | one value of a choice | choose |
+| `select … from` | `select("name", from = list.field)` or `select("name", "Label", from = list.field)` | one of the texts `field` of the items in `list`, or none | choose |
+| `list` | `list("name", of = Type)` or `list("name", of = Type, is = "sentence")` | rows; children are the row's elements | act on a row |
+| `section` | `section("name")` or `section("name", "Title")` | a group; children are elements | — |
+| `progress` | `progress("name")`, `progress("name", "Label")`, with `is = "sentence"` or without | a value 0–100 as a bar | — |
+| `use` | `use("name", Component)` + `set(…)` bindings in its block | a behaviour component (§4d) | what it offers |
 
 Modifiers, in the element's block:
 
@@ -663,32 +672,32 @@ Any element can take `as = <presentation>`: a built-in presentation (below) or a
 
 Binding (checked by the compiler):
 
-- `text(x)` alone shows state `x`, derived value `x`, or — inside a list — the row
-  item's field `x`. Otherwise it shows a template string (`text(x, "{count} left")`)
-  or a sentence (`text(x, is = "…")`).
+- `text("x")` alone shows state `x`, derived value `x`, or — inside a list — the row
+  item's field `x`. Otherwise it shows a template string (`text("x", "{count} left")`)
+  or a sentence (`text("x", is = "…")`).
 - Inside a template hole `{…}`: a declared name (`{count}`, `{toast.message}`), a field of
   the row's item inside a list (`{title}`), a name with a display format (`{total as money}`),
   or a short phrase over declared names (`{the number of attendees}`, `{14 days after @today}`). Keep
   holes short: name longer computations in `derive`. Display formats: `as money` (two
   decimals), `as decimal` (up to 8 decimals), `as clock` (m:ss), `as percent` (a whole number
   and `%`). A hole that can be empty (nothing chosen yet) needs an explicit text for that case.
-- `field(x, …)` edits state `x`, which must be `Text`. Typing replaces `x` with the typed text.
-- `select(x)` edits state `x`, which must be a choice; its options are the choice values in
+- `field("x", …)` edits state `x`, which must be `Text`. Typing replaces `x` with the typed text.
+- `select("x")` edits state `x`, which must be a choice; its options are the choice values in
   declared order.
-- `select(x, from = items.name)` edits state `x`, a `Maybe(Text)` (`has(x, Maybe(Text),
+- `select("x", from = items.name)` edits state `x`, a `Maybe(Text)` (`has("x", Maybe(Text),
   nothing)`): nothing while none is chosen. Its options are the `name` of every item of `items`, in
   list order; choosing sets `x` to that text. A select that always has a choice may edit a `Text`
   with a default of its own.
-- `checkbox(x)` edits state `x` (a `Bool`), or inside a list the row item's `Bool` field
+- `checkbox("x")` edits state `x` (a `Bool`), or inside a list the row item's `Bool` field
   `x`. Toggling flips it.
-- `list(x, of = …)` without `is =` shows state or derived value `x`, which must be a list.
-- `list(x, of = Record) { … }` shows the rows of that record (the row's elements are declared inside
-  the block). `list(x, of = Text)` (or Int, Decimal, Bool, Date, DateTime) shows each value as a row:
+- `list("x", of = …)` without `is =` shows state or derived value `x`, which must be a list.
+- `list("x", of = Record) { … }` shows the rows of that record (the row's elements are declared inside
+  the block). `list("x", of = Text)` (or Int, Decimal, Bool, Date, DateTime) shows each value as a row:
   it has no row elements, so `see(x, rows = N)` is how an example checks it.
-- **A list inside a row.** Inside a list row, `list(x, of = R)` without `is =` shows the row item's
-  field `x`, which must be a `List(R)` (as `text(x)` shows the row's field `x`; `BAD_BINDING` without
+- **A list inside a row.** Inside a list row, `list("x", of = R)` without `is =` shows the row item's
+  field `x`, which must be a `List(R)` (as `text("x")` shows the row's field `x`; `BAD_BINDING` without
   it, `TYPE` for a list of another record). With `is = "…"` it shows that value, computed per row
-  (`list(open, of = Item, is = "its @items whose @done is false")`). Its block holds the inner row's
+  (`list("open", of = Item, is = "its @items whose @done is false")`). Its block holds the inner row's
   elements; they act on that inner row ("that item"), in that outer row ("that task"), and read
   the outer row by that name (`visibleWhen("that task's @done is false")`), the inner one as "its". Rows go two
   levels deep: a list inside a row of an inner list is `NOT_YET`. Without `as =`, the inner list is a
@@ -696,35 +705,35 @@ Binding (checked by the compiler):
   (a `table` inside a `table` is `NOT_YET`).
 
   ```intent-excerpt
-  list(tasks, of = Task, as = cards) {
-      text(title)
-      list(items, of = Item) {
-          checkbox(done)
-          text(label)
-          button(removeItem, "Remove", as = icon)
+  list("tasks", of = Task, as = cards) {
+      text("title")
+      list("items", of = Item) {
+          checkbox("done")
+          text("label")
+          button("removeItem", "Remove", as = icon)
       }
-      field(newItem, "New item")
-      button(addItem, "Add")
-      text(left, "{the number of its @items whose @done is false} left")
+      field("newItem", "New item")
+      button("addItem", "Add")
+      text("left", "{the number of its @items whose @done is false} left")
   }
   ```
-- Element names are unique within a screen, and two screens may reuse one (`back` on both, §4a):
-  the handler (`on(click, back)`) belongs to the name, so both screens share its behaviour. Inside a
-  list, row elements have their own scope. A row and the rows of a list inside it share one scope,
-  so `on(click, removeItem)` names one element (a name in both is `DUPLICATE`). Sections do not create
-  a scope.
-- `select(x, from = items.name)` inside an inner row may also take its options from a list field of
+- An element's name is its own in the whole file: no other element of its kind has it, on any
+  screen, in any list or in a component of the same file (`DUPLICATE`), and nothing a step or a
+  handler could mean as well (`UNKNOWN_NAME`: two elements have that name). Two lists that show
+  the same field give each text a name and say what it shows:
+  `text("cartName", is = "@name")`. Sections do not create a scope.
+- `select("x", from = items.name)` inside an inner row may also take its options from a list field of
   the row around it (`items` is state, a derived value, or a field of the outer row).
 - A section title and a field label are fixed text. To show a changing title, use
-  `text(x, is = "…", as = title)` as the section's first element.
-- `select(x, from = items.name)` shows no option as chosen while `x` is nothing (an empty
+  `text("x", is = "…", as = title)` as the section's first element.
+- `select("x", from = items.name)` shows no option as chosen while `x` is nothing (an empty
   placeholder, never one of the options), or holds a text that is not among them. To un-pick, a
   handler clears it (`clear @x`, or `set @x to nothing`).
-- A relation between records is a `ref` field (`has(ticket, ref(Ticket))`, §3): it holds the related
+- A relation between records is a `ref` field (`has("ticket", ref(Ticket))`, §3): it holds the related
   record's key, and a sentence that needs the row follows the reference (`@comment's @ticket's
   @subject`, §3).
 - A filter with an "all" option is its own choice, with its own value names:
-  `choice(CategoryFilter, AnyCategory("All"), OnlyBrakes("Brakes"), …)`. Value names are unique
+  `choice("CategoryFilter", AnyCategory("All"), OnlyBrakes("Brakes"), …)`. Value names are unique
   across the app.
 
 `as = <presentation>` is the element's last value. When the line is long (a long
@@ -732,7 +741,7 @@ Binding (checked by the compiler):
 
 ```intent-excerpt
 text(
-    places,
+    "places",
     is = "'Full' when its signups reach its capacity, otherwise '{n} places left'",
     as = badge
 )
@@ -744,17 +753,17 @@ An app with more than one page gives each screen a name and an address; a part o
 can be a param, declared like an endpoint's:
 
 ```intent-excerpt
-screen(list, "/") {
-    list(tickets, of = Ticket) {
-        text(subject)
-        button(open, "Open")
+screen("list", "/") {
+    list("tickets", of = Ticket) {
+        text("subject")
+        button("open", "Open")
     }
 }
 
-screen(ticket, "/tickets/{ticketId}") {
-    path(ticketId, Int)
-    text(title, is = "the @subject of the ticket whose @id is @ticketId, or 'No such ticket' when there is none")
-    button(back, "Back")
+screen("ticket", "/tickets/{ticketId}") {
+    path("ticketId", Int)
+    text("title", is = "the @subject of the ticket whose @id is @ticketId, or 'No such ticket' when there is none")
+    button("back", "Back")
 }
 
 on(click, open) {
@@ -765,20 +774,20 @@ on(click, back) {
     step("go back")
 }
 
-on(open, ticket) {
+on(open, of = ticket) {
     step("increase @visits by 1")
 }
 ```
 
-- `path(x, T)` is the value in the address, `@x` while that screen is shown: an `Int`, a `Text`, a
-  `Date` or a `DateTime` (`screen(day, "/day/{day}")` with `path(day, Date)`).
+- `path("x", T)` is the value in the address, `@x` while that screen is shown: an `Int`, a `Text`, a
+  `Date` or a `DateTime` (`screen("day", "/day/{day}")` with `path("day", Date)`).
 - `go to @screen with @x = …` shows another screen (a new entry in the history); `go back` is the
   back button. Every path param of the screen gone to is given.
-- `on(open, <screen>)` runs every time that screen is shown: by a link, by its address, or going
+- `on(open, of = <screen>)` runs every time that screen is shown: by a link, by its address, or going
   back. It is where a screen loads what it shows. `on(start)` runs once, before the first.
 - State belongs to the app, not to a screen: every screen reads and changes the same state.
-- Element names are unique within a screen; two screens may reuse one (`back` on both), and the
-  one `on(click, back)` handler serves both. In an example, `see`/`click` name the element on the
+- An element's name is its own on every screen: a second screen's back button has a name of its
+  own (`aboutBack`) and its own handler. In an example, `see`/`click` name an element of the
   screen the example is on (the checker follows `open`, `goBack` and a button's `go to`).
 - The harness keeps where the app is. In the browser that is the address after `#`
   (`index.html#/tickets/3`), with the history and the back button. An address that fits no
@@ -796,11 +805,11 @@ checker. A **platform** declares such functions; the Intent installation impleme
 reviewed code, never the compiler, so every build calls the same code:
 
 ```intent
-platform(std.crypto) {
+platform("std.crypto") {
     purpose("Hashes that need exact, reviewed code.")
     language(2)
 
-    function(sha256, Text, text = Text)    // 64 lower-case hex digits
+    function("sha256", Text, text = Text)    // 64 lower-case hex digits
 
     example("the standard's test vectors") {
         call(sha256, text = "abc")
@@ -833,17 +842,17 @@ design {
     density(comfortable)     // compact | comfortable | spacious
 }
 
-component(StatCard, "A small uppercase muted label above a large number.", as = card)
+component("StatCard", "A small uppercase muted label above a large number.", as = card)
 
 screen {
-    section(openStat, as = StatCard) {
-        text(openLabel, "Open")
-        text(openValue, is = "the number of @Open @tickets")
+    section("openStat", as = StatCard) {
+        text("openLabel", "Open")
+        text("openValue", is = "the number of @Open @tickets")
     }
 }
 ```
 
-A component can start from a built-in presentation (`component(StatCard, "…", as = card)`). Its
+A component can start from a built-in presentation (`component("StatCard", "…", as = card)`). Its
 look sentence then only describes how it differs from that presentation. Every element
 shown `as = StatCard` must be able to take that presentation.
 
@@ -903,7 +912,7 @@ theme decides what `danger` looks like). With conditions, `view` fills a field b
 `see(level, tone = danger)` (or `tone = none`).
 
 ```intent-excerpt
-text(level, "{left} left", as = badge) {
+text("level", "{left} left", as = badge) {
     tone(danger, when = "@left is 0")
     tone(warning, when = "@left is below 5")
     tone(success)
@@ -917,7 +926,7 @@ styled build reads.
 ## 4d. Reuse: bundles, imports and behaviour components
 
 A **bundle** is a library file under the project's `lib/`: `lib/std/list.intent.dsl` is the
-statement `bundle(std.list) { … }`. It holds records, choices, components and a `design`. State,
+statement `bundle("std.list") { … }`. It holds records, choices, components and a `design`. State,
 screens and behaviour live inside its components. A bundle is proven by its demo app, next to it
 (`lib/std/list.demo.intent.dsl`).
 
@@ -932,7 +941,7 @@ choice also renames the references to it inside that bundle, so two bundles that
 `Ticket` can be used side by side (`import(support.tickets.Ticket, as = Issue)`).
 
 **Import what you use.** A name used in a file (in a sentence, `@Solved`, or as a type,
-`has(mine, List(Ticket), listOf())`) must be declared in that file or in a spec the file names itself: `import`,
+`has("mine", List(Ticket), listOf())`) must be declared in that file or in a spec the file names itself: `import`,
 `uses`, `implements`, `extends`. A name that only arrives through another spec (a contract's own
 import, say) is an `IMPORT` error that names the spec to import. So a reader can always find
 where a name comes from without leaving the file. A bundle's
@@ -942,19 +951,19 @@ where a name comes from without leaving the file. A bundle's
 events, rules and `always` checks:
 
 ```intent-excerpt
-component(Pager, "The page info on the left; previous and next on the right.", as = footer) {
-    param(items, doc = "the list to show one page at a time")  // required
-    param(size, default = 5)                                   // with a default
+component("Pager", "The page info on the left; previous and next on the right.", as = footer) {
+    param("items", doc = "the list to show one page at a time")  // required
+    param("size", default = 5)                                   // with a default
     state {
-        has(page, Int, 1)
+        has("page", Int, 1)
     }
     derive {
-        let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
-        let(visible, "the @items on page @page, @size per page")
+        let("pageCount", "the number of @items divided by @size, rounded up, but at least 1")
+        let("visible", "the @items on page @page, @size per page")
     }
     screen {
-        text(pageInfo, "Page {page} of {pageCount}")
-        button(next, "Next", as = secondary) {
+        text("pageInfo", "Page {page} of {pageCount}")
+        button("next", "Next", as = secondary) {
             enabledWhen("@page is below @pageCount")
         }
     }
@@ -970,25 +979,25 @@ every use gets its own copy. The checker warns (`UNSCOPED`) when you don't.
 **A component's own examples.** A component proves itself with `example` blocks inside it,
 written with its own names (`click(next)`), and an `examplesWith { … }` block that says what they
 run with: the `use`'s bindings (`set(highest, 2)`) and slot fills (`fill(body) { … }`), and any state
-or records the examples need (`has(samples, List(Sample)) { columns(…) row(…) }`, a statement per
+or records the examples need (`has("samples", List(Sample)) { columns(…) row(…) }`, a statement per
 line). Each component with examples runs in a host app of its own:
 the bundle's declarations, that state, one `use` of the component, and its examples (`click(next)`
-becomes `click(pager.next)`), checked with the bundle and built and verified like any app
+becomes `click(pager, part = "next")`), checked with the bundle and built and verified like any app
 (`intent build lib/ui/controls.intent.dsl`). They are part of the bundle's version: a changed one is a
 major version. A demo app still proves how components work together.
 
 ```intent-excerpt
-component(Stepper) {
-    param(highest, Int, default = 10)
+component("Stepper") {
+    param("highest", Int, default = 10)
     state {
-        has(value, Int, 0)
+        has("value", Int, 0)
     }
     screen {
-        button(down, "−", as = icon) {
+        button("down", "−", as = icon) {
             enabledWhen("@value is above 0")
         }
-        text(shown, "{value}", as = stat)
-        button(up, "+", as = icon) {
+        text("shown", "{value}", as = stat)
+        button("up", "+", as = icon) {
             enabledWhen("@value is below @highest")
         }
     }
@@ -1014,10 +1023,10 @@ An app places a component with `use`, and binds its params with `set` in its blo
 
 ```intent-excerpt
 screen {
-    list(shown, of = Ticket, is = "@pager.visible", as = table) {
-        text(subject)
+    list("shown", of = Ticket, is = "@pager.visible", as = table) {
+        text("subject")
     }
-    use(pager, Pager) {
+    use("pager", Pager) {
         set(items, sorted)
         set(size, 5)
     }
@@ -1028,20 +1037,22 @@ on(type, search) {
 }
 
 example("paging") {
-    click(pager.next)
+    click(pager, part = "next")
     see(pager.pageInfo, "Page 2 of 2")
 }
 ```
 
 Everything in the component is then called `<use name>.<name>`: `pager.next`, `pager.page`,
 `pager.visible`. The app can read and set these names in its own sentences, handlers and
-examples (`step("set @toast.message to 'Saved'")`). A binding value (`set(items, sorted)`) is a
+examples (`step("set @toast.message to 'Saved'")`, `see(pager.pageInfo, "Page 2 of 2")`). A step
+or a handler that acts on one of the component's elements names the `use` and, in `part =`, the
+element (`click(pager, part = "next")`): the component declares it, not this file. A binding value (`set(items, sorted)`) is a
 name or a literal, without `@`.
 
 A `use` can also take `visibleWhen("…")` and `look("…")`, like any element:
 
 ```intent-excerpt
-use(pager, Pager) {
+use("pager", Pager) {
     set(items, sorted)
     visibleWhen("@sorted is not empty")
 }
@@ -1050,46 +1061,46 @@ use(pager, Pager) {
 The look of a bundle component's elements belongs to the bundle; an app cannot restyle
 them one by one. Change the design, or propose a change to the bundle.
 
-**Typed params and slots.** A param may say its type (`param(rows, List(T))`, `param(size, Int,
-default = 5)`), and a component may have type parameters (`component(Table, of = T)`): each `use` binds them by
+**Typed params and slots.** A param may say its type (`param("rows", List(T))`, `param("size", Int,
+default = 5)`), and a component may have type parameters (`component("Table", of = T)`): each `use` binds them by
 what it binds (`set(rows, people)`, a `List(Person)`, makes `T` Person), and a binding of the wrong
 type is a `TYPE` error on its line. A `slot` is a place in the component's screen that the using
-app fills with its own elements (`slot(body)`; a slot with elements in a block of its own shows
+app fills with its own elements (`slot("body")`; a slot with elements in a block of its own shows
 those when the app gives none). The app fills it in its `use` block, with `fill` and the slot's name:
 
 ```intent-excerpt
-component(Table, of = T) {
-    param(rows, List(T))
+component("Table", of = T) {
+    param("rows", List(T))
     screen {
-        list(shown, of = T, is = "@rows", as = table) {
-            slot(cells, "what each row shows")
+        list("shown", of = T, is = "@rows", as = table) {
+            slot("cells", "what each row shows")
         }
     }
 }
-component(Dialog, as = dialog) {
-    param(question)
+component("Dialog", as = dialog) {
+    param("question")
     screen {
-        text(title, "{question}", as = title)
-        slot(body)
-        slot(actions)
+        text("title", "{question}", as = title)
+        slot("body")
+        slot("actions")
     }
 }
 
 screen {
-    use(team, Table) {
+    use("team", Table) {
         set(rows, people)
         fill(cells) {
-            text(name)
-            button(remove, "Remove", as = danger)
+            text("name")
+            button("remove", "Remove", as = danger)
         }
     }
-    use(ask, Dialog) {
+    use("ask", Dialog) {
         set(question, "Remove this person?")
         fill(body) {
-            field(reason, "Reason")
+            field("reason", "Reason")
         }
         fill(actions) {
-            button(confirm, "Remove", as = danger)
+            button("confirm", "Remove", as = danger)
         }
         visibleWhen("there is a @leaving")
     }
@@ -1105,11 +1116,11 @@ the row's fields). A slot left empty is a `BAD_BINDING` error, a slot the compon
 before a build uses it, so a build never picks up a library change silently.
 
 **Version.** A spec says the lowest language version it needs, on a line of its own right after its
-purpose (`app(Chores) {`, its `purpose("…")` lines, then the version), before anything else:
+purpose (`app("Chores") {`, its `purpose("…")` lines, then the version), before anything else:
 `language(2)`. Every spec has the line (`SYNTAX` without it). A spec that needs a newer version
 than the compiler reads is an error.
 
-**Notes.** A comment at the end of a line (`has(remaining, Int, 1500)  // seconds left`) is a note:
+**Notes.** A comment at the end of a line (`has("remaining", Int, 1500)  // seconds left`) is a note:
 the compiler reads it too. A comment on a line of its own is only for people.
 
 The compiler reads the app expanded (`intent expand` prints it): imports resolved, components placed,
@@ -1118,19 +1129,19 @@ expanded spec says so on its first line:
 
 ```
 // expanded by intent expand: components are inlined, their names qualified (pager.next)
-app(Helpdesk) {
+app("Helpdesk") {
     …
-    record(Ticket) {  // from lib/support/tickets.intent.dsl:8
+    record("Ticket") {  // from lib/support/tickets.intent.dsl:8
     …
-        has(pager.page, Int, 1)  // the page asked for — from lib/std/list.intent.dsl:9
+        has("pager.page", Int, 1)  // the page asked for — from lib/std/list.intent.dsl:9
     …
-        let(pager.pageCount, "the number of @sorted divided by 5, rounded up, but at least 1")  // from lib/std/list.intent.dsl:12
+        let("pager.pageCount", "the number of @sorted divided by 5, rounded up, but at least 1")  // from lib/std/list.intent.dsl:12
     …
-            button(pager.next, "Next", as = secondary) {  // from lib/std/list.intent.dsl:21
+            button("pager.next", "Next", as = secondary) {  // from lib/std/list.intent.dsl:21
                 enabledWhen("@pager.current is below @pager.pageCount")
             }
     …
-    on(click, pager.next) {  // from lib/std/list.intent.dsl:28
+    on(click, part = "pager.next") {  // from lib/std/list.intent.dsl:28
 ```
 
 An author never declares a qualified name (`SYNTAX`; only a spec with that first line may): it is
@@ -1142,39 +1153,42 @@ A published app (an `app` file in `lib/`, such as `support.helpdesk`) can be the
 of another spec. The new spec starts as a copy of the base and names every change:
 
 ```intent
-app(SupportDesk) {
+app("SupportDesk") {
     purpose("Our support desk: the standard helpdesk, tuned to how we triage.")
     language(2)
     extends(support.helpdesk)
 
     override {
-        text(pageTitle, is = "the text users see for @page: 'Queue', 'Reports' or 'Settings'", as = title)
+        text("pageTitle", is = "the text users see for @page: 'Queue', 'Reports' or 'Settings'", as = title)
     }
 
     override {
-        has(sort, Sort, ByPriority)  // we triage by priority first
+        has("sort", Sort, ByPriority)  // we triage by priority first
     }
 
     addTo(header, after = pageTitle) {
-        text(slaNote, "Urgent tickets are answered within the hour.", as = caption)
+        text("slaNote", "Urgent tickets are answered within the hour.", as = caption)
     }
 
     dropExample("paging")  // pages follow priority order now
 
     example("paging in priority order") {
-        click(pager.next)
+        click(part = "pager.next")
         see(ticketId, "#7", row = 1)
     }
 }
 ```
 
-- `override { … }` holds the one thing it replaces, by name: an element (`text(pageTitle, …)`), a
+- `override { … }` holds the one thing it replaces, by name: an element (`text("pageTitle", …)`), a
   derived value (`let(…)`), a state field (`has(…)`), a handler (`on(<verb>, <element>) { … }`) or a
   component (`component(…) { … }`).
 - `addTo(<section>)`, or `addTo(<section>, after = <element>)`, places new elements. A refining spec
   has no `screen` block. New state, derived values, handlers, rules, `always` checks and examples are
   declared as usual and are added to the base's.
 - `dropElement(x)`, `dropExample("…")` and `dropHandler(click, x)` remove a part.
+- A step or a handler that acts on an element of the base names it in `part =`
+  (`click(part = "export")`, `on(click, part = "export") { … }`; an element of a component the base
+  uses: `click(part = "pager.next")`): the base declares it, not this file. `see` names it as it is.
 - **The base's proofs still apply.** Every base example and `always` check runs on the new
   spec, unless it is dropped. The checker warns (`OVERRIDES_PROOF`) when a base example
   checks something you changed; the compiler reports `SPEC CONFLICT` when an override breaks
@@ -1195,16 +1209,16 @@ the `api` profile (a spec itself, like the screen profile `ui`). Records, choice
 examples, imports and refinement work as everywhere else.
 
 ```intent-excerpt
-app(TicketsApi) {
+app("TicketsApi") {
     purpose("The support desk's tickets over HTTP.")
     language(2)
     profile(api)
     import(support.tickets)
 
-    endpoint(createTicket, POST, "/tickets") {
-        body(subject, Text)
-        body(customer, Text)
-        body(priority, Priority)
+    endpoint("createTicket", POST, "/tickets") {
+        body("subject", Text)
+        body("customer", Text)
+        body("priority", Priority)
         answers(201, Ticket)
         answers(400, Problem)
         if("@subject, trimmed, is blank") {
@@ -1219,23 +1233,23 @@ app(TicketsApi) {
         call(createTicket, subject = "Printer on fire", customer = "Ann", priority = Urgent)
         see(createTicket.status, 201)
         see(createTicket.body.id, 9)
-        see(listTickets.`body[1]`.id, 9)  // after `call(listTickets)`; lists count from 1
+        see(listTickets.body[1].id, 9)  // after `call(listTickets)`; lists count from 1
     }
 }
 ```
 
 - A path is `/` and then letters, digits, `. _ ~ - /` and `{x}` holes (`"/tickets/{id}/solve"`);
   anything else is a query or body param (`SYNTAX`). The same holds for a screen's path.
-- `path(x, T)` (appears in the path as `{x}`), `query(x, T)` and `body(x, T)` are the input; a path
-  param is an `Int`, a `Text`, a `Date`, a `DateTime`, a refined type of one (a code: `path(code,
+- `path("x", T)` (appears in the path as `{x}`), `query("x", T)` and `body("x", T)` are the input; a path
+  param is an `Int`, a `Text`, a `Date`, a `DateTime`, a refined type of one (a code: `path("code",
   BookingCode)`) or a `ref`. `answers(<status>, <Type>)` says what it answers, one line per status
   (`answers(201, Ticket)`, `answers(200, List(Ticket))`, `answers(404, Problem)`, `answers(204)` without a
   body; `Problem` is built in: `{ "error": "…" }`). `everyEndpoint { answers(401, Problem) }` adds a status
   to every endpoint, in a contract or in an api that has none.
   Steps are sentences, as in handlers; what the endpoint answers is an `answer`: `answer("200 with
   …")`, `answer("404 '…'")` (which ends the endpoint), inside `if("<condition>") { … }` where it applies.
-- **The row a request names.** A param that holds a row's key is a reference, `path(id,
-  ref(Ticket))` (on the wire the Ticket's key; in the query or the body too: `body(slotId, ref(Slot))`, then
+- **The row a request names.** A param that holds a row's key is a reference, `path("id",
+  ref(Ticket))` (on the wire the Ticket's key; in the query or the body too: `body("slotId", ref(Slot))`, then
   "that slot"). The endpoint asks whether the row is there, `if("that ticket does not exist") {
   answer("404 'No such ticket'") }` (the answer on a line of its own), and after it "that ticket" is the row (a
   smart cast, §2): `step("set that ticket's @status to @Solved")`, `answer("200 with that ticket")`. Reading
@@ -1248,7 +1262,7 @@ app(TicketsApi) {
   allowed"}`, `400 {"error":"<name> is required"}` and `400 {"error":"<name> must be <type>"}`
   (§9.18). Refusals written in the spec have the same shape: `{"error": "…"}`.
 - `call(x, a = 1, b = "…")` sends a request, and `see(x.status, …)` / `see(x.body.<path>, …)` check the
-  latest answer of `x`; an item of a list is a part in backticks (``see(x.`body[1]`.id, 9)``).
+  latest answer of `x`; an item of a list is written with its index (`see(x.body[1].id, 9)`).
   `see(x.body, rows = N)`, numeric checks (`see(x.status, below(500))`) and a check of every row
   (`see(id, atLeast(1), every = x.body)`) work on
   lists. A param left out of a `call` is not sent, which tests the harness's `is required` answer.
@@ -1270,7 +1284,7 @@ app(TicketsApi) {
   as `null`); `absent` is for a header, an event (`see(ticketCreated, absent)`) and a path
   outside the answer's declared type, and on a declared field it is a `STEP` error.
 - A raw request, for what is not an endpoint (a preflight, an unknown path):
-  `request(OPTIONS, "/tickets", header(origin, "…"), query(status, Open), body(text, "…"))`,
+  `request(OPTIONS, "/tickets", header(origin, "…"), query("status", Open), body("text", "…"))`,
   then `see(request.status, …)`, `see(request.header.<name>, …)`, `see(request.body…, …)`.
 
 **Access: who may do what.** Who is calling is a layer's to say (`std.http.apiKey` provides
@@ -1279,15 +1293,15 @@ before any build, and enforced by the harness on the server before the endpoint 
 never checks who calls, and no build writes an access check of its own.
 
 ```intent-excerpt
-choice(Role, Agent, Lead)
+choice("Role", Agent, Lead)
 
-record(Grant) {
-    has(who, Text)  // a caller, as the key layer names them
-    has(role, Role)
+record("Grant") {
+    has("who", Text)  // a caller, as the key layer names them
+    has("role", Role)
 }
 
 state {
-    stored(grants, List(Grant)) {
+    stored("grants", List(Grant)) {
         columns(who, role)
         row("Ann", Agent)
         row("Lin", Lead)
@@ -1344,7 +1358,7 @@ access {
 | a param compared with a literal or a state field | `@amount is at most 100000`, `@amount is at most @approvalLimit`, `@kind is @Refund` |
 | a field of an event's payload is the caller | `its body's @assignee is the @caller`, `the @caller is in its body's @watchers` |
 
-- **The row.** "that ticket" is the row the endpoint names with a `ref` param, `path(id,
+- **The row.** "that ticket" is the row the endpoint names with a `ref` param, `path("id",
   ref(Ticket))`. A path through the row may follow references (`that ticket's @project's @owner`), each
   looked up in its record's home list (§3).
 - **Nothing is undecided.** In an access condition a value that is nothing — a `Maybe(T)`
@@ -1365,7 +1379,7 @@ layer's line as the rule) and every permitted request with a method that changes
 `rules` (the rules that decided, as `file:line`), `status`, and the idempotency key when there is
 one; never a key's secret. On the server it is kept with the stored state of the same request; no
 endpoint reads or changes it. Examples read
-it: `see(audit, rows = 2)`, ``see(`audit[1]`.caller, "Ann")``, ``see(`audit[2]`.decision, "refused")``
+it: `see(audit, rows = 2)`, ``see(audit[1].caller, "Ann")``, ``see(audit[2].decision, "refused")``
 (entries count from 1).
 
 **Events, per listener.** On `GET /events` each event goes only to the streams whose caller may hear
@@ -1385,7 +1399,7 @@ state, `uses` apis (calls, answers, events, the agreement), `on(start)`, `on(eve
 `on(tick)`, rules, `always` and examples, and no `screen` and no endpoints.
 
 ```intent-excerpt
-app(UrgentWatch) {
+app("UrgentWatch") {
     purpose("Passes urgent alerts on to the on-call channel.")
     language(2)
     profile(job)
@@ -1396,10 +1410,10 @@ app(UrgentWatch) {
     }
 
     state {
-        stored(passedOn, Int, 0)
+        stored("passedOn", Int, 0)
     }
 
-    on(event, alerts.alertRaised) {
+    on(event, of = alerts.alertRaised) {
         if("its body's @level is @Urgent") {
             step("increase @passedOn by 1")
             step("call @alerts.raise with @text = \"On-call told: {its body's @text}\" and @level = @Info")
@@ -1427,7 +1441,7 @@ app(UrgentWatch) {
 ## 4h. Contracts: what goes over the wire
 
 **Wire names.** A choice value is written in JSON as its own name (`"Urgent"`), unless the choice
-gives every value a wire name (`choice(Level, Info(wire = "info"), Urgent(wire = "urgent"))`), for an api whose
+gives every value a wire name (`choice("Level", Info(wire = "info"), Urgent(wire = "urgent"))`), for an api whose
 names are already fixed. The harness translates at the edge: requests, answers and events carry the
 wire names; the app, its examples, its stored data and its screen use the spec's names. A request
 with an unknown name is refused with the wire names (`level must be one of info, urgent`).
@@ -1437,7 +1451,7 @@ about how. It holds records, choices, endpoint signatures with every status they
 and examples. The app that provides the service `implements` it and writes only behaviour.
 
 **Where a contract lives.** Like a bundle, a contract is a file in the project's `lib/`, one area
-deep: `contract(support.ticketsApi)` is `lib/support/ticketsApi.intent.dsl`. It is locked like a bundle
+deep: `contract("support.ticketsApi")` is `lib/support/ticketsApi.intent.dsl`. It is locked like a bundle
 (`intent lock`), and it is always named, never given as a path: `implements(support.ticketsApi)` in
 the service, `uses(support.ticketsApi, as = tickets)` in a screen or job that calls it. Its records,
 choices and refined types come with that line; a contract is never imported (`import` is for
@@ -1446,15 +1460,15 @@ and the screens that call it are apps, anywhere outside `lib/`; `testedWith` nam
 file from the project's root (`testedWith("services/tickets-api.intent.dsl")`).
 
 ```intent-excerpt
-contract(support.ticketsApi) {
+contract("support.ticketsApi") {
     purpose("The support desk's tickets over HTTP: what clients send, and what they get back.")
     language(2)
     import(support.tickets)
 
-    endpoint(createTicket, POST, "/tickets") {
-        body(subject, Text)
-        body(customer, Text)
-        body(priority, Priority)
+    endpoint("createTicket", POST, "/tickets") {
+        body("subject", Text)
+        body("customer", Text)
+        body("priority", Priority)
         answers(201, Ticket)
         answers(400, Problem)  // Problem is built in: { "error": "…" }
     }
@@ -1468,12 +1482,12 @@ contract(support.ticketsApi) {
 ```
 
 ```intent-excerpt
-app(TicketsApi) {
+app("TicketsApi") {
     purpose("The support desk's tickets over HTTP.")
     language(2)
     implements(support.ticketsApi)
 
-    endpoint(createTicket) {  // the signature comes from the contract
+    endpoint("createTicket") {  // the signature comes from the contract
         if("@subject, trimmed, is blank") {
             answer("400 'Subject is required'")
         }
@@ -1492,7 +1506,7 @@ Contracts cannot fail silently:
 - **Every answer in every test** is checked against the contract at run time, including the
   shape of the body. The contract's examples run on every implementation.
 - **The consumer** uses a typed client generated from the same contract version.
-- **Events** are part of the contract: `event(ticketCreated, Ticket)` says the service announces
+- **Events** are part of the contract: `event("ticketCreated", Ticket)` says the service announces
   that something happened, with a payload. An endpoint's step says when:
   `step("publish @ticketCreated with the new ticket")`. The implementation may publish only declared
   events, and every payload is checked against its type in every test. A contract may have only
@@ -1509,22 +1523,22 @@ Contracts cannot fail silently:
 says so, and says what takes it back:
 
 ```intent-excerpt
-contract(pay.paymentsApi) {
+contract("pay.paymentsApi") {
     purpose("Taking payments and giving them back, over HTTP.")
     language(2)
 
-    endpoint(charge, POST, "/charges") {
-        body(amount, Int)
-        body(description, Text)
+    endpoint("charge", POST, "/charges") {
+        body("amount", Int)
+        body("description", Text)
         answers(201, Charge)
         answers(400, Problem)
         effect(external)
         undoneBy(refund, id = "@charge.body.id")
     }
 
-    endpoint(sendReceipt, POST, "/charges/{id}/receipt") {
-        path(id, ref(Charge))
-        body(email, Text)
+    endpoint("sendReceipt", POST, "/charges/{id}/receipt") {
+        path("id", ref(Charge))
+        body("email", Text)
         answers(204)
         effect(external)  // an email cannot be unsent
     }
@@ -1571,7 +1585,7 @@ on(start) {
     step("call @tickets.listTickets")
 }
 
-on(answer, tickets.listTickets) {
+on(answer, of = tickets.listTickets) {
     if("its status is 200") {
         step("set @rows to its body")
     }
@@ -1581,7 +1595,7 @@ on(click, add) {
     step("call @tickets.createTicket with @subject = @draft, @customer = 'Web' and @priority = @Normal")
 }
 
-on(answer, tickets.createTicket) {
+on(answer, of = tickets.createTicket) {
     if("its status is 201") {
         step("clear @draft")
         step("clear @problem")
@@ -1602,7 +1616,7 @@ on(answer, tickets.createTicket) {
   there is no `only`), so a host can grant exactly that.
 - `step("call @<alias>.<endpoint> with @a = … and @b = …")` in a handler sends a request. An optional
   argument that is not given is nothing (sent as `null`).
-- `on(answer, <alias>.<endpoint>)` handles the answer. "its status" is the status; "its body" is
+- `on(answer, of = <alias>.<endpoint>)` handles the answer. "its status" is the status; "its body" is
   the body, typed by the contract for that status. An answer the contract does not allow (the
   network is down, or the body has the wrong shape) is not any declared status: an `else`
   block covers it, and "the error" is the harness's message for it (a `Problem`'s message, too).
@@ -1617,7 +1631,7 @@ on(answer, tickets.createTicket) {
   `<alias>` go where the page says, `<meta name="intent-api" content="desk=https://desk.example/api">`
   (`content="https://…"` for every api), else to the page's own origin. Never where the page's
   address says: a link cannot send calls, and the keys a client layer adds, elsewhere.
-- `on(event, <alias>.<event>)` handles an event of the contract, whoever caused it: this screen,
+- `on(event, of = <alias>.<event>)` handles an event of the contract, whoever caused it: this screen,
   or another client. "its body" is the payload. Events the screen does not handle are ignored.
   In the browser, the screen listens to the service's `/events` stream.
 
@@ -1659,9 +1673,9 @@ answer is never handled.
 
 **Taking an effect back.** `step("undo @alias.endpoint")` in a handler calls the endpoint the contract
 names in `undoneBy`, with its arguments taken from the answer the original call got. The app keeps
-that answer (for example `has(charge, Maybe(Charge), nothing)`); the step reads it and the harness builds the
+that answer (for example `has("charge", Maybe(Charge), nothing)`); the step reads it and the harness builds the
 compensating call, so an app never reassembles a refund itself. The undo's own answer is handled
-like any other (`on(answer, pay.refund)`; without it the checker warns `NO_HANDLER`). It goes out
+like any other (`on(answer, of = pay.refund)`; without it the checker warns `NO_HANDLER`). It goes out
 through the same effectively-once path with its own key, so a lost answer is sent again with the
 same key and the provider replays instead of refunding twice.
 
@@ -1673,7 +1687,7 @@ on(click, refund) {
     }
 }
 
-on(answer, pay.refund) {
+on(answer, of = pay.refund) {
     step("set @refunding to false")
     if("its status is 200") {
         step("set @charge to nothing")
@@ -1692,18 +1706,18 @@ are **layers**: specs of their own (`lib/std/http/`), compiled once, proven by t
 examples, and reused by every api that runs behind them.
 
 ```intent-excerpt
-app(DeskApi) {
+app("DeskApi") {
     purpose("The support desk's API for agents.")
     language(2)
 
     profile(api)
 
-    behind(secure, std.http.secure)  // safe headers on every answer
-    behind(cors, std.http.cors) {  // which web pages may call
+    behind("secure", std.http.secure)  // safe headers on every answer
+    behind("cors", std.http.cors) {  // which web pages may call
         set(origins, "https://desk.example")
         set(headers, "content-type", "x-api-key")
     }
-    behind(auth, std.http.apiKey) {  // who calls; provides `caller`
+    behind("auth", std.http.apiKey) {  // who calls; provides `caller`
         set(keys) {
             columns(secret, owner)
             row("k-ann-7f3a", "Ann")
@@ -1715,8 +1729,8 @@ app(DeskApi) {
         rule("any caller may call @solveTicket when that ticket's @assignee is the @caller: 'Only the assignee can solve this ticket'")
     }
 
-    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
+    endpoint("solveTicket", POST, "/tickets/{id}/solve") {
+        path("id", ref(Ticket))
         answers(200, Ticket)
         answers(404, Problem)
         if("that ticket does not exist") {
@@ -1759,13 +1773,13 @@ how a test acts as a caller. A `public` entry is a path (`"/health"`), every pat
 (`"/bundles/*"`), or either for one method only (`"GET /bundles/*"`, `"POST /signup"`). A screen shows
 a refusal's message with `the error` (`"Unknown API key"`), so an example can check it.
 
-**Writing a layer** (`layer(std.http.cors) { … }`): `param(name, Type)` or `param(name, Type,
-default = …)`, `provides(name, Type)`, `beforeEveryRequest { … }` (steps that may `answer("…")`,
+**Writing a layer** (`layer("std.http.cors") { … }`): `param("name", Type)` or `param("name", Type,
+default = …)`, `provides("name", Type)`, `beforeEveryRequest { … }` (steps that may `answer("…")`,
 which stops the request, or pass it on) and
 `afterEveryAnswer { … }` (steps that change the answer on its way out, usually its headers; this
 runs for every answer, including the harness's 404 and 400). Examples send raw requests
 (`request(OPTIONS, "/tickets", header(origin, "https://desk.example"))`, with `header(name, value)`,
-`query(name, value)` and `body(name, value)` after the path) and
+`query("name", value)` and `body("name", value)` after the path) and
 check the answer with `see(status, 204)`, `see(header.vary, "origin")`, `see(body.error, "…")`;
 a header that must not be there is ``see(header.`x-api-key`, absent)``.
 They run the layer around a stub app that answers `200 { "reached": true, … }` with what the
@@ -1815,7 +1829,7 @@ answer handler of an endpoint that is not `effect(external)`, or of an api not u
 `through(std.actions)`, is an `EFFECT` error.
 
 ```intent-excerpt
-on(answer, pay.charge) {
+on(answer, of = pay.charge) {
     if("its status is held") {
         step("set @message to 'Waiting for approval'")
         stop
@@ -1871,9 +1885,9 @@ on(type, draft)           // field (in addition to the built-in assignment)
 on(choose, filter)        // select (in addition to the built-in assignment)
 on(tick)                  // requires `clock(…)`
 on(start)                 // once, when the app starts; stored fields are back by then (§9.20)
-on(open, tickets)         // a screen is shown: what it loads and sets (§4a)
-on(answer, tickets.listTickets)   // the answer to a call (§4i)
-on(event, tickets.ticketCreated)  // an event of a call's api, whoever caused it (§4i)
+on(open, of = tickets)         // a screen is shown: what it loads and sets (§4a)
+on(answer, of = tickets.listTickets)   // the answer to a call (§4i)
+on(event, of = tickets.ticketCreated)  // an event of a call's api, whoever caused it (§4i)
 ```
 
 Each `step("…")` in the block is one step, a sentence, applied in order. Refer to declared names
@@ -1911,7 +1925,7 @@ Idioms the compiler reads the same way every time:
 
   ```intent-excerpt
   every(1m) {
-      forEach(notice, in = notices, whose = "@expiresAt is at or before @now") {
+      forEach("notice", in = notices, whose = "@expiresAt is at or before @now") {
           step("remove @notice from @notices")
           step("publish @noticeExpired with @notice")
       }
@@ -1919,7 +1933,7 @@ Idioms the compiler reads the same way every time:
   ```
 
   A loop is a step of a handler, an endpoint or recurring work. Its list is a state list or a derived
-  list, by its name, or a row's inner list, as a phrase (`forEach(step, in = "that chore's @steps") {
+  list, by its name, or a row's inner list, as a phrase (`forEach("step", in = "that chore's @steps") {
   step("set @step's @done to false") }`). The block runs once for each row the list had when the loop
   began, in the list's order; removing
   or adding rows inside the block does not change which rows it visits (§9.13), so the example above
@@ -1930,7 +1944,7 @@ Idioms the compiler reads the same way every time:
   (`UNSTRUCTURED`): write it as structure.
 - **The row's item:** in a handler for a button (or checkbox, field or select) inside a list, "that
   <item>" (e.g. "that ticket") is the item of the clicked row. In an expression inside a row, "its"
-  and "this <item>" refer to the row's item: `text(left, is = "its @capacity minus its number of sign-ups")`.
+  and "this <item>" refer to the row's item: `text("left", is = "its @capacity minus its number of sign-ups")`.
 - **A row inside a row:** in a handler of an element in an inner row, two rows are there: the inner
   row by its record ("that item") and the row around it ("that task"); "its" is the inner one.
   An element of the outer row has no inner row (`NO_ROW` for "that item"). The inner list is the
@@ -1957,7 +1971,7 @@ Idioms the compiler reads the same way every time:
   whose @id is @chosenLine") { stop }`, then `step("increase the @qty of that line by 1")`.
 - **Adding a record:** `step("add a @Ticket to the end of @tickets with @subject = @draft, trimmed,
   and @status @Open")`. **New ids** come from a counter in state that only goes up, so a key is never
-  handed out twice: `stored(nextId, Int, 1)` (the first free id after the seeded rows), then `@id =
+  handed out twice: `stored("nextId", Int, 1)` (the first free id after the seeded rows), then `@id =
   @nextId` and `step("increase @nextId by 1")`. `the highest @id in @tickets + 1` gives a removed row's id
   to the next new row, so an undo that puts the row back, a reference to it, or a client that kept
   its id finds another row (`REUSED_KEY`); use it only where rows are never removed.
@@ -1970,7 +1984,7 @@ Idioms the compiler reads the same way every time:
 - **Messages in handlers** refer to the clicked row's fields by name: `step("set @toast.message to
   'Cancelled {guest} at {time}'")` inside `on(click, cancel)` of a row.
 - **Named intermediate values:** give a value a name in `derive` and use that name (for
-  example `let(quantity, "@amount read as a whole number")`), instead of repeating the phrase.
+  example `let("quantity", "@amount read as a whole number")`), instead of repeating the phrase.
 
 ## 6. Examples
 
@@ -2032,7 +2046,7 @@ or anonymously (`call(solveTicket, id = 4)`); a header goes along as `header(nam
 endpoint, a param is `name = value`, and a value of an earlier answer is named bare (`id =
 createTicket.body.id`). They read the answer (`see(solveTicket.status, 200)`,
 `see(solveTicket.body.status, Solved)`) and the access audit (`see(audit, rows = 2)`,
-``see(`audit[1]`.decision, "refused")``); `see(x, absent)` is for what must not be there (§4f).
+``see(audit[1].decision, "refused")``); `see(x, absent)` is for what must not be there (§4f).
 
 `steerRandom(<Type>, <value>, …)` queues values for the next draws of that type, in the order
 written, in the step that follows or later; a value that `not among` excludes is skipped, as a
@@ -2335,7 +2349,11 @@ must be there, which may stand only once, and the kind of its values. It is a ds
 project's `.dsl/intent.json`: an editor with dsl-lang support completes and checks a spec against it
 as it is typed, and the compiler checks a spec against the same schema before it reads one word. A
 statement the schema does not allow is a `SYNTAX` error that names the keyword and what may stand
-there. What the schema cannot say (the options a keyword takes, the order of `purpose` and
+there. The schema also says what most keywords take: a value of the wrong kind, one too many, or a
+bare name where a statement declares its name (`button(add, …)`) is a `SYNTAX` error that says
+what to write. And it says which statement a bare name refers to: the element of `click`,
+`toggle`, `type(…, into =)`, `choose(…, in =)`, `press(…, in =)` and `on(click, …)` has to be
+declared in the file (`UNKNOWN_NAME`). What the schema cannot say (the options a keyword takes, the order of `purpose` and
 `language`, what a sentence may say) the compiler checks, on the line.
 
 Every keyword, with an example and the section that says what it means in full:
@@ -2344,11 +2362,11 @@ Every keyword, with an example and the section that says what it means in full:
 
 | keyword | as in | what it is |
 |---|---|---|
-| `app` | `app(Name) { … }` | An app: its data, its screens or endpoints, what happens, and the examples that prove it. |
-| `bundle` | `bundle(area.name) { … }` | A library: records, choices, types, components and a design that other specs import. |
-| `contract` | `contract(area.name) { … }` | What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples. |
-| `layer` | `layer(area.name) { … }` | What wraps every request of an api, or every call of a client. |
-| `platform` | `platform(area.name) { … }` | Functions the installation implements: their signatures, the records they take and give, and examples. |
+| `app` | `app("Name") { … }` | An app: its data, its screens or endpoints, what happens, and the examples that prove it. |
+| `bundle` | `bundle("area.name") { … }` | A library: records, choices, types, components and a design that other specs import. |
+| `contract` | `contract("area.name") { … }` | What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples. |
+| `layer` | `layer("area.name") { … }` | What wraps every request of an api, or every call of a client. |
+| `platform` | `platform("area.name") { … }` | Functions the installation implements: their signatures, the records they take and give, and examples. |
 | `purpose` | `purpose("What it is for.")` | What the spec is for, in a sentence. Comes first in the block. |
 | `language` | `language(2)` | The lowest language version the spec needs. |
 | `profile` | `profile(api)` | The vocabulary of the app: `ui` (the default), `api` or `job`. |
@@ -2363,18 +2381,18 @@ Every keyword, with an example and the section that says what it means in full:
 
 | keyword | as in | what it is |
 |---|---|---|
-| `behind` | `behind(cors, std.http.cors) { set(origins, "https://desk.example") }` | A layer this api runs behind, by the name the spec gives it. |
+| `behind` | `behind("cors", std.http.cors) { set(origins, "https://desk.example") }` | A layer this api runs behind, by the name the spec gives it. |
 | `set` | `set(name, value) or set(name) { … } with its rows` | The value of a param: one value or more, a state field, or the rows of a list. |
 | `sizes` | `sizes(Compact, Standard)` | The sizes a host shows the screen at, the default first. |
 | `examplesStartAt` | `examplesStartAt("2026-01-05 09:00")` | The clock at the start of every example. |
 | `clock` | `clock(1s)` | How often the app's clock ticks. |
 | `every` | `every(15m) { step("…") }` | Recurring work of an api. |
 | `everyEndpoint` | `everyEndpoint { answers(401, Problem) }` | What any endpoint may answer. |
-| `event` | `event(ticketCreated, Ticket)` | Something an api announces, and what it carries. |
-| `endpoint` | `endpoint(createTicket, POST, "/tickets") { … }` | An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract. |
-| `path` | `path(id, Int)` | A param in the path of an endpoint or a screen. |
-| `query` | `query(status, Status)` | A param in the query of an endpoint. |
-| `body` | `body(subject, Text)` | A param in the body of an endpoint. |
+| `event` | `event("ticketCreated", Ticket)` | Something an api announces, and what it carries. |
+| `endpoint` | `endpoint("createTicket", POST, "/tickets") { … }` | An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract. |
+| `path` | `path("id", Int)` | A param in the path of an endpoint or a screen. |
+| `query` | `query("status", Status)` | A param in the query of an endpoint. |
+| `body` | `body("subject", Text)` | A param in the body of an endpoint. |
 | `answers` | `answers(201, Ticket)` | A status the endpoint may answer, and the type of its body. |
 | `returns` | `returns(List(Ticket))` | What the endpoint gives when all goes well. |
 | `effect` | `effect(external) or effect(external, of = amount)` | The endpoint reaches outside the system: money, mail, another company's service. |
@@ -2387,18 +2405,18 @@ Every keyword, with an example and the section that says what it means in full:
 
 | keyword | as in | what it is |
 |---|---|---|
-| `refined` | `refined(Email, Text, matching = "^.+@.+$")` | A base type with a rule: `matching`, `minLength`/`maxLength`, `count` with `alphabet` or `chars`, `min`/`max`. |
-| `record` | `record(Ticket) { … }` | A record and its fields. |
-| `key` | `key(id, Int)` | The field another record's `ref` holds. |
-| `has` | `has(name, Type, default)` | A field of a record, or a value of the state (which needs its default); with a block, its rows. |
-| `stored` | `stored(theme, Theme, Light)` | A value of the state that is kept between visits. |
+| `refined` | `refined("Email", Text, matching = "^.+@.+$")` | A base type with a rule: `matching`, `minLength`/`maxLength`, `count` with `alphabet` or `chars`, `min`/`max`. |
+| `record` | `record("Ticket") { … }` | A record and its fields. |
+| `key` | `key("id", Int)` | The field another record's `ref` holds. |
+| `has` | `has("name", Type, default)` | A field of a record, or a value of the state (which needs its default); with a block, its rows. |
+| `stored` | `stored("theme", Theme, Light)` | A value of the state that is kept between visits. |
 | `columns` | `columns(id, subject)` | The fields the rows below give, in order. |
 | `row` | `row(1, "Cannot log in")` | One row: a value for each column. |
-| `choice` | `choice(Status, Open, Pending, Solved) or choice(Sort, Newest("Newest first"), Oldest("Oldest first", wire = "old"))` | A value that is one of a few names, each with its label and wire name if it has one. |
-| `union` | `union(Schedule, Daily, Weekly, by = kind)` | A value that is one of several records, told apart by a tag field on the wire. |
-| `state` | `state { has(count, Int, 0) }` | What the app remembers. |
-| `derive` | `derive { let(shown, "the @items that are not @done") }` | Values that follow from the state. |
-| `let` | `let(name, "sentence") or let(total, Decimal, "sentence")` | A derived value: a sentence, and its type if you want it checked. |
+| `choice` | `choice("Status", Open, Pending, Solved) or choice("Sort", Newest("Newest first"), Oldest("Oldest first", wire = "old"))` | A value that is one of a few names, each with its label and wire name if it has one. |
+| `union` | `union("Schedule", Daily, Weekly, by = kind)` | A value that is one of several records, told apart by a tag field on the wire. |
+| `state` | `state { has("count", Int, 0) }` | What the app remembers. |
+| `derive` | `derive { let("shown", "the @items that are not @done") }` | Values that follow from the state. |
+| `let` | `let("name", "sentence") or let("total", Decimal, "sentence")` | A derived value: a sentence, and its type if you want it checked. |
 
 ### Design and components
 
@@ -2410,27 +2428,27 @@ Every keyword, with an example and the section that says what it means in full:
 | `font` | `font(sans)` | sans, serif or mono. |
 | `radius` | `radius(large)` | none, small, medium, large, xl or full. |
 | `density` | `density(comfortable)` | compact, comfortable or spacious. |
-| `component` | `component(StatCard, "A small label above a large number.", as = card) or component(Pager) { … }` | A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. |
-| `param` | `param(size, Int, default = 5, doc = "Rows per page")` | A param of a component or a layer. |
+| `component` | `component("StatCard", "A small label above a large number.", as = card) or component("Pager") { … }` | A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. |
+| `param` | `param("size", Int, default = 5, doc = "Rows per page")` | A param of a component or a layer. |
 | `examplesWith` | `examplesWith { set(size, 2) }` | What the examples run with: the params, and for a component also sample records and choices, the state of its host and its slots. |
 
 ### The screen
 
 | keyword | as in | what it is |
 |---|---|---|
-| `screen` | `screen { … } or screen(ticket, "/tickets/{id}") { path(id, Int) … }` | What is on screen. An app with several screens gives each a name and a path. |
+| `screen` | `screen { … } or screen("ticket", "/tickets/{id}") { path("id", Int) … }` | What is on screen. An app with several screens gives each a name and a path. |
 | `heading` | `heading("Today")` | A heading. |
-| `text` | `text(count), text(left, "{number of @items not @done} left") or text(total, is = "the sum of …")` | Shows a value: the state or derived value of its name, a template, or a sentence. |
-| `field` | `field(draft, "New item")` | A field the user types in: it edits the state of its name. |
-| `button` | `button(add, "Add")` | A button. |
-| `checkbox` | `checkbox(done, "Done")` | A checkbox: it edits the Bool of its name. |
-| `select` | `select(filter, "Show") or select(assignee, "Assignee", from = people.name)` | A choice among values: those of the choice of its state, or of a field of a list. |
-| `progress` | `progress(share, "Solved", is = "the share of …")` | A number shown as progress, 0 to 100. |
-| `list` | `list(shown, of = Item) { … }` | A row per item, with the elements of a row in its block. |
-| `section` | `section(sidebar, as = sidebar) { … }` | A group of elements. |
-| `use` | `use(pager, Pager) { set(items, sorted) }` | A component on this screen, by the name the app gives it. |
-| `fill` | `fill(body) { field(reason, "Reason") }` | The app's own elements for a slot of the component. |
-| `slot` | `slot(body, "What the dialog asks.")` | A place in a component's screen that the app fills with its own elements. |
+| `text` | `text("count"), text("left", "{number of @items not @done} left") or text("total", is = "the sum of …")` | Shows a value: the state or derived value of its name, a template, or a sentence. |
+| `field` | `field("draft", "New item")` | A field the user types in: it edits the state of its name. |
+| `button` | `button("add", "Add")` | A button. |
+| `checkbox` | `checkbox("done", "Done")` | A checkbox: it edits the Bool of its name. |
+| `select` | `select("filter", "Show") or select("assignee", "Assignee", from = people.name)` | A choice among values: those of the choice of its state, or of a field of a list. |
+| `progress` | `progress("share", "Solved", is = "the share of …")` | A number shown as progress, 0 to 100. |
+| `list` | `list("shown", of = Item) { … }` | A row per item, with the elements of a row in its block. |
+| `section` | `section("sidebar", as = sidebar) { … }` | A group of elements. |
+| `use` | `use("pager", Pager) { set(items, sorted) }` | A component on this screen, by the name the app gives it. |
+| `fill` | `fill(body) { field("reason", "Reason") }` | The app's own elements for a slot of the component. |
+| `slot` | `slot("body", "What the dialog asks.")` | A place in a component's screen that the app fills with its own elements. |
 | `visibleWhen` | `visibleWhen("@shown is empty")` | The element is there only when this holds. |
 | `enabledWhen` | `enabledWhen("@draft is not blank")` | The button can be clicked only when this holds. |
 | `tone` | `tone(danger) or tone(danger, when = "@stock is below 5")` | What the element's state means: neutral, muted, info, success, warning or danger. |
@@ -2444,7 +2462,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `if` | `if("@draft is blank") { … }` | The steps in its block happen only when this holds. |
 | `elseIf` | `elseIf("@count is above 9") { … }` | Right after an `if`: otherwise, when this holds. |
 | `else` | `else { … }` | Right after an `if`: otherwise. |
-| `forEach` | `forEach(ticket, in = tickets, whose = "@status is @Open") { … }` | The steps in its block happen for every item of the list. |
+| `forEach` | `forEach("ticket", in = tickets, whose = "@status is @Open") { … }` | The steps in its block happen for every item of the list. |
 | `answer` | `answer("201 with the new @Ticket")` | What an endpoint answers. |
 | `stop` | `stop` | Nothing more happens. |
 
@@ -2462,15 +2480,15 @@ Every keyword, with an example and the section that says what it means in full:
 | `beforeEveryRequest` | `beforeEveryRequest { … }` | What a layer does before the api sees a request. |
 | `afterEveryAnswer` | `afterEveryAnswer { … }` | What a layer does to every answer. |
 | `beforeEveryCall` | `beforeEveryCall { … }` | What a client's layer does to every call that goes out. |
-| `provides` | `provides(caller, Text)` | A value a layer hands to the api behind it. |
+| `provides` | `provides("caller", Text)` | A value a layer hands to the api behind it. |
 | `actsAs` | `actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)` | How a test acts as a caller: the header it sends, and the key that is theirs. |
-| `function` | `function(sha256, Text, text = Text)` | A function of a platform: its name, what it gives, and its params. |
+| `function` | `function("sha256", Text, text = Text)` | A function of a platform: its name, what it gives, and its params. |
 
 ### Refinement
 
 | keyword | as in | what it is |
 |---|---|---|
-| `override` | `override { button(send, "Send now") }` | Replaces one thing of the base: an element, a derived value, a state value, a handler or a component. |
+| `override` | `override { button("send", "Send now") }` | Replaces one thing of the base: an element, a derived value, a state value, a handler or a component. |
 | `addTo` | `addTo(inbox, after = filters) { … }` | Adds elements to a section of the base. |
 | `dropElement` | `dropElement(export)` | Leaves an element of the base out. |
 | `dropExample` | `dropExample("exporting")` | Leaves an example of the base out. |

@@ -1,4 +1,4 @@
-app(Handlers) {
+app("Handlers") {
     purpose("`on event` and `on answer` without the client's event or endpoint, and a design key an object already has: said plainly (v72).")
     language(2)
 
@@ -6,18 +6,18 @@ app(Handlers) {
     }
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(shown, is = "@count")
+        text("shown", is = "@count")
     }
 
-    on(event, tickets) {  // expect: SYNTAX
+    on(event, of = tickets) {  // expect: SYNTAX
         step("increase @count by 1")
     }
 
-    on(answer, tickets) {  // expect: SYNTAX
+    on(answer, of = tickets) {  // expect: SYNTAX
         step("increase @count by 1")
     }
 

@@ -1,92 +1,92 @@
-contract(clinic.bookingsApi) {
+contract("clinic.bookingsApi") {
     language(2)
 
-    choice(Role, Patient, Receptionist)
+    choice("Role", Patient, Receptionist)
 
-    choice(BookingStatus, Booked, Cancelled)
+    choice("BookingStatus", Booked, Cancelled)
 
-    refined(BookingCode, Text, count = 6, alphabet = "unambiguous letters and digits")
+    refined("BookingCode", Text, count = 6, alphabet = "unambiguous letters and digits")
 
-    record(Slot) {
-        has(id, Int)
-        has(start, DateTime)  // when the appointment begins, in the clinic's local time
-        has(doctor, Text)
+    record("Slot") {
+        has("id", Int)
+        has("start", DateTime)  // when the appointment begins, in the clinic's local time
+        has("doctor", Text)
     }
 
-    record(Booking) {
-        has(id, Int)
-        has(code, BookingCode)  // what the patient reads out at the desk or on the phone
-        has(slot, ref(Slot))
-        has(start, DateTime)  // the slot's start, copied when booked (a slot's start never changes)
-        has(doctor, Text)  // the slot's doctor, copied when booked
-        has(patient, Text)  // the patient the booking is for, as the key layer names them
-        has(status, BookingStatus, Booked)
+    record("Booking") {
+        has("id", Int)
+        has("code", BookingCode)  // what the patient reads out at the desk or on the phone
+        has("slot", ref(Slot))
+        has("start", DateTime)  // the slot's start, copied when booked (a slot's start never changes)
+        has("doctor", Text)  // the slot's doctor, copied when booked
+        has("patient", Text)  // the patient the booking is for, as the key layer names them
+        has("status", BookingStatus, Booked)
     }
 
     everyEndpoint { answers(401, Problem) }
     everyEndpoint { answers(403, Problem) }
 
-    endpoint(openSlots, GET, "/slots/open") {
+    endpoint("openSlots", GET, "/slots/open") {
         answers(200, List(Slot))
     }
 
-    endpoint(allSlots, GET, "/slots") {
+    endpoint("allSlots", GET, "/slots") {
         answers(200, List(Slot))
     }
 
-    endpoint(addSlot, POST, "/slots") {
-        body(start, DateTime)
-        body(doctor, Text)
+    endpoint("addSlot", POST, "/slots") {
+        body("start", DateTime)
+        body("doctor", Text)
         answers(201, Slot)
         answers(400, Problem)
     }
 
-    endpoint(removeSlot, DELETE, "/slots/{id}") {
-        path(id, ref(Slot))
+    endpoint("removeSlot", DELETE, "/slots/{id}") {
+        path("id", ref(Slot))
         answers(204)
         answers(404, Problem)
         answers(409, Problem)
     }
 
-    endpoint(book, POST, "/bookings") {
-        body(slotId, ref(Slot))
+    endpoint("book", POST, "/bookings") {
+        body("slotId", ref(Slot))
         answers(201, Booking)
         answers(404, Problem)
         answers(409, Problem)
     }
 
-    endpoint(bookFor, POST, "/desk/bookings") {
-        body(slotId, ref(Slot))
-        body(patient, Text)
+    endpoint("bookFor", POST, "/desk/bookings") {
+        body("slotId", ref(Slot))
+        body("patient", Text)
         answers(201, Booking)
         answers(400, Problem)
         answers(404, Problem)
         answers(409, Problem)
     }
 
-    endpoint(myBookings, GET, "/bookings/mine") {
+    endpoint("myBookings", GET, "/bookings/mine") {
         answers(200, List(Booking))
     }
 
-    endpoint(allBookings, GET, "/bookings") {
+    endpoint("allBookings", GET, "/bookings") {
         answers(200, List(Booking))
     }
 
-    endpoint(findBooking, GET, "/bookings/by-code/{code}") {
-        path(code, BookingCode)
+    endpoint("findBooking", GET, "/bookings/by-code/{code}") {
+        path("code", BookingCode)
         answers(200, Booking)
         answers(404, Problem)
     }
 
-    endpoint(cancelBooking, POST, "/bookings/{id}/cancel") {
-        path(id, ref(Booking))
+    endpoint("cancelBooking", POST, "/bookings/{id}/cancel") {
+        path("id", ref(Booking))
         answers(200, Booking)
         answers(404, Problem)
         answers(409, Problem)
     }
 
-    endpoint(deskCancel, POST, "/desk/bookings/{id}/cancel") {
-        path(id, ref(Booking))
+    endpoint("deskCancel", POST, "/desk/bookings/{id}/cancel") {
+        path("id", ref(Booking))
         answers(200, Booking)
         answers(404, Problem)
         answers(409, Problem)

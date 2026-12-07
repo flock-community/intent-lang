@@ -1,17 +1,17 @@
-app(Counter) {
+app("Counter") {
     purpose("Count things up and down, never below zero.")
     language(2)
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(count)
-        button(down, "−") {
+        text("count")
+        button("down", "−") {
             enabledWhen("@count is above 0")
         }
-        button(up, "+")
-        button(reset, "Reset")
+        button("up", "+")
+        button("reset", "Reset")
     }
 
     on(click, up) {

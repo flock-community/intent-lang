@@ -1,61 +1,61 @@
-app(NullSafety) {
+app("NullSafety") {
     purpose("`T or nothing` works like Kotlin's `T?`: it is not a T, and a sentence handles nothing before it uses one.")
     language(2)
 
-    record(Item) {
-        has(id, Int)
-        has(price, Int)
-        has(note, Maybe(Text))
+    record("Item") {
+        has("id", Int)
+        has("price", Int)
+        has("note", Maybe(Text))
     }
 
-    record(Ticket) {
-        has(id, Int)
-        has(title, Text)
-        has(tags, List(Text))
+    record("Ticket") {
+        has("id", Int)
+        has("title", Text)
+        has("tags", List(Text))
     }
 
     state {
-        has(items, List(Item), listOf())
-        has(count, Int, 0)
-        has(draft, Text, "")
-        has(flag, Bool, false)
-        has(maybeN, Maybe(Int), nothing)
-        has(maybeText, Maybe(Text), nothing)
-        has(maybeBool, Maybe(Bool), nothing)
-        has(picked, Maybe(Ticket), nothing)
-        has(kept, Maybe(Int), nothing)
+        has("items", List(Item), listOf())
+        has("count", Int, 0)
+        has("draft", Text, "")
+        has("flag", Bool, false)
+        has("maybeN", Maybe(Int), nothing)
+        has("maybeText", Maybe(Text), nothing)
+        has("maybeBool", Maybe(Bool), nothing)
+        has("picked", Maybe(Ticket), nothing)
+        has("kept", Maybe(Int), nothing)
     }
 
     derive {
-        let(plain, Int, "@maybeN, or 0 when there is none")  // expect-not: NOTHING
-        let(cast, Int, "@maybeN when there is a @maybeN, otherwise 0")  // expect-not: NOTHING
-        let(castElse, Int, "0 when there is no @maybeN, otherwise @maybeN")  // expect-not: NOTHING
-        let(bare, Int, "@maybeN")  // expect: NOTHING
-        let(maybeTitle, "@picked's @title")  // expect-not: NOTHING
-        let(titleOrNone, Text, "@picked's @title, or '' when there is none")  // expect-not: NOTHING
-        let(shuffled, "the letters of @maybeText sorted the way a card player would")  // expect: NOTHING
-        let(shuffledSafe, "the letters of @maybeText sorted the way a card player would, or none when there is none")  // expect-not: NOTHING
+        let("plain", Int, "@maybeN, or 0 when there is none")  // expect-not: NOTHING
+        let("cast", Int, "@maybeN when there is a @maybeN, otherwise 0")  // expect-not: NOTHING
+        let("castElse", Int, "0 when there is no @maybeN, otherwise @maybeN")  // expect-not: NOTHING
+        let("bare", Int, "@maybeN")  // expect: NOTHING
+        let("maybeTitle", "@picked's @title")  // expect-not: NOTHING
+        let("titleOrNone", Text, "@picked's @title, or '' when there is none")  // expect-not: NOTHING
+        let("shuffled", "the letters of @maybeText sorted the way a card player would")  // expect: NOTHING
+        let("shuffledSafe", "the letters of @maybeText sorted the way a card player would, or none when there is none")  // expect-not: NOTHING
     }
 
     screen {
-        text(count)
-        text(shown, "n = {@maybeN}")  // expect: NOTHING
-        text(shownSafe, "n = {@maybeN, or 0 when there is none}")  // expect-not: NOTHING
-        section(some) {
+        text("count")
+        text("shown", "n = {@maybeN}")  // expect: NOTHING
+        text("shownSafe", "n = {@maybeN, or 0 when there is none}")  // expect-not: NOTHING
+        section("some") {
             visibleWhen("there is a @maybeN")
-            text(inside, "n = {@maybeN}")  // expect-not: NOTHING
+            text("inside", "n = {@maybeN}")  // expect-not: NOTHING
         }
-        list(items, of = Item) {
-            text(note, is = "its @note")  // expect: NOTHING
-            text(noteSafe, is = "its @note, or '' when there is none")  // expect-not: NOTHING
-            text(noteShown, is = "its @note") {  // expect-not: NOTHING
+        list("items", of = Item) {
+            text("note", is = "its @note")  // expect: NOTHING
+            text("noteSafe", is = "its @note, or '' when there is none")  // expect-not: NOTHING
+            text("noteShown", is = "its @note") {  // expect-not: NOTHING
                 visibleWhen("there is a @note")
             }
         }
-        button(uses, "Uses")
-        button(casts, "Casts")
-        button(ends, "Ends")
-        button(elvis, "Elvis")
+        button("uses", "Uses")
+        button("casts", "Casts")
+        button("ends", "Ends")
+        button("elvis", "Elvis")
     }
 
     on(click, uses) {

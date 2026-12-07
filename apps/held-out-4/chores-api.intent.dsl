@@ -1,4 +1,4 @@
-app(ChoresApi) {
+app("ChoresApi") {
     purpose("A household's shared chores: who is in turn, a checklist per chore, and a history of who did what when.")
     purpose("A chore is marked done only by the person it is assigned to. A done chore passes to the next person in its rotation.")
     language(2)
@@ -8,8 +8,8 @@ app(ChoresApi) {
 
     examplesStartAt("2026-09-24 09:00")
 
-    behind(secure, std.http.secure)
-    behind(auth, std.http.apiKey) {
+    behind("secure", std.http.secure)
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-1111", "Ann")
@@ -20,13 +20,13 @@ app(ChoresApi) {
     }
 
     state {
-        stored(people, List(Person)) {
+        stored("people", List(Person)) {
             columns(who, role)
             row("Ann", Parent)
             row("Ben", Member)
             row("Cas", Member)
         }
-        stored(chores, List(Chore)) {
+        stored("chores", List(Chore)) {
             columns(id, title, rotation, assignee, due, everyDays, items)
             row(1, "Dishes", listOf("Ann", "Ben", "Cas"), "Ann", date("2026-09-23"), 1, listOf())
             row(2, "Bathroom", listOf("Ben", "Cas"), "Ben", date("2026-09-26"), 7, listOf(recordOf(id = 1, label = "Sink"), recordOf(id = 2, label = "Mirror"), recordOf(id = 3, label = "Floor", done = true)))
@@ -34,7 +34,7 @@ app(ChoresApi) {
             row(4, "Windows", listOf("Ann", "Ben", "Cas"), nothing, date("2026-09-30"), 30, listOf())
             row(5, "Hoover", listOf("Ben", "Ann"), "Ben", date("2026-09-20"), 3, listOf())
         }
-        stored(completions, List(Completion)) {
+        stored("completions", List(Completion)) {
             columns(id, chore, title, who, at)
             row(1, 3, "Bins out", "Ann", date("2026-09-17 08:00"))
             row(2, 1, "Dishes", "Cas", date("2026-09-22 20:00"))
@@ -42,8 +42,8 @@ app(ChoresApi) {
     }
 
     derive {
-        let(nextChoreId, "the highest @id in @chores + 1, or 1 when there is none")
-        let(nextCompletionId, "the highest @id in @completions + 1, or 1 when there is none")
+        let("nextChoreId", "the highest @id in @chores + 1, or 1 when there is none")
+        let("nextCompletionId", "the highest @id in @completions + 1, or 1 when there is none")
     }
 
     access {
@@ -57,22 +57,22 @@ app(ChoresApi) {
         rule("a @Member or a @Parent may hear @choreChanged")
     }
 
-    endpoint(me) {
+    endpoint("me") {
         if("there is no person in @people whose @who is the @caller") {
             answer("404 'You are not in this household'")
         }
         answer("200 with that person")
     }
 
-    endpoint(listChores) {
+    endpoint("listChores") {
         answer("200 with @chores sorted by @due, earliest first, then by @id")
     }
 
-    endpoint(listHistory) {
+    endpoint("listHistory") {
         answer("200 with @completions sorted by @at, newest first, then by @id, highest first")
     }
 
-    endpoint(addChore) {
+    endpoint("addChore") {
         if("@title, trimmed, is blank") {
             answer("400 'A chore needs a title'")
         }
@@ -87,7 +87,7 @@ app(ChoresApi) {
         answer("201 with the new chore")
     }
 
-    endpoint(addItem) {
+    endpoint("addItem") {
         if("that chore does not exist") {
             answer("404 'No such chore'")
         }
@@ -96,7 +96,7 @@ app(ChoresApi) {
         answer("201 with that chore")
     }
 
-    endpoint(tickItem) {
+    endpoint("tickItem") {
         if("that chore does not exist") {
             answer("404 'No such chore'")
         }
@@ -108,7 +108,7 @@ app(ChoresApi) {
         answer("200 with that chore")
     }
 
-    endpoint(markDone) {
+    endpoint("markDone") {
         if("that chore does not exist") {
             answer("404 'No such chore'")
         }
@@ -124,7 +124,7 @@ app(ChoresApi) {
         answer("200 with the new completion")
     }
 
-    endpoint(pickSomeone) {
+    endpoint("pickSomeone") {
         if("that chore does not exist") {
             answer("404 'No such chore'")
         }
@@ -155,21 +155,21 @@ app(ChoresApi) {
         call(listChores, as("Ben"))
         see(listChores.status, 200)
         see(listChores.body, rows = 5)
-        see(listChores.`body[1]`.title, "Hoover")
-        see(listChores.`body[2]`.title, "Dishes")
-        see(listChores.`body[3]`.title, "Bins out")
-        see(listChores.`body[4]`.title, "Bathroom")
-        see(listChores.`body[5]`.title, "Windows")
-        see(listChores.`body[5]`.assignee, nothing)
+        see(listChores.body[1].title, "Hoover")
+        see(listChores.body[2].title, "Dishes")
+        see(listChores.body[3].title, "Bins out")
+        see(listChores.body[4].title, "Bathroom")
+        see(listChores.body[5].title, "Windows")
+        see(listChores.body[5].assignee, nothing)
     }
 
     example("the history, newest first") {
         call(listHistory, as("Cas"))
         see(listHistory.status, 200)
         see(listHistory.body, rows = 2)
-        see(listHistory.`body[1]`.title, "Dishes")
-        see(listHistory.`body[1]`.who, "Cas")
-        see(listHistory.`body[2]`.title, "Bins out")
+        see(listHistory.body[1].title, "Dishes")
+        see(listHistory.body[1].who, "Cas")
+        see(listHistory.body[2].title, "Bins out")
     }
 
     example("who am I") {
@@ -207,13 +207,13 @@ app(ChoresApi) {
         see(markDone.body.at, date("2026-09-24 09:00"))
         see(choreDone.body.who, "Ann")
         call(listChores, as("Ann"))
-        see(listChores.`body[3]`.title, "Dishes")
-        see(listChores.`body[3]`.assignee, "Ben")
-        see(listChores.`body[3]`.due, date("2026-09-25"))
+        see(listChores.body[3].title, "Dishes")
+        see(listChores.body[3].assignee, "Ben")
+        see(listChores.body[3].due, date("2026-09-25"))
         call(listHistory, as("Ann"))
         see(listHistory.body, rows = 3)
-        see(listHistory.`body[1]`.title, "Dishes")
-        see(listHistory.`body[1]`.who, "Ann")
+        see(listHistory.body[1].title, "Dishes")
+        see(listHistory.body[1].who, "Ann")
     }
 
     example("someone else cannot mark it done") {
@@ -221,8 +221,8 @@ app(ChoresApi) {
         see(markDone.status, 403)
         see(markDone.body.error, "Only the person this chore is assigned to can mark it done")
         see(choreDone, absent)
-        see(`audit[1]`.decision, "refused")
-        see(`audit[1]`.caller, "Ben")
+        see(audit[1].decision, "refused")
+        see(audit[1].caller, "Ben")
         call(listHistory, as("Ben"))
         see(listHistory.body, rows = 2)
     }
@@ -249,14 +249,14 @@ app(ChoresApi) {
         call(markDone, as("Cas"), id = 3)
         see(markDone.status, 200)
         call(listChores, as("Cas"))
-        see(listChores.`body[5]`.title, "Bins out")
-        see(listChores.`body[5]`.assignee, "Ann")
-        see(listChores.`body[5]`.due, date("2026-10-01"))
+        see(listChores.body[5].title, "Bins out")
+        see(listChores.body[5].assignee, "Ann")
+        see(listChores.body[5].due, date("2026-10-01"))
         call(markDone, as("Ann"), id = 3)
         see(markDone.status, 200)
         call(listChores, as("Cas"))
-        see(listChores.`body[5]`.title, "Bins out")
-        see(listChores.`body[5]`.assignee, "Cas")
+        see(listChores.body[5].title, "Bins out")
+        see(listChores.body[5].assignee, "Cas")
     }
 
     example("the next day, the next person") {
@@ -266,9 +266,9 @@ app(ChoresApi) {
         see(markDone.status, 200)
         see(markDone.body.at, date("2026-09-25 09:00"))
         call(listChores, as("Ben"))
-        see(listChores.`body[3]`.title, "Dishes")
-        see(listChores.`body[3]`.assignee, "Cas")
-        see(listChores.`body[3]`.due, date("2026-09-26"))
+        see(listChores.body[3].title, "Dishes")
+        see(listChores.body[3].assignee, "Cas")
+        see(listChores.body[3].due, date("2026-09-26"))
     }
 
     // --- the checklist ---
@@ -278,21 +278,21 @@ app(ChoresApi) {
         see(markDone.body.error, "Tick every checklist item first")
         call(tickItem, as("Ben"), id = 2, item = 1)
         see(tickItem.status, 200)
-        see(tickItem.body.`items[1]`.done, true)
+        see(tickItem.body.items[1].done, true)
         call(tickItem, as("Ben"), id = 2, item = 2)
         call(markDone, as("Ben"), id = 2)
         see(markDone.status, 200)
         call(listChores, as("Ben"))
-        see(listChores.`body[5]`.title, "Bathroom")
-        see(listChores.`body[5]`.assignee, "Cas")
-        see(listChores.`body[5]`.`items[1]`.done, false)
-        see(listChores.`body[5]`.`items[3]`.done, false)
+        see(listChores.body[5].title, "Bathroom")
+        see(listChores.body[5].assignee, "Cas")
+        see(listChores.body[5].items[1].done, false)
+        see(listChores.body[5].items[3].done, false)
     }
 
     example("ticking a ticked item unticks it") {
         call(tickItem, as("Ben"), id = 2, item = 3)
         see(tickItem.status, 200)
-        see(tickItem.body.`items[3]`.done, false)
+        see(tickItem.body.items[3].done, false)
     }
 
     example("only the assignee ticks the checklist") {
@@ -337,8 +337,8 @@ app(ChoresApi) {
         see(addChore.body.assignee, nothing)
         call(addItem, as("Ann"), id = 6, label = "Mow")
         see(addItem.status, 201)
-        see(addItem.body.`items[1]`.label, "Mow")
-        see(addItem.body.`items[1]`.done, false)
+        see(addItem.body.items[1].label, "Mow")
+        see(addItem.body.items[1].done, false)
     }
 
     example("a chore needs a household rotation") {

@@ -1,20 +1,20 @@
-app(ApiChecks) {
+app("ApiChecks") {
     purpose("An api's own checks and hints: undeclared statuses, answers on every path, unproven endpoints and statuses.")
     language(2)
 
     profile(api)
 
-    record(Note) {
-        has(id, Int)
-        has(text, Text)
+    record("Note") {
+        has("id", Int)
+        has("text", Text)
     }
 
     state {
-        has(notes, List(Note), listOf())
+        has("notes", List(Note), listOf())
     }
 
-    endpoint(addNote, POST, "/notes") {  // expect-not: STATUS_UNPROVEN  # expect-not: UNPROVEN
-        body(text, Text)
+    endpoint("addNote", POST, "/notes") {  // expect-not: STATUS_UNPROVEN  # expect-not: UNPROVEN
+        body("text", Text)
         answers(201, Note)
         answers(400, Problem)
         if("@text is blank") {
@@ -24,8 +24,8 @@ app(ApiChecks) {
         answer("201 with the new note")
     }
 
-    endpoint(getNote, GET, "/notes/{id}") {  // expect: STATUS_UNPROVEN
-        path(id, Int)
+    endpoint("getNote", GET, "/notes/{id}") {  // expect: STATUS_UNPROVEN
+        path("id", Int)
         answers(200, Note)
         answers(404, Problem)
         if("no note has that @id") {
@@ -34,7 +34,7 @@ app(ApiChecks) {
         answer("200 with that note")
     }
 
-    endpoint(count, GET, "/count") {  // expect: UNPROVEN  # expect: NO_ANSWER
+    endpoint("count", GET, "/count") {  // expect: UNPROVEN  # expect: NO_ANSWER
         answers(200, Int)
         if("@notes is empty") {
             answer("200 with 0")
@@ -44,7 +44,7 @@ app(ApiChecks) {
         }
     }
 
-    endpoint(clear, POST, "/clear") {  // expect: UNPROVEN
+    endpoint("clear", POST, "/clear") {  // expect: UNPROVEN
         answers(200, Int)
         if("@notes is empty") {
             answer("200 with 0")

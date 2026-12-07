@@ -1,21 +1,21 @@
-app(JsonApiChecks) {
+app("JsonApiChecks") {
     purpose("1.1: an example compares a Json as JSON with a record or list literal; another type keeps only `{}`.")
     language(2)
     profile(api)
 
-    record(Notice) {
-        has(id, Int)
-        has(title, Text)
-        has(actions, Json)
+    record("Notice") {
+        has("id", Int)
+        has("title", Text)
+        has("actions", Json)
     }
 
     state {
-        stored(notices, List(Notice), listOf())
+        stored("notices", List(Notice), listOf())
     }
 
-    endpoint(notify, POST, "/notices") {
-        body(title, Text)
-        body(actions, Json)
+    endpoint("notify", POST, "/notices") {
+        body("title", Text)
+        body("actions", Json)
         answers(201, Notice)
         step("add a notice with the next @id, @title and @actions to @notices")
         step("answer 201 with that notice")

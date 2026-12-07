@@ -1,4 +1,4 @@
-app(Theme) {
+app("Theme") {
     purpose("Paint a role of the theme a colour, and see the colours of the primary and accent roles.")
     language(2)
 
@@ -7,22 +7,22 @@ app(Theme) {
     }
 
     state {
-        has(colors, Map(Color), recordOf())
-        has(role, Text, "")
-        has(color, Text, "")
-        has(problem, Text, "")
+        has("colors", Map(Color), recordOf())
+        has("role", Text, "")
+        has("color", Text, "")
+        has("problem", Text, "")
     }
 
     screen {
-        field(role, "Role")
-        field(color, "Colour")
-        button(paint, "Paint") {
+        field("role", "Role")
+        field("color", "Colour")
+        button("paint", "Paint") {
             enabledWhen("@role is not blank")
         }
-        text(problem)
-        text(primary, is = "\"Primary: {the colour for \"primary\" in @colors, or \"none\"}\"")
-        text(accent, is = "\"Accent: {the colour for \"accent\" in @colors, or \"none\"}\"")
-        text(count, "{the number of keys in @colors} roles")
+        text("problem")
+        text("primary", is = "\"Primary: {the colour for \"primary\" in @colors, or \"none\"}\"")
+        text("accent", is = "\"Accent: {the colour for \"accent\" in @colors, or \"none\"}\"")
+        text("count", "{the number of keys in @colors} roles")
     }
 
     on(start) {
@@ -33,7 +33,7 @@ app(Theme) {
         step("call @themes.paint with @role = @role and @color = @color")
     }
 
-    on(answer, themes.paint) {
+    on(answer, of = themes.paint) {
         if("its status is 200") {
             step("set @colors to its body")
             step("clear @problem")
@@ -43,7 +43,7 @@ app(Theme) {
         }
     }
 
-    on(answer, themes.theme) {
+    on(answer, of = themes.theme) {
         if("its status is 200") {
             step("set @colors to its body")
         }

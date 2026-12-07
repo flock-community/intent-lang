@@ -1,9 +1,9 @@
-app(AccessInAScreen) {
+app("AccessInAScreen") {
     purpose("A screen cannot enforce access: whoever controls the browser controls the screen.")
     language(2)
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     access {  // expect: ACCESS
@@ -11,8 +11,8 @@ app(AccessInAScreen) {
     }
 
     screen {
-        text(count)
-        button(up, "Up")
+        text("count")
+        button("up", "Up")
     }
 
     on(click, up) {

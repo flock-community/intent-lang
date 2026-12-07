@@ -1,29 +1,29 @@
-app(KeywordsApi) {
+app("KeywordsApi") {
     purpose("An api whose params and fields are named like keywords.")
     language(2)
     profile(api)
 
-    record(Class) {
-        has(id, Int)
-        has(type, Text)
-        has(in, Int, 0)
-        has(new, Bool, false)
+    record("Class") {
+        has("id", Int)
+        has("type", Text)
+        has("in", Int, 0)
+        has("new", Bool, false)
     }
 
     state {
-        stored(class, List(Class), listOf())
+        stored("class", List(Class), listOf())
     }
 
-    endpoint(add, POST, "/classes") {
-        body(type, Text)
-        body(in, Int)
+    endpoint("add", POST, "/classes") {
+        body("type", Text)
+        body("in", Int)
         answers(201, Class)
         step("add a @Class to the end of @class with @id = the highest @id in @class + 1, or 1 when there is none, @type = @body.type, @in = @body.in")
         answer("201 with the new class")
     }
 
-    endpoint(of, GET, "/classes/{new}") {
-        path(new, Int)
+    endpoint("of", GET, "/classes/{new}") {
+        path("new", Int)
         answers(200, Class)
         answers(404, Problem)
         if("there is no class in @class whose @id is @path.new") {

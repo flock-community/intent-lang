@@ -57,7 +57,7 @@ for (const f of sources) {
       const dslOwn = dsl && /^(app|bundle|contract|layer|platform)\(/.test(first);
       const dslApi = dsl && !body.some((l) => /^profile\(/.test(l)) && body.some((l) => /^(endpoint\(|access\b|behind\(|everyEndpoint\b)/.test(l));
       const wrap = dsl
-        ? dslOwn ? [] : ["app(Excerpt) {", '    purpose("an excerpt")', "    language(2)", ...(dslApi ? ["    profile(api)"] : []), ...(dslElements ? ["    screen {"] : [])]
+        ? dslOwn ? [] : ["app(\"Excerpt\") {", '    purpose("an excerpt")', "    language(2)", ...(dslApi ? ["    profile(api)"] : []), ...(dslElements ? ["    screen {"] : [])]
         : own ? [] : ["app Excerpt {", '  "an excerpt of the reference"', "}", "", ...(api ? ["profile api", ""] : []), ...(elements ? ["screen {"] : [])];
       const code = dsl
         ? [...wrap, ...body, ...(dslOwn ? [] : [...(dslElements ? ["    }"] : []), "}"])].join("\n") + "\n"

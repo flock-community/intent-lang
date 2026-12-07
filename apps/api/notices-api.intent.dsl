@@ -1,4 +1,4 @@
-app(NoticesApi) {
+app("NoticesApi") {
     purpose("Short notices for a team: each one disappears when its time is up, and nobody posts more than three an hour.")
     language(2)
 
@@ -6,24 +6,24 @@ app(NoticesApi) {
 
     examplesStartAt("2026-09-24 09:00")
 
-    record(Notice) {
-        has(id, Int)
-        has(text, Text)
-        has(sender, Text)
-        has(sentAt, DateTime)
-        has(expiresAt, DateTime)
+    record("Notice") {
+        has("id", Int)
+        has("text", Text)
+        has("sender", Text)
+        has("sentAt", DateTime)
+        has("expiresAt", DateTime)
     }
 
     state {
-        has(notices, List(Notice), listOf())
+        has("notices", List(Notice), listOf())
     }
 
-    event(noticeExpired, Notice)  // a notice's time was up, and it was removed
+    event("noticeExpired", Notice)  // a notice's time was up, and it was removed
 
-    endpoint(post, POST, "/notices") {
-        body(text, Text)
-        body(sender, Text)
-        body(duration, Int)  // how many minutes the notice stays
+    endpoint("post", POST, "/notices") {
+        body("text", Text)
+        body("sender", Text)
+        body("duration", Int)  // how many minutes the notice stays
         answers(201, Notice)
         answers(400, Problem)
         answers(429, Problem)
@@ -40,13 +40,13 @@ app(NoticesApi) {
         answer("201 with the new notice")
     }
 
-    endpoint(list, GET, "/notices") {
+    endpoint("list", GET, "/notices") {
         answers(200, List(Notice))
         answer("200 with the @notices, the latest @sentAt first, and on the same @sentAt the highest @id first")
     }
 
     every(1m) {
-        forEach(notice, in = notices, whose = "@expiresAt is at or before @now") {
+        forEach("notice", in = notices, whose = "@expiresAt is at or before @now") {
             step("remove @notice from @notices")
             step("publish @noticeExpired with @notice")
         }
@@ -72,8 +72,8 @@ app(NoticesApi) {
         wait(5m)
         call(post, text = "Two", sender = "Bob", duration = 60)
         call(list)
-        see(list.`body[1]`.text, "Two")
-        see(list.`body[2]`.text, "One")
+        see(list.body[1].text, "Two")
+        see(list.body[2].text, "One")
     }
 
     example("at most three an hour per sender") {

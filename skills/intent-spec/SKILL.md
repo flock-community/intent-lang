@@ -12,8 +12,9 @@ spec is written and what it means (every keyword in §10, the defaults in §9, t
 sentence may say); it is also exactly what the compiler reads. Read it before writing. This skill is about using the
 language *well*.
 
-This skill matches **language 2** (dsl-lang, `docs/LANGUAGE.md`): every statement is
-`keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
+This skill matches **language 2, names and references** (dsl-lang 0.1.0, `docs/LANGUAGE.md`): every
+statement is `keyword(values) { block }`, the name a statement declares stands between quotes
+(`button("add", "Add")`) and a use of it is bare (`click(add)`), and a spec just says `language(2)` (`docs/STABILITY.md` says
 what stays the same; `docs/CHANGELOG.md` holds the history). Besides the core it has a record
 without fields, a choice with one value, a contract with only events and `Map(T)` (values by text
 keys not known ahead, such as a theme's colour per role; prefer a record whenever the keys are
@@ -24,8 +25,8 @@ never one record with optional fields that only some kinds use), and `Json`, a v
 someone else owns: hold it and pass it on, never describe or read it. Say what a state *means*
 with `tone` (`tone(danger, when = "@left is 0")`), never with `look` words about colours: the theme
 of the host decides how it looks. A component that shows the app's own content has slots
-(`slot(body)`, filled by `fill(body) { … }` in the `use`); one that works on any record has a type
-parameter (`component(Table, of = T)`, `param(rows, List(T))`). Never copy a component to change
+(`slot("body")`, filled by `fill(body) { … }` in the `use`); one that works on any record has a type
+parameter (`component("Table", of = T)`, `param("rows", List(T))`). Never copy a component to change
 what it contains. Prove a component with examples inside it (`examplesWith { … }` says what they
 run with), written in its own names; build the bundle (`intent build lib/x/y.intent.dsl`) to run
 them. A dialog says what Escape does (`on(dismiss, ask) { … }`) and proves it with
@@ -79,9 +80,9 @@ A spec is ready when you could compute every example's expected value by hand.
 Look at the project's bundles and the standard library before writing anything yourself (the
 tools' reference lists the standard library, with every param):
 
-- Paging: `use(pager, Pager) { set(items, sorted) }` (from `std.list`): show `@pager.visible`;
+- Paging: `use("pager", Pager) { set(items, sorted) }` (from `std.list`): show `@pager.visible`;
   `size` is 5 unless you say.
-- Messages after an action: `use(toast, Toast)` (from `std.feedback`); set `@toast.message`.
+- Messages after an action: `use("toast", Toast)` (from `std.feedback`); set `@toast.message`.
 - Emails and secrets: `import(std.text)` gives `Email` and `Token` (128 bits).
 - A service's plumbing: the layers `std.http.secure`, `std.http.cors`, `std.http.apiKey`, and
   `std.http.sendKey` for the screen (§5g); agreement before an external call: `std.actions` (§5i).
@@ -91,10 +92,10 @@ Import with `import(std.list)`. Import every bundle whose names you use, also wh
 arrive through another spec: a screen that says `uses(support.ticketsApi, as = tickets)` gets the
 contract's own records with that line, and writes `import(support.tickets)` only for the names of
 the domain bundle the contract imports (`Ticket`, `@Solved`). A contract is never imported. Place
-a component with `use(name, Component) { … }`, with its bindings in the block
+a component with `use("name", Component) { … }`, with its bindings in the block
 (`set(items, sorted)`: a bare name, or a value) and, when needed, `visibleWhen("…")`. Then refer
 to its names as `@name.x` in your sentences and handlers
-(`step("set @toast.message to 'Saved'")`), and as `name.x` in examples (`click(pager.next)`). A
+(`step("set @toast.message to 'Saved'")`), and with `part =` in examples (`click(pager, part = "next")`). A
 bundle's `design` becomes yours; your own `design` lines override it. If a bundle
 *almost* fits, do not copy it into the app: note what is missing (a param, a component) as a
 candidate change to the bundle, and tell the user.
@@ -103,29 +104,41 @@ candidate change to the bundle, and tell the user.
 
 A spec is one statement, and every statement in it is `keyword(values) { block }`:
 
+**Names.** A statement that declares something takes its name as a string, first: `record("Item")`,
+`has("title", Text)`, `button("add", "Add")`, `forEach("t", "@tasks")`. Everywhere else the name is
+bare: `List(Item)`, `click(add)`, `on(click, add)`, `set(items, sorted)`; types, choice values and
+the language's own words (`POST`, `Escape`, `danger`) are never quoted. An element's name is of one
+element in the file, so a title in two lists is `openTitle` and `doneTitle` (say `is = "@title"`
+when the name is no longer the field's). `click`, `toggle`, `type(…, into =)`, `choose(…, in =)`,
+`press(…, in =)` and `on(click, …)` name an element of this file, and the editor follows them to
+its declaration. An element that is declared elsewhere is named with `part = "…"`: a component's
+(`click(pager, part = "next")`), the base app's in a refinement (`click(part = "export")`). A
+handler for an answer, an event or an opening says `of =`: `on(answer, of = load)`,
+`on(open, of = ticket)`.
+
 ```intent
-app(Todo) {
+app("Todo") {
     purpose("A short list of things to do today.")
     language(2)
 
-    record(Item) {
-        has(title, Text)
-        has(done, Bool, false)
+    record("Item") {
+        has("title", Text)
+        has("done", Bool, false)
     }
 
     state {
-        has(items, List(Item), listOf())
-        has(draft, Text, "")
+        has("items", List(Item), listOf())
+        has("draft", Text, "")
     }
 
     screen {
-        field(draft, "New item")
-        button(add, "Add") {
+        field("draft", "New item")
+        button("add", "Add") {
             enabledWhen("@draft is not blank")
         }
-        list(items, of = Item) {
-            checkbox(done)
-            text(title)
+        list("items", of = Item) {
+            checkbox("done")
+            text("title")
         }
     }
 
@@ -151,12 +164,12 @@ inside a sentence stands in single quotes (`step("set @toast to 'Saved'")`; a te
 holds a quote or an apostrophe is written `\"…\"`); options have names (`into =`, `row =`,
 `of =`, `as =`, `is =`); types and values are calls (`List(T)`, `Maybe(T)`, `listOf()`,
 `recordOf(name = "Ann")`, `date("2026-03-01")`, `minus(5)`); a part of a name that is not a plain
-name goes in backticks (`` header.`x-api-key` ``, `` `audit[1]`.caller ``). One statement per line,
+name goes in backticks (`` header.`x-api-key` ``, `` audit[1].caller ``). One statement per line,
 indented 4 spaces inside its block (a block with one statement may stand on its line:
 `if("…") { stop }`); the parentheses go when there is nothing in them (`state { … }`, `stop`,
 `goBack`). Comments are `//`.
 
-Order: `app(Name) {` → `purpose("…")` → `language(2)` → `import` → `design` / `component` →
+Order: `app("Name") {` → `purpose("…")` → `language(2)` → `import` → `design` / `component` →
 `choice` → `record` → `state` → `derive` → `screen` → `on(…)` → `rules` → `always` → `example`s.
 
 Every spec says `purpose("…")` first in its block and `language(2)` right after it; that is the
@@ -176,10 +189,10 @@ meant the English word ("the page shown" when `page` is also state).
 Habits that make builds identical *and* correct:
 
 - **Name everything the user sees** on the `screen`. Anything not named there does not exist.
-- **Templates are exact:** `text(left, "{count} left")`. Formats come from §9 (money,
+- **Templates are exact:** `text("left", "{count} left")`. Formats come from §9 (money,
   decimals, clock); rounding uses the words "rounded", "rounded up" and "rounded down".
 - **Put logic in `derive`,** one named value per concept, in plain but exact sentences:
-  `let(shown, "the @tickets whose @status fits @statusFilter sorted by @id, highest first")`. Say
+  `let("shown", "the @tickets whose @status fits @statusFilter sorted by @id, highest first")`. Say
   the order, the ties and what "empty" means.
 - **Handlers are ordered steps,** one `step("…")` per line, including the "otherwise" branch and
   what gets cleared.
@@ -193,29 +206,29 @@ Habits that make builds identical *and* correct:
 - **Mark `snapshot("…")` at the states whose look matters** (dialog open, empty result,
   the main page).
 - **Looks:** set a `design` (or import one), use presentations (`as = card`, `as = table`,
-  `as = dialog`, …), and give components a base (`component(StatCard, "…", as = card)`), so their
+  `as = dialog`, …), and give components a base (`component("StatCard", "…", as = card)`), so their
   look sentence only describes the difference. The look shows only what the spec names.
 - **End-of-line comments are notes the compiler reads.** Use them to explain a field's
-  meaning (`has(remaining, Int, 1500)  // seconds left`).
+  meaning (`has("remaining", Int, 1500)  // seconds left`).
 - **Structure, not prose, for choices:** `if("<condition>") { … }`, then `elseIf("…") { … }` and
   `else { … }` right after it; `stop` ends a handler, `answer("…")` ends an endpoint. Give a chain
   of statuses one `if` … `elseIf` … `else`, never separate `if`s (with separate ones, more than
   one can apply). Use "that <item>" for the clicked row in a handler, and "its" for the row's item
   in a row expression (§5 of the reference).
 - **Structure, not prose, for loops:** run steps once per row with
-  `forEach(notice, in = notices, whose = "@expiresAt is at or before @now") { … }` (`whose` names
+  `forEach("notice", in = notices, whose = "@expiresAt is at or before @now") { … }` (`whose` names
   the rows' fields alone, as a lookup does); inside, read the row's fields with `'s`: `@notice's
   @expiresAt`. The loop's name exists only inside the block (don't reuse an app name for it), the block visits the rows
   the list had when it began, in order, so removing the current row is fine, and an empty list
   runs it no times.
-- **Lists:** `list(items, of = Item) { … }` declares the row's elements inside the block;
-  `list(tags, of = Text)` shows each value as a row and has no row block. Check either with
+- **Lists:** `list("items", of = Item) { … }` declares the row's elements inside the block;
+  `list("tags", of = Text)` shows each value as a row and has no row block. Check either with
   `see(x, rows = N)`. A `field` inside a row edits that row's item (type into it with
   `type("…", into = x, row = N)`); a `select` inside a row sets that item's choice field
   (`choose(Done, in = status, row = N)`). The row's key names the item, and §9.7 is the default.
 - **Parts a row owns are a list inside the row** (a task's checklist, an order's lines, a recipe's
-  ingredients): `has(items, List(Item), listOf())` in `record(Task)`, and
-  `list(items, of = Item) { … }` inside the `tasks` row. Things that live on their own or are
+  ingredients): `has("items", List(Item), listOf())` in `record("Task")`, and
+  `list("items", of = Item) { … }` inside the `tasks` row. Things that live on their own or are
   shared (a ticket's comments, a book's author) stay a list of their own with a `ref` back. Seed
   inner rows in the row's cell:
   `listOf(recordOf(id = 1, label = "Milk"), recordOf(id = 2, label = "Eggs", done = true))`. In an
@@ -267,12 +280,12 @@ Habits that make builds identical *and* correct:
   before any build. So are relations: a `ref(Ticket)` is compared with a Ticket's key only, is
   followed to its row (`@comment's @ticket's @subject`, which may be nothing), and seeded rows point
   at seeded rows. Give a derived value its type when the checker asks (`UNTYPED`:
-  `let(total, Decimal, "…")`), so every sentence that uses it is checked too.
+  `let("total", Decimal, "…")`), so every sentence that uses it is checked too.
 - **Say which row.** "that ticket", "this habit", "its @status" need a row found or chosen before
   them: the clicked row, a loop row, a lookup, or a new record. After a lookup (`the ticket whose
   …`, `if("there is no ticket whose …") { stop }`) it is "the ticket" or "that ticket"; after `add
   a @Ticket …` it is "the new ticket". In an endpoint whose request names the row
-  (`path(id, ref(Ticket))`), "that ticket" is that row once you ask:
+  (`path("id", ref(Ticket))`), "that ticket" is that row once you ask:
   `if("that ticket does not exist") { answer("404 'No such ticket'") }` (reading it before is
   `NOTHING`). Otherwise the checker stops (`NO_ROW`):
   two compilers would each pick one.
@@ -283,13 +296,13 @@ Habits that make builds identical *and* correct:
   of … over …`, `A when C, otherwise B`): the checker types them whole. Run `intent check --typed`
   on a spec: the sentences it lists are the ones left to judgement — make sure each is judgement on
   purpose, and prove it with an example.
-- **References are declared, not a comment:** write `has(ticket, ref(Ticket))` for a field that
+- **References are declared, not a comment:** write `has("ticket", ref(Ticket))` for a field that
   holds another record's key. The key is the field named `id`, or the one declared with `key`
-  (`key(code, Text)`); never rely on field order. **Follow it** to read the row: `its @ticket's
+  (`key("code", Text)`); never rely on field order. **Follow it** to read the row: `its @ticket's
   @subject, or '(removed)' when there is none` — one fallback for the whole chain, several hops
   allowed (`@book's @author's @country's @name`); the row may be gone, so a value says what then.
   It is found in the record's home list (the one `List(Ticket)` in state); with several, name it on
-  the field: `has(ticket, ref(Ticket, in = tickets))` (else `HOME`). Ask whether the row is there
+  the field: `has("ticket", ref(Ticket, in = tickets))` (else `HOME`). Ask whether the row is there
   with `its @ticket exists` (enable a button, guard a handler); to change the row, guard first and
   write to "that ticket" (`if("that comment's @ticket does not exist") { stop }` then
   `step("set the @status of that ticket to @Closed")`), else `NAV_WRITE`. A filter through a
@@ -297,13 +310,13 @@ Habits that make builds identical *and* correct:
   gone. Don't look a reference's row up by its key (`the @subject of the ticket whose @id is
   @ticket`): that is following it (`SPELLING`). Other lookups say `whose` (not `where`) and what
   happens when they find none. Give an example where the target is removed.
-- **Name intermediate values** in `derive` (`let(quantity, "@amount read as a whole number")`)
+- **Name intermediate values** in `derive` (`let("quantity", "@amount read as a whole number")`)
   and use the name in templates and sentences, instead of repeating phrases.
 - **Watch templates with holes that can be empty** (`"{date} · {location}"` shows ` · `
   when nothing is chosen). Give the empty case its own text or hide the element.
 - **Validity rules are types, not sentences.** For an email, a code, an age, an amount or a
   length, use or declare a refined type (`import(std.text)` for `Email`,
-  `refined(Age, Int, min = 0, max = 150)`, `refined(Title, Text, minLength = 1, maxLength = 80)`)
+  `refined("Age", Int, min = 0, max = 150)`, `refined("Title", Text, minLength = 1, maxLength = 80)`)
   and write "is a valid Email". Don't describe the rule in words: two compilers read words
   differently, but they check a type the same way.
 - **Template holes** hold a name, a row field, a name with a format (`{total as money}`) or a
@@ -338,15 +351,15 @@ Habits that make builds identical *and* correct:
   handlers (`if("that expense's @status is not @Pending") { stop }`, else `BREAKS_RULE`), and prove
   each allowed transition with an example (else `TRANSITION_UNPROVEN`): the rule is what makes
   random sessions try every other path.
-- **A select from a list** (`select(payer, from = people.name)`) edits a `Maybe(Text)`
-  (`has(payer, Maybe(Text), nothing)`): nothing is "none chosen", shown as an empty placeholder.
+- **A select from a list** (`select("payer", from = people.name)`) edits a `Maybe(Text)`
+  (`has("payer", Maybe(Text), nothing)`): nothing is "none chosen", shown as an empty placeholder.
   Un-pick with `clear @payer` or `set @payer to nothing` (never `''`), and have the handler that
   needs a choice ask first (`if("there is no @payer") { stop }`). A select that always has a choice
   (a default of its own, never un-picked) may stay `Text`.
 - **Don't give a row element the same name as an app-level value** (`SHADOWED`).
 - **Filters with "all"** are their own choice
-  (`choice(Category, AnyCategory("All"), OnlyBrakes("Brakes"))`).
-  Relations between records are `ref` fields (`has(ticket, ref(Ticket))`), followed with `'s`.
+  (`choice("Category", AnyCategory("All"), OnlyBrakes("Brakes"))`).
+  Relations between records are `ref` fields (`has("ticket", ref(Ticket))`), followed with `'s`.
 - **Dates move in words:** `14 days after @today`, `the day before @today` (never `@today + 14`);
   moments by minutes and hours (`24 hours after @now`); measure with `the minutes between @now and
   that booking's @start` (or hours; `the days between` two days). Months and years are not units.
@@ -360,7 +373,7 @@ Habits that make builds identical *and* correct:
 - **Name things by their domain:** `type`, `class`, `when`, `new` or a record `Model` are fine
   names. Only Intent's own words are reserved (`key`, `nothing`, `true`, `false`, `random`, and the
   type words). A component's own names are qualified only where you use them (`@pager.page`,
-  `click(pager.next)`); never declare `pager.page` yourself: that is what `intent expand` prints.
+  `click(pager, part = "next")`); never declare `pager.page` yourself: that is what `intent expand` prints.
 
 ## 4. Check, review, build
 
@@ -439,6 +452,8 @@ copying it (§4e of the reference):
 - The base may itself be a refinement: extend the most specific app that fits, never a copy
   of it. To change a component the base imports, `override { component(<Name>) { … } }` with its
   whole definition; every `use` of it in the base gets yours.
+- In your examples and handlers an element of the base is not declared in your file: name it with
+  `part =` (`click(part = "export")`, `on(click, part = "export")`). `see` takes it bare.
 - If your override would help everyone, propose it to the base (as a param or a rule)
   instead of keeping it private.
 
@@ -451,12 +466,12 @@ need: minimal version selection never upgrades behind your back.
 ## 5d. An API instead of a screen
 
 Write `profile(api)` and `endpoint` blocks (§4f of the reference). Reuse the same domain bundle
-as the screen. New ids come from a counter in state (`stored(nextId, Int, 9)`, `@id = @nextId`, then
+as the screen. New ids come from a counter in state (`stored("nextId", Int, 9)`, `@id = @nextId`, then
 `increase @nextId by 1`): `the highest @id + 1` hands a deleted row's id out again (`REUSED_KEY`).
 `forEach` works in an endpoint too, also over a row's inner list. Every endpoint needs examples: the happy path, each refusal (`if("…") { answer("404 '…'") }`), and a missing or invalid input (the harness answers those itself). Check list order
-explicitly (``see(listTickets.`body[1]`.id, 9)``). Declare what each endpoint answers, one line per
+explicitly (``see(listTickets.body[1].id, 9)``). Declare what each endpoint answers, one line per
 status: `answers(201, Ticket)`, `answers(400, Problem)` (never `returns`). When the request names a
-row, declare its param a reference (`path(id, ref(Ticket))`) and ask first:
+row, declare its param a reference (`path("id", ref(Ticket))`) and ask first:
 `if("that ticket does not exist") { answer("404 'No such ticket'") }`; after it, "that ticket" is
 the row (`step("set that ticket's @status to @Solved")`). When a field has the same name as a
 request param, write `@path.id` / `@body.room` in
@@ -471,7 +486,7 @@ When a service is used by anyone else, write its **contract** first (§4h): reco
 signatures and every status each may answer, plus examples that work on any implementation
 (use an earlier answer, `call(addComment, id = createTicket.body.id, …)`, instead of ids from seed
 data). A contract is a file in the
-project's `lib/`, one area deep: `contract(shop.ordersApi)` is `lib/shop/ordersApi.intent.dsl`. Name
+project's `lib/`, one area deep: `contract("shop.ordersApi")` is `lib/shop/ordersApi.intent.dsl`. Name
 it, never give its path: `implements(shop.ordersApi)` in the service,
 `uses(shop.ordersApi, as = orders)` in the screen, and
 `testedWith("<the service's file, from the project's root>")` in the block of `uses`. Run
@@ -479,7 +494,7 @@ it, never give its path: `implements(shop.ordersApi)` in the service,
 `implements` it and writes only steps. Consumers generate a typed client with `intent client`.
 A source that only announces (a station's readings, a ping) is a contract with events and no
 endpoints: its service publishes from `every(…)` blocks, and a screen `uses` it and handles
-`on(event, …)`. A payload with nothing to say is a record without fields (`record(Ping)`); one kind
+`on(event, …)`. A payload with nothing to say is a record without fields (`record("Ping")`); one kind
 of something, with more to come, is a choice with one value. Don't invent a dummy field or value.
 A payload whose shape belongs to someone else — the host decides a notification's `actions`, another
 contract owns an action's `payload` — is `Json`: carry it, compare it, never read it. What you send
@@ -491,8 +506,8 @@ contract to write: component params and the generated interfaces are the contrac
 ## 5g. What every API needs: use layers, don't write them
 
 Never write CORS, API-key checks or security headers as endpoint steps. Use the standard layers
-(§4j): `behind(secure, std.http.secure)` first, then `behind(cors, std.http.cors) { … }` with the
-exact origins of the web pages, then `behind(auth, std.http.apiKey) { … }` (`use` is for
+(§4j): `behind("secure", std.http.secure)` first, then `behind("cors", std.http.cors) { … }` with the
+exact origins of the web pages, then `behind("auth", std.http.apiKey) { … }` (`use` is for
 components). Keys in the spec are test keys. The key layer answers `401
 "Missing API key"` or `401 "Unknown API key"`: an example can
 `see(me.body.error, "Unknown API key")`. If a
@@ -502,10 +517,10 @@ against the stub app) instead of copying steps.
 **Who may do what goes in `access`, never in endpoint steps** (§4f). The key layer says who calls;
 the `access` block says what they may do, and from then on everything else is refused (default
 deny). Interview for it: who are the callers, which roles do they hold (a `choice`, and a `stored`
-list of grants with `has(who, Text)`, named by `roles(grants)`, so an admin endpoint can change
+list of grants with `has("who", Text)`, named by `roles(grants)`, so an admin endpoint can change
 them), what may each role call, and which rows are theirs ("only the assignee solves" is
 `rule("an @Agent may call @solveTicket when that ticket's @assignee is the @caller: '…'")`, with
-the endpoint's param declared `path(id, ref(Ticket))`).
+the endpoint's param declared `path("id", ref(Ticket))`).
 A value is `that ticket's @status is @Archived` (name the field). Open endpoints are
 `rule("anyone, without a key, may call @health")`; `any caller` is any key holder. A `Maybe(T)` in
 a condition
@@ -523,7 +538,7 @@ in the contract: `everyEndpoint { answers(401, Problem) }` and
 `call(x, as("Ann"), …)` (the key layer knows Ann's key). Cover no key, an unknown key
 (``call(x, header(`x-api-key`, "wrong"))``), a key whose owner has no role, each role doing what it
 may and what it may not, each forbid with its message, and
-``see(`audit[1]`.decision, "refused")`` where the log matters.
+``see(audit[1].decision, "refused")`` where the log matters.
 `ACCESS_UNPROVEN` names a rule no example proves; after a build, `intent mutate <api> --build <dir>`
 drops each rule in turn and lists the ones no example misses. A rule about hearing an event is proven
 by a screen that shows what it heard (`--screen <screen.intent.dsl>=<dir>`).
@@ -552,7 +567,7 @@ expires, the edge ("exactly 60 minutes later" is either in or out: say which). R
 service is an `every(15m) { … }` block, proven with a `wait` that passes its time.
 
 **What survives a restart:** declare the state the user would be upset to lose with `stored`
-instead of `has` (`stored(items, List(Item), listOf())`: their items, their history, an API's
+instead of `has` (`stored("items", List(Item), listOf())`: their items, their history, an API's
 records), and leave what belongs to one visit (a draft, a
 filter, an open drawer) a plain `has`. Prove it with an example that changes both kinds, says
 `restart`, and sees the stored part kept and the rest back at its default. For an API, also
@@ -564,8 +579,8 @@ with an example that signs in, says `restart` and sees what `on(start)` loaded. 
 ## 5n. Chance: dice, shuffles, codes
 
 A random value is drawn from a **type that lists its values**, never described in words: a
-choice, a `refined(Die, Int, min = 1, max = 6)`, or a code,
-`refined(PickupCode, Text, count = 6, alphabet = "digits")` (alphabets: `"digits"`,
+choice, a `refined("Die", Int, min = 1, max = 6)`, or a code,
+`refined("PickupCode", Text, count = 6, alphabet = "digits")` (alphabets: `"digits"`,
 `"hex digits"`, `"capitals and digits"`, `"letters and digits"`,
 `"unambiguous letters and digits"` for codes people read out, or `chars = "…"` in place of
 `alphabet`). Then `a random @Die`, `3 random @Die`, `a random one of
@@ -573,7 +588,7 @@ choice, a `refined(Die, Int, min = 1, max = 6)`, or a code,
 a clock or a counter (the held-out lockers api once made its pickup code from "the first 6 digits
 in the @sha256 of @newToken": four judgements in one sentence, and an example that had to
 hard-code the digest). `random` or `shuffled` outside those forms is an error (`RANDOM`):
-`a random number from 1 to 6` is `a random @Die` with `refined(Die, Int, min = 1, max = 6)`.
+`a random number from 1 to 6` is `a random @Die` with `refined("Die", Int, min = 1, max = 6)`.
 
 - **Unique only when you say so.** A code that must not repeat is `a random @PickupCode not among
   the @code of @waiting`; under 2^64 values it can run out, so it is a `Maybe(T)`: name it in
@@ -599,7 +614,7 @@ hard-code the digest). `random` or `shuffled` outside those forms is an error (`
   guessed without an attempt limit (`GUESSABLE`): prefer longer codes, or say so in the purpose.
   Codes for people to type: `"unambiguous letters and digits"` (read forgivingly: `k7mq-or1z` is
   `K7MQ0R1Z`). For no 0, O, 1, I or L at all, list the characters:
-  `refined(Code, Text, count = 6, chars = "23456789ABCDEFGHJKMNPQRSTUVWXYZ")`.
+  `refined("Code", Text, count = 6, chars = "23456789ABCDEFGHJKMNPQRSTUVWXYZ")`.
 - **A screen over a service that draws** steers the service's draws from its own examples:
   `steerRandom(BookingCode, "M8TX3Q")`, click, then `see(code, "M8TX3Q", row = 3)`. `wait` moves
   the service's clock too.
@@ -625,13 +640,12 @@ is TypeScript); `intent build` picks it. A widget a host shows small or large de
 ## 5k. Several screens
 
 When an app has pages (a list and a detail, a catalogue and a publisher page), give each screen a
-name and an address: `screen(ticket, "/tickets/{id}") { … }` with `path(id, Int)` first in its
+name and an address: `screen("ticket", "/tickets/{id}") { … }` with `path("id", Int)` first in its
 block. Move with the steps `go to @ticket with @id = …` and `go back`; load what a screen shows in
-`on(open, <screen>)`, not in
-the click that led there, so the address and the back button work too. Element names are unique
-within a screen; two screens may reuse a name (`back` on both) for the *same* element: one kind,
-one `on(click, back)` handler for both. If the two should behave differently, give them different
-names. The build's `sourcemap.json` keys them by screen (`about/back`). Prove it with examples that
+`on(open, of = <screen>)`, not in
+the click that led there, so the address and the back button work too. An element's name is of one element
+in the whole file: two screens that each have a way back call them `ticketBack` and `aboutBack`,
+each with its own `on(click, …)` handler. Prove it with examples that
 `open("/tickets/3")`, `goBack`, and `see(screen, ticket)`. Don't fake pages with
 sections shown or hidden.
 
@@ -640,13 +654,13 @@ sections shown or hidden.
 Keys that users create live in the app's stored state and the key layer reads them from there:
 
 ```intent-excerpt
-behind(auth, std.http.apiKey) {
+behind("auth", std.http.apiKey) {
     set(keys, apiKeys)
     set(public, "POST /signup")
 }
 
 state {
-    stored(apiKeys, List(ApiKey), listOf())
+    stored("apiKeys", List(ApiKey), listOf())
 }
 ```
 
@@ -675,10 +689,10 @@ keys kept) and `steer(pay, expireKeys)` (a late retry after the keys expired run
 rest.
 
 To take an effect back, keep the original call's answer in state
-(`has(charge, Maybe(Charge), nothing)`) and write `step("undo @pay.charge")` in the handler; the
+(`has("charge", Maybe(Charge), nothing)`) and write `step("undo @pay.charge")` in the handler; the
 harness calls the `undoneBy` endpoint with the bound
 arguments from that answer, so you never reassemble a refund. Handle the undo's answer with
-`on(answer, pay.refund)` (the checker warns `NO_HANDLER` without it), and prove a lost answer does
+`on(answer, of = pay.refund)` (the checker warns `NO_HANDLER` without it), and prove a lost answer does
 not refund twice: charge, then `steer(pay, loseAnswer)`, then click refund and see one refund.
 
 When a person must agree first, add `through(std.actions) { … }` in the block of `uses`, with
@@ -703,7 +717,7 @@ state change on the service by a second person, refused by a forbid when it is t
 ## 5f. A screen that uses an API
 
 When an existing api spells choice values its own way (`"info"`), give the choice wire names in
-the contract (`choice(Level, Info(wire = "info"), Urgent(wire = "urgent"))`) and keep writing
+the contract (`choice("Level", Info(wire = "info"), Urgent(wire = "urgent"))`) and keep writing
 `Info` everywhere else: the harness translates at the edge.
 
 Ask only for what the screen uses:
@@ -712,25 +726,25 @@ checker holds the app to that list and every build writes it to `manifest.json`,
 exactly those rights.
 
 `uses(<contract>, as = <alias>) { testedWith("<provider spec>") }` (§4i). Load data in
-`on(start)`, and handle every call's answer with `on(answer, <alias>.<endpoint>)`: the success
+`on(start)`, and handle every call's answer with `on(answer, of = <alias>.<endpoint>)`: the success
 status (`if("its status is 200") { … }`), and `else` for the
 rest (show the Problem's error). The screen's examples run against the real provider with
 its seed data, so write them from that data (`see(rows, rows = 8)`, the provider's newest
 first). After a change (add, solve), call the list endpoint again instead of editing the list
 locally: the screen then shows what the service holds, and two builds cannot drift apart.
 When other people change the same data (shared lists, dashboards, chat), declare events in the
-contract (`event(ticketCreated, Ticket)`), publish them in the service's steps, and handle them
-with `on(event, <alias>.<event>)` in the screen. Prove it with an example in which another client
+contract (`event("ticketCreated", Ticket)`), publish them in the service's steps, and handle them
+with `on(event, of = <alias>.<event>)` in the screen. Prove it with an example in which another client
 calls (`call(tickets.createTicket, …)` in the screen's example) and the screen shows the change.
 Handle each change in one place: if the event updates the list, the answer to your own call
 should not update it again.
 
 ## 6. Write a bundle
 
-- Start the file with `bundle(area.name) {` in `lib/area/name.intent.dsl`. A bundle holds records,
+- Start the file with `bundle("area.name") {` in `lib/area/name.intent.dsl`. A bundle holds records,
   choices, components and a design. Behaviour lives inside components.
 - In components, declare `param`s (with defaults where sensible:
-  `param(size, Int, default = 5, doc = "Rows per page")`), and write every own name
+  `param("size", Int, default = 5, doc = "Rows per page")`), and write every own name
   and param with `@` (`@page`, `@items`).
 - Prove the bundle with a demo app, `lib/area/name.demo.intent.dsl`, whose examples cover its
   behaviour. Build it before other apps rely on it.
@@ -762,13 +776,13 @@ remembering when you write or review a spec:
   clean from the reference alone. What they had to piece together:
   - a number typed into a field is asked with `@amount reads as a decimal above 0`, then used
     as `@amount read as a decimal`; "more than zero" in cents is
-    `refined(Amount, Decimal, min = 0.01)`;
+    `refined("Amount", Decimal, min = 0.01)`;
   - `as money` gives two decimals and no currency sign: write `"€ {@total as money}"`;
   - "cannot change once approved" was a rule about changes, which `always` could not say before
     v67: now it is `rule("an @Expense whose @status was @Approved never changes")`, next to the
     guard in the handlers (`if("that expense's @status is not @Pending") { stop }`) and an example;
   - a random code of digits had no form (v69 added it:
-    `refined(PickupCode, Text, count = 6, alphabet = "digits")`,
+    `refined("PickupCode", Text, count = 6, alphabet = "digits")`,
     `a random @PickupCode not among the @code of @waiting`, and `steerRandom` in examples);
   - a contract example that needs a key only runs against an implementation with that key:
     keep it in the implementation's examples;
@@ -789,7 +803,7 @@ remembering when you write or review a spec:
   Each has one now, and the checker marks the others (`SPELLING`): ask with `there is a @x` /
   `there is no @x`; fall back with `…, or B when there is none`; a loop picks rows with `whose`
   and reads `@row's @f`; an endpoint lists `answers(<status>, <Type>)`; a server's layers are
-  `behind(auth, …)`; an answer's message is `the error`; a select's "none" is `nothing`, never
+  `behind("auth", …)`; an answer's message is `the error`; a select's "none" is `nothing`, never
   `''`.
   Two meanings were sharpened: nothing is `null` on the wire and always written, and in an access
   condition nothing is undecided (a permit does not hold, a forbid does).
@@ -814,7 +828,11 @@ remembering when you write or review a spec:
   - the interview that went best asked about the deadline's exact boundary, whether a cancelled
     slot frees up, and whether the desk may always cancel; the user raised that last one only when
     asked. Ask about policy; decide the mechanics.
-- OurOS wrote `record(Ping)` for a free-form payload and every field arrived as `{}` (it is a
+- with names as references, the errors authors meet first are `button(add, …)` (quote what you
+  declare), `click("add")` (never quote what you use), a second `back` or `title` in the file
+  (`DUPLICATE`: name them apart), and `click(pager.next)` (`click(pager, part = "next")`). Each
+  message says what to write;
+- OurOS wrote `record("Ping")` for a free-form payload and every field arrived as `{}` (it is a
   `Json`).
 
 ## Keep this skill current

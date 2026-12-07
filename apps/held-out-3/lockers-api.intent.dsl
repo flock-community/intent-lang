@@ -1,4 +1,4 @@
-app(LockersApi) {
+app("LockersApi") {
     purpose("The parcel lockers of one building. A courier deposits a parcel into a free locker of the size asked for and gets the locker number and a six-digit pickup code. The recipient picks it up with the number and the code; after that the locker is free again. A parcel not picked up within 72 hours expires and its locker is freed. A locker never holds two parcels.")
     language(2)
 
@@ -8,8 +8,8 @@ app(LockersApi) {
 
     examplesStartAt("2026-09-24 09:00")
 
-    behind(secure, std.http.secure)
-    behind(auth, std.http.apiKey) {
+    behind("secure", std.http.secure)
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-courier-a1", "Courier A")
@@ -24,15 +24,15 @@ app(LockersApi) {
         rule("anyone, without a key, may call @pickup and @freeLockers")
     }
 
-    record(Parcel) {
-        has(locker, ref(Locker))  // the locker it waits in
-        has(code, PickupCode)
-        has(depositedAt, DateTime)
-        has(expiresAt, DateTime)  // 72 hours after depositedAt
+    record("Parcel") {
+        has("locker", ref(Locker))  // the locker it waits in
+        has("code", PickupCode)
+        has("depositedAt", DateTime)
+        has("expiresAt", DateTime)  // 72 hours after depositedAt
     }
 
     state {
-        has(lockers, List(Locker)) {
+        has("lockers", List(Locker)) {
             columns(number, size)
             row(1, Small)
             row(2, Small)
@@ -41,17 +41,17 @@ app(LockersApi) {
             row(5, Medium)
             row(6, Large)
         }
-        stored(parcels, List(Parcel), listOf())
+        stored("parcels", List(Parcel), listOf())
     }
 
     derive {
-        let(waiting, List(Parcel), "the @parcels whose @expiresAt is after @now")  // not yet expired
-        let(empty, List(Locker), "the @lockers that hold no parcel of @waiting")
-        let(freeCounts, List(FreeCount), "one @FreeCount for each value of @Size in declared order (@Small, @Medium, @Large): @size is that value, and @free is the number of @empty with that @size")
-        let(freeCode, "a random @PickupCode not among the @code of @waiting")  // a code no waiting parcel has
+        let("waiting", List(Parcel), "the @parcels whose @expiresAt is after @now")  // not yet expired
+        let("empty", List(Locker), "the @lockers that hold no parcel of @waiting")
+        let("freeCounts", List(FreeCount), "one @FreeCount for each value of @Size in declared order (@Small, @Medium, @Large): @size is that value, and @free is the number of @empty with that @size")
+        let("freeCode", "a random @PickupCode not among the @code of @waiting")  // a code no waiting parcel has
     }
 
-    endpoint(deposit) {
+    endpoint("deposit") {
         step("remove from @parcels every parcel whose @expiresAt is at or before @now")
         if("there is no locker in @empty whose @size is @body.size") {
             answer("409 'No {size} locker is free'")
@@ -63,7 +63,7 @@ app(LockersApi) {
         answer("201 with a @Deposit with @locker, @code and @expiresAt of the new parcel")
     }
 
-    endpoint(pickup) {
+    endpoint("pickup") {
         if("there is no locker in @lockers whose @number is @path.number") {
             answer("404 'No locker {number}'")
         }
@@ -77,12 +77,12 @@ app(LockersApi) {
         answer("200 with a @Pickup with @locker = @path.number and @size = the @size of that locker")
     }
 
-    endpoint(freeLockers) {
+    endpoint("freeLockers") {
         answer("200 with @freeCounts")
     }
 
     every(1m) {
-        forEach(old, in = parcels, whose = "@expiresAt is at or before @now") {
+        forEach("old", in = parcels, whose = "@expiresAt is at or before @now") {
             step("remove @old from @parcels")
         }
     }
@@ -98,12 +98,12 @@ app(LockersApi) {
         call(freeLockers)
         see(freeLockers.status, 200)
         see(freeLockers.body, rows = 3)
-        see(freeLockers.`body[1]`.size, "Small")
-        see(freeLockers.`body[1]`.free, 3)
-        see(freeLockers.`body[2]`.size, "Medium")
-        see(freeLockers.`body[2]`.free, 2)
-        see(freeLockers.`body[3]`.size, "Large")
-        see(freeLockers.`body[3]`.free, 1)
+        see(freeLockers.body[1].size, "Small")
+        see(freeLockers.body[1].free, 3)
+        see(freeLockers.body[2].size, "Medium")
+        see(freeLockers.body[2].free, 2)
+        see(freeLockers.body[3].size, "Large")
+        see(freeLockers.body[3].free, 1)
     }
 
     example("a courier deposits into the lowest free locker of that size") {
@@ -116,9 +116,9 @@ app(LockersApi) {
         call(deposit, header(`x-api-key`, "k-courier-b2"), size = Medium)
         see(deposit.body.locker, 5)
         call(freeLockers)
-        see(freeLockers.`body[1]`.free, 3)
-        see(freeLockers.`body[2]`.free, 0)
-        see(freeLockers.`body[3]`.free, 1)
+        see(freeLockers.body[1].free, 3)
+        see(freeLockers.body[2].free, 0)
+        see(freeLockers.body[3].free, 1)
     }
 
     example("no free locker of that size") {
@@ -129,7 +129,7 @@ app(LockersApi) {
         see(deposit.status, 409)
         see(deposit.body.error, "No Large locker is free")
         call(freeLockers)
-        see(freeLockers.`body[3]`.free, 0)
+        see(freeLockers.body[3].free, 0)
     }
 
     example("the recipient picks up with the right code, and the locker is free again") {
@@ -140,7 +140,7 @@ app(LockersApi) {
         see(pickup.body.locker, 1)
         see(pickup.body.size, "Small")
         call(freeLockers)
-        see(freeLockers.`body[1]`.free, 3)
+        see(freeLockers.body[1].free, 3)
         call(pickup, number = 1, code = deposit.body.code)
         see(pickup.status, 404)
         see(pickup.body.error, "Locker 1 is empty")
@@ -159,7 +159,7 @@ app(LockersApi) {
         see(pickup.status, 404)
         see(pickup.body.error, "Locker 2 is empty")
         call(freeLockers)
-        see(freeLockers.`body[1]`.free, 2)
+        see(freeLockers.body[1].free, 2)
         call(pickup, number = 1, code = "308122")
         see(pickup.status, 200)
     }
@@ -206,14 +206,14 @@ app(LockersApi) {
         see(deposit.status, 401)
         see(deposit.body.error, "Unknown API key")
         call(freeLockers)
-        see(freeLockers.`body[1]`.free, 3)
+        see(freeLockers.body[1].free, 3)
     }
 
     example("a parcel can be picked up until 72 hours have passed") {
         call(deposit, header(`x-api-key`, "k-courier-a1"), size = Large)
         wait(71h)
         call(freeLockers)
-        see(freeLockers.`body[3]`.free, 0)
+        see(freeLockers.body[3].free, 0)
         wait(59m)
         call(pickup, number = 6, code = deposit.body.code)
         see(pickup.status, 200)
@@ -223,7 +223,7 @@ app(LockersApi) {
         call(deposit, header(`x-api-key`, "k-courier-a1"), size = Large)
         wait(3d)
         call(freeLockers)
-        see(freeLockers.`body[3]`.free, 1)
+        see(freeLockers.body[3].free, 1)
         call(pickup, number = 6, code = deposit.body.code)
         see(pickup.status, 404)
         see(pickup.body.error, "Locker 6 is empty")
@@ -236,7 +236,7 @@ app(LockersApi) {
         call(deposit, header(`x-api-key`, "k-courier-a1"), size = Small)
         restart
         call(freeLockers)
-        see(freeLockers.`body[1]`.free, 2)
+        see(freeLockers.body[1].free, 2)
         call(pickup, number = 1, code = deposit.body.code)
         see(pickup.status, 200)
     }

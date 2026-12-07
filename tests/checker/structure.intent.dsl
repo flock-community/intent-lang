@@ -1,23 +1,23 @@
-app(StructureChecks) {
+app("StructureChecks") {
     purpose("if / else / answer / stop / for each: misplaced or unreachable steps are errors, prose control words a hint.")
     language(2)
 
-    record(Row) {
-        has(id, Int)
+    record("Row") {
+        has("id", Int)
     }
 
     state {
-        has(count, Int, 0)
-        has(rows, List(Row), listOf())
+        has("count", Int, 0)
+        has("rows", List(Row), listOf())
     }
 
     screen {
-        text(count)
-        button(up, "+")
-        button(down, "-")
-        button(clear, "Clear")
-        button(nuke, "Nuke")
-        button(loops, "Loops")
+        text("count")
+        button("up", "+")
+        button("down", "-")
+        button("clear", "Clear")
+        button("nuke", "Nuke")
+        button("loops", "Loops")
     }
 
     on(click, up) {
@@ -37,23 +37,23 @@ app(StructureChecks) {
     }
 
     on(click, clear) {
-        forEach(row, in = rows, whose = "@id is above 0") {
+        forEach("row", in = rows, whose = "@id is above 0") {
             step("remove @row from @rows")
         }
     }
 
     on(click, loops) {
-        forEach(count, in = rows) {  // expect: DUPLICATE
+        forEach("count", in = rows) {  // expect: DUPLICATE
             step("remove @count from @rows")
         }
-        forEach(one, in = count) {  // expect: TYPE
+        forEach("one", in = count) {  // expect: TYPE
             step("set @count to 0")
         }
         step("set @count to @row.id")  // expect: UNKNOWN_NAME
     }
 
     on(click, nuke) {
-        forEach(row, in = rows) {  // expect: SYNTAX
+        forEach("row", in = rows) {  // expect: SYNTAX
         }
         stop
     }

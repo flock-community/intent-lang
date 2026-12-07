@@ -1,24 +1,24 @@
-app(Pomodoro) {
+app("Pomodoro") {
     purpose("A focus timer: 25 minutes of work, then a 5 minute break; every fourth break is a long one of 15 minutes.")
     language(2)
-    choice(Phase, Work, ShortBreak, LongBreak)
+    choice("Phase", Work, ShortBreak, LongBreak)
 
     state {
-        has(phase, Phase, Work)
-        has(remaining, Int, 1500)  // seconds left in this phase
-        has(running, Bool, false)
-        has(completed, Int, 0)  // work phases finished
+        has("phase", Phase, Work)
+        has("remaining", Int, 1500)  // seconds left in this phase
+        has("running", Bool, false)
+        has("completed", Int, 0)  // work phases finished
     }
 
     clock(1s)
 
     screen {
-        text(phaseName, is = "@Work shows 'Focus', @ShortBreak 'Short break', @LongBreak 'Long break'")
-        text(time, "{@remaining as clock}")
-        button(startStop, is = "'Pause' while @running, otherwise 'Start'")
-        button(skip, "Skip")
-        button(reset, "Reset")
-        text(done, "{completed} done")
+        text("phaseName", is = "@Work shows 'Focus', @ShortBreak 'Short break', @LongBreak 'Long break'")
+        text("time", "{@remaining as clock}")
+        button("startStop", is = "'Pause' while @running, otherwise 'Start'")
+        button("skip", "Skip")
+        button("reset", "Reset")
+        text("done", "{completed} done")
     }
 
     on(click, startStop) {

@@ -1,4 +1,4 @@
-app(ProviderChecks) {
+app("ProviderChecks") {
     purpose("The provider an api's examples run against must check clean and implement that contract.")
     language(2)
 
@@ -15,11 +15,11 @@ app(ProviderChecks) {
     }
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(count)
+        text("count")
     }
 
     example("nothing yet") {

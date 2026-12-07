@@ -580,13 +580,13 @@ function implementContract(app: App, contract: App, err: (line: number, code: st
   for (const sig of contract.endpoints ?? []) {
     const impl = own.get(sig.name);
     if (!impl) {
-      err(app.implements!.line, "CONTRACT", `endpoint \`${sig.name}\` of the contract is not implemented: add \`endpoint(${sig.name}) { … }\` with its steps`);
+      err(app.implements!.line, "CONTRACT", `endpoint \`${sig.name}\` of the contract is not implemented: add \`endpoint("${sig.name}") { … }\` with its steps`);
       continue;
     }
     own.delete(sig.name);
     if (!impl.signatureOnly) {
       const same = impl.method === sig.method && impl.path === sig.path && JSON.stringify(impl.params.map((p) => [p.in, p.name, p.type])) === JSON.stringify(sig.params.map((p) => [p.in, p.name, p.type]));
-      if (!same) err(impl.line, "CONTRACT", `endpoint \`${sig.name}\` differs from its contract (${sig.method} ${sig.path}); write only \`endpoint(${sig.name}) { … }\` with its steps`);
+      if (!same) err(impl.line, "CONTRACT", `endpoint \`${sig.name}\` differs from its contract (${sig.method} ${sig.path}); write only \`endpoint("${sig.name}") { … }\` with its steps`);
     }
     if (impl.params.length && impl.signatureOnly) err(impl.line, "CONTRACT", `endpoint \`${sig.name}\`: its params come from the contract`);
     merged.push({ ...sig, steps: impl.steps, stepLines: impl.stepLines, body: impl.body, line: impl.line, note: impl.note ?? sig.note, returns: sig.returns ?? sig.answers?.find((a) => a.status < 300 && a.type)?.type });

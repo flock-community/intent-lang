@@ -1,76 +1,76 @@
-app(Expenses) {
+app("Expenses") {
     purpose("Share costs within a group and see who should pay whom.")
     language(2)
-    record(Person) {
-        has(name, Text)
+    record("Person") {
+        has("name", Text)
     }
 
-    record(Expense) {
-        has(what, Text)
-        has(payer, Text)
-        has(amount, Decimal)
+    record("Expense") {
+        has("what", Text)
+        has("payer", Text)
+        has("amount", Decimal)
     }
 
-    record(Balance) {
-        has(name, Text)
-        has(cents, Int)
+    record("Balance") {
+        has("name", Text)
+        has("cents", Int)
     }
 
-    record(Transfer) {
-        has(line, Text)
+    record("Transfer") {
+        has("line", Text)
     }
 
     state {
-        has(people, List(Person), listOf())
-        has(newName, Text, "")
-        has(what, Text, "")
-        has(amount, Text, "")
-        has(payer, Maybe(Text), nothing)
-        has(expenses, List(Expense), listOf())
+        has("people", List(Person), listOf())
+        has("newName", Text, "")
+        has("what", Text, "")
+        has("amount", Text, "")
+        has("payer", Maybe(Text), nothing)
+        has("expenses", List(Expense), listOf())
     }
 
     derive {
-        let(shares, "every expense is split over all @people currently in @people, in whole @cents: each person gets the @amount in @cents divided by the number of @people, rounded down; the remaining @cents go one each to the first @people in the order of @people")
-        let(balances, "one @Balance per person, in the order of @people: the @cents they paid minus the sum of their @shares")
-        let(transfers, "settle up, starting from @balances: while someone has a negative balance, take the person with the lowest balance (the debtor) and the person with the highest balance (the creditor), on a tie the one earlier in @people; the debtor pays the creditor the smaller of the two amounts, and both @balances change by that @amount; one @Transfer per payment, in that order, with @line '<debtor> pays <creditor> <amount as money>'")
+        let("shares", "every expense is split over all @people currently in @people, in whole @cents: each person gets the @amount in @cents divided by the number of @people, rounded down; the remaining @cents go one each to the first @people in the order of @people")
+        let("balances", "one @Balance per person, in the order of @people: the @cents they paid minus the sum of their @shares")
+        let("transfers", "settle up, starting from @balances: while someone has a negative balance, take the person with the lowest balance (the debtor) and the person with the highest balance (the creditor), on a tie the one earlier in @people; the debtor pays the creditor the smaller of the two amounts, and both @balances change by that @amount; one @Transfer per payment, in that order, with @line '<debtor> pays <creditor> <amount as money>'")
     }
 
     screen {
-        section(group, "People") {
-            field(newName, "Name")
-            button(addPerson, "Add") {
+        section("group", "People") {
+            field("newName", "Name")
+            button("addPerson", "Add") {
                 enabledWhen("@newName is not blank and no person has that @name (trimmed, ignoring case)")
             }
-            list(people, of = Person) {
-                text(name)
-                button(removePerson, "Remove") {
+            list("people", of = Person) {
+                text("name")
+                button("removePerson", "Remove") {
                     enabledWhen("that person paid no expense")
                 }
             }
         }
-        section(spending, "Add an expense") {
+        section("spending", "Add an expense") {
             visibleWhen("there are at least 2 @people")
-            field(what, "What")
-            field(amount, "Amount")
-            select(payer, "Paid by", from = people.name)
-            button(addExpense, "Add expense") {
+            field("what", "What")
+            field("amount", "Amount")
+            select("payer", "Paid by", from = people.name)
+            button("addExpense", "Add expense") {
                 enabledWhen("@what is not blank, @amount reads as a decimal above 0, and there is a @payer")
             }
         }
-        list(expenses, of = Expense) {
-            text(what)
-            text(paidBy, "{payer} paid {@amount as money}")
-            button(removeExpense, "Remove")
+        list("expenses", of = Expense) {
+            text("expenseWhat", is = "@what")
+            text("paidBy", "{payer} paid {@amount as money}")
+            button("removeExpense", "Remove")
         }
-        text(total, "Total {sum of all expense amounts as money}")
-        list(balances, of = Balance) {
-            text(name)
-            text(balance, is = "@cents as money, with '+' in front when above 0: '+16.66', '-3.34', '0.00'")
+        text("total", "Total {sum of all expense amounts as money}")
+        list("balances", of = Balance) {
+            text("balanceName", is = "@name")
+            text("balance", is = "@cents as money, with '+' in front when above 0: '+16.66', '-3.34', '0.00'")
         }
-        list(transfers, of = Transfer) {
-            text(line)
+        list("transfers", of = Transfer) {
+            text("line")
         }
-        text(settled, "All settled") {
+        text("settled", "All settled") {
             visibleWhen("there are no @transfers")
         }
     }
@@ -128,9 +128,9 @@ app(Expenses) {
         choose("Ann", in = payer)
         click(addExpense)
         see(expenses, rows = 1)
-        see(what, "Dinner", row = 1, of = expenses)
+        see(expenseWhat, "Dinner", row = 1, of = expenses)
         see(paidBy, "Ann paid 30.00", row = 1)
-        see(name, "Cy", row = 3, of = balances)
+        see(balanceName, "Cy", row = 3, of = balances)
         see(total, "Total 30.00")
         see(balance, "+20.00", row = 1)
         see(balance, "-10.00", row = 2)

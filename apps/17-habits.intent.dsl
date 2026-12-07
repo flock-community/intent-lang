@@ -1,43 +1,43 @@
-app(Habits) {
+app("Habits") {
     purpose("Small daily habits: tick each one off once a day, and keep a streak going.")
     language(2)
     examplesStartAt("2026-09-24 08:00")
 
-    record(Habit) {
-        has(id, Int)
-        has(name, Text)
+    record("Habit") {
+        has("id", Int)
+        has("name", Text)
     }
 
-    record(Done) {
-        has(habit, Int)  // the id of the habit
-        has(day, Date)
+    record("Done") {
+        has("habit", Int)  // the id of the habit
+        has("day", Date)
     }
 
     state {
-        stored(habits, List(Habit)) {
+        stored("habits", List(Habit)) {
             columns(id, name)
             row(1, "Walk")
             row(2, "Read")
         }
-        stored(dones, List(Done)) {
+        stored("dones", List(Done)) {
             columns(habit, day)
             row(1, date("2026-09-22"))
             row(1, date("2026-09-23"))
             row(2, date("2026-09-20"))
         }
-        has(draft, Text, "")
+        has("draft", Text, "")
     }
 
     screen {
-        text(date, "{the weekday of @today} {@today as a date}")
-        field(draft, "New habit")
-        button(add, "Add") {
+        text("date", "{the weekday of @today} {@today as a date}")
+        field("draft", "New habit")
+        button("add", "Add") {
             enabledWhen("@draft is not blank")
         }
-        list(habits, of = Habit) {
-            text(name)
-            text(streak, "{the number of days in a row that have a @Done of this habit, counting back from @today, or from the day before @today when this habit has no @Done on @today} days")
-            button(done, "Done today") {
+        list("habits", of = Habit) {
+            text("name")
+            text("streak", "{the number of days in a row that have a @Done of this habit, counting back from @today, or from the day before @today when this habit has no @Done on @today} days")
+            button("done", "Done today") {
                 enabledWhen("this habit has no @Done on @today")
             }
         }

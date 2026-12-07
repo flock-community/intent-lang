@@ -1,4 +1,4 @@
-app(InlineEdit) {
+app("InlineEdit") {
     purpose("Edit a row's title in place: a field inside a list row changes that row's item.")
     language(2)
     design {
@@ -9,13 +9,13 @@ app(InlineEdit) {
         radius(large)
     }
 
-    record(Item) {
-        has(id, Int)
-        has(title, Text)
+    record("Item") {
+        has("id", Int)
+        has("title", Text)
     }
 
     state {
-        has(items, List(Item)) {
+        has("items", List(Item)) {
             columns(id, title)
             row(1, "Milk")
             row(2, "Bread")
@@ -24,12 +24,12 @@ app(InlineEdit) {
 
     screen {
         heading("Shopping")
-        list(items, of = Item, as = table) {
-            text(id, "#{id}")
-            field(title)
-            button(remove, "Delete")
+        list("items", of = Item, as = table) {
+            text("id", "#{id}")
+            field("title")
+            button("remove", "Delete")
         }
-        text(empty, "Nothing here.") {
+        text("empty", "Nothing here.") {
             visibleWhen("@items is empty")
         }
     }

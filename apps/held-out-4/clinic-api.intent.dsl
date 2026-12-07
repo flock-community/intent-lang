@@ -1,4 +1,4 @@
-app(ClinicApi) {
+app("ClinicApi") {
     purpose("Appointment booking for a small clinic. Receptionists open and remove slots and manage every booking; patients book open slots, see only their own bookings, and cancel them up to 24 hours before the appointment. A slot is never booked twice, and every booking gets a 6-character code that people can read out without mixing up 0/O or 1/I/L.")
     language(2)
 
@@ -6,12 +6,12 @@ app(ClinicApi) {
 
     examplesStartAt("2026-09-28 09:00")
 
-    behind(secure, std.http.secure)
-    behind(cors, std.http.cors) {
+    behind("secure", std.http.secure)
+    behind("cors", std.http.cors) {
         set(origins, "https://book.clinic.example")
         set(headers, "content-type", "x-api-key")
     }
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-4c1e", "Ann")
@@ -21,19 +21,19 @@ app(ClinicApi) {
         }
     }
 
-    record(Grant) {
-        has(who, Text)  // a caller, as the key layer names them
-        has(role, Role)
+    record("Grant") {
+        has("who", Text)  // a caller, as the key layer names them
+        has("role", Role)
     }
 
     state {
-        stored(grants, List(Grant)) {
+        stored("grants", List(Grant)) {
             columns(who, role)
             row("Ann", Patient)
             row("Bob", Patient)
             row("Rita", Receptionist)
         }
-        stored(slots, List(Slot)) {
+        stored("slots", List(Slot)) {
             columns(id, start, doctor)
             row(1, date("2026-09-28 08:00"), "Dr. Jansen")
             row(2, date("2026-09-29 09:00"), "Dr. Jansen")
@@ -43,7 +43,7 @@ app(ClinicApi) {
             row(6, date("2026-10-01 14:00"), "Dr. Jansen")
             row(7, date("2026-09-28 15:00"), "Dr. Peters")
         }
-        stored(bookings, List(Booking)) {
+        stored("bookings", List(Booking)) {
             columns(id, code, slot, start, doctor, patient, status)
             row(1, "K7MQ2R", 3, date("2026-09-29 10:00"), "Dr. Jansen", "Ann", Booked)
             row(2, "P4X9TW", 5, date("2026-09-30 09:00"), "Dr. Peters", "Bob", Booked)
@@ -53,10 +53,10 @@ app(ClinicApi) {
     }
 
     derive {
-        let(activeBookings, "the @bookings whose @status is @Booked")
-        let(freeCode, "a random @BookingCode not among the @code of @bookings")
-        let(nextBookingId, Int, "the highest @id in @bookings + 1, or 1 when there is none")
-        let(openList, List(Slot), "the @slots whose @start is after @now and that no booking in @activeBookings has as its @slot sorted by @start, earliest first, then by @id, lowest first")
+        let("activeBookings", "the @bookings whose @status is @Booked")
+        let("freeCode", "a random @BookingCode not among the @code of @bookings")
+        let("nextBookingId", Int, "the highest @id in @bookings + 1, or 1 when there is none")
+        let("openList", List(Slot), "the @slots whose @start is after @now and that no booking in @activeBookings has as its @slot sorted by @start, earliest first, then by @id, lowest first")
     }
 
     access {
@@ -66,15 +66,15 @@ app(ClinicApi) {
         rule("a @Receptionist may call @openSlots, @allSlots, @addSlot, @removeSlot, @bookFor, @allBookings, @findBooking and @deskCancel")
     }
 
-    endpoint(openSlots) {
+    endpoint("openSlots") {
         answer("200 with @openList")
     }
 
-    endpoint(allSlots) {
+    endpoint("allSlots") {
         answer("200 with the @slots sorted by @start, earliest first, then by @id, lowest first")
     }
 
-    endpoint(addSlot) {
+    endpoint("addSlot") {
         if("@doctor, trimmed, is blank") {
             answer("400 'Doctor is required'")
         }
@@ -82,7 +82,7 @@ app(ClinicApi) {
         answer("201 with the new slot")
     }
 
-    endpoint(removeSlot) {
+    endpoint("removeSlot") {
         if("that slot does not exist") {
             answer("404 'No such slot'")
         }
@@ -93,7 +93,7 @@ app(ClinicApi) {
         answer("204")
     }
 
-    endpoint(book) {
+    endpoint("book") {
         if("that slot does not exist") {
             answer("404 'No such slot'")
         }
@@ -110,7 +110,7 @@ app(ClinicApi) {
         answer("201 with the new booking")
     }
 
-    endpoint(bookFor) {
+    endpoint("bookFor") {
         if("there is no grant in @grants whose @who is @patient and whose @role is @Patient") {
             answer("400 'No such patient'")
         }
@@ -130,22 +130,22 @@ app(ClinicApi) {
         answer("201 with the new booking")
     }
 
-    endpoint(myBookings) {
+    endpoint("myBookings") {
         answer("200 with the @bookings whose @patient is the @caller sorted by @start, earliest first, then by @id, lowest first")
     }
 
-    endpoint(allBookings) {
+    endpoint("allBookings") {
         answer("200 with the @bookings sorted by @start, earliest first, then by @id, lowest first")
     }
 
-    endpoint(findBooking) {
+    endpoint("findBooking") {
         if("there is no booking in @bookings whose @code is @path.code") {
             answer("404 'No booking with that code'")
         }
         answer("200 with that booking")
     }
 
-    endpoint(cancelBooking) {
+    endpoint("cancelBooking") {
         if("that booking does not exist") {
             answer("404 'No such booking'")
         }
@@ -159,7 +159,7 @@ app(ClinicApi) {
         answer("200 with that booking")
     }
 
-    endpoint(deskCancel) {
+    endpoint("deskCancel") {
         if("that booking does not exist") {
             answer("404 'No such booking'")
         }
@@ -190,25 +190,25 @@ app(ClinicApi) {
         call(openSlots, as("Ann"))
         see(openSlots.status, 200)
         see(openSlots.body, rows = 3)
-        see(openSlots.`body[1]`.id, 2)
-        see(openSlots.`body[2]`.id, 4)
-        see(openSlots.`body[3]`.id, 6)
+        see(openSlots.body[1].id, 2)
+        see(openSlots.body[2].id, 4)
+        see(openSlots.body[3].id, 6)
     }
 
     example("a slot whose time has passed is no longer open") {
         wait(1d)
         call(openSlots, as("Bob"))
         see(openSlots.body, rows = 2)
-        see(openSlots.`body[1]`.id, 4)
+        see(openSlots.body[1].id, 4)
     }
 
     example("the receptionist sees every slot") {
         call(allSlots, as("Rita"))
         see(allSlots.status, 200)
         see(allSlots.body, rows = 7)
-        see(allSlots.`body[1]`.id, 1)
-        see(allSlots.`body[2]`.id, 7)
-        see(allSlots.`body[7]`.id, 6)
+        see(allSlots.body[1].id, 1)
+        see(allSlots.body[2].id, 7)
+        see(allSlots.body[7].id, 6)
     }
 
     example("the receptionist opens a slot") {
@@ -218,7 +218,7 @@ app(ClinicApi) {
         see(addSlot.body.doctor, "Dr. Peters")
         call(openSlots, as("Ann"))
         see(openSlots.body, rows = 4)
-        see(openSlots.`body[4]`.id, 8)
+        see(openSlots.body[4].id, 8)
     }
 
     example("a slot needs a doctor") {
@@ -302,7 +302,7 @@ app(ClinicApi) {
         see(bookFor.body.code, "T6GH4J")
         call(myBookings, as("Bob"))
         see(myBookings.body, rows = 3)
-        see(myBookings.`body[3]`.code, "T6GH4J")
+        see(myBookings.body[3].code, "T6GH4J")
     }
 
     example("the receptionist cannot book for someone who is not a patient") {
@@ -324,27 +324,27 @@ app(ClinicApi) {
         call(myBookings, as("Ann"))
         see(myBookings.status, 200)
         see(myBookings.body, rows = 2)
-        see(myBookings.`body[1]`.id, 3)
-        see(myBookings.`body[2]`.id, 1)
+        see(myBookings.body[1].id, 3)
+        see(myBookings.body[2].id, 1)
         see(patient, "Ann", every = myBookings.body)
     }
 
     example("a cancelled booking stays in the patient's list") {
         call(myBookings, as("Bob"))
         see(myBookings.body, rows = 2)
-        see(myBookings.`body[1]`.id, 4)
-        see(myBookings.`body[1]`.status, Cancelled)
-        see(myBookings.`body[2]`.id, 2)
+        see(myBookings.body[1].id, 4)
+        see(myBookings.body[1].status, Cancelled)
+        see(myBookings.body[2].id, 2)
     }
 
     example("the receptionist sees every booking") {
         call(allBookings, as("Rita"))
         see(allBookings.status, 200)
         see(allBookings.body, rows = 4)
-        see(allBookings.`body[1]`.id, 3)
-        see(allBookings.`body[2]`.id, 1)
-        see(allBookings.`body[3]`.id, 4)
-        see(allBookings.`body[4]`.id, 2)
+        see(allBookings.body[1].id, 3)
+        see(allBookings.body[2].id, 1)
+        see(allBookings.body[3].id, 4)
+        see(allBookings.body[4].id, 2)
     }
 
     example("the receptionist finds a booking by the code read out on the phone") {
@@ -364,7 +364,7 @@ app(ClinicApi) {
         see(cancelBooking.body.status, Cancelled)
         call(openSlots, as("Bob"))
         see(openSlots.body, rows = 4)
-        see(openSlots.`body[2]`.id, 3)
+        see(openSlots.body[2].id, 3)
     }
 
     example("exactly 24 hours before is still in time") {
@@ -413,7 +413,7 @@ app(ClinicApi) {
         see(cancelBooking.status, 403)
         see(cancelBooking.body.error, "You can only cancel your own bookings")
         call(myBookings, as("Ann"))
-        see(myBookings.`body[2]`.status, Booked)
+        see(myBookings.body[2].status, Booked)
     }
 
     example("a patient cannot use the desk") {
@@ -431,8 +431,8 @@ app(ClinicApi) {
         see(allSlots.status, 403)
         call(bookFor, as("Bob"), slotId = 6, patient = "Bob")
         see(bookFor.status, 403)
-        see(`audit[1]`.decision, "refused")
-        see(`audit[1]`.caller, "Ann")
+        see(audit[1].decision, "refused")
+        see(audit[1].caller, "Ann")
     }
 
     example("the receptionist does not book or cancel as a patient") {
@@ -466,7 +466,7 @@ app(ClinicApi) {
         call(cancelBooking, as("Ann"), id = 1)
         restart
         call(myBookings, as("Ann"))
-        see(myBookings.`body[2]`.status, Cancelled)
+        see(myBookings.body[2].status, Cancelled)
         steerRandom(BookingCode, "M8TX3Q")
         call(book, as("Bob"), slotId = 6)
         see(book.body.id, 5)

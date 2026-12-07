@@ -1,18 +1,18 @@
-app(Press) {
+app("Press") {
     purpose("1.1: `press Escape` dismisses a dialog the app handles (`on dismiss`); other keys are not in the language yet.")
     language(2)
 
     state {
-        has(open, Bool, true)
+        has("open", Bool, true)
     }
 
     screen {
-        section(ask, as = dialog) {
+        section("ask", as = dialog) {
             visibleWhen("@open")
-            text(question, "Sure?")
+            text("question", "Sure?")
         }
-        section(side, as = drawer) {
-            text(note, "x")
+        section("side", as = drawer) {
+            text("note", "x")
         }
     }
 

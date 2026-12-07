@@ -1,4 +1,4 @@
-app(PivotOrder) {
+app("PivotOrder") {
     purpose("A call that cannot be undone goes last: a receipt (an email) cannot be unsent, a charge can be refunded.")
     language(2)
 
@@ -9,12 +9,12 @@ app(PivotOrder) {
     }
 
     state {
-        has(last, Maybe(Charge), nothing)
+        has("last", Maybe(Charge), nothing)
     }
 
     screen {
-        button(receiptFirst, "Receipt first")
-        button(chargeFirst, "Charge first")
+        button("receiptFirst", "Receipt first")
+        button("chargeFirst", "Charge first")
     }
 
     on(click, receiptFirst) {
@@ -28,11 +28,11 @@ app(PivotOrder) {
         step("undo @pay.sendReceipt")  // expect: EFFECT
     }
 
-    on(answer, pay.charge) {
+    on(answer, of = pay.charge) {
         step("set @last to its body")
     }
 
-    on(answer, pay.sendReceipt) {
+    on(answer, of = pay.sendReceipt) {
         stop
     }
 }

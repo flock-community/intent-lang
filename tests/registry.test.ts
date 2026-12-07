@@ -16,23 +16,23 @@ const entry = (src: string) => ({ sha: "x", file: "x", requires: {}, published: 
 const bump = (before: string, after: string) => nextVersion(entry(before), "1.0.0", api(after), []);
 
 // A bundle's state, screen and rules live in a component: its rules are on the surface under its name.
-const bundle = (body: string) => `bundle(shop.items) {\n    purpose("Items for sale.")\n    language(2)\n\n${body}\n}\n`;
-const items = `    choice(Size, Small(wire = "s"), Large(wire = "l"))
+const bundle = (body: string) => `bundle("shop.items") {\n    purpose("Items for sale.")\n    language(2)\n\n${body}\n}\n`;
+const items = `    choice("Size", Small(wire = "s"), Large(wire = "l"))
 
-    record(Item) {
-        has(id, Int)
-        has(name, Text)
-        has(size, Size)
+    record("Item") {
+        has("id", Int)
+        has("name", Text)
+        has("size", Size)
     }
 
-    component(Items) {
+    component("Items") {
         state {
-            has(items, List(Item), listOf())
+            has("items", List(Item), listOf())
         }
 
         screen {
-            list(shown, of = Item) {
-                text(name)
+            list("shown", of = Item) {
+                text("name")
             }
         }
 
@@ -52,7 +52,7 @@ for (const e of ["field Item.name: Text", "field Item.size: Size", "wire Size.Sm
 assert.equal(bump(bundle(items), bundle(items)).version, "1.0.1");
 
 // A record field's type changed in a (non-contract) bundle: major.
-let r = bump(bundle(items), bundle(items.replace("has(name, Text)", "has(name, Int)")));
+let r = bump(bundle(items), bundle(items.replace("has(\"name\", Text)", "has(\"name\", Int)")));
 assert.equal(r.version, "2.0.0", `a field type change is major (${r.why})`);
 assert.ok(r.why.some((w) => w === "removed: field Item.name: Text"));
 
@@ -76,21 +76,21 @@ r = bump(bundle(seen), bundle(seen.replace("atMost(5)", "atMost(6)")));
 assert.equal(r.version, "2.0.0", `a changed \`see\` rule is major (${r.why})`);
 
 // Adding a field, a choice value or a rule: minor.
-r = bump(bundle(items), bundle(items.replace("        has(size, Size)\n", "        has(size, Size)\n        has(note, Text, \"\")\n")));
+r = bump(bundle(items), bundle(items.replace("        has(\"size\", Size)\n", "        has(\"size\", Size)\n        has(\"note\", Text, \"\")\n")));
 assert.equal(r.version, "1.1.0", `an added field is minor (${r.why})`);
 r = bump(bundle(items), bundle(items.replace('            rule("an @Item is never removed")\n', '            rule("an @Item is never removed")\n            rule("an @Item\'s @size never changes")\n')));
 assert.equal(r.version, "1.1.0", `an added rule is minor (${r.why})`);
 
 // A contract's events: removing one, or changing its payload, is major; adding one is minor.
-const contract = (events: string) => `contract(shop.itemsApi) {\n    purpose("Items over HTTP.")\n    language(2)\n\n    record(Item) {\n        has(id, Int)\n        has(name, Text)\n    }\n\n${events}\n\n    endpoint(listItems, GET, "/items") {\n        answers(200, List(Item))\n    }\n}\n`;
-const two = "    event(itemAdded, Item)\n    event(itemGone, Item)";
+const contract = (events: string) => `contract("shop.itemsApi") {\n    purpose("Items over HTTP.")\n    language(2)\n\n    record("Item") {\n        has("id", Int)\n        has("name", Text)\n    }\n\n${events}\n\n    endpoint("listItems", GET, "/items") {\n        answers(200, List(Item))\n    }\n}\n`;
+const two = "    event(\"itemAdded\", Item)\n    event(\"itemGone\", Item)";
 assert.ok(api(contract(two)).includes("event itemAdded: Item"));
-r = bump(contract(two), contract("    event(itemAdded, Item)"));
+r = bump(contract(two), contract("    event(\"itemAdded\", Item)"));
 assert.equal(r.version, "2.0.0", `a removed event is major (${r.why})`);
 assert.ok(r.why.includes("removed: event itemGone: Item"));
-r = bump(contract(two), contract("    event(itemAdded, Item)\n    event(itemGone, Int)"));
+r = bump(contract(two), contract("    event(\"itemAdded\", Item)\n    event(\"itemGone\", Int)"));
 assert.equal(r.version, "2.0.0", `a changed event payload is major (${r.why})`);
-r = bump(contract("    event(itemAdded, Item)"), contract(two));
+r = bump(contract("    event(\"itemAdded\", Item)"), contract(two));
 assert.equal(r.version, "1.1.0", `an added event is minor (${r.why})`);
 
 // The bundles of lib/ compute a surface with every kind of entry they have.

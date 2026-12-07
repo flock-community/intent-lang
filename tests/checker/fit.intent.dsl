@@ -1,74 +1,74 @@
-app(FitChecks) {
+app("FitChecks") {
     purpose("References fit where they are used: the pairs a phrase relates are held to their types.")
     language(2)
 
-    refined(Email, Text, matching = "[^@]+@[^@]+")
-    choice(Status, Open, Done)
-    choice(Level, Info, Urgent)
+    refined("Email", Text, matching = "[^@]+@[^@]+")
+    choice("Status", Open, Done)
+    choice("Level", Info, Urgent)
 
-    record(Ticket) {
-        has(id, Int)
-        has(title, Text)
-        has(status, Status)
+    record("Ticket") {
+        has("id", Int)
+        has("title", Text)
+        has("status", Status)
     }
 
-    record(Comment) {
-        has(id, Int)
-        has(ticket, ref(Ticket))
-        has(body, Text)
+    record("Comment") {
+        has("id", Int)
+        has("ticket", ref(Ticket))
+        has("body", Text)
     }
 
-    record(Person) {
-        has(name, Text)
-        has(email, Email)
+    record("Person") {
+        has("name", Text)
+        has("email", Email)
     }
 
     state {
-        has(tickets, List(Ticket), listOf())
-        has(people, List(Person), listOf())
-        has(count, Int, 0)
-        has(total, Decimal, 0)
-        has(draft, Text, "")
-        has(status, Status, Open)
-        has(picked, Maybe(Ticket), nothing)
-        has(mail, Email, "a@b")
-        has(tags, List(Text), listOf())
-        has(comments, List(Comment)) {  // expect: UNKNOWN_NAME
+        has("tickets", List(Ticket), listOf())
+        has("people", List(Person), listOf())
+        has("count", Int, 0)
+        has("total", Decimal, 0)
+        has("draft", Text, "")
+        has("status", Status, Open)
+        has("picked", Maybe(Ticket), nothing)
+        has("mail", Email, "a@b")
+        has("tags", List(Text), listOf())
+        has("comments", List(Comment)) {  // expect: UNKNOWN_NAME
             columns(id, ticket, body)
             row(1, 1, "First")
             row(2, 9, "Lost")
         }
-        has(chosenTicket, ref(Ticket), 1)
-        has(chosenComment, ref(Comment), 1)
-        has(seeded, List(Ticket)) {
+        has("chosenTicket", ref(Ticket), 1)
+        has("chosenComment", ref(Comment), 1)
+        has("seeded", List(Ticket)) {
             columns(id, title, status)
             row(1, "One", Open)
         }
     }
 
     derive {
-        let(openTickets, "the @tickets whose @status is @Open")
-        let(openCount, Int, "the number of @openTickets")
-        let(wrongCount, Text, "the number of @tickets")  // expect: TYPE
-        let(first, "the ticket whose @id is 1, or nothing when there is none")
+        let("openTickets", "the @tickets whose @status is @Open")
+        let("openCount", Int, "the number of @openTickets")
+        let("wrongCount", Text, "the number of @tickets")  // expect: TYPE
+        let("first", "the ticket whose @id is 1, or nothing when there is none")
     }
 
     screen {
-        text(count)
-        list(tickets, of = Ticket) {
-            text(title)
-            button(close, "Close") {
+        text("count")
+        list("tickets", of = Ticket) {
+            text("title")
+            button("close", "Close") {
                 enabledWhen("@status is @Open")
             }
         }
-        list(comments, of = Comment) {
-            text(body)
-            button(jump, "Jump")
+        list("comments", of = Comment) {
+            text("body")
+            button("jump", "Jump")
         }
-        button(a, "A")
-        button(b, "B")
-        button(r, "Relations")
-        button(ops, "Operators")
+        button("a", "A")
+        button("b", "B")
+        button("r", "Relations")
+        button("ops", "Operators")
     }
 
     on(click, a) {
@@ -82,7 +82,7 @@ app(FitChecks) {
         if("there is a @picked") {
             step("set @draft to @picked's @title")
         }
-        forEach(t, in = tickets, whose = "@t's @status is @Open") {
+        forEach("t", in = tickets, whose = "@t's @status is @Open") {
             step("set @draft to @t's @title")
         }
     }
@@ -95,7 +95,7 @@ app(FitChecks) {
         step("add @count to the end of @tags")  // expect: TYPE
         step("remove the tickets whose @status is @Urgent from @tickets")  // expect: TYPE
         step("set @draft to the @email of the ticket whose @id is 1, or '' when there is none")  // expect: UNKNOWN_NAME
-        forEach(t, in = tickets) {
+        forEach("t", in = tickets) {
             step("set @draft to @t's @name")  // expect: UNKNOWN_NAME
         }
     }
@@ -116,7 +116,7 @@ app(FitChecks) {
         if("@count is @draft") {  // expect: TYPE
             stop
         }
-        forEach(c, in = comments) {
+        forEach("c", in = comments) {
             step("set @draft to @c's @ticket's @title")  // expect: NOTHING  # expect: HOME
             step("set @draft to @c's @body")
         }

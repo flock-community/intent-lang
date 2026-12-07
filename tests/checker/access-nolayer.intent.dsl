@@ -1,4 +1,4 @@
-app(AccessWithoutACaller) {
+app("AccessWithoutACaller") {
     purpose("An access block decides on a caller, so a layer must say who is calling.")
     language(2)
 
@@ -9,18 +9,18 @@ app(AccessWithoutACaller) {
         rule("any caller may call @health when that ticket is @Open")  // expect: NO_ROW
     }
 
-    choice(Status, Open, Closed)
+    choice("Status", Open, Closed)
 
-    record(Ticket) {
-        has(id, Int)
-        has(status, Status)
+    record("Ticket") {
+        has("id", Int)
+        has("status", Status)
     }
 
     state {
-        has(tickets, List(Ticket), listOf())
+        has("tickets", List(Ticket), listOf())
     }
 
-    endpoint(health, GET, "/health") {
+    endpoint("health", GET, "/health") {
         answer("200 with 'ok'")
     }
 

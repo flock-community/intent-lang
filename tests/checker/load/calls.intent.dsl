@@ -1,4 +1,4 @@
-app(CallsChecks) {
+app("CallsChecks") {
     language(2)
 
     import(support.tickets)
@@ -8,14 +8,14 @@ app(CallsChecks) {
     }
 
     state {
-        has(rows, List(Ticket), listOf())
+        has("rows", List(Ticket), listOf())
     }
 
     screen {
-        button(reload, "Reload")
-        button(open, "Open")
-        list(rows, of = Ticket) {
-            text(subject)
+        button("reload", "Reload")
+        button("open", "Open")
+        list("rows", of = Ticket) {
+            text("subject")
         }
     }
 
@@ -31,23 +31,23 @@ app(CallsChecks) {
         step("call @tickets.getTicket with @id = 1")  // expect: NO_HANDLER
     }
 
-    on(answer, tickets.listTickets) {
+    on(answer, of = tickets.listTickets) {
         step("set rows to its body")
     }
 
-    on(answer, tickets.deleteTicket) {  // expect: UNKNOWN_NAME
+    on(answer, of = tickets.deleteTicket) {  // expect: UNKNOWN_NAME
         step("set rows to its body")
     }
 
-    on(answer, shop.listTickets) {  // expect: UNKNOWN_NAME
+    on(answer, of = shop.listTickets) {  // expect: UNKNOWN_NAME
         step("set rows to its body")
     }
 
-    on(event, tickets.ticketCreated) {
+    on(event, of = tickets.ticketCreated) {
         step("add its body at the start of rows")
     }
 
-    on(event, tickets.ticketDeleted) {  // expect: UNKNOWN_NAME
+    on(event, of = tickets.ticketDeleted) {  // expect: UNKNOWN_NAME
         step("set rows to []")
     }
 

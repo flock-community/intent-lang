@@ -1,4 +1,4 @@
-app(CommunityWorkshops) {
+app("CommunityWorkshops") {
     purpose("Upcoming community workshops: people see what is on, sign up, and cancel.")
     purpose("Each event has a fixed capacity; when it is full, new sign-ups join a waiting list.")
     purpose("When a confirmed person cancels, the first person waiting for that event gets the place.")
@@ -9,25 +9,25 @@ app(CommunityWorkshops) {
     import(std.list)
     import(std.feedback)
 
-    choice(SignupStatus, Confirmed, Waiting)
-    choice(EventFilter, All("All"), Open("With places left"))
+    choice("SignupStatus", Confirmed, Waiting)
+    choice("EventFilter", All("All"), Open("With places left"))
 
-    record(Workshop) {
-        has(title, Text)  // unique; sign-ups refer to it
-        has(date, Text)  // shown as written, e.g. "12 Oct"
-        has(location, Text)
-        has(capacity, Int)
+    record("Workshop") {
+        has("title", Text)  // unique; sign-ups refer to it
+        has("date", Text)  // shown as written, e.g. "12 Oct"
+        has("location", Text)
+        has("capacity", Int)
     }
 
-    record(Signup) {
-        has(workshop, Text)  // the title of the workshop
-        has(name, Text)
-        has(email, Text)
-        has(status, SignupStatus)
+    record("Signup") {
+        has("workshop", Text)  // the title of the workshop
+        has("name", Text)
+        has("email", Text)
+        has("status", SignupStatus)
     }
 
     state {
-        has(events, List(Workshop)) {
+        has("events", List(Workshop)) {
             columns(title, date, location, capacity)
             row("Bread Baking Basics", "12 Oct", "Community Kitchen", 3)
             row("Bike Repair", "14 Oct", "Old Fire Station", 2)
@@ -39,7 +39,7 @@ app(CommunityWorkshops) {
             row("Watercolour Sketching", "15 Nov", "Clay Studio", 6)
             row("Repair Café", "22 Nov", "Old Fire Station", 4)
         }
-        has(signups, List(Signup)) {
+        has("signups", List(Signup)) {
             columns(workshop, name, email, status)
             row("Bread Baking Basics", "Mia de Vries", "mia@example.org", Confirmed)
             row("Bread Baking Basics", "Tom Bakker", "tom@example.org", Confirmed)
@@ -52,133 +52,133 @@ app(CommunityWorkshops) {
             row("Beekeeping for Beginners", "Emma de Boer", "emma@example.org", Confirmed)
             row("Repair Café", "Lucas Dekker", "lucas@example.org", Confirmed)
         }
-        has(filter, EventFilter, All)
-        has(chosenEvent, Text, "Bread Baking Basics")  // the event the forms and the organiser view are about
-        has(name, Text, "")
-        has(email, Text, "")
-        has(cancelEmail, Text, "")
+        has("filter", EventFilter, All)
+        has("chosenEvent", Text, "Bread Baking Basics")  // the event the forms and the organiser view are about
+        has("name", Text, "")
+        has("email", Text, "")
+        has("cancelEmail", Text, "")
     }
 
     derive {
-        let(openEvents, "the @events that have fewer @Confirmed @signups than their @capacity, in list order")
-        let(shownEvents, "all @events when @filter is @All; @openEvents when @filter is @Open")
-        let(chosen, "the workshop in @events whose @title is @chosenEvent")
-        let(attendees, "the @Confirmed @signups whose workshop is @chosenEvent, in list order")
-        let(waitingList, "the @Waiting @signups whose workshop is @chosenEvent, in list order")
-        let(placesLeft, "the @capacity of @chosen minus the number of @attendees, but at least 0, or 0 when there is none")
-        let(emailIsValid, "@email, trimmed, contains exactly one '@', has at least one character before the '@', and has a '.' with at least one character on each side of it after the '@'")
+        let("openEvents", "the @events that have fewer @Confirmed @signups than their @capacity, in list order")
+        let("shownEvents", "all @events when @filter is @All; @openEvents when @filter is @Open")
+        let("chosen", "the workshop in @events whose @title is @chosenEvent")
+        let("attendees", "the @Confirmed @signups whose workshop is @chosenEvent, in list order")
+        let("waitingList", "the @Waiting @signups whose workshop is @chosenEvent, in list order")
+        let("placesLeft", "the @capacity of @chosen minus the number of @attendees, but at least 0, or 0 when there is none")
+        let("emailIsValid", "@email, trimmed, contains exactly one '@', has at least one character before the '@', and has a '.' with at least one character on each side of it after the '@'")
     }
 
     screen {
-        section(top, as = header) {
+        section("top", as = header) {
             heading("Community workshops")
-            text(subtitle, "Upcoming events, sign-ups and waiting lists") {
+            text("subtitle", "Upcoming events, sign-ups and waiting lists") {
                 look("Muted secondary text under the title.")
             }
         }
 
-        section(content, as = main) {
-            section(eventsCard, as = card) {
-                section(eventsBar, as = toolbar) {
+        section("content", as = main) {
+            section("eventsCard", as = card) {
+                section("eventsBar", as = toolbar) {
                     heading("Upcoming events")
-                    select(filter, as = segmented)
+                    select("filter", as = segmented)
                 }
-                list(eventList, of = Workshop, is = "@pager.visible", as = table) {
+                list("eventList", of = Workshop, is = "@pager.visible", as = table) {
                     visibleWhen("@shownEvents is not empty")
                     look("A header row: Event, Date, Location, Places, and an empty header over the Manage column. The row whose title is chosenEvent has a light brand tint.")
-                    text(title)
-                    text(date)
-                    text(location)
-                    text(places, is = "'Full' when this workshop has no places left; '1 place left' when it has exactly 1; otherwise '{n} places left' where n is its @capacity minus its number of @Confirmed @signups", as = badge) {
+                    text("title")
+                    text("date")
+                    text("location")
+                    text("places", is = "'Full' when this workshop has no places left; '1 place left' when it has exactly 1; otherwise '{n} places left' where n is its @capacity minus its number of @Confirmed @signups", as = badge) {
                         look("Tinted success when places are left and danger when the event is full.")
                     }
-                    button(pick, "Manage", as = link)
+                    button("pick", "Manage", as = link)
                 }
-                section(noEvents, as = EmptyState) {
+                section("noEvents", as = EmptyState) {
                     visibleWhen("@shownEvents is empty")
-                    text(noEventsTitle, "No events with places left")
-                    text(noEventsHint, "Every upcoming workshop is full. Switch to All to see them.")
+                    text("noEventsTitle", "No events with places left")
+                    text("noEventsHint", "Every upcoming workshop is full. Switch to All to see them.")
                 }
-                section(pagerBar) {
+                section("pagerBar") {
                     visibleWhen("@shownEvents is not empty")
-                    use(pager, Pager) {
+                    use("pager", Pager) {
                         set(items, shownEvents)
                         set(size, 4)
                     }
                 }
             }
 
-            section(chosenHeader, as = header) {
-                text(chosenTitle, "{chosenEvent}", as = title)
-                text(chosenWhen, is = "'{@date of @chosen, or '\" when there is none} · {@location of @chosen, or \"\" when there is none}\"", as = caption)
+            section("chosenHeader", as = header) {
+                text("chosenTitle", "{chosenEvent}", as = title)
+                text("chosenWhen", is = "'{@date of @chosen, or '\" when there is none} · {@location of @chosen, or \"\" when there is none}\"", as = caption)
             }
 
-            section(stats, as = grid) {
-                section(confirmedStat, as = StatCard) {
-                    text(confirmedLabel, "Signed up")
-                    text(confirmedValue, "{the number of @attendees} of {@capacity of @chosen, or 0 when there is none}")
+            section("stats", as = grid) {
+                section("confirmedStat", as = StatCard) {
+                    text("confirmedLabel", "Signed up")
+                    text("confirmedValue", "{the number of @attendees} of {@capacity of @chosen, or 0 when there is none}")
                 }
-                section(placesStat, as = StatCard) {
-                    text(placesLabel, "Places left")
-                    text(placesValue, "{placesLeft}")
+                section("placesStat", as = StatCard) {
+                    text("placesLabel", "Places left")
+                    text("placesValue", "{placesLeft}")
                 }
-                section(waitingStat, as = StatCard) {
-                    text(waitingLabel, "Waiting")
-                    text(waitingValue, "{the number of @waitingList}")
+                section("waitingStat", as = StatCard) {
+                    text("waitingLabel", "Waiting")
+                    text("waitingValue", "{the number of @waitingList}")
                 }
             }
 
-            section(forms, as = grid) {
-                section(signUpCard, as = card) {
-                    section(signUpForm, as = form) {
-                        select(chosenEvent, "Event", from = events.title)
-                        field(name, "Name")
-                        field(email, "Email")
-                        button(signUp, is = "'Join the waiting list' when @chosen has no places left; otherwise 'Sign up'", as = primary)
+            section("forms", as = grid) {
+                section("signUpCard", as = card) {
+                    section("signUpForm", as = form) {
+                        select("chosenEvent", "Event", from = events.title)
+                        field("name", "Name")
+                        field("email", "Email")
+                        button("signUp", is = "'Join the waiting list' when @chosen has no places left; otherwise 'Sign up'", as = primary)
                     }
                 }
-                section(cancelCard, as = card) {
-                    section(cancelForm, as = form) {
-                        text(cancelHint, "Cancel a sign-up for {chosenEvent} by email address.", as = caption)
-                        field(cancelEmail, "Email")
-                        button(cancel, "Cancel sign-up", as = danger) {
+                section("cancelCard", as = card) {
+                    section("cancelForm", as = form) {
+                        text("cancelHint", "Cancel a sign-up for {chosenEvent} by email address.", as = caption)
+                        field("cancelEmail", "Email")
+                        button("cancel", "Cancel sign-up", as = danger) {
                             enabledWhen("@cancelEmail is not blank")
                         }
                     }
                 }
             }
 
-            section(peopleGrid, as = grid) {
-                section(attendeesCard, as = card) {
+            section("peopleGrid", as = grid) {
+                section("attendeesCard", as = card) {
                     heading("Signed up")
-                    list(attendeeList, of = Signup, is = "@attendees", as = table) {
+                    list("attendeeList", of = Signup, is = "@attendees", as = table) {
                         look("A header row: Name, Email.")
-                        text(name)
-                        text(email, as = caption)
+                        text("attendeeName", is = "@name")
+                        text("attendeeEmail", is = "@email", as = caption)
                     }
-                    section(noAttendees, as = EmptyState) {
+                    section("noAttendees", as = EmptyState) {
                         visibleWhen("@attendees is empty")
-                        text(noAttendeesTitle, "Nobody yet")
-                        text(noAttendeesHint, "Sign-ups for this event appear here.")
+                        text("noAttendeesTitle", "Nobody yet")
+                        text("noAttendeesHint", "Sign-ups for this event appear here.")
                     }
                 }
-                section(waitingCard, as = card) {
+                section("waitingCard", as = card) {
                     heading("Waiting list")
-                    list(waitingRows, of = Signup, is = "@waitingList", as = table) {
+                    list("waitingRows", of = Signup, is = "@waitingList", as = table) {
                         look("A header row: Name, Email.")
-                        text(name)
-                        text(email, as = caption)
+                        text("waitingName", is = "@name")
+                        text("waitingEmail", is = "@email", as = caption)
                     }
-                    section(noWaiting, as = EmptyState) {
+                    section("noWaiting", as = EmptyState) {
                         visibleWhen("@waitingList is empty")
-                        text(noWaitingTitle, "Nobody waiting")
-                        text(noWaitingHint, "When the event is full, new sign-ups queue here in order.")
+                        text("noWaitingTitle", "Nobody waiting")
+                        text("noWaitingHint", "When the event is full, new sign-ups queue here in order.")
                     }
                 }
             }
         }
 
-        use(toast, Toast)
+        use("toast", Toast)
     }
 
     on(choose, filter) {
@@ -267,8 +267,8 @@ app(CommunityWorkshops) {
         see(placesValue, "1")
         see(waitingValue, "0")
         see(attendeeList, rows = 2)
-        see(name, "Mia de Vries", row = 1, of = attendeeList)
-        see(email, "mia@example.org", row = 1, of = attendeeList)
+        see(attendeeName, "Mia de Vries", row = 1, of = attendeeList)
+        see(attendeeEmail, "mia@example.org", row = 1, of = attendeeList)
         see(noWaiting, shown)
         see(cancelHint, "Cancel a sign-up for Bread Baking Basics by email address.")
         see(toast.message, hidden)
@@ -276,14 +276,14 @@ app(CommunityWorkshops) {
     }
 
     example("paging through the events") {
-        click(pager.next)
+        click(pager, part = "next")
         see(title, "Knitting Circle", row = 1)
         see(pager.pageInfo, "Page 2 of 3")
-        click(pager.next)
+        click(pager, part = "next")
         see(eventList, rows = 1)
         see(title, "Repair Café", row = 1)
         see(pager.next, disabled)
-        click(pager.previous)
+        click(pager, part = "previous")
         see(pager.pageInfo, "Page 2 of 3")
     }
 
@@ -297,7 +297,7 @@ app(CommunityWorkshops) {
         see(confirmedValue, "3 of 3")
         see(placesValue, "0")
         see(attendeeList, rows = 3)
-        see(name, "Ann Smith", row = 3, of = attendeeList)
+        see(attendeeName, "Ann Smith", row = 3, of = attendeeList)
         see(name, "")
         see(email, "")
         see(signUp, "Join the waiting list")
@@ -314,11 +314,11 @@ app(CommunityWorkshops) {
         see(toast.message, "Bread Baking Basics is full. Ben Kok is number 1 on the waiting list.")
         see(attendeeList, rows = 3)
         see(waitingRows, rows = 1)
-        see(name, "Ben Kok", row = 1, of = waitingRows)
-        see(email, "ben@example.org", row = 1, of = waitingRows)
+        see(waitingName, "Ben Kok", row = 1, of = waitingRows)
+        see(waitingEmail, "ben@example.org", row = 1, of = waitingRows)
         see(waitingValue, "1")
         see(noWaiting, hidden)
-        click(toast.dismiss)
+        click(toast, part = "dismiss")
         see(toast.message, hidden)
         snapshot("full event with waiting list")
     }
@@ -332,10 +332,10 @@ app(CommunityWorkshops) {
         click(cancel)
         see(toast.message, "Cancelled Sara Jansen. Eva Smit moved up from the waiting list.")
         see(attendeeList, rows = 2)
-        see(name, "Noah Visser", row = 1, of = attendeeList)
-        see(name, "Eva Smit", row = 2, of = attendeeList)
+        see(attendeeName, "Noah Visser", row = 1, of = attendeeList)
+        see(attendeeName, "Eva Smit", row = 2, of = attendeeList)
         see(waitingRows, rows = 1)
-        see(name, "Liam Mulder", row = 1, of = waitingRows)
+        see(waitingName, "Liam Mulder", row = 1, of = waitingRows)
         see(confirmedValue, "2 of 2")
         see(places, "Full", row = 2)
         see(cancelEmail, "")
@@ -348,7 +348,7 @@ app(CommunityWorkshops) {
         see(toast.message, "Cancelled Liam Mulder's sign-up for Bike Repair.")
         see(attendeeList, rows = 2)
         see(waitingRows, rows = 1)
-        see(name, "Eva Smit", row = 1, of = waitingRows)
+        see(waitingName, "Eva Smit", row = 1, of = waitingRows)
     }
 
     example("cancelling a confirmed place when nobody waits frees it") {
@@ -411,7 +411,7 @@ app(CommunityWorkshops) {
         see(title, "Bread Baking Basics", row = 1)
         see(title, "Intro to Pottery", row = 2)
         see(pager.pageInfo, "Page 1 of 2")
-        click(pager.next)
+        click(pager, part = "next")
         see(eventList, rows = 4)
         see(title, "Repair Café", row = 4)
         choose(All, in = filter)
@@ -430,8 +430,8 @@ app(CommunityWorkshops) {
     }
 
     example("filter changes go back to the first page") {
-        click(pager.next)
-        click(pager.next)
+        click(pager, part = "next")
+        click(pager, part = "next")
         choose(Open, in = filter)
         see(pager.pageInfo, "Page 1 of 2")
         see(title, "Bread Baking Basics", row = 1)
@@ -451,7 +451,7 @@ app(CommunityWorkshops) {
 
     example("the page never goes past the last page") {
         choose(Open, in = filter)
-        click(pager.next)
+        click(pager, part = "next")
         see(pager.pageInfo, "Page 2 of 2")
         type("Ann Smith", into = name)
         type("ann@example.org", into = email)

@@ -5,17 +5,17 @@ import { parse } from "../compiler/parse.ts";
 import { printApp } from "../compiler/print.ts";
 import { sourceMap } from "../compiler/load.ts";
 
-const src = `app(Rules) {
+const src = `app("Rules") {
     purpose("Rules from a person and from an LLM.")
     language(2)
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(count)
-        button(up, "+")
+        text("count")
+        button("up", "+")
     }
 
     rules {

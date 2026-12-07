@@ -1,29 +1,29 @@
-app(Holes) {
+app("Holes") {
     purpose("Every template hole is typed and nothing-safe: an answer's message too.")
     language(2)
 
     profile(api)
 
-    choice(Status, Open, Solved)
+    choice("Status", Open, Solved)
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, Text)
-        has(assignee, Maybe(Text), nothing)
-        has(status, Status, Open)
+    record("Ticket") {
+        has("id", Int)
+        has("subject", Text)
+        has("assignee", Maybe(Text), nothing)
+        has("status", Status, Open)
     }
 
     state {
-        has(tickets, List(Ticket)) {
+        has("tickets", List(Ticket)) {
             columns(id, subject)
             row(1, "Printer")
         }
-        has(note, Maybe(Text), nothing)
-        has(last, Text, "")
+        has("note", Maybe(Text), nothing)
+        has("last", Text, "")
     }
 
-    endpoint(solve, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
+    endpoint("solve", POST, "/tickets/{id}/solve") {
+        path("id", ref(Ticket))
         answers(200, Ticket)
         answers(404, Problem)
         answers(409, Problem)
@@ -46,9 +46,9 @@ app(Holes) {
         answer("200 with that ticket")
     }
 
-    endpoint(greet, POST, "/greet") {
-        body(who, Maybe(Text))
-        body(name, Text)
+    endpoint("greet", POST, "/greet") {
+        body("who", Maybe(Text))
+        body("name", Text)
         answers(200, Problem)
         answers(400, Problem)
         if("@name is ''") {

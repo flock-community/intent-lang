@@ -1,12 +1,12 @@
-app(PayoutsApi) {
+app("PayoutsApi") {
     purpose("Clerks request payouts to suppliers. A small payout is paid at once; a larger one waits until an approver who did not request it approves it.")
     purpose("A clerk is never also an approver (separation of duty), and a role that is granted or revoked counts from the next request on.")
     language(2)
 
     profile(api)
 
-    behind(secure, std.http.secure)
-    behind(auth, std.http.apiKey) {
+    behind("secure", std.http.secure)
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-cy-4f1a", "Cy")
@@ -17,25 +17,25 @@ app(PayoutsApi) {
         }
     }
 
-    choice(Role, Clerk, Approver, Lead, Admin)
-    choice(PayoutStatus, Requested, Paid)
+    choice("Role", Clerk, Approver, Lead, Admin)
+    choice("PayoutStatus", Requested, Paid)
 
-    record(Grant) {
-        has(who, Text)
-        has(role, Role)
+    record("Grant") {
+        has("who", Text)
+        has("role", Role)
     }
 
-    record(Payout) {
-        has(id, Int)
-        has(payee, Text)
-        has(amount, Int)  // in cents
-        has(requester, Text)
-        has(approver, Maybe(Text))  // nothing for a payout paid at once, and while it waits
-        has(status, PayoutStatus)
+    record("Payout") {
+        has("id", Int)
+        has("payee", Text)
+        has("amount", Int)  // in cents
+        has("requester", Text)
+        has("approver", Maybe(Text))  // nothing for a payout paid at once, and while it waits
+        has("status", PayoutStatus)
     }
 
     state {
-        stored(grants, List(Grant)) {
+        stored("grants", List(Grant)) {
             columns(who, role)
             row("Cy", Clerk)
             row("Dee", Clerk)
@@ -43,12 +43,12 @@ app(PayoutsApi) {
             row("Lu", Lead)
             row("Root", Admin)
         }
-        stored(payouts, List(Payout), listOf())
-        stored(approvalLimit, Int, 50000)  // up to 500.00 a payout is paid at once
+        stored("payouts", List(Payout), listOf())
+        stored("approvalLimit", Int, 50000)  // up to 500.00 a payout is paid at once
     }
 
     derive {
-        let(nextId, Int, "the highest @id in @payouts + 1, or 1 when there is none")
+        let("nextId", Int, "the highest @id in @payouts + 1, or 1 when there is none")
     }
 
     access {
@@ -61,9 +61,9 @@ app(PayoutsApi) {
         rule("an @Admin may call @grantRole and @revokeRole")
     }
 
-    endpoint(requestPayout, POST, "/payouts") {
-        body(payee, Text)
-        body(amount, Int)
+    endpoint("requestPayout", POST, "/payouts") {
+        body("payee", Text)
+        body("amount", Int)
         answers(201, Payout)
         answers(400, Problem)
         answers(401, Problem)
@@ -81,15 +81,15 @@ app(PayoutsApi) {
         answer("201 with the new payout")
     }
 
-    endpoint(listPayouts, GET, "/payouts") {
+    endpoint("listPayouts", GET, "/payouts") {
         answers(200, List(Payout))
         answers(401, Problem)
         answers(403, Problem)
         answer("200 with the @payouts sorted by @id, highest first")
     }
 
-    endpoint(approvePayout, POST, "/payouts/{id}/approve") {
-        path(id, ref(Payout))
+    endpoint("approvePayout", POST, "/payouts/{id}/approve") {
+        path("id", ref(Payout))
         answers(200, Payout)
         answers(401, Problem)
         answers(403, Problem)
@@ -102,9 +102,9 @@ app(PayoutsApi) {
         answer("200 with the payout")
     }
 
-    endpoint(grantRole, POST, "/grants") {
-        body(person, Text)
-        body(role, Role)
+    endpoint("grantRole", POST, "/grants") {
+        body("person", Text)
+        body("role", Role)
         answers(201, Grant)
         answers(401, Problem)
         answers(403, Problem)
@@ -122,9 +122,9 @@ app(PayoutsApi) {
         answer("201 with the new grant")
     }
 
-    endpoint(revokeRole, POST, "/grants/revoke") {
-        body(person, Text)
-        body(role, Role)
+    endpoint("revokeRole", POST, "/grants/revoke") {
+        body("person", Text)
+        body("role", Role)
         if("there is no grant in @grants whose @who is @person and whose @role is @role") {
             answer("404 'No such grant'")
         }
@@ -170,7 +170,7 @@ app(PayoutsApi) {
         call(approvePayout, as("Lu"), id = 2)
         see(approvePayout.status, 200)
         see(approvePayout.body.approver, "Lu")
-        see(`audit[2]`.rules, "[\"apps/api/payouts-api.intent.dsl:59\"]")
+        see(audit[2].rules, "[\"apps/api/payouts-api.intent.dsl:59\"]")
     }
 
     example("above the limit a payout is not requested here") {

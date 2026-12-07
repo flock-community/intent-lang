@@ -1,4 +1,4 @@
-app(NoticesWatch) {
+app("NoticesWatch") {
     purpose("A headless job: it counts the notices it hears and keeps the actions of the last one, as they came.")
     language(2)
     profile(job)
@@ -8,11 +8,11 @@ app(NoticesWatch) {
     }
 
     state {
-        stored(count, Int, 0)
-        stored(last, Maybe(Json), nothing)
+        stored("count", Int, 0)
+        stored("last", Maybe(Json), nothing)
     }
 
-    on(event, notices.noticeCreated) {
+    on(event, of = notices.noticeCreated) {
         step("increase @count by 1")
         step("set @last to its body's @actions")
     }

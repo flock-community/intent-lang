@@ -1,15 +1,15 @@
-app(PagerDemo) {
+app("PagerDemo") {
     purpose("Proves std.list.Pager: twelve numbers, five per page.")
     language(2)
 
     import(std.list)
 
-    record(Number) {
-        has(label, Text)
+    record("Number") {
+        has("label", Text)
     }
 
     state {
-        has(numbers, List(Number)) {
+        has("numbers", List(Number)) {
             columns(label)
             row("one")
             row("two")
@@ -24,19 +24,19 @@ app(PagerDemo) {
             row("eleven")
             row("twelve")
         }
-        has(filter, Text, "")
+        has("filter", Text, "")
     }
 
     derive {
-        let(matching, "the @numbers whose @label contains @filter")
+        let("matching", "the @numbers whose @label contains @filter")
     }
 
     screen {
-        field(filter, "Filter")
-        list(shown, of = Number, is = "@pager.visible") {
-            text(label)
+        field("filter", "Filter")
+        list("shown", of = Number, is = "@pager.visible") {
+            text("label")
         }
-        use(pager, Pager) {
+        use("pager", Pager) {
             set(items, matching)
             set(size, 5)
         }
@@ -55,20 +55,20 @@ app(PagerDemo) {
     }
 
     example("paging to the end and back") {
-        click(pager.next)
+        click(pager, part = "next")
         see(label, "six", row = 1)
-        click(pager.next)
+        click(pager, part = "next")
         see(shown, rows = 2)
         see(label, "twelve", row = 2)
         see(pager.pageInfo, "Page 3 of 3")
         see(pager.next, disabled)
-        click(pager.previous)
+        click(pager, part = "previous")
         see(pager.pageInfo, "Page 2 of 3")
     }
 
     example("the page follows a shorter list") {
-        click(pager.next)
-        click(pager.next)
+        click(pager, part = "next")
+        click(pager, part = "next")
         see(pager.pageInfo, "Page 3 of 3")
         type("e", into = filter)
         see(pager.pageInfo, "Page 2 of 2")

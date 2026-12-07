@@ -1,38 +1,38 @@
-app(Wordle) {
+app("Wordle") {
     purpose("Guess the hidden five-letter word in six tries.")
     language(2)
-    record(Guess) {
-        has(word, Text)
-        has(marks, Text)
+    record("Guess") {
+        has("word", Text)
+        has("marks", Text)
     }
 
     state {
-        has(game, Int, 1)
-        has(guesses, List(Guess), listOf())
-        has(draft, Text, "")
-        has(message, Text, "")
+        has("game", Int, 1)
+        has("guesses", List(Guess), listOf())
+        has("draft", Text, "")
+        has("message", Text, "")
     }
 
     derive {
-        let(answer, "the @word at position (@game - 1) modulo 5 in the list APPLE, EERIE, LLAMA, CRANE, SPOON; @game 1 is APPLE")
-        let(status, "Won when the last guess equals @answer; Lost when there are 6 @guesses and none equals @answer; otherwise Playing")
+        let("answer", "the @word at position (@game - 1) modulo 5 in the list APPLE, EERIE, LLAMA, CRANE, SPOON; @game 1 is APPLE")
+        let("status", "Won when the last guess equals @answer; Lost when there are 6 @guesses and none equals @answer; otherwise Playing")
     }
 
     screen {
-        text(title, "Game {game}")
-        list(guesses, of = Guess) {
-            text(word)
-            text(marks)
+        text("title", "Game {game}")
+        list("guesses", of = Guess) {
+            text("word")
+            text("marks")
         }
-        field(draft, "Guess")
-        button(guess, "Guess") {
+        field("draft", "Guess")
+        button("guess", "Guess") {
             enabledWhen("@status is Playing")
         }
-        text(message)
-        text(result, is = "Won: 'Solved in {number of @guesses}', Lost: 'The word was {answer}'") {
+        text("message")
+        text("result", is = "Won: 'Solved in {number of @guesses}', Lost: 'The word was {answer}'") {
             visibleWhen("@status is not Playing")
         }
-        button(next, "Next game")
+        button("next", "Next game")
     }
 
     on(click, guess) {

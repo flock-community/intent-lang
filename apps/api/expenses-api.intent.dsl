@@ -1,4 +1,4 @@
-app(ExpensesApi) {
+app("ExpensesApi") {
     purpose("Employees submit expenses; a manager who did not submit an expense approves or rejects it, while it is pending.")
     purpose("The service keeps that promise itself: no one approves their own expense, whatever their screen does.")
     language(2)
@@ -7,8 +7,8 @@ app(ExpensesApi) {
 
     implements(expenses.expensesApi)
 
-    behind(secure, std.http.secure)
-    behind(auth, std.http.apiKey) {
+    behind("secure", std.http.secure)
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-ann-11", "Ann")
@@ -17,24 +17,24 @@ app(ExpensesApi) {
         }
     }
 
-    record(Grant) {
-        has(who, Text)
-        has(role, Role)
+    record("Grant") {
+        has("who", Text)
+        has("role", Role)
     }
 
     derive {
-        let(nextId, Int, "the highest @id in @expenses + 1, or 1 when there is none")
+        let("nextId", Int, "the highest @id in @expenses + 1, or 1 when there is none")
     }
 
     state {
-        stored(grants, List(Grant)) {
+        stored("grants", List(Grant)) {
             columns(who, role)
             row("Ann", Employee)
             row("Mo", Employee)
             row("Mo", Manager)
             row("Kim", Manager)
         }
-        stored(expenses, List(Expense), listOf())
+        stored("expenses", List(Expense), listOf())
     }
 
     access {
@@ -48,11 +48,11 @@ app(ExpensesApi) {
         rule("a @Manager may hear every event")
     }
 
-    endpoint(me) {
+    endpoint("me") {
         answer("200 with a @Me with @name = the @caller and @roles = the @role of every grant in @grants whose @who is the @caller, in the order of @grants")
     }
 
-    endpoint(submitExpense) {
+    endpoint("submitExpense") {
         if("@description, trimmed, is blank") {
             answer("400 'Description is required'")
         }
@@ -63,15 +63,15 @@ app(ExpensesApi) {
         answer("201 with the new expense")
     }
 
-    endpoint(myExpenses) {
+    endpoint("myExpenses") {
         answer("200 with the @expenses whose @submitter is the @caller sorted by @id, highest first")
     }
 
-    endpoint(pendingExpenses) {
+    endpoint("pendingExpenses") {
         answer("200 with the @expenses whose @status is @Pending sorted by @id, highest first")
     }
 
-    endpoint(approveExpense) {
+    endpoint("approveExpense") {
         if("that expense does not exist") {
             answer("404 'No such expense'")
         }
@@ -81,7 +81,7 @@ app(ExpensesApi) {
         answer("200 with the expense")
     }
 
-    endpoint(rejectExpense) {
+    endpoint("rejectExpense") {
         if("that expense does not exist") {
             answer("404 'No such expense'")
         }
@@ -104,7 +104,7 @@ app(ExpensesApi) {
         call(me, as("Mo"))
         see(me.body.name, "Mo")
         see(me.body.roles, rows = 2)
-        see(me.body.`roles[2]`, "Manager")
+        see(me.body.roles[2], "Manager")
         call(me, as("Ann"))
         see(me.body.roles, rows = 1)
         call(me)
@@ -144,9 +144,9 @@ app(ExpensesApi) {
         call(approveExpense, as("Mo"), id = 1)
         see(approveExpense.status, 403)
         see(approveExpense.body.error, "This expense has been decided")
-        see(`audit[2]`.caller, "Kim")
-        see(`audit[3]`.caller, "Mo")
-        see(`audit[3]`.decision, "refused")
+        see(audit[2].caller, "Kim")
+        see(audit[3].caller, "Mo")
+        see(audit[3].decision, "refused")
     }
 
     example("each employee sees their own expenses") {
@@ -154,7 +154,7 @@ app(ExpensesApi) {
         call(submitExpense, as("Mo"), description = "Keyboard", amount = 89, category = Equipment)
         call(myExpenses, as("Ann"))
         see(myExpenses.body, rows = 1)
-        see(myExpenses.`body[1]`.description, "Train")
+        see(myExpenses.body[1].description, "Train")
         call(myExpenses, as("Kim"))
         see(myExpenses.status, 403)
     }

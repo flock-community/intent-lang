@@ -1,16 +1,16 @@
-app(Tags) {
+app("Tags") {
     purpose("Tags, each value in its own row.")
     language(2)
     state {
-        has(tags, List(Text), listOf())
-        has(draft, Text, "")
+        has("tags", List(Text), listOf())
+        has("draft", Text, "")
     }
 
     screen {
-        text(heading, "Tags")
-        list(tags, of = Text)
-        field(draft)
-        button(add, "Add")
+        text("heading", "Tags")
+        list("tags", of = Text)
+        field("draft")
+        button("add", "Add")
     }
 
     on(click, add) {

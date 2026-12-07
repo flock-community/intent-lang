@@ -1,4 +1,4 @@
-app(Recipes) {
+app("Recipes") {
     purpose("Recipes from the recipe service, each shown with its ingredients inside it, and a search by name.")
     language(2)
     import(kitchen.recipes)
@@ -8,21 +8,21 @@ app(Recipes) {
     }
 
     state {
-        has(recipes, List(Recipe), listOf())
-        has(search, Text, "")
+        has("recipes", List(Recipe), listOf())
+        has("search", Text, "")
     }
 
     screen {
         heading("Recipes")
-        field(search, "Search")
-        button(find, "Find")
-        list(recipes, of = Recipe, as = cards) {
-            text(name)
-            text(serves, "Serves {serves}")
-            list(ingredients, of = Ingredient) {
-                text(qty, "{qty as decimal}")
-                text(unit)
-                text(what)
+        field("search", "Search")
+        button("find", "Find")
+        list("recipes", of = Recipe, as = cards) {
+            text("name")
+            text("serves", "Serves {serves}")
+            list("ingredients", of = Ingredient) {
+                text("qty", "{qty as decimal}")
+                text("unit")
+                text("what")
             }
         }
     }
@@ -40,7 +40,7 @@ app(Recipes) {
         }
     }
 
-    on(answer, kitchen.listRecipes) {
+    on(answer, of = kitchen.listRecipes) {
         if("its status is 200") {
             step("set @recipes to its body")
         }

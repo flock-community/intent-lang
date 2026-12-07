@@ -24,7 +24,7 @@ spec is what is promised. Generated code is not: it can be thrown away and rebui
 **The version line.** A spec says the language it is written in, right after its purpose:
 
 ```
-app(Board) {
+app("Board") {
     purpose("A tiny kanban board.")
     language(2)
     …

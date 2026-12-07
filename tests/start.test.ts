@@ -22,27 +22,27 @@ import { drawTable } from "../compiler/drawer.ts";
 import { usesDraws } from "../compiler/draws.ts";
 import { usesClock } from "../compiler/refs.ts";
 
-const WELCOME = `app(Welcome) {
+const WELCOME = `app("Welcome") {
     purpose("Greets the person back by name after a restart, and counts how often it was opened.")
     language(2)
 
-    refined(Die, Int, min = 1, max = 6)
+    refined("Die", Int, min = 1, max = 6)
 
     state {
-        has(die, Die, 1)
-        has(draft, Text, "")
-        stored(name, Text, "")
-        stored(opened, Int, 0)
-        has(greeting, Text, "")
+        has("die", Die, 1)
+        has("draft", Text, "")
+        stored("name", Text, "")
+        stored("opened", Int, 0)
+        has("greeting", Text, "")
     }
 
     screen {
-        field(draft, "Your name")
-        button(save, "Save")
-        text(greeting)
-        text(count, "Opened {@opened} times")
-        button(roll, "Roll")
-        text(rolled, "{@die}")
+        field("draft", "Your name")
+        button("save", "Save")
+        text("greeting")
+        text("count", "Opened {@opened} times")
+        button("roll", "Roll")
+        text("rolled", "{@die}")
     }
 
     on(start) {
@@ -72,7 +72,7 @@ const WELCOME = `app(Welcome) {
 }
 `;
 
-const RECENT = `app(Recent) {
+const RECENT = `app("Recent") {
     purpose("Remembers the status filter and loads the tickets with it when it starts again.")
     language(2)
     import(support.tickets)
@@ -84,15 +84,15 @@ const RECENT = `app(Recent) {
     examplesStartAt("2026-01-05 09:00")
 
     state {
-        stored(status, Maybe(Status), nothing)
-        has(rows, List(Ticket), listOf())
+        stored("status", Maybe(Status), nothing)
+        has("rows", List(Ticket), listOf())
     }
 
     screen {
-        button(onlyOpen, "Only open")
-        text(today, "Today is {@today as a date}")
-        list(rows, of = Ticket) {
-            text(subject)
+        button("onlyOpen", "Only open")
+        text("today", "Today is {@today as a date}")
+        list("rows", of = Ticket) {
+            text("subject")
         }
     }
 
@@ -107,7 +107,7 @@ const RECENT = `app(Recent) {
         step("set @status to @Open")
     }
 
-    on(answer, tickets.listTickets) {
+    on(answer, of = tickets.listTickets) {
         if("its status is 200") {
             step("set @rows to its body")
         }
@@ -386,7 +386,7 @@ try {
 
   // Styled builds keep nothing yet, but `on start` still runs: the harness sends Started after init.
   // (A styled page draws nothing yet: Welcome without its die.)
-  const plain = loadSpec("welcome-plain", WELCOME.replace(/\n    refined\(Die[^\n]*\n/, "\n").replace("        has(die, Die, 1)\n", "").replace(/        button\(roll[^\n]*\n        text\(rolled[^\n]*\n/, "").replace(/\n    on\(click, roll\) \{[^}]*\}\n/, ""));
+  const plain = loadSpec("welcome-plain", WELCOME.replace(/\n    refined\("Die"[^\n]*\n/, "\n").replace("        has(\"die\", Die, 1)\n", "").replace(/        button\("roll"[^\n]*\n        text\("rolled"[^\n]*\n/, "").replace(/\n    on\(click, roll\) \{[^}]*\}\n/, ""));
   assert.ok(!usesDraws(plain) && startsAfterRestore(plain));
   for (const target of ["ts", "elm"] as const) {
     const dir = temp(`styled-${target}`);

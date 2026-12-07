@@ -171,7 +171,7 @@ try {
   console.log(`ok screen: the table's ${examples.length} examples pass on TypeScript and Elm (dice, a kept and a reversed deck, the third card steered)`);
 
   // A steered value that is never drawn fails the example, at its steer step.
-  const ex = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("a die nobody rolls") {\n        steerRandom(Die, 6)\n        click(deal)\n        see(hand, rows = 5)\n    }\n}\n`).app!.examples[0];
+  const ex = parseSyntax(`app("X") {\n    purpose("x")\n    language(2)\n\n    example("a die nobody rolls") {\n        steerRandom(Die, 6)\n        click(deal)\n        see(hand, rows = 5)\n    }\n}\n`).app!.examples[0];
   for (const target of ["ts", "elm"]) {
     const [r] = (await runJobs(built[target], target, [{ kind: "example", example: ex }])) as ExampleResult[];
     assert.ok(!r.pass && r.failure!.line === 6, `${target}: the example fails at the steer step`);
@@ -180,7 +180,7 @@ try {
   console.log("ok steering: a steered value never drawn fails the example, at its step");
 
   // Unsteered draws: the same values on both targets (the example's seed, and the place of each draw).
-  const plain = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("just roll") {\n        click(roll)\n        click(deal)\n        click(draw)\n    }\n}\n`).app!.examples[0];
+  const plain = parseSyntax(`app("X") {\n    purpose("x")\n    language(2)\n\n    example("just roll") {\n        click(roll)\n        click(deal)\n        click(draw)\n    }\n}\n`).app!.examples[0];
   const screens: Record<string, string[]> = {};
   for (const target of ["ts", "elm"]) {
     const [t] = (await runJobs(built[target], target, [{ kind: "trace", actions: [{ on: "click", target: "roll" }, { on: "click", target: "deal" }, { on: "click", target: "draw" }, { on: "click", target: "roll" }] }])) as TraceResult[];
@@ -202,7 +202,7 @@ try {
   const lines = withDraws!.actions.map(actionText);
   assert.ok(lines.some((l) => /^steerRandom\(Die, [1-6](, [1-6])*\)$/.test(l)), `paste-ready: ${lines.filter((l) => l.startsWith("steer")).join(" | ")}`);
   const steerSteps = lines.filter((l) => l.startsWith("steerRandom("));
-  assert.ok(steerSteps.length > 0 && steerSteps.every((l) => parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${l}\n        click(roll)\n    }\n}\n`).diagnostics.every((d) => d.code !== "SYNTAX")), "every written steer step parses");
+  assert.ok(steerSteps.length > 0 && steerSteps.every((l) => parseSyntax(`app("X") {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${l}\n        click(roll)\n    }\n}\n`).diagnostics.every((d) => d.code !== "SYNTAX")), "every written steer step parses");
   const replays: Record<string, string[]> = {};
   for (const target of ["ts", "elm"]) replays[target] = ((await runJobs(built[target], target, [{ kind: "trace", actions: withDraws!.actions }])) as TraceResult[])[0].steps;
   assert.deepEqual(replays.elm, replays.ts, "the written session replays the same on both targets");

@@ -1,19 +1,19 @@
-app(LayerChecks) {
+app("LayerChecks") {
     language(2)
     profile(api)
 
-    behind(cors, std.http.cors) {
+    behind("cors", std.http.cors) {
         set(origin, "https://desk.example")  // expect: UNKNOWN_NAME
         set(maxAge, 1, 2)  // expect: BAD_BINDING
     }
-    behind(auth, std.http.apiKey)  // expect: BAD_BINDING  # expect: NO_ACCESS (no language line: the current language)
-    behind(nope, std.http.nothing)  // expect: UNKNOWN_NAME
+    behind("auth", std.http.apiKey)  // expect: BAD_BINDING  # expect: NO_ACCESS (no language line: the current language)
+    behind("nope", std.http.nothing)  // expect: UNKNOWN_NAME
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
-    endpoint(hello, GET, "/hello") {
+    endpoint("hello", GET, "/hello") {
         answers(200, Int)
         step("answer 200 with count")
     }

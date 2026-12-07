@@ -1,4 +1,4 @@
-app(DeskUi) {
+app("DeskUi") {
     purpose("An agent's own tickets, after signing in with their API key.")
     purpose("The list follows changes made elsewhere: a ticket taken in another tab shows up here.")
     purpose("The desk tells each agent only about their own tickets; a lead hears about every ticket.")
@@ -13,25 +13,25 @@ app(DeskUi) {
     }
 
     state {
-        has(apiKey, Text, "")  // the key the agent signed in with
-        has(mine, List(Ticket), listOf())  // the agent's tickets, as the desk last listed them
-        has(problem, Text, "")
-        has(heard, Int, 0)  // the ticket events this screen heard since signing in
+        has("apiKey", Text, "")  // the key the agent signed in with
+        has("mine", List(Ticket), listOf())  // the agent's tickets, as the desk last listed them
+        has("problem", Text, "")
+        has("heard", Int, 0)  // the ticket events this screen heard since signing in
     }
 
     screen {
-        field(apiKey, "API key")
-        button(signIn, "Show my tickets") {
+        field("apiKey", "API key")
+        button("signIn", "Show my tickets") {
             enabledWhen("@apiKey is not blank")
         }
-        text(problem) {
+        text("problem") {
             visibleWhen("problem is not empty")
         }
-        text(updates, "Updates: {heard}")
-        list(mine, of = Ticket) {
-            text(subject)
-            text(status)
-            button(solve, "Solve") {
+        text("updates", "Updates: {heard}")
+        list("mine", of = Ticket) {
+            text("subject")
+            text("status")
+            button("solve", "Solve") {
                 enabledWhen("its @status is not @Solved")
             }
         }
@@ -42,7 +42,7 @@ app(DeskUi) {
         step("call @desk.myTickets")
     }
 
-    on(answer, desk.myTickets) {
+    on(answer, of = desk.myTickets) {
         if("its status is 200") {
             step("set @mine to its body and clear @problem")
         }
@@ -58,7 +58,7 @@ app(DeskUi) {
         step("call @desk.solveTicket with @id = the @id of that ticket")
     }
 
-    on(answer, desk.solveTicket) {
+    on(answer, of = desk.solveTicket) {
         if("its status is 200") {
             step("clear @problem")
         }
@@ -70,12 +70,12 @@ app(DeskUi) {
         }
     }
 
-    on(event, desk.ticketSolved) {
+    on(event, of = desk.ticketSolved) {
         step("increase @heard by 1")
         step("replace the ticket in @mine with the same @id as its body by its body")
     }
 
-    on(event, desk.ticketAssigned) {
+    on(event, of = desk.ticketAssigned) {
         step("increase @heard by 1")
         step("call @desk.myTickets")
     }

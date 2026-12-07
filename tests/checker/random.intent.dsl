@@ -1,69 +1,69 @@
-app(RandomChecks) {
+app("RandomChecks") {
     purpose("Random values: drawn from a type that lists its values, unique only when asked, steered in examples.")
     language(2)
 
-    refined(Code, Text, count = 6, alphabet = "digits")
-    refined(Invite, Text, count = 8, alphabet = "unambiguous letters and digits")
-    refined(Token, Text, count = 32, alphabet = "letters and digits")
-    refined(Bad, Text, count = 3, chars = "aab")  // expect: BAD_BINDING
-    refined(Single, Text, count = 2, chars = "x")  // expect: BAD_BINDING
-    refined(Email, Text, matching = "[^@]+@[^@]+")
-    refined(Title, Text, minLength = 1, maxLength = 20)
-    refined(Open, Int, min = 0)
-    refined(Die, Int, min = 1, max = 6)
-    refined(Price, Decimal, min = 0, max = 10)
+    refined("Code", Text, count = 6, alphabet = "digits")
+    refined("Invite", Text, count = 8, alphabet = "unambiguous letters and digits")
+    refined("Token", Text, count = 32, alphabet = "letters and digits")
+    refined("Bad", Text, count = 3, chars = "aab")  // expect: BAD_BINDING
+    refined("Single", Text, count = 2, chars = "x")  // expect: BAD_BINDING
+    refined("Email", Text, matching = "[^@]+@[^@]+")
+    refined("Title", Text, minLength = 1, maxLength = 20)
+    refined("Open", Int, min = 0)
+    refined("Die", Int, min = 1, max = 6)
+    refined("Price", Decimal, min = 0, max = 10)
 
-    choice(Suit, Hearts, Diamonds, Clubs, Spades)
+    choice("Suit", Hearts, Diamonds, Clubs, Spades)
 
-    record(Parcel) {
-        key(code, Code)
-        has(note, Text, "")
+    record("Parcel") {
+        key("code", Code)
+        has("note", Text, "")
     }
 
-    record(Card) {
-        has(name, Text)
-        has(suit, Suit)
+    record("Card") {
+        has("name", Text)
+        has("suit", Suit)
     }
 
-    record(Key) {
-        key(secret, Token)
+    record("Key") {
+        key("secret", Token)
     }
 
     state {
-        has(parcels, List(Parcel), listOf())
-        has(keys, List(Key), listOf())
-        has(pin, Code, "000000")
-        has(mail, Text, "")
-        has(n, Int, 0)
-        has(die, Die, 1)
-        has(dice, List(Die), listOf())
-        has(used, List(Code), listOf())
-        has(deck, List(Card)) {
+        has("parcels", List(Parcel), listOf())
+        has("keys", List(Key), listOf())
+        has("pin", Code, "000000")
+        has("mail", Text, "")
+        has("n", Int, 0)
+        has("die", Die, 1)
+        has("dice", List(Die), listOf())
+        has("used", List(Code), listOf())
+        has("deck", List(Card)) {
             columns(name, suit)
             row("Ace of Hearts", Hearts)
             row("Two of Clubs", Clubs)
         }
-        has(hand, List(Card), listOf())
-        has(chosen, Maybe(Card), nothing)
-        has(suit, Suit, Hearts)
-        has(titles, List(Text), listOf())
-        has(count, Decimal, 1.5)
-        has(ok, Code, "12345")  // expect: BAD_BINDING
+        has("hand", List(Card), listOf())
+        has("chosen", Maybe(Card), nothing)
+        has("suit", Suit, Hearts)
+        has("titles", List(Text), listOf())
+        has("count", Decimal, 1.5)
+        has("ok", Code, "12345")  // expect: BAD_BINDING
     }
 
     derive {
-        let(lucky, "a random @Die")  // expect: RANDOM
+        let("lucky", "a random @Die")  // expect: RANDOM
     }
 
     screen {
-        button(roll, "Roll")
-        button(deal, "Deal")
-        button(bad, "Bad")
-        button(codes, "Codes")
-        text(pin, "{pin}")
-        text(shown, "{a random @Die}")  // expect: RANDOM
-        list(hand, of = Card) {
-            text(name)
+        button("roll", "Roll")
+        button("deal", "Deal")
+        button("bad", "Bad")
+        button("codes", "Codes")
+        text("pin", "{pin}")
+        text("shown", "{a random @Die}")  // expect: RANDOM
+        list("hand", of = Card) {
+            text("name")
         }
     }
 

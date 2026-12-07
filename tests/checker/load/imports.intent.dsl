@@ -1,4 +1,4 @@
-app(ImportChecks) {
+app("ImportChecks") {
     purpose("A name that only arrives through another spec must be imported directly.")
     language(2)
 
@@ -7,12 +7,12 @@ app(ImportChecks) {
     }
 
     state {
-        has(rows, List(Ticket), listOf())  // expect: IMPORT
+        has("rows", List(Ticket), listOf())  // expect: IMPORT
     }
 
     screen {
-        list(rows, of = Ticket) {
-            text(subject)
+        list("rows", of = Ticket) {
+            text("subject")
         }
     }
 
@@ -20,7 +20,7 @@ app(ImportChecks) {
         step("call @tickets.listTickets")
     }
 
-    on(answer, tickets.listTickets) {
+    on(answer, of = tickets.listTickets) {
         step("if its status is 200, set @rows to its body")
     }
 

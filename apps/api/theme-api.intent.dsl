@@ -1,18 +1,18 @@
-app(ThemeApi) {
+app("ThemeApi") {
     purpose("Keeps a theme: a colour per role name.")
     language(2)
 
     implements(prefs.themeApi)
 
     state {
-        stored(colors, Map(Color), recordOf())
+        stored("colors", Map(Color), recordOf())
     }
 
-    endpoint(theme) {
+    endpoint("theme") {
         answer("200 with @colors")
     }
 
-    endpoint(paint) {
+    endpoint("paint") {
         step("set the colour for @role in @colors to the given @color")
         answer("200 with @colors")
     }

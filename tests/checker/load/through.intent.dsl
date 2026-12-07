@@ -1,4 +1,4 @@
-app(ThroughChecks) {
+app("ThroughChecks") {
     language(2)
 
     uses(support.deskApi, as = desk) {
@@ -14,11 +14,11 @@ app(ThroughChecks) {
     }
 
     state {
-        has(count, Int, 0)
+        has("count", Int, 0)
     }
 
     screen {
-        text(shown, "{count}")
+        text("shown", "{count}")
     }
 
     example("nothing") {

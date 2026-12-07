@@ -9,29 +9,29 @@ import { load } from "../compiler/load.ts";
 import { typeDescOf } from "../compiler/targets/ts-service.ts";
 import { route, toWire } from "../runtime/ts/api.ts";
 
-const src = `app(Notes) {
+const src = `app("Notes") {
     purpose("Notes with tags that may be absent.")
     language(2)
 
     profile(api)
 
-    record(Note) {
-        key(id, Int)
-        has(tags, Maybe(List(Text)))
+    record("Note") {
+        key("id", Int)
+        has("tags", Maybe(List(Text)))
     }
 
     state {
-        stored(notes, List(Note), listOf())
-        has(maybeTags, Maybe(List(Text)), nothing)
-        has(someTags, List(Maybe(Text)), listOf())
-        has(maybeMap, Maybe(Map(Int)), nothing)
-        has(mapOfSome, Map(Maybe(Int)), recordOf())
-        has(one, Maybe(Text), nothing)
+        stored("notes", List(Note), listOf())
+        has("maybeTags", Maybe(List(Text)), nothing)
+        has("someTags", List(Maybe(Text)), listOf())
+        has("maybeMap", Maybe(Map(Int)), nothing)
+        has("mapOfSome", Map(Maybe(Int)), recordOf())
+        has("one", Maybe(Text), nothing)
     }
 
-    endpoint(create, POST, "/notes") {
-        body(tags, Maybe(List(Text)))
-        body(loose, List(Maybe(Text)))
+    endpoint("create", POST, "/notes") {
+        body("tags", Maybe(List(Text)))
+        body("loose", List(Maybe(Text)))
         answers(201, Note)
         step("add a @Note to the end of @notes with @id = the number of @notes plus 1 and @tags = @tags")
         answer("201 with the new note")

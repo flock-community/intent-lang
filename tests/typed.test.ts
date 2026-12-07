@@ -4,31 +4,31 @@ import assert from "node:assert/strict";
 import { parse } from "../compiler/parse.ts";
 import { typedCoverage } from "../compiler/fit.ts";
 
-const { app, diagnostics } = parse(`app(Typed) {
+const { app, diagnostics } = parse(`app("Typed") {
     purpose("Coverage.")
     language(2)
 
-    record(Item) {
-        has(id, Int)
-        has(title, Text)
-        has(done, Bool)
+    record("Item") {
+        has("id", Int)
+        has("title", Text)
+        has("done", Bool)
     }
 
     state {
-        has(items, List(Item), listOf())
-        has(draft, Text, "")
-        has(count, Int, 0)
+        has("items", List(Item), listOf())
+        has("draft", Text, "")
+        has("count", Int, 0)
     }
 
     derive {
-        let(open, "the @items whose @done is false")
-        let(total, "the number of @open")
+        let("open", "the @items whose @done is false")
+        let("total", "the number of @open")
     }
 
     screen {
-        field(draft, "New")
-        button(add, "Add")
-        text(total)
+        field("draft", "New")
+        button("add", "Add")
+        text("total")
     }
 
     on(click, add) {
@@ -50,42 +50,42 @@ console.log(`ok typed: ${cov.filter((c) => c.typed).length}/${cov.length} typed,
 
 // Lists inside rows (v68): a chain through two lists flattens (`@orders's @lines` is every line of
 // every order), a row's inner list is typed where it is read, filtered and written.
-const nested = parse(`app(Lines) {
+const nested = parse(`app("Lines") {
     purpose("Nested.")
     language(2)
 
-    record(Line) {
-        has(id, Int)
-        has(qty, Int)
-        has(price, Decimal)
+    record("Line") {
+        has("id", Int)
+        has("qty", Int)
+        has("price", Decimal)
     }
 
-    record(Order) {
-        has(id, Int)
-        has(lines, List(Line), listOf())
-        has(note, Text, "")
+    record("Order") {
+        has("id", Int)
+        has("lines", List(Line), listOf())
+        has("note", Text, "")
     }
 
     state {
-        has(orders, List(Order), listOf())
-        has(draft, Text, "")
-        has(total, Int, 0)
+        has("orders", List(Order), listOf())
+        has("draft", Text, "")
+        has("total", Int, 0)
     }
 
     derive {
-        let(units, "the sum of @qty over @orders's @lines")
-        let(count, "the number of @orders's @lines")
+        let("units", "the sum of @qty over @orders's @lines")
+        let("count", "the number of @orders's @lines")
     }
 
     screen {
-        list(orders, of = Order) {
-            text(value, "{the sum of @qty times @price over its @lines as money}")
-            list(lines, of = Line) {
-                button(drop, "Drop")
+        list("orders", of = Order) {
+            text("value", "{the sum of @qty times @price over its @lines as money}")
+            list("lines", of = Line) {
+                button("drop", "Drop")
             }
-            button(add, "Add")
+            button("add", "Add")
         }
-        text(units)
+        text("units")
     }
 
     on(click, add) {
@@ -107,26 +107,26 @@ assert.equal(ntyped("the number of @orders's @lines"), true, "a count of a flatt
 assert.equal(ntyped("@qty times @price over its @lines"), true, "a sum of a value per row over a row's inner list is typed");
 assert.equal(ntyped("add a @Line to the end of that order's @lines"), true, "adding to a row's inner list: every field typed");
 assert.equal(ntyped("remove that line from that order's @lines"), true, "removing from a row's inner list is typed");
-const wrong = parse(nested.app ? `app(W) {
+const wrong = parse(nested.app ? `app("W") {
     purpose("w")
     language(2)
 
-    record(Line) {
-        has(id, Int)
+    record("Line") {
+        has("id", Int)
     }
 
-    record(Order) {
-        has(id, Int)
-        has(lines, List(Line), listOf())
+    record("Order") {
+        has("id", Int)
+        has("lines", List(Line), listOf())
     }
 
     state {
-        has(orders, List(Order), listOf())
-        has(draft, Text, "")
+        has("orders", List(Order), listOf())
+        has("draft", Text, "")
     }
 
     screen {
-        button(go, "Go")
+        button("go", "Go")
     }
 
     on(click, go) {

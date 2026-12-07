@@ -8,9 +8,12 @@
   ],
   "keywords": {
     "app": {
-      "description": "An app: its data, its screens or endpoints, what happens, and the examples that prove it. As in: app(Name) { … }",
+      "description": "An app: its data, its screens or endpoints, what happens, and the examples that prove it. As in: app(\"Name\") { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        }
       ],
       "block": [
         "purpose",
@@ -64,9 +67,12 @@
       ]
     },
     "bundle": {
-      "description": "A library: records, choices, types, components and a design that other specs import. As in: bundle(area.name) { … }",
+      "description": "A library: records, choices, types, components and a design that other specs import. As in: bundle(\"area.name\") { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        }
       ],
       "block": [
         "purpose",
@@ -88,9 +94,12 @@
       ]
     },
     "contract": {
-      "description": "What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples. As in: contract(area.name) { … }",
+      "description": "What goes over the wire of an api, never how: types, endpoint signatures with their answers, events and examples. As in: contract(\"area.name\") { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        }
       ],
       "block": [
         "purpose",
@@ -117,9 +126,12 @@
       ]
     },
     "layer": {
-      "description": "What wraps every request of an api, or every call of a client. As in: layer(area.name) { … }",
+      "description": "What wraps every request of an api, or every call of a client. As in: layer(\"area.name\") { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        }
       ],
       "block": [
         "purpose",
@@ -153,9 +165,12 @@
       ]
     },
     "platform": {
-      "description": "Functions the installation implements: their signatures, the records they take and give, and examples. As in: platform(area.name) { … }",
+      "description": "Functions the installation implements: their signatures, the records they take and give, and examples. As in: platform(\"area.name\") { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        }
       ],
       "block": [
         "purpose",
@@ -179,43 +194,79 @@
     "purpose": {
       "description": "What the spec is for, in a sentence. Comes first in the block. As in: purpose(\"What it is for.\")",
       "arguments": [
-        "string"
+        {
+          "name": "text",
+          "type": "string"
+        }
       ]
     },
     "language": {
       "description": "The lowest language version the spec needs. As in: language(2)",
       "arguments": [
-        "number"
+        {
+          "name": "version",
+          "type": "any"
+        }
       ]
     },
     "profile": {
       "description": "The vocabulary of the app: `ui` (the default), `api` or `job`. As in: profile(api)",
       "arguments": [
-        "any"
+        {
+          "name": "profile",
+          "type": "any"
+        }
       ]
     },
     "import": {
       "description": "A bundle, or one name of it. As in: import(std.list) or import(std.list.Pager, as = TicketPager)",
       "arguments": [
-        "any"
+        {
+          "name": "what",
+          "type": "any"
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "extends": {
       "description": "The published app this spec refines. As in: extends(support.helpdesk)",
       "arguments": [
-        "any"
+        {
+          "name": "app",
+          "type": "any"
+        }
       ]
     },
     "implements": {
       "description": "The contract this api implements. As in: implements(support.ticketsApi)",
       "arguments": [
-        "any"
+        {
+          "name": "contract",
+          "type": "any"
+        }
       ]
     },
     "uses": {
       "description": "A contract this app calls, and the name it calls it by. As in: uses(support.ticketsApi, as = tickets, only = listOf(listTickets, ticketCreated)) { … }",
       "arguments": [
-        "any"
+        {
+          "name": "contract",
+          "type": "any"
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "only",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "testedWith",
@@ -229,23 +280,35 @@
     "testedWith": {
       "description": "The spec of the provider the examples run against. As in: testedWith(\"api/tickets.intent.dsl\")",
       "arguments": [
-        "string"
+        {
+          "name": "spec",
+          "type": "string"
+        }
       ]
     },
     "through": {
       "description": "The client's layer every call goes through. As in: through(std.http.key) { set(key, apiKey) }",
       "arguments": [
-        "any"
+        {
+          "name": "layer",
+          "type": "any"
+        }
       ],
       "block": [
         "set"
       ]
     },
     "behind": {
-      "description": "A layer this api runs behind, by the name the spec gives it. As in: behind(cors, std.http.cors) { set(origins, \"https://desk.example\") }",
+      "description": "A layer this api runs behind, by the name the spec gives it. As in: behind(\"cors\", std.http.cors) { set(origins, \"https://desk.example\") }",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "layer",
+          "type": "any"
+        }
       ],
       "block": [
         "set"
@@ -253,38 +316,39 @@
     },
     "set": {
       "description": "The value of a param: one value or more, a state field, or the rows of a list. As in: set(name, value) or set(name) { … } with its rows",
-      "arguments": [
-        "any",
-        "any"
-      ],
       "block": [
         "columns",
         "row"
       ]
     },
     "sizes": {
-      "description": "The sizes a host shows the screen at, the default first. As in: sizes(Compact, Standard)",
-      "arguments": [
-        "any",
-        "any"
-      ]
+      "description": "The sizes a host shows the screen at, the default first. As in: sizes(Compact, Standard)"
     },
     "examplesStartAt": {
       "description": "The clock at the start of every example. As in: examplesStartAt(\"2026-01-05 09:00\")",
       "arguments": [
-        "string"
+        {
+          "name": "at",
+          "type": "string"
+        }
       ]
     },
     "clock": {
       "description": "How often the app's clock ticks. As in: clock(1s)",
       "arguments": [
-        "any"
+        {
+          "name": "every",
+          "type": "any"
+        }
       ]
     },
     "every": {
       "description": "Recurring work of an api. As in: every(15m) { step(\"…\") }",
       "arguments": [
-        "any"
+        {
+          "name": "every",
+          "type": "any"
+        }
       ],
       "block": [
         "step",
@@ -306,18 +370,35 @@
       ]
     },
     "event": {
-      "description": "Something an api announces, and what it carries. As in: event(ticketCreated, Ticket)",
+      "description": "Something an api announces, and what it carries. As in: event(\"ticketCreated\", Ticket)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        }
       ]
     },
     "endpoint": {
-      "description": "An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract. As in: endpoint(createTicket, POST, \"/tickets\") { … }",
+      "description": "An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract. As in: endpoint(\"createTicket\", POST, \"/tickets\") { … }",
       "arguments": [
-        "any",
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "method",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": true
+        }
       ],
       "block": [
         "path",
@@ -342,50 +423,83 @@
       ]
     },
     "path": {
-      "description": "A param in the path of an endpoint or a screen. As in: path(id, Int)",
+      "description": "A param in the path of an endpoint or a screen. As in: path(\"id\", Int)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        }
       ]
     },
     "query": {
-      "description": "A param in the query of an endpoint. As in: query(status, Status)",
+      "description": "A param in the query of an endpoint. As in: query(\"status\", Status)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        }
       ]
     },
     "body": {
-      "description": "A param in the body of an endpoint. As in: body(subject, Text)",
+      "description": "A param in the body of an endpoint. As in: body(\"subject\", Text)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        }
       ]
     },
     "answers": {
       "description": "A status the endpoint may answer, and the type of its body. As in: answers(201, Ticket)",
       "arguments": [
-        "number",
-        "any"
+        {
+          "name": "status",
+          "type": "number"
+        },
+        {
+          "name": "type",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "returns": {
       "description": "What the endpoint gives when all goes well. As in: returns(List(Ticket))",
       "arguments": [
-        "any"
+        {
+          "name": "type",
+          "type": "any"
+        }
       ]
     },
     "effect": {
       "description": "The endpoint reaches outside the system: money, mail, another company's service. As in: effect(external) or effect(external, of = amount)",
       "arguments": [
-        "any"
+        {
+          "name": "kind",
+          "type": "any"
+        },
+        {
+          "name": "of",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "undoneBy": {
-      "description": "The endpoint that takes this one's effect back. As in: undoneBy(refund, payment = \"@charge.body.id\")",
-      "arguments": [
-        "any"
-      ]
+      "description": "The endpoint that takes this one's effect back. As in: undoneBy(refund, payment = \"@charge.body.id\")"
     },
     "access": {
       "description": "Who may call which endpoint and hear which event. As in: access { rule(\"an @Agent may call @myTickets\") }",
@@ -403,26 +517,75 @@
     "roles": {
       "description": "The state list that holds who has which role. As in: roles(grants)",
       "arguments": [
-        "any"
+        {
+          "name": "list",
+          "type": "any"
+        }
       ]
     },
     "rule": {
-      "description": "A sentence that always holds: over the data in `always`, for the reader in `rules`, of who may do what in `access`. As in: rule(\"no two @tickets have the same @id\")",
-      "arguments": [
-        "string"
-      ]
+      "description": "A sentence that always holds: over the data in `always`, for the reader in `rules`, of who may do what in `access`. As in: rule(\"no two @tickets have the same @id\")"
     },
     "refined": {
-      "description": "A base type with a rule: `matching`, `minLength`/`maxLength`, `count` with `alphabet` or `chars`, `min`/`max`. As in: refined(Email, Text, matching = \"^.+@.+$\")",
+      "description": "A base type with a rule: `matching`, `minLength`/`maxLength`, `count` with `alphabet` or `chars`, `min`/`max`. As in: refined(\"Email\", Text, matching = \"^.+@.+$\")",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "base",
+          "type": "any"
+        },
+        {
+          "name": "matching",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "min",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "max",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "minLength",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "maxLength",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "alphabet",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "chars",
+          "type": "string",
+          "optional": true
+        }
       ]
     },
     "record": {
-      "description": "A record and its fields. As in: record(Ticket) { … }",
+      "description": "A record and its fields. As in: record(\"Ticket\") { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        }
       ],
       "block": [
         "key",
@@ -433,18 +596,39 @@
       ]
     },
     "key": {
-      "description": "The field another record's `ref` holds. As in: key(id, Int)",
+      "description": "The field another record's `ref` holds. As in: key(\"id\", Int)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        },
+        {
+          "name": "default",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "has": {
-      "description": "A field of a record, or a value of the state (which needs its default); with a block, its rows. As in: has(name, Type, default)",
+      "description": "A field of a record, or a value of the state (which needs its default); with a block, its rows. As in: has(\"name\", Type, default)",
       "arguments": [
-        "any",
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        },
+        {
+          "name": "default",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "columns",
@@ -452,11 +636,21 @@
       ]
     },
     "stored": {
-      "description": "A value of the state that is kept between visits. As in: stored(theme, Theme, Light)",
+      "description": "A value of the state that is kept between visits. As in: stored(\"theme\", Theme, Light)",
       "arguments": [
-        "any",
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        },
+        {
+          "name": "default",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "columns",
@@ -464,50 +658,32 @@
       ]
     },
     "columns": {
-      "description": "The fields the rows below give, in order. As in: columns(id, subject)",
-      "arguments": [
-        "any"
-      ]
+      "description": "The fields the rows below give, in order. As in: columns(id, subject)"
     },
     "row": {
-      "description": "One row: a value for each column. As in: row(1, \"Cannot log in\")",
-      "arguments": [
-        "any"
-      ]
+      "description": "One row: a value for each column. As in: row(1, \"Cannot log in\")"
     },
     "choice": {
-      "description": "A value that is one of a few names, each with its label and wire name if it has one. As in: choice(Status, Open, Pending, Solved) or choice(Sort, Newest(\"Newest first\"), Oldest(\"Oldest first\", wire = \"old\"))",
-      "arguments": [
-        "any",
-        "any"
-      ]
+      "description": "A value that is one of a few names, each with its label and wire name if it has one. As in: choice(\"Status\", Open, Pending, Solved) or choice(\"Sort\", Newest(\"Newest first\"), Oldest(\"Oldest first\", wire = \"old\"))"
     },
     "union": {
-      "description": "A value that is one of several records, told apart by a tag field on the wire. As in: union(Schedule, Daily, Weekly, by = kind)",
-      "arguments": [
-        "any",
-        "any"
-      ]
+      "description": "A value that is one of several records, told apart by a tag field on the wire. As in: union(\"Schedule\", Daily, Weekly, by = kind)"
     },
     "state": {
-      "description": "What the app remembers. As in: state { has(count, Int, 0) }",
+      "description": "What the app remembers. As in: state { has(\"count\", Int, 0) }",
       "block": [
         "has",
         "stored"
       ]
     },
     "derive": {
-      "description": "Values that follow from the state. As in: derive { let(shown, \"the @items that are not @done\") }",
+      "description": "Values that follow from the state. As in: derive { let(\"shown\", \"the @items that are not @done\") }",
       "block": [
         "let"
       ]
     },
     "let": {
-      "description": "A derived value: a sentence, and its type if you want it checked. As in: let(name, \"sentence\") or let(total, Decimal, \"sentence\")",
-      "arguments": [
-        "any",
-        "string"
-      ]
+      "description": "A derived value: a sentence, and its type if you want it checked. As in: let(\"name\", \"sentence\") or let(\"total\", Decimal, \"sentence\")"
     },
     "design": {
       "description": "The design of the app. As in: design { look(\"…\") color(brand, indigo) font(sans) }",
@@ -527,39 +703,74 @@
     "look": {
       "description": "How it looks, in words. As in: look(\"A calm, modern admin.\")",
       "arguments": [
-        "string"
+        {
+          "name": "text",
+          "type": "string"
+        }
       ]
     },
     "color": {
       "description": "A palette for a role: brand, neutral, accent, success, warning, danger, info. As in: color(brand, indigo)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "role",
+          "type": "any"
+        },
+        {
+          "name": "palette",
+          "type": "any"
+        }
       ]
     },
     "font": {
       "description": "sans, serif or mono. As in: font(sans)",
       "arguments": [
-        "any"
+        {
+          "name": "font",
+          "type": "any"
+        }
       ]
     },
     "radius": {
       "description": "none, small, medium, large, xl or full. As in: radius(large)",
       "arguments": [
-        "any"
+        {
+          "name": "radius",
+          "type": "any"
+        }
       ]
     },
     "density": {
       "description": "compact, comfortable or spacious. As in: density(comfortable)",
       "arguments": [
-        "any"
+        {
+          "name": "density",
+          "type": "any"
+        }
       ]
     },
     "component": {
-      "description": "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. As in: component(StatCard, \"A small label above a large number.\", as = card) or component(Pager) { … }",
+      "description": "A look for elements (`as = StatCard`), or with params and blocks a piece of behaviour an app uses. As in: component(\"StatCard\", \"A small label above a large number.\", as = card) or component(\"Pager\") { … }",
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "look",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "of",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "look",
@@ -578,10 +789,27 @@
       ]
     },
     "param": {
-      "description": "A param of a component or a layer. As in: param(size, Int, default = 5, doc = \"Rows per page\")",
+      "description": "A param of a component or a layer. As in: param(\"size\", Int, default = 5, doc = \"Rows per page\")",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "default",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "doc",
+          "type": "string",
+          "optional": true
+        }
       ]
     },
     "examplesWith": {
@@ -597,10 +825,18 @@
       ]
     },
     "screen": {
-      "description": "What is on screen. An app with several screens gives each a name and a path. As in: screen { … } or screen(ticket, \"/tickets/{id}\") { path(id, Int) … }",
+      "description": "What is on screen. An app with several screens gives each a name and a path. As in: screen { … } or screen(\"ticket\", \"/tickets/{id}\") { path(\"id\", Int) … }",
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": true
+        }
       ],
       "block": [
         "path",
@@ -620,13 +856,39 @@
     "heading": {
       "description": "A heading. As in: heading(\"Today\")",
       "arguments": [
-        "string"
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "text": {
-      "description": "Shows a value: the state or derived value of its name, a template, or a sentence. As in: text(count), text(left, \"{number of @items not @done} left\") or text(total, is = \"the sum of …\")",
+      "description": "Shows a value: the state or derived value of its name, a template, or a sentence. As in: text(\"count\"), text(\"left\", \"{number of @items not @done} left\") or text(\"total\", is = \"the sum of …\")",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "template",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "is",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "visibleWhen",
@@ -636,10 +898,27 @@
       ]
     },
     "field": {
-      "description": "A field the user types in: it edits the state of its name. As in: field(draft, \"New item\")",
+      "description": "A field the user types in: it edits the state of its name. As in: field(\"draft\", \"New item\")",
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "is",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "visibleWhen",
@@ -649,10 +928,27 @@
       ]
     },
     "button": {
-      "description": "A button. As in: button(add, \"Add\")",
+      "description": "A button. As in: button(\"add\", \"Add\")",
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "is",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "visibleWhen",
@@ -662,10 +958,27 @@
       ]
     },
     "checkbox": {
-      "description": "A checkbox: it edits the Bool of its name. As in: checkbox(done, \"Done\")",
+      "description": "A checkbox: it edits the Bool of its name. As in: checkbox(\"done\", \"Done\")",
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "is",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "visibleWhen",
@@ -675,10 +988,32 @@
       ]
     },
     "select": {
-      "description": "A choice among values: those of the choice of its state, or of a field of a list. As in: select(filter, \"Show\") or select(assignee, \"Assignee\", from = people.name)",
+      "description": "A choice among values: those of the choice of its state, or of a field of a list. As in: select(\"filter\", \"Show\") or select(\"assignee\", \"Assignee\", from = people.name)",
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "is",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "from",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "visibleWhen",
@@ -688,10 +1023,27 @@
       ]
     },
     "progress": {
-      "description": "A number shown as progress, 0 to 100. As in: progress(share, \"Solved\", is = \"the share of …\")",
+      "description": "A number shown as progress, 0 to 100. As in: progress(\"share\", \"Solved\", is = \"the share of …\")",
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "is",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "visibleWhen",
@@ -701,9 +1053,26 @@
       ]
     },
     "list": {
-      "description": "A row per item, with the elements of a row in its block. As in: list(shown, of = Item) { … }",
+      "description": "A row per item, with the elements of a row in its block. As in: list(\"shown\", of = Item) { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "of",
+          "type": "any"
+        },
+        {
+          "name": "is",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "visibleWhen",
@@ -724,9 +1093,27 @@
       ]
     },
     "section": {
-      "description": "A group of elements. As in: section(sidebar, as = sidebar) { … }",
+      "description": "A group of elements. As in: section(\"sidebar\", as = sidebar) { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "is",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "as",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "visibleWhen",
@@ -747,10 +1134,16 @@
       ]
     },
     "use": {
-      "description": "A component on this screen, by the name the app gives it. As in: use(pager, Pager) { set(items, sorted) }",
+      "description": "A component on this screen, by the name the app gives it. As in: use(\"pager\", Pager) { set(items, sorted) }",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "component",
+          "type": "any"
+        }
       ],
       "block": [
         "set",
@@ -760,9 +1153,12 @@
       ]
     },
     "fill": {
-      "description": "The app's own elements for a slot of the component. As in: fill(body) { field(reason, \"Reason\") }",
+      "description": "The app's own elements for a slot of the component. As in: fill(body) { field(\"reason\", \"Reason\") }",
       "arguments": [
-        "any"
+        {
+          "name": "slot",
+          "type": "any"
+        }
       ],
       "block": [
         "heading",
@@ -779,10 +1175,17 @@
       ]
     },
     "slot": {
-      "description": "A place in a component's screen that the app fills with its own elements. As in: slot(body, \"What the dialog asks.\")",
+      "description": "A place in a component's screen that the app fills with its own elements. As in: slot(\"body\", \"What the dialog asks.\")",
       "arguments": [
-        "any",
-        "string"
+        {
+          "name": "name",
+          "type": "name"
+        },
+        {
+          "name": "doc",
+          "type": "string",
+          "optional": true
+        }
       ],
       "block": [
         "heading",
@@ -799,28 +1202,58 @@
       ]
     },
     "visibleWhen": {
-      "description": "The element is there only when this holds. As in: visibleWhen(\"@shown is empty\")",
-      "arguments": [
-        "string"
-      ]
+      "description": "The element is there only when this holds. As in: visibleWhen(\"@shown is empty\")"
     },
     "enabledWhen": {
-      "description": "The button can be clicked only when this holds. As in: enabledWhen(\"@draft is not blank\")",
-      "arguments": [
-        "string"
-      ]
+      "description": "The button can be clicked only when this holds. As in: enabledWhen(\"@draft is not blank\")"
     },
     "tone": {
       "description": "What the element's state means: neutral, muted, info, success, warning or danger. As in: tone(danger) or tone(danger, when = \"@stock is below 5\")",
       "arguments": [
-        "any"
+        {
+          "name": "tone",
+          "type": "any"
+        },
+        {
+          "name": "when",
+          "type": "string",
+          "optional": true
+        }
       ]
     },
     "on": {
-      "description": "What happens when the user acts on an element, when the clock ticks, when a screen opens, or when an answer or an event arrives. As in: on(click, add) { step(\"…\") }",
+      "description": "What happens when the user acts on an element, when the clock ticks, when a screen opens, or when an answer or an event arrives (`of =` names the screen, the answer or the event). As in: on(click, add) { step(\"…\") }, on(tick) { … }, on(open, of = ticket) { … } or on(answer, of = tickets.createTicket) { … }",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "what",
+          "type": "any"
+        },
+        {
+          "name": "element",
+          "ref": [
+            "text",
+            "field",
+            "button",
+            "checkbox",
+            "select",
+            "list",
+            "section",
+            "progress",
+            "use",
+            "slot"
+          ],
+          "optional": true
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "of",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "step",
@@ -833,16 +1266,10 @@
       ]
     },
     "step": {
-      "description": "One thing that happens, in a sentence. A text in it stands between single quotes. As in: step(\"increase @count by 1\")",
-      "arguments": [
-        "string"
-      ]
+      "description": "One thing that happens, in a sentence. A text in it stands between single quotes. As in: step(\"increase @count by 1\")"
     },
     "if": {
       "description": "The steps in its block happen only when this holds. As in: if(\"@draft is blank\") { … }",
-      "arguments": [
-        "string"
-      ],
       "block": [
         "step",
         "if",
@@ -855,9 +1282,6 @@
     },
     "elseIf": {
       "description": "Right after an `if`: otherwise, when this holds. As in: elseIf(\"@count is above 9\") { … }",
-      "arguments": [
-        "string"
-      ],
       "block": [
         "step",
         "if",
@@ -881,9 +1305,26 @@
       ]
     },
     "forEach": {
-      "description": "The steps in its block happen for every item of the list. As in: forEach(ticket, in = tickets, whose = \"@status is @Open\") { … }",
+      "description": "The steps in its block happen for every item of the list. As in: forEach(\"ticket\", in = tickets, whose = \"@status is @Open\") { … }",
       "arguments": [
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "in",
+          "type": "any"
+        },
+        {
+          "name": "whose",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "where",
+          "type": "string",
+          "optional": true
+        }
       ],
       "block": [
         "step",
@@ -896,10 +1337,7 @@
       ]
     },
     "answer": {
-      "description": "What an endpoint answers. As in: answer(\"201 with the new @Ticket\")",
-      "arguments": [
-        "string"
-      ]
+      "description": "What an endpoint answers. As in: answer(\"201 with the new @Ticket\")"
     },
     "stop": {
       "description": "Nothing more happens. As in: stop",
@@ -914,6 +1352,13 @@
     },
     "rules": {
       "description": "What the reader has to know. `rules(by = ai)` are an LLM's. As in: rules { rule(\"…\") }",
+      "arguments": [
+        {
+          "name": "by",
+          "type": "any",
+          "optional": true
+        }
+      ],
       "block": [
         "rule"
       ],
@@ -958,25 +1403,44 @@
       ]
     },
     "provides": {
-      "description": "A value a layer hands to the api behind it. As in: provides(caller, Text)",
+      "description": "A value a layer hands to the api behind it. As in: provides(\"caller\", Text)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "any"
+        }
       ]
     },
     "actsAs": {
       "description": "How a test acts as a caller: the header it sends, and the key that is theirs. As in: actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)",
-      "arguments": []
-    },
-    "function": {
-      "description": "A function of a platform: its name, what it gives, and its params. As in: function(sha256, Text, text = Text)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "header",
+          "type": "any"
+        },
+        {
+          "name": "secret",
+          "type": "any"
+        },
+        {
+          "name": "in",
+          "type": "any"
+        },
+        {
+          "name": "owner",
+          "type": "any"
+        }
       ]
     },
+    "function": {
+      "description": "A function of a platform: its name, what it gives, and its params. As in: function(\"sha256\", Text, text = Text)"
+    },
     "override": {
-      "description": "Replaces one thing of the base: an element, a derived value, a state value, a handler or a component. As in: override { button(send, \"Send now\") }",
+      "description": "Replaces one thing of the base: an element, a derived value, a state value, a handler or a component. As in: override { button(\"send\", \"Send now\") }",
       "block": [
         "let",
         "has",
@@ -998,7 +1462,15 @@
     "addTo": {
       "description": "Adds elements to a section of the base. As in: addTo(inbox, after = filters) { … }",
       "arguments": [
-        "any"
+        {
+          "name": "section",
+          "type": "any"
+        },
+        {
+          "name": "after",
+          "type": "any",
+          "optional": true
+        }
       ],
       "block": [
         "heading",
@@ -1017,26 +1489,41 @@
     "dropElement": {
       "description": "Leaves an element of the base out. As in: dropElement(export)",
       "arguments": [
-        "any"
+        {
+          "name": "element",
+          "type": "any"
+        }
       ]
     },
     "dropExample": {
       "description": "Leaves an example of the base out. As in: dropExample(\"exporting\")",
       "arguments": [
-        "string"
+        {
+          "name": "example",
+          "type": "string"
+        }
       ]
     },
     "dropHandler": {
       "description": "Leaves a handler of the base out. As in: dropHandler(click, export)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "what",
+          "type": "any"
+        },
+        {
+          "name": "element",
+          "type": "any"
+        }
       ]
     },
     "example": {
       "description": "A session that proves the spec: what the user does, and what is there to see. As in: example(\"adding an item\") { … }",
       "arguments": [
-        "string"
+        {
+          "name": "name",
+          "type": "string"
+        }
       ],
       "block": [
         "type",
@@ -1062,37 +1549,205 @@
     "type": {
       "description": "The user types into a field. As in: type(\"Milk\", into = draft)",
       "arguments": [
-        "string"
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "ref": [
+            "field"
+          ],
+          "name": "into",
+          "optional": true
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "row",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "of",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inRow",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inOf",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "click": {
-      "description": "The user clicks. As in: click(add) or click(remove, row = 1)",
+      "description": "The user clicks an element of this file, or with `part =` one of a component or of the app this one extends. As in: click(add), click(remove, row = 1) or click(pager, part = \"next\")",
       "arguments": [
-        "any"
+        {
+          "name": "element",
+          "ref": [
+            "text",
+            "field",
+            "button",
+            "checkbox",
+            "select",
+            "list",
+            "section",
+            "progress",
+            "use",
+            "slot"
+          ],
+          "optional": true
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "row",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "of",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inRow",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inOf",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "toggle": {
       "description": "The user flips a checkbox. As in: toggle(done, row = 1)",
       "arguments": [
-        "any"
+        {
+          "name": "element",
+          "ref": [
+            "checkbox"
+          ],
+          "optional": true
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "row",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "of",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inRow",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inOf",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "choose": {
       "description": "The user chooses a value of a select. As in: choose(Open, in = filter)",
       "arguments": [
-        "any"
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "ref": [
+            "select"
+          ],
+          "name": "in",
+          "optional": true
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "row",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "of",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inRow",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inOf",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "press": {
       "description": "The user presses a key. As in: press(Escape) or press(Escape, in = ask)",
       "arguments": [
-        "any"
+        {
+          "name": "key",
+          "type": "any"
+        },
+        {
+          "name": "in",
+          "ref": [
+            "text",
+            "field",
+            "button",
+            "checkbox",
+            "select",
+            "list",
+            "section",
+            "progress",
+            "use",
+            "slot"
+          ],
+          "optional": true
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "optional": true
+        }
       ]
     },
     "open": {
       "description": "The user opens an address. As in: open(\"/tickets/3\")",
       "arguments": [
-        "string"
+        {
+          "name": "address",
+          "type": "string"
+        }
       ]
     },
     "goBack": {
@@ -1106,67 +1761,128 @@
     "snapshot": {
       "description": "A picture of the screen, by name. As in: snapshot(\"inbox\")",
       "arguments": [
-        "string"
+        {
+          "name": "name",
+          "type": "string"
+        }
       ]
     },
     "size": {
       "description": "The host shows the screen at this size. As in: size(Compact)",
       "arguments": [
-        "any"
+        {
+          "name": "size",
+          "type": "any"
+        }
       ]
     },
     "tick": {
       "description": "The clock ticks. As in: tick or tick(3)",
       "arguments": [
-        "number"
+        {
+          "name": "times",
+          "type": "number",
+          "optional": true
+        }
       ]
     },
     "wait": {
       "description": "Time passes. As in: wait(30m)",
       "arguments": [
-        "any"
+        {
+          "name": "duration",
+          "type": "any"
+        }
       ]
     },
     "see": {
       "description": "What is there to see: a value, a state, a number compared, a number of rows or a tone; `row =` names the row, `every =` checks every row of a list. As in: see(count, 2), see(add, disabled), see(stock, atLeast(0)), see(shown, rows = 3) or see(title, \"Milk\", row = 1)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "what",
+          "type": "any"
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "rows",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "tone",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "every",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "row",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "of",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inRow",
+          "type": "any",
+          "optional": true
+        },
+        {
+          "name": "inOf",
+          "type": "any",
+          "optional": true
+        }
       ]
     },
     "call": {
-      "description": "A call of an endpoint (or a platform's function) with its params. As in: call(createTicket, subject = \"Printer\", priority = Urgent) or call(solveTicket, as(\"Ann\"), id = 4)",
-      "arguments": [
-        "any"
-      ]
+      "description": "A call of an endpoint (or a platform's function) with its params. As in: call(createTicket, subject = \"Printer\", priority = Urgent) or call(solveTicket, as(\"Ann\"), id = 4)"
     },
     "given": {
       "description": "In a layer's example: a param's value from here on. As in: given(key, \"\")",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "param",
+          "type": "any"
+        },
+        {
+          "name": "value",
+          "type": "any"
+        }
       ]
     },
     "request": {
-      "description": "A raw request. As in: request(OPTIONS, \"/tickets\", header(origin, \"https://desk.example\"))",
-      "arguments": [
-        "any",
-        "string"
-      ]
+      "description": "A raw request. As in: request(OPTIONS, \"/tickets\", header(origin, \"https://desk.example\"))"
     },
     "steer": {
       "description": "Makes an api misbehave: loseRequest, loseAnswer, duplicate, slow, restartAfterEffect, expireKeys, fail. As in: steer(tickets, loseAnswer) or steer(tickets, fail, 2)",
       "arguments": [
-        "any",
-        "any"
+        {
+          "name": "api",
+          "type": "any"
+        },
+        {
+          "name": "fault",
+          "type": "any"
+        },
+        {
+          "name": "times",
+          "type": "number",
+          "optional": true
+        }
       ]
     },
     "steerRandom": {
-      "description": "The next draws: a type's values, a shuffle's order, a pick. As in: steerRandom(PickupCode, \"123456\"), steerRandom(shuffle, keeps) or steerRandom(pick, 2)",
-      "arguments": [
-        "any",
-        "any"
-      ]
+      "description": "The next draws: a type's values, a shuffle's order, a pick. As in: steerRandom(PickupCode, \"123456\"), steerRandom(shuffle, keeps) or steerRandom(pick, 2)"
     }
   }
 }

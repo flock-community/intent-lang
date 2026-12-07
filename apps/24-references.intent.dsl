@@ -1,4 +1,4 @@
-app(References) {
+app("References") {
     purpose("A comment thread: each comment refers to a ticket by key, and the reference is checked against the ticket's key. The open ticket is a reference too: it is followed to show the ticket, and says so when the ticket was removed.")
     language(2)
     design {
@@ -9,51 +9,51 @@ app(References) {
         radius(large)
     }
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, Text)
+    record("Ticket") {
+        has("id", Int)
+        has("subject", Text)
     }
 
-    record(Comment) {
-        has(ticket, ref(Ticket))
-        has(body, Text)
+    record("Comment") {
+        has("ticket", ref(Ticket))
+        has("body", Text)
     }
 
     state {
-        has(tickets, List(Ticket)) {
+        has("tickets", List(Ticket)) {
             columns(id, subject)
             row(1, "Cannot log in")
             row(2, "Wrong VAT on the invoice")
         }
-        has(comments, List(Comment)) {
+        has("comments", List(Comment)) {
             columns(ticket, body)
             row(1, "Looking into the reset flow.")
             row(2, "Corrected and re-sent.")
         }
-        has(chosen, Maybe(ref(Ticket)), nothing)
+        has("chosen", Maybe(ref(Ticket)), nothing)
     }
 
     derive {
-        let(thread, "the @comments whose @ticket is @chosen, in their order")
+        let("thread", "the @comments whose @ticket is @chosen, in their order")
     }
 
     screen {
-        section(list, as = card) {
+        section("list", as = card) {
             heading("Tickets")
-            list(tickets, of = Ticket, as = table) {
-                text(subject)
-                button(open, "Open")
-                button(remove, "Remove")
+            list("tickets", of = Ticket, as = table) {
+                text("subject")
+                button("open", "Open")
+                button("remove", "Remove")
             }
         }
-        section(detail, as = card) {
+        section("detail", as = card) {
             visibleWhen("there is a @chosen")
-            text(title, is = "@chosen's @subject, or '(removed)' when there is none")
-            text(meta, "Ticket #{@chosen}")
-            list(thread, of = Comment, as = timeline) {
-                text(body)
+            text("title", is = "@chosen's @subject, or '(removed)' when there is none")
+            text("meta", "Ticket #{@chosen}")
+            list("thread", of = Comment, as = timeline) {
+                text("body")
             }
-            text(emptyThread, "No comments yet.") {
+            text("emptyThread", "No comments yet.") {
                 visibleWhen("@thread is empty")
             }
         }

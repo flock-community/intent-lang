@@ -1,56 +1,56 @@
-app(Changes) {
+app("Changes") {
     purpose("Change rules: `always` sentences about the data before a step and after it.")
     language(2)
 
-    choice(Status, Open, Solved, Closed)
-    choice(Priority, Low, Urgent)
-    choice(Decision, Pending, Approved, Rejected)
+    choice("Status", Open, Solved, Closed)
+    choice("Priority", Low, Urgent)
+    choice("Decision", Pending, Approved, Rejected)
 
-    record(Ticket) {
-        has(id, Int)
-        has(subject, Text)
-        has(status, Status)
-        has(priority, Priority)
+    record("Ticket") {
+        has("id", Int)
+        has("subject", Text)
+        has("status", Status)
+        has("priority", Priority)
     }
 
-    record(Expense) {
-        has(id, Int)
-        has(amount, Decimal)
-        has(status, Decision)
+    record("Expense") {
+        has("id", Int)
+        has("amount", Decimal)
+        has("status", Decision)
     }
 
-    record(Note) {
-        has(text, Text)
+    record("Note") {
+        has("text", Text)
     }
 
-    record(Deposit) {
-        has(id, Int)
-        has(amount, Decimal)
+    record("Deposit") {
+        has("id", Int)
+        has("amount", Decimal)
     }
 
     state {
-        has(tickets, List(Ticket), listOf())
-        has(expenses, List(Expense), listOf())
-        has(notes, List(Note), listOf())
-        has(deposits, List(Deposit), listOf())
-        has(tags, List(Text), listOf())
-        has(balance, Decimal, 0)
-        has(count, Int, 0)
-        has(title, Text, "")
-        has(lastSync, DateTime, date("2026-01-05T09:00"))
-        has(lastSeen, Maybe(DateTime), nothing)
-        has(done, Bool, false)
-        has(old, Int, 0)
+        has("tickets", List(Ticket), listOf())
+        has("expenses", List(Expense), listOf())
+        has("notes", List(Note), listOf())
+        has("deposits", List(Deposit), listOf())
+        has("tags", List(Text), listOf())
+        has("balance", Decimal, 0)
+        has("count", Int, 0)
+        has("title", Text, "")
+        has("lastSync", DateTime, date("2026-01-05T09:00"))
+        has("lastSeen", Maybe(DateTime), nothing)
+        has("done", Bool, false)
+        has("old", Int, 0)
     }
 
     derive {
-        let(gone, "the removed @tickets")  // expect: CHANGE
+        let("gone", "the removed @tickets")  // expect: CHANGE
     }
 
     screen {
-        text(shown, "{@count}")
-        text(before, "{@count before}")  // expect: CHANGE
-        button(x, "X")
+        text("shown", "{@count}")
+        text("before", "{@count before}")  // expect: CHANGE
+        button("x", "X")
     }
 
     on(click, x) {

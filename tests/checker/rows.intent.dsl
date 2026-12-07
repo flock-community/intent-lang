@@ -1,26 +1,26 @@
-app(RowChecks) {
+app("RowChecks") {
     purpose("A select inside a list row chooses among the values of the row item's field.")
     language(2)
 
-    choice(Status, Open, Done)
-    choice(Color, Red, Banana)
+    choice("Status", Open, Done)
+    choice("Color", Red, Banana)
 
-    record(Task) {
-        has(id, Int)
-        has(status, Status)
+    record("Task") {
+        has("id", Int)
+        has("status", Status)
     }
 
     state {
-        has(status, Color, Red)
-        has(tasks, List(Task)) {
+        has("status", Color, Red)
+        has("tasks", List(Task)) {
             columns(id, status)
             row(1, Open)
         }
     }
 
     screen {
-        list(tasks, of = Task) {
-            select(status)
+        list("tasks", of = Task) {
+            select("status")
         }
     }
 

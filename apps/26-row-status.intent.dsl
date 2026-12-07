@@ -1,4 +1,4 @@
-app(RowStatus) {
+app("RowStatus") {
     purpose("Change a row's status with a select inside the row.")
     language(2)
     design {
@@ -9,16 +9,16 @@ app(RowStatus) {
         radius(large)
     }
 
-    choice(Status, Open, Done)
+    choice("Status", Open, Done)
 
-    record(Task) {
-        has(id, Int)
-        has(title, Text)
-        has(status, Status)
+    record("Task") {
+        has("id", Int)
+        has("title", Text)
+        has("status", Status)
     }
 
     state {
-        has(tasks, List(Task)) {
+        has("tasks", List(Task)) {
             columns(id, title, status)
             row(1, "Write", Open)
             row(2, "Read", Done)
@@ -27,11 +27,11 @@ app(RowStatus) {
 
     screen {
         heading("Tasks")
-        list(tasks, of = Task, as = table) {
-            text(title)
-            select(status)
+        list("tasks", of = Task, as = table) {
+            text("title")
+            select("status")
         }
-        text(open, "{number of @tasks that are @Open} open")
+        text("open", "{number of @tasks that are @Open} open")
     }
 
     example("changing a row's status") {

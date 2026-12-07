@@ -1,59 +1,59 @@
-app(RandomApiChecks) {
+app("RandomApiChecks") {
     purpose("Draws in an api: a secret is kept and answered once; a short code taken as input can be guessed.")
     language(2)
 
     profile(api)
 
-    refined(Pin, Text, count = 6, alphabet = "digits")
-    refined(Token, Text, count = 32, alphabet = "hex digits")
-    refined(Nonce, Text, count = 22, alphabet = "letters and digits")
+    refined("Pin", Text, count = 6, alphabet = "digits")
+    refined("Token", Text, count = 32, alphabet = "hex digits")
+    refined("Nonce", Text, count = 22, alphabet = "letters and digits")
 
-    record(Key) {
-        key(secret, Token)
-        has(owner, Text)
+    record("Key") {
+        key("secret", Token)
+        has("owner", Text)
     }
 
-    record(Parcel) {
-        key(id, Int)
-        has(pin, Pin)
+    record("Parcel") {
+        key("id", Int)
+        has("pin", Pin)
     }
 
     state {
-        has(keys, List(Key), listOf())
-        has(parcels, List(Parcel), listOf())
+        has("keys", List(Key), listOf())
+        has("parcels", List(Parcel), listOf())
     }
 
-    endpoint(signup, POST, "/signup") {
-        body(owner, Text)
+    endpoint("signup", POST, "/signup") {
+        body("owner", Text)
         answers(201, Key)
         step("add a @Key to the end of @keys with @secret = a random @Token and @owner = @owner")
         answer("201 with a @Key with @secret = a random @Token and @owner = @owner")  // expect: REDRAW
     }
 
-    endpoint(keep, POST, "/keep") {
-        body(owner, Text)
+    endpoint("keep", POST, "/keep") {
+        body("owner", Text)
         answers(201, Key)
         step("add a @Key to the end of @keys with @secret = a random @Token and @owner = @owner")
         answer("201 with the new key")  // expect-not: REDRAW
     }
 
-    endpoint(deposit, POST, "/parcels") {
+    endpoint("deposit", POST, "/parcels") {
         answers(201, Parcel)
         step("add a @Parcel to the end of @parcels with @id = the number of @parcels plus 1 and @pin = a random @Pin")
         answer("201 with the new parcel")
     }
 
-    endpoint(pickup, POST, "/parcels/{id}/pickup") {
-        path(id, Int)
-        body(pin, Pin)  // expect: GUESSABLE
-        body(nonce, Nonce)  // expect-not: GUESSABLE
+    endpoint("pickup", POST, "/parcels/{id}/pickup") {
+        path("id", Int)
+        body("pin", Pin)  // expect: GUESSABLE
+        body("nonce", Nonce)  // expect-not: GUESSABLE
         answer("204")
     }
 
     every(1h) {
-        forEach(outer, in = parcels) {
+        forEach("outer", in = parcels) {
             step("add a @Key to the end of @keys with @secret = a random @Token and @owner = 'outer'")  // expect-not: NOT_YET
-            forEach(inner, in = parcels) {
+            forEach("inner", in = parcels) {
                 step("add a @Key to the end of @keys with @secret = a random @Token and @owner = 'inner'")  // expect: NOT_YET
             }
         }

@@ -1,4 +1,4 @@
-app(PaymentsApi) {
+app("PaymentsApi") {
     purpose("A payment service for tests and demos: it keeps charges, refunds them once, and sends receipts.")
     purpose("A customer pays from the shop's page without a key; giving money back, looking a charge up and sending a receipt need the shop's key.")
     language(2)
@@ -7,7 +7,7 @@ app(PaymentsApi) {
 
     implements(pay.paymentsApi)
 
-    behind(auth, std.http.apiKey) {
+    behind("auth", std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
             row("k-shop-5e1d", "Shop")
@@ -16,21 +16,21 @@ app(PaymentsApi) {
         }
     }
 
-    choice(Role, Merchant, Cashier)
+    choice("Role", Merchant, Cashier)
 
-    record(Grant) {
-        has(who, Text)
-        has(role, Role)
+    record("Grant") {
+        has("who", Text)
+        has("role", Role)
     }
 
     state {
-        stored(grants, List(Grant)) {
+        stored("grants", List(Grant)) {
             columns(who, role)
             row("Shop", Merchant)
             row("Till", Cashier)
         }
-        stored(charges, List(Charge), listOf())
-        stored(receipts, List(Int), listOf())  // the ids of the charges a receipt was sent for
+        stored("charges", List(Charge), listOf())
+        stored("receipts", List(Int), listOf())  // the ids of the charges a receipt was sent for
     }
 
     access {
@@ -40,7 +40,7 @@ app(PaymentsApi) {
         rule("a @Cashier may call @getCharge and @sendReceipt")  // at the till: look a payment up, send its receipt, never give money back
     }
 
-    endpoint(charge) {
+    endpoint("charge") {
         if("@amount is below 1") {
             answer("400 'Amount must be at least 1 cent'")
         }
@@ -51,7 +51,7 @@ app(PaymentsApi) {
         answer("201 with the new charge")
     }
 
-    endpoint(refund) {
+    endpoint("refund") {
         if("that charge does not exist") {
             answer("404 'No such charge'")
         }
@@ -62,14 +62,14 @@ app(PaymentsApi) {
         answer("200 with the charge")
     }
 
-    endpoint(getCharge) {
+    endpoint("getCharge") {
         if("that charge does not exist") {
             answer("404 'No such charge'")
         }
         answer("200 with that charge")
     }
 
-    endpoint(sendReceipt) {
+    endpoint("sendReceipt") {
         if("that charge does not exist") {
             answer("404 'No such charge'")
         }
@@ -121,10 +121,10 @@ app(PaymentsApi) {
         call(refund, as("Till"), id = 1)
         see(refund.status, 403)
         see(refund.body.error, "Not allowed")
-        see(`audit[1]`.caller, "")
-        see(`audit[1]`.endpoint, "charge")
-        see(`audit[2]`.caller, "Till")
-        see(`audit[2]`.decision, "refused")
+        see(audit[1].caller, "")
+        see(audit[1].endpoint, "charge")
+        see(audit[2].caller, "Till")
+        see(audit[2].decision, "refused")
         call(getCharge, as("Shop"), id = 1)
         see(getCharge.body.status, "Paid")
     }

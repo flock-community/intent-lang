@@ -16,26 +16,26 @@ import { sourceMap } from "../compiler/load.ts";
 import { runJobs } from "../compiler/exec.ts";
 import { runApiJobs } from "../compiler/api.ts";
 
-const spec = `app(Approvals) {
+const spec = `app("Approvals") {
     purpose("Expenses: approved or rejected ones never change.")
     language(2)
 
-    choice(Status, Pending, Approved, Rejected)
+    choice("Status", Pending, Approved, Rejected)
 
-    record(Expense) {
-        has(id, Int)
-        has(amount, Decimal)
-        has(status, Status)
+    record("Expense") {
+        has("id", Int)
+        has("amount", Decimal)
+        has("status", Status)
     }
 
     state {
-        has(expenses, List(Expense), listOf())
-        has(tags, List(Text), listOf())
-        has(nextId, Int, 1)
+        has("expenses", List(Expense), listOf())
+        has("tags", List(Text), listOf())
+        has("nextId", Int, 1)
     }
 
     screen {
-        text(count, "{the number of @expenses}")
+        text("count", "{the number of @expenses}")
     }
 
     always {
@@ -127,27 +127,27 @@ try {
 // ticket-like status per tick, and a restart starts it empty.
 const screenDir = mkdtempSync(join(tmpdir(), "changes-screen-"));
 try {
-  const screenSpec = `app(Flow) {
+  const screenSpec = `app("Flow") {
     purpose("x")
     language(2)
 
-    choice(Status, Pending, Approved, Rejected)
-    choice(Phase, Open, Solved, Closed)
+    choice("Status", Pending, Approved, Rejected)
+    choice("Phase", Open, Solved, Closed)
 
-    record(Expense) {
-        has(id, Int)
-        has(amount, Decimal)
-        has(status, Status)
+    record("Expense") {
+        has("id", Int)
+        has("amount", Decimal)
+        has("status", Status)
     }
 
     state {
-        has(expenses, List(Expense), listOf())
-        has(phase, Phase, Open)
+        has("expenses", List(Expense), listOf())
+        has("phase", Phase, Open)
     }
 
     screen {
-        button(bump, "Bump")
-        button(fine, "Fine")
+        button("bump", "Bump")
+        button("fine", "Fine")
     }
 
     always {
@@ -208,24 +208,24 @@ try {
 // at the run of recurring work. The general check is a stand-in for the stage's.
 const apiDir = mkdtempSync(join(tmpdir(), "changes-api-"));
 try {
-  const ledger = `app(Ledger) {
+  const ledger = `app("Ledger") {
     purpose("x")
     language(2)
 
     profile(api)
 
-    record(Deposit) {
-        has(id, Int)
-        has(amount, Decimal)
+    record("Deposit") {
+        has("id", Int)
+        has("amount", Decimal)
     }
 
     state {
-        stored(balance, Decimal, 0)
-        stored(deposits, List(Deposit), listOf())
+        stored("balance", Decimal, 0)
+        stored("deposits", List(Deposit), listOf())
     }
 
-    endpoint(deposit, POST, "/deposits") {
-        body(amount, Decimal)
+    endpoint("deposit", POST, "/deposits") {
+        body("amount", Decimal)
         answers(201)
         step("add a @Deposit to @deposits with @id = the number of @deposits plus 1, @amount = the given @amount")
         step("increase @balance by the given @amount")

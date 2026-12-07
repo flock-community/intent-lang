@@ -1,14 +1,14 @@
-app(SchedulesApi) {
+app("SchedulesApi") {
     purpose("Keeps the schedules of jobs, in the order they were planned.")
     language(2)
 
     implements(jobs.schedulesApi)
 
     state {
-        stored(schedules, List(Schedule), listOf())
+        stored("schedules", List(Schedule), listOf())
     }
 
-    endpoint(plan) {
+    endpoint("plan") {
         if("@job, trimmed, is blank") {
             answer("400 'Job is required'")
         }
@@ -16,7 +16,7 @@ app(SchedulesApi) {
         answer("201 with the new schedule")
     }
 
-    endpoint(schedules) {
+    endpoint("schedules") {
         answer("200 with @schedules")
     }
 

@@ -63,6 +63,41 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, names and references (dsl-lang 0.1.0) — **a statement's name stands between quotes, and a
+  step names its element by reference.** dsl-lang 0.1.0 gives every keyword of a schema named, typed
+  arguments, of which one may be the `name` the statement declares and others a `ref` to a statement
+  declared elsewhere in the file; the language server completes a reference, jumps to its
+  declaration and renames both, and a reference to nothing is an error. The schema
+  (`.dsl/intent.json`) now says for every keyword with a fixed form what each value is, and the
+  compiler checks a spec against that, with the same rules as the language server. What changes in
+  a spec: **(1)** the name a statement declares is a string: `app("Counter")`, `record("Ticket")`,
+  `key("id", Int)`, `has("count", Int, 0)`, `button("add", "Add")`, `list("tasks") { forEach("t",
+  "@tasks") … }`, `endpoint("createTicket", POST, "/tickets")`, `use("pager", Pager, …)`. A use of a
+  name stays bare, and so do types, choice values and the vocabulary (`click(add)`, `List(Ticket)`,
+  `POST`). A bare name where one is declared is a `SYNTAX` error that says to quote it. **(2)** An
+  element's name is of one element in a file (`DUPLICATE`): two screens that each had a `back`
+  button, or two lists with a `title` in their rows, name them apart (`aboutBack`, `doneTitle`); a
+  row's element that shows a field under another name says so with `is =`. **(3)** `click`,
+  `toggle`, `type(…, into =)`, `choose(…, in =)`, `press(…, in =)` and `on(click, …)` refer to an
+  element of the file; one that is not declared there is `UNKNOWN_NAME`. An element declared
+  elsewhere is named by its text, `part = "…"`: an element of a component's instance
+  (`click(pager, part = "next")`, `on(click, pager, part = "next")`), an element of the app a
+  refinement extends or of a bundle's screen (`click(part = "export")`), and an element of an
+  expanded spec (`click(part = "pager.next")`). **(4)** A handler for an answer, an event or the
+  opening of the app names it with `of =`: `on(answer, of = load)`, `on(event, of =
+  ticketCreated)`, `on(open, of = app)`. **(5)** An index is written as dsl-lang writes it:
+  `listRecipes.body[1].ingredients`, without backticks. **Not a reference yet:** the element in
+  `see` (it also names what a component shows, a field of a row, a path into an answer), the
+  endpoint in `call` and `request`, types, state and params: dsl-lang resolves a name in the whole
+  file and by the keyword that declared it, and these names are scoped (a field of a record, a
+  param of a component), come from an import or a base app, or stand where a value may stand too.
+  **This breaks specs of language 2 without an edition**, against docs/STABILITY.md §4: every spec
+  has to quote its declarations, and one that used an element's name twice has to rename it. The
+  number stays `language(2)` because the first language 2 was not released to anyone but this
+  repository; all 203 specs of `apps/`, `lib/`, `examples/`, `registry/` and the fixtures are
+  migrated, and the lockfiles are computed again. Profiles' and themes' schemas are in the 0.1.0
+  form too. **Not measured:** no build was run with a model for this change; the prompts changed
+  (the harness snapshot shows where), and a converge round has to confirm builds are as good.
 - 2 — **the language is written in dsl-lang, and language 1 is gone.** A spec is
   `<name>.intent.dsl`: one statement (`app(Name) { … }`, `bundle`, `contract`, `layer`, `platform`)
   in which every statement is a keyword called with values and a block (`has(count, Int, 0)`,
