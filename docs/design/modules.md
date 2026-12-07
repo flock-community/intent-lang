@@ -1,7 +1,8 @@
 # Plan: Intent as code — modules, contracts, plugins and a code repository
 
-Status: plan, fourth draft. Nothing here is built. It was reviewed twice, and the last section says what
-each review and the decisions after them changed.
+Status: plan, fifth draft. Steps 0 to 2 are done: the baseline, the new language on paper, and the spike
+on the grain. Nothing is built in the compiler yet. It was reviewed twice, and the last section says what
+each review, the decisions after them and the spike changed.
 
 ## Decided
 
@@ -21,6 +22,9 @@ each review and the decisions after them changed.
    when the new reference is locked anyway.
 8. **"A new model or a new plugin" in decision 3 means both:** a new model pin, and a new version of a
    domain or target plugin.
+9. **The grain is the unit.** The spike (step 2, `runs/m2-spike/report.md`) measured it: one function per
+   unit, under a state type and signatures that the harness owns, passes at the first try as often as
+   the baseline, and units from different builds fit together.
 
 `core-and-extensions.md` stays as the detail of the plugin track (step 9).
 
@@ -228,7 +232,10 @@ its unit, and the unit names its spec line.
 2. A unit's key is the digest of its canonical text, the *signatures* of what it uses, and the interface
    version of the plugin that owns it. A unit whose key and file hash are in the lock is kept. No model
    call.
-3. The model writes the other units. Of what a unit uses it reads the sentence and the signature, never
+3. The model writes the other units. When many units of a module are due (a first build, a new model),
+   one call writes them all. After an edit, one call writes the one unit. The spike showed that units
+   written either way fit together, and that one call per unit costs about 13 times as much for a
+   whole app. Of what a unit uses it reads the sentence and the signature, never
    the code, and of another module the contract only. The harness then checks that the unit's file calls
    every unit its sentence names. So "uses it through its signature" is checked, not assumed.
 4. The harness checks types, runs every example and `always` rule, and runs the twin comparison.
@@ -348,10 +355,10 @@ skill and the changelog.
 |---|---|---|---|
 | 0 | | **Baseline.** Converge on the apps with components (12, 13, 44) and on one app each with calls (15), rows inside rows (33), a clock (04) and several screens (19). First-try rate, same-app rate, cost, prompt size, code likeness. | **Done** (`runs/m0-baseline-sonnet/`, `claude-sonnet-5-5`): 21 of 21 builds passed at the first try, every app behaved the same in all three builds, code likeness 44% to 77%, $1.62 in all. |
 | 1 | contracts | **The new language on paper.** **Done** (`language-3.md`: three rounds with fresh models, and every point that was open is decided there). Contracts at every boundary: component, service, layer, platform and system. The four ports, the example steps over ports, what each plugin's words are. Then models that have never seen it write specs from the draft reference alone, and what they get wrong changes the draft. | A fresh model writes a component with a contract, an app that uses it and a system of two modules, and they read as intended. |
-| 2 | repository | **A spike on the grain** (thrown away after; beside step 1). The baseline apps: the plugin owns state and signatures, and the model writes one function per unit from sentences and signatures. | We know whether first-try rate, same-app rate and cost hold against the baseline. If they do, the grain is the unit. If not, it is the module, with regions that the harness places for the model to fill, and steps 5 and 6 work per region. |
+| 2 | repository | **A spike on the grain** (thrown away after; beside step 1). The baseline apps: the plugin owns state and signatures, and the model writes one function per unit from sentences and signatures. | **Done** (`runs/m2-spike/`): the grain is the unit. Written one call per unit, 21 of 21 builds passed at the first try, every app behaved the same in its three builds, and 82% of the units came out identical in all three. Apps put together from the units of six different builds all passed too. A whole app written one call per unit costs about 13 times the baseline, and written in one call it costs the same. |
 | 3 | contracts | **The new language in the compiler.** Contracts everywhere and the sealed check, standalone contracts with `implements`, the example steps over ports and a component host that runs them, `intent seal` and `intent show`. The specs of `apps/` and `lib/` are converted. Language 2 and the Elm target are removed. | Every spec of the repository checks under the new language. The checker refuses `@pager.page` and names `goTo`. One app checks against two libraries that implement the same contract, by changing an import. Converge is no worse than the baseline. |
 | 4 | contracts | **Systems.** The `system` spec, its wiring, and examples that run across modules. | The notices API, the screen on it and the job on it (apps 45 and 46) are one system whose example runs through all three. A system that offers and needs a contract runs inside a larger one. |
-| 5 | repository | **The code repository** at the grain step 2 chose: the stable tree in the configured directory, the lock with proofs, keep-if-unchanged, rebuilding on a new model or plugin, the hand-edit check, `--clean`. | On an app of the helpdesk's size: a new example changes no code file, a changed label calls no model, and a changed handler or derived value changes only its own file. A new model pin rebuilds every unit, and with `rebuild` off it rebuilds none. `--clean` agrees with the tree on every measured app. |
+| 5 | repository | **The code repository** at the grain of the unit: the stable tree in the configured directory, the lock with proofs, keep-if-unchanged, rebuilding on a new model or plugin, the hand-edit check, `--clean`. | On an app of the helpdesk's size: a new example changes no code file, a changed label calls no model, and a changed handler or derived value changes only its own file. A new model pin rebuilds every unit, and with `rebuild` off it rebuilds none. `--clean` agrees with the tree on every measured app. |
 | 6 | repository | **The sharpness measures:** agreement per unit as the gate, and pinned and likeness as numbers in `converge` and in the build report. | A planted vague sentence is reported at its own line in every run. A planted unit that no example reaches is reported as not pinned. |
 | 7 | contracts | **Link modules.** First `Pager` and `Toast`, then slots, rows and type parameters (app 44). | App 12 builds with `Pager` and `Toast` linked, and its prompt no longer holds their bodies. Cost per build is below the baseline. Two apps that use `Pager` run byte-identical `Pager` code. The same-app rate is reported for the app's own units, so linked code doesn't flatter it. |
 | 8 | contracts | **Publish and verify.** Unit files, contracts, source maps and proofs in the registry, per target and plugin interface. The install runs the contract's examples. A refined app links its base's units. | A fresh project builds app 12 without one model call for `std.list`. |
@@ -359,13 +366,21 @@ skill and the changelog.
 | 10 | plugins | **`http` in Kotlin,** as the first plugin that is new. Then `cli`, components for APIs (a resource), `agent`, and JavaScript and Rust. | An API builds in Kotlin and passes the same examples as in TypeScript. Each plugin arrives with no edit to the compiler. |
 
 Order: 0, then 1 and 2 beside each other, then 3 to 8, with 9 beside them from step 3 on. Contracts come
-first. The spike runs early because the layout of the repository and of the module interface depend on
-its answer.
+first. The spike ran early because the layout of the repository and of the module interface depend on
+its answer. One part of step 9 comes before step 5: the reference split per plugin. In the spike a call
+for a single unit on a cold cache cost three to four whole baseline builds, because every call carries
+the whole reference.
 
 ## Risks and open questions
 
-- **Writing unit by unit may cost quality.** Small functions can be less coherent than one module written
-  in one go. Step 2 measures it before anything is built on it.
+- **Writing unit by unit did not cost quality** in the spike: the units written alone fitted, and they
+  were more alike between builds than the baseline's modules (86% against 60%). Not tested there:
+  repairs (no build needed one), a unit that sees only its own lines of the spec, rows as units, jobs
+  and layers.
+- **A rule that several handlers use is written once per handler.** In the spike both copies agreed,
+  because the rule is spelled out. But a change to the rule makes every handler that uses it due. In the
+  new language such a rule is a private operation of the module: one unit that the handlers call
+  (`language-3.md`).
 - **Derived values without a known type.** A unit's signature needs its type. Of the 71 derived values in
   `apps/`, 13 declare a type and 16 have none after checking, `pager.visible` among them. In the new
   language those must say their type. The conversion has to add it, and the checker's inference has to be
@@ -384,8 +399,9 @@ its answer.
 - **A new model and linked libraries.** A library's code was written by the model its library pinned.
   A new model in the app rebuilds the app's own units, not the library's: that code is the library's to
   rebuild and publish. `intent.lock` lists which model wrote what.
-- **Likeness needs a measure** that formatting and naming don't move, and a baseline per unit kind before
-  any number means something.
+- **Likeness needs a measure** that formatting and naming don't move. The spike gives a first baseline
+  per unit kind, with `converge`'s line measure: elements 95%, handlers 93%, derived values 78%. The
+  units that scored lowest were derived values with long sentences, and they still behaved the same.
 - **Names.** Step 1 settled them: `operation`, `provides`, `event`, `runs`, `wire`, `at` and the
   `contract` block. The editor's schema has one entry per keyword, so a `contract` block
   inside a component shares its entry with the `contract` file: the editor allows the union of what both
@@ -447,3 +463,12 @@ promise. It found three steps that could not work as written and three wrong cla
     and the second half of point 18.)
 26. **The held-out round became a test by fresh models** of the draft reference, and it no longer gates
     a release: words can change until the new language is stamped.
+
+**The spike** (step 2) settled the grain and changed three things.
+
+27. **The grain is the unit,** and a build chooses how many units one call writes: all that are due in
+    a module, or the one that an edit touched.
+28. **The reference split per plugin moved before the code repository.** The whole reference in every
+    call is what makes a single unit expensive.
+29. **A shared rule becomes a private operation,** so that it is one unit and not a copy in every
+    handler that uses it.

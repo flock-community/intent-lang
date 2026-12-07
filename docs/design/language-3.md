@@ -153,6 +153,26 @@ What follows the `contract` block is the module's **body**. It is private.
 - The body's `screen` has every element the contract's `screen` lists, of the same kind. It may have more.
   Those are private: nothing outside can click or see them.
 - State, derived values and handlers that the contract does not name are private.
+- The body may have operations that the contract does not name. They are private too: only the module's
+  own handlers and operations call them, with `step("call @nextPhase")`. What several handlers share is
+  written this way, once:
+
+  ```
+  operation(nextPhase) {
+      if("@phase is @Work") {
+          step("increase @completed by 1")
+          step("set @phase to @LongBreak when @completed is a multiple of 4, otherwise to @ShortBreak")
+      }
+      else {
+          step("set @phase to @Work")
+      }
+  }
+  on(click, skip) {
+      step("call @nextPhase")
+  }
+  ```
+
+  An app that writes no `contract` block may have them as well.
 - A `contract` block has no `purpose` or `language` line of its own. It takes them from its file.
 - A type parameter (`of = T`) is given by what the user sets: `set(items, sorted)`, with `sorted` a
   `List(Ticket)`, makes `T` `Ticket`.
@@ -465,6 +485,7 @@ system(Shop) {
 | The registry counts every state value, derived value and element of a component as its public surface | It counts the contract: the ports, the listed elements, the rules and the examples. |
 | A screen app or a job | Unchanged, with no `contract` block, unless it takes a param (a key for a guarded service). A system sets it. |
 | An example that sees state | Unchanged: an example sees what the domain shows (a screen's elements, a job's state, a service's answers, events and audit). |
+| `rules { rule("Moving to the next @phase: …") }`, a rule that handlers refer to in prose | A private operation that the handlers call. The spike of step 2 found such a rule written out again in every handler that uses it. A rule that only says what a word means stays a `rule`. |
 | `language(2)` | `language(3)`. Language 2 is no longer read. `intent seal` converts a spec. |
 
 ## Round 1 with fresh models
