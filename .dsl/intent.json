@@ -88,7 +88,7 @@
       ]
     },
     "contract": {
-      "description": "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive; nothing outside the component reaches past them. As in: contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } }",
+      "description": "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. As in: contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } always { … } example(\"…\") { … } }",
       "arguments": [
         "any"
       ],
@@ -109,7 +109,8 @@
         "param",
         "provides",
         "operation",
-        "screen"
+        "screen",
+        "always"
       ],
       "single": [
         "language",
@@ -611,7 +612,7 @@
       ]
     },
     "examplesWith": {
-      "description": "What the examples run with: the params, and for a component also sample records and choices, the state of its host and its slots. As in: examplesWith { set(size, 2) }",
+      "description": "What the examples run with besides what they give: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots. As in: examplesWith { set(size, 2) }",
       "block": [
         "set",
         "has",
@@ -1162,13 +1163,13 @@
       ]
     },
     "call": {
-      "description": "A call of an endpoint (or a platform's function) with its params. As in: call(createTicket, subject = \"Printer\", priority = Urgent) or call(solveTicket, as(\"Ann\"), id = 4)",
+      "description": "A call of an endpoint (or a platform's function, or in a component's contract an operation) with its params. As in: call(createTicket, subject = \"Printer\", priority = Urgent), call(solveTicket, as(\"Ann\"), id = 4) or, in a component's contract, call(goTo, page = 1)",
       "arguments": [
         "any"
       ]
     },
     "given": {
-      "description": "In a layer's example: a param's value from here on. As in: given(key, \"\")",
+      "description": "In a layer's example: a param's value from here on. In a component's contract example: the param's value in this example, before its first other step. As in: given(key, \"\") or, in a component's contract, given(items, listOf(1, 2, 3))",
       "arguments": [
         "any",
         "any"

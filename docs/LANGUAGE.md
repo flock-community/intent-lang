@@ -998,6 +998,8 @@ means (the contract is all its user gets to read), and the elements examples may
 | `operation(goTo, "shows that page") { param(page, Int) }` | in | something the user asks for, at a moment: `step("call @pager.goTo with page = 1")`. It is done at once, within the step that calls it, and gives nothing back |
 | `event(pageChanged, Int, "the user went to another page")` | out | something the component announces, at a moment, with what it carries: `on(event, pager.pageChanged) { … }` |
 | `screen { text(pageInfo) button(next) slot(body) }` | | the elements an example may drive and check, by kind and name, and the slots a `use` may fill |
+| `always { see(visible, rows = atMost(size)) }` | | what holds after every step, said of the provided values and the listed elements |
+| `example("never past the last page") { … }` | | a session every implementation of the contract has to pass (below) |
 
 A behaviour component without a `contract` block is an error (`NO_CONTRACT`); a `param` outside it is
 `SYNTAX`. A component that is only a look (§4c) has no contract. An operation that gives a value
@@ -1029,16 +1031,126 @@ A behaviour component without a `contract` block is an error (`NO_CONTRACT`); a 
 Inside a component, write its own names and its params with `@` (`@page`, `@items`), so that
 every use gets its own copy. The checker warns (`UNSCOPED`) when you don't.
 
-**A component's own examples.** A component proves itself with `example` blocks inside it,
-written with its own names (`click(next)`), and an `examplesWith { … }` block that says what they
-run with: the `use`'s bindings (`set(highest, 2)`) and slot fills (`fill(body) { … }`), and any state
-or records the examples need (`has(samples, List(Sample)) { columns(…) row(…) }`, a statement per
-line). Each component with examples runs in a host app of its own:
-the bundle's declarations, that state, one `use` of the component, and its examples (`click(next)`
-becomes `click(pager.next)`), checked with the bundle and built and verified like any app
-(`intent build lib/ui/controls.intent.dsl`). Like every user of the component, they drive and check the
-elements its contract lists. They are part of the bundle's version: a changed one is a
-major version. A demo app still proves how components work together.
+**A component's own examples** stand in its `contract` block, after the ports and the `screen` list,
+with the `always` checks that hold after every step. They name the contract's ports and the elements
+it lists, and nothing else of the body (`SEALED`): they are the proof of the contract, and every
+implementation of it has to pass them. An `example` in the body of a behaviour component is an error
+that says where it goes.
+
+```intent-excerpt
+component(Pager, "The page info on the left; the previous and next buttons on the right.", of = T) {
+    contract {
+        param(items, List(T), "the list to show one page at a time")
+        param(size, Int, "how many rows a page has", default = 5)
+        provides(visible, List(T), "the items on the page that is shown")
+        provides(current, Int, "the number of the page that is shown")
+        operation(goTo, "shows that page, or the last page when there are fewer") {
+            param(page, Int)
+        }
+        screen {
+            text(pageInfo)
+            button(previous)
+            button(next)
+        }
+        always {
+            see(visible, rows = atMost(size))
+        }
+        example("never past the last page") {
+            given(items, listOf(1, 2, 3))
+            given(size, 2)
+            click(next)
+            see(pageInfo, "Page 2 of 2")
+            see(next, disabled)
+            call(goTo, page = 1)
+            see(visible, listOf(1, 2))
+            see(current, 1)
+        }
+    }
+    state {
+        has(page, Int, 1)
+    }
+    derive {
+        let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
+        let(current, "the smaller of @page and @pageCount")
+        let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
+    }
+    screen {
+        text(pageInfo, "Page {current} of {pageCount}")
+        button(previous, "Previous", as = secondary) {
+            enabledWhen("@current is above 1")
+        }
+        button(next, "Next", as = secondary) {
+            enabledWhen("@current is below @pageCount")
+        }
+    }
+    operation(goTo) {
+        step("set @page to the given @page")
+    }
+    on(click, previous) {
+        step("set @page to @current - 1")
+    }
+    on(click, next) {
+        step("set @page to @current + 1")
+    }
+}
+```
+
+| Step in a contract's example | Means |
+|---|---|
+| `given(size, 2)`, `given(items, listOf(1, 2, 3))` | the param has this value in this example. Every `given` stands before the example's first other step (`GIVEN_FIRST`). |
+| `call(goTo, page = 1)` | the user asks for the operation, with every param of it: a text, a number, `true` or `false`, `nothing` or a choice value |
+| `see(current, 1)`, `see(current, atMost(size))` | a provided value, checked like the value of a text; a check may compare with a param |
+| `see(visible, rows = 2)`, `see(visible, rows = atMost(size))`, `see(visible, listOf(1, 2))` | a provided list: how many items it has, or (for a list the givens made) every item in order |
+| `see(title, "one", row = 1, of = top)` | a field of one row of a provided list of records |
+| `see(pageChanged, 2)`, `see(pageChanged.body, atLeast(2))` | what the last event of that name carried; `see(event, v)` is short for `see(event.body, v)` |
+| `see(noted.body.title, "first")` | a field of the record the last event carried |
+| `see(pageChanged, absent)` | no event of that name was announced since the example began |
+| `click(next)`, `see(pageInfo, "…")`, `see(next, disabled)`, `type`, `toggle`, `choose`, `wait` … | the listed elements, by their own names, as in any example (§6) |
+
+- **A param has a value in every example:** what the example gives, else what `examplesWith` sets, else
+  the param's `default`. A param with none of them is `BAD_BINDING` on the example.
+- **A type parameter** (`of = T`) is told by the givens, or by `examplesWith`. A list of plain values
+  given to `List(T)` makes `T` that plain type: `listOf(1, 2, 3)` is a list of `Int`. All examples of
+  one component agree on it (`NOT_YET` otherwise). A list is given to a param of type `List(T)`; for
+  rows of a record, declare the record and the rows in `examplesWith` and `set` the param there. An
+  empty list (`listOf()`) can be given to any list.
+- **`examplesWith { … }`**, in the component after its body, says what the examples need besides
+  their givens: sample records and choices, state of the host
+  (`has(samples, List(Sample)) { columns(…) row(…) }`, a statement per line), what fills the slots
+  (`fill(body) { … }`), and `set(param, value)`: the value for the examples that do not give that
+  param. A param that is set to a state value there is given by no example (`NOT_YET`). An example
+  may name what `examplesWith` declares: its state, and the elements that fill a slot.
+- **`always` in a contract** holds `see` checks of provided values and listed elements. A sentence
+  over the data (`rule("…")`) stands in the body's `always` (`NOT_YET` in a contract). A contract's
+  `always` needs at least one example.
+- A provided value and a listed element of one contract have different names when the contract has
+  examples (`DUPLICATE`): `see(name, …)` could mean either.
+
+**The host.** Nobody writes the app the examples run in: the compiler writes it from the contract and
+its examples, one host app per component, and checks it with the spec that declares the component.
+`intent expand <spec> --host <Component>` prints it. It is an ordinary app that uses the component
+once, so it is built and verified like any app (`intent build <bundle>` builds the host of every
+component of the bundle; for an app, the hosts of its own components after the app):
+
+| In the examples | In the host |
+|---|---|
+| a param some example gives | a state value, bound in the `use`; the first example's givens are how the host starts, and each further set of givens is a button whose handler sets them (the example's leading `given` steps are one click on it) |
+| a param no example gives | bound in the `use` as `examplesWith` sets it, or left to its default |
+| a list of plain values given to `List(T)` | rows of a record the host declares, with one field `value` |
+| each distinct `call(op, p = v)` | a button whose handler is the step `call @it.op with p = v`; the `call` step is a click on it |
+| a provided value | a text that shows it; a list that shows its items (a record's fields) for a provided list |
+| an event | a state value `Maybe(T)` that the host's `on(event, it.name)` sets to what the event carried, and an element that shows it when there is one: `absent` is "not shown" |
+| the contract's `always` | the host's `always`, on those elements |
+
+Every line of the host is a line of the spec that declares the component: a failure, a checker
+message and the build's source map lead to the step of the contract's example (or to the port) it
+stands for. A contract's examples and `always` checks are part of the bundle's version: a changed
+example or a removed check is a major version, a new one a minor version. A port that no example of
+its contract reaches (an operation never called, a provided value or an event never seen, a listed
+element never named) is a hint, `CONTRACT_UNPROVEN`; so is a bundle's component whose contract has
+no example at all. A demo app still proves how components work together.
+
+`examplesWith` and the examples of a component whose params are all given by `examplesWith`:
 
 ```intent-excerpt
 component(Stepper) {
@@ -1049,6 +1161,14 @@ component(Stepper) {
             button(down)
             text(shown)
             button(up)
+        }
+        example("never past its bounds") {
+            see(value, 0)
+            click(up)
+            click(up)
+            see(shown, "2")
+            see(value, 2)
+            see(up, disabled)
         }
     }
     state {
@@ -1071,12 +1191,6 @@ component(Stepper) {
     }
     examplesWith {
         set(highest, 2)
-    }
-    example("never past its bounds") {
-        click(up)
-        click(up)
-        see(shown, "2")
-        see(up, disabled)
     }
 }
 ```
@@ -2127,7 +2241,9 @@ steerRandom(shuffle, keeps)              // the next shuffle leaves the list as 
 steerRandom(pick, 3)                     // the next `a random one of` takes the third item
 ```
 
-A layer's examples also have `request(…)` and `given(…)` (§4j).
+A layer's examples also have `request(…)` and `given(…)` (§4j). The examples in a component's
+contract have `given(param, value)`, `call(operation, p = value)`, and `see` of a provided value or
+an event (§4d).
 
 In `see`, the element comes first, then what it shows; `row =`, `of =`, `rows =`, `tone =` and
 `every =` are options. `see(x, hidden, row = 2)` checks an element inside a
@@ -2467,7 +2583,7 @@ Every keyword, with an example and the section that says what it means in full:
 |---|---|---|
 | `app` | `app(Name) { … }` | An app: its data, its screens or endpoints, what happens, and the examples that prove it. |
 | `bundle` | `bundle(area.name) { … }` | A library: records, choices, types, components and a design that other specs import. |
-| `contract` | `contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } }` | A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive; nothing outside the component reaches past them. |
+| `contract` | `contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } always { … } example("…") { … } }` | A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. |
 | `layer` | `layer(area.name) { … }` | What wraps every request of an api, or every call of a client. |
 | `platform` | `platform(area.name) { … }` | Functions the installation implements: their signatures, the records they take and give, and examples. |
 | `purpose` | `purpose("What it is for.")` | What the spec is for, in a sentence. Comes first in the block. |
@@ -2534,7 +2650,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `component` | `component(StatCard, "A small label above a large number.", as = card) or component(Pager) { contract { … } … }` | A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses. |
 | `param` | `param(size, Int, "how many rows a page has", default = 5)` | A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation, or of a layer. |
 | `operation` | `operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body` | Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. |
-| `examplesWith` | `examplesWith { set(size, 2) }` | What the examples run with: the params, and for a component also sample records and choices, the state of its host and its slots. |
+| `examplesWith` | `examplesWith { set(size, 2) }` | What the examples run with besides what they give: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots. |
 
 ### The screen
 
@@ -2616,8 +2732,8 @@ Every keyword, with an example and the section that says what it means in full:
 | `tick` | `tick or tick(3)` | The clock ticks. |
 | `wait` | `wait(30m)` | Time passes. |
 | `see` | `see(count, 2), see(add, disabled), see(stock, atLeast(0)), see(shown, rows = 3) or see(title, "Milk", row = 1)` | What is there to see: a value, a state, a number compared, a number of rows or a tone; `row =` names the row, `every =` checks every row of a list. |
-| `call` | `call(createTicket, subject = "Printer", priority = Urgent) or call(solveTicket, as("Ann"), id = 4)` | A call of an endpoint (or a platform's function) with its params. |
-| `given` | `given(key, "")` | In a layer's example: a param's value from here on. |
+| `call` | `call(createTicket, subject = "Printer", priority = Urgent), call(solveTicket, as("Ann"), id = 4) or, in a component's contract, call(goTo, page = 1)` | A call of an endpoint (or a platform's function, or in a component's contract an operation) with its params. |
+| `given` | `given(key, "") or, in a component's contract, given(items, listOf(1, 2, 3))` | In a layer's example: a param's value from here on. In a component's contract example: the param's value in this example, before its first other step. |
 | `request` | `request(OPTIONS, "/tickets", header(origin, "https://desk.example"))` | A raw request. |
 | `steer` | `steer(tickets, loseAnswer) or steer(tickets, fail, 2)` | Makes an api misbehave: loseRequest, loseAnswer, duplicate, slow, restartAfterEffect, expireKeys, fail. |
 | `steerRandom` | `steerRandom(PickupCode, "123456"), steerRandom(shuffle, keeps) or steerRandom(pick, 2)` | The next draws: a type's values, a shuffle's order, a pick. |

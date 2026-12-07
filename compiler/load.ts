@@ -506,7 +506,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   }
   // The compiler's checks, then std.quality's hints at the project's levels (`intent check` adds the
   // project's own rule sets: it loads with `quality: false` and applies them all).
-  if (opts.quality !== false && app.name && app.kind !== "bundle")
+  if (opts.quality !== false && app.name)
     diagnostics.splice(0, diagnostics.length, ...(opts.quality ? applyQuality(file, app, diagnostics, opts.quality.sets, opts.quality.config) : withStdQuality(file, app, diagnostics, readProject()?.quality?.levels)));
   // One diagnostic once: a component used twice says its own findings once.
   const said = new Set<string>();
@@ -514,9 +514,10 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     const k = `${d.file}:${d.line}:${d.col}:${d.code}:${d.message}`;
     return said.has(k) ? false : (said.add(k), true);
   });
-  // A bundle's components with examples (1.1): each runs in a host app, checked here on the bundle's lines.
-  if (app.kind === "bundle" && opts.hosts !== false)
-    out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true })).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
+  // The examples in the contracts of this file's components: each component runs them in a host app the
+  // compiler writes, checked here on this file's lines.
+  if ((app.kind === "bundle" || app.kind === "app") && opts.hosts !== false && app.components.some((c) => c.contract?.examples.length && !c.from))
+    out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true }), out).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
   out.sort((a, b) => (a.file === b.file ? a.line - b.line || a.col - b.col : a.file === sources[0].file ? -1 : 1));
   needsLanguage(app);
   return { app: out.some((d) => d.level === "error") ? undefined : app, diagnostics: out, sources, bundles, base: baseApp, read: app };

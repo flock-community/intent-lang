@@ -48,8 +48,15 @@ intent config                            the compiler's options for this project
   the terminal: Tab and the arrows move, Enter and Space act, typing edits a field, ← → choose,
   Escape closes a dialog, Ctrl+C quits (stored data is kept next to the build). Calls are listed,
   not performed.
-- A **bundle** whose components have examples: `intent build lib/x/y.intent.dsl` builds each component's
-  host app (its examples, its random sessions) on every target.
+- A **bundle** whose components have examples in their contracts: `intent build lib/x/y.intent.dsl`
+  builds each component's host app (its examples, its random sessions, the contract's `always`) on
+  every target, in `<out>/<Component>/<target>`; the host as a spec is written to
+  `<out>/<Component>Examples.intent.dsl`. For an app, the hosts of its own components are built after
+  the app. Every line of a host is a line of the spec that declares the component: its
+  `sourcemap.json` and every failure lead to the contract's example, never to the host.
+- `intent expand <spec> --host <Component>` prints that host app (`intent expand lib/std/list.intent.dsl
+  --host Pager`): the spec's declarations, and after them what the compiler wrote around one `use`
+  of the component.
 - `--json` (`check`, `build`): stdout is one JSON report and nothing else; a build's log goes to
   stderr. `check --json`: `[{ file, diagnostics: [{ level, code, line, col, message, file }] }]`.
   `build --json`: `{ file, ok, targets: [{ target, ok, dir, cached, verified, ambiguous?, examples,
@@ -213,7 +220,7 @@ only enforces the compiler's checks. The compiler's errors cannot be switched of
 
 `std.quality` holds the hints in the table below (`UNPROVEN`, `UNMARKED`,
 `UNCHECKED`, `UNTYPED`, `UNANCHORED`, `UNSTRUCTURED`, `SPELLING`, `PIVOT`, `NO_EXAMPLES`,
-`NO_HANDLER`, `SHADOWED`, `UNUSED`, `OVERRIDES_PROOF`, `BREAKS_RULE`, `TRANSITION_UNPROVEN`, `HAND_ACCESS`, `REUSED_KEY`): the compiler only records what it worked
+`NO_HANDLER`, `SHADOWED`, `UNUSED`, `OVERRIDES_PROOF`, `BREAKS_RULE`, `TRANSITION_UNPROVEN`, `CONTRACT_UNPROVEN`, `HAND_ACCESS`, `REUSED_KEY`): the compiler only records what it worked
 out (which elements the examples check, which components are used, what a refinement changes), and
 the rules judge it. Every `intent check` and build applies std.quality at the
 project's levels; `intent check` also runs the project's own rule sets. It adds these rules:
@@ -266,6 +273,8 @@ project's levels; `intent check` also runs the project's own rule sets. It adds 
 | `CHANGE` | error | a change form outside `always` (`@x before` in a handler, `was` in a condition, `the removed @xs` in a derived value): a handler, a derived value and the screen read one state; name the old value first (`set @previous to @x`). In a condition or a derived value, also written loosely: `@x used to be`, `the previous @x`, `that item was done`, `that item's done was true`. Also a named rule on a record's key (`a @Ticket's @id never changes`): rows are matched by their key, so a new key is another row; say `a @Ticket is never removed`. And a change rule through a reference (`a @Comment's @ticket's @subject never changes`): write it on the record it belongs to, `a @Ticket's @subject never changes` |
 | `BREAKS_RULE` | warning | a handler step writes what a change rule freezes (or removes what it keeps) with no condition before it on the field the rule picks its rows by: `set the @amount of that expense …` while `an @Expense whose @status was @Approved never changes`, without `if("that expense's @status is @Approved") { stop }` |
 | `TRANSITION_UNPROVEN` | warning | a pair of `only changes from … to …` that no example makes (a step sets the field to the second value after it was the first) |
+| `CONTRACT_UNPROVEN` | warning | a port of a component that no example in its contract reaches: an operation never called (`call`), a provided value or an event never seen (`see`), a listed element never named; and a bundle's component whose contract has no example at all. Judged for a bundle's components (the one rule that judges a bundle), and for an app's own component once its contract has an example |
+| `GIVEN_FIRST` | error | in a contract's example, a `given(param, value)` after another step: a param has one value in an example |
 | `RANDOM` | error | a draw that cannot be made: `a random @T` where `T` does not list its values (a Text with `matching` or with `minLength`/`maxLength`, an `Int` with one bound or more than 2^32 values, a `Decimal`, a record, a `Json`), `not among` with a list of another type, `a random one of` or `shuffled` on what is not a list (or a list whose type is not known), `2.5 random`; or a draw where nothing may draw: an element, a screen's derived value, `always`, `on(start)`; or `random` / `shuffled` outside the five forms (`a random number from 1 to 6`, `pick one at random`): a draw is one of the forms, with a type that lists its values |
 | `COLLISION` | error | a record's key filled from a draw without `not among` while its type has fewer than 2^128 values (the message says after how many a repeat is likely); a key unique within its row is drawn `not among that task's @items's @code` |
 | `NAV_WRITE` | error | a step writes through a reference (`set @c's @ticket's @status …`) where its row may be gone: ask first (`if("… does not exist") { stop }`) and write to that ticket |

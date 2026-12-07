@@ -12,6 +12,18 @@ bundle(ui.controls) {
                 text(shown)
                 button(up)
             }
+            example("never past its bounds") {
+                see(shown, "0")
+                see(value, 0)
+                see(down, disabled)
+                click(up)
+                click(up)
+                see(shown, "2")
+                see(value, 2)
+                see(up, disabled)
+                click(down)
+                see(shown, "1")
+            }
         }
         state {
             has(value, Int, 0)
@@ -34,17 +46,6 @@ bundle(ui.controls) {
 
         examplesWith {
             set(highest, 2)
-        }
-
-        example("never past its bounds") {
-            see(shown, "0")
-            see(down, disabled)
-            click(up)
-            click(up)
-            see(shown, "2")
-            see(up, disabled)
-            click(down)
-            see(shown, "1")
         }
     }
 }

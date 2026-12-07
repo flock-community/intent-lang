@@ -41,6 +41,7 @@ const rules: Rule[] = [
   hint("ACCESS_UNPROVEN", "every access rule is proven both ways by the examples: a call it permits and one it refuses", accessUnproven),
   hint("REUSED_KEY", "a new key is never a removed row's: a counter in state, not `the highest @id + 1`, where rows are removed and something keeps keys", h.reusedKey),
   hint("UNENFORCED", "a screen-only app does not promise who may do what (only a service can keep that promise)", h.unenforced),
+  { ...hint("CONTRACT_UNPROVEN", "every port of a component (an operation, a provided value, an event, a listed element) is reached by an example in its contract", h.contractUnproven), bundles: true },
   hint("TRANSITION_UNPROVEN", "every change a transition table allows (`only changes from @A to @B`) is made by some example", h.transitionUnproven),
   {
     id: "NEVER_UNCHECKED",

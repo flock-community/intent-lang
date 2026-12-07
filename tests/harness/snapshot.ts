@@ -22,6 +22,7 @@ const { usesDraws } = await import(R + "draws.ts");
 const { mangledNames } = await import(R + "targets/shared.ts");
 const { changePlan, hasChangeRules } = await import(R + "changes.ts");
 const { invariantsPrompt, stageSentences } = await import(R + "invariants.ts");
+const { componentHosts, loadHost } = await import(R + "hosts.ts");
 
 const specs: string[] = [];
 const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".intent.dsl")) specs.push(p); } };
@@ -33,16 +34,11 @@ const h = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 1
 const out: string[] = [];
 const placed: string[] = []; // generated files that name a path on this machine
 const files = (dir: string) => { const r: string[] = []; const w = (d: string) => { for (const f of readdirSync(d).sort()) { const p = join(d, f); if (statSync(p).isDirectory()) w(p); else r.push(p); } }; w(dir); return r; };
-for (const spec of specs.sort()) {
-  const { app } = load(spec, { ignoreLock: true });
-  // A spec that stops loading is a regression, never a new snapshot: fail, even with --update.
-  if (!app) {
-    console.error(`${spec} does not load: fix it (intent check ${spec}) before the snapshot can be taken`);
-    process.exit(1);
-  }
+// One spec as the harness sees it: `spec` is its name in the snapshot (and in its prompts).
+const snap = (spec: string, app: any) => {
   const text = printApp(app);
   const layer = app.kind === "layer", api = app.profile === "api" && !layer;
-  if (app.kind === "contract") { out.push(`${spec} client ${h(genClient(app))}`); continue; }
+  if (app.kind === "contract") { out.push(`${spec} client ${h(genClient(app))}`); return; }
   // The checks of \`always\`: the change rules the harness reads itself, and the stage's prompt (one-moment and general sentences).
   if (!layer && hasChangeRules(app)) out.push(`${spec} changes.json ${h(JSON.stringify(changePlan(app), null, 2))}`);
   const stage = stageSentences(app);
@@ -69,6 +65,35 @@ for (const spec of specs.sort()) {
       process.exit(1);
     }
     rmSync(dir, { recursive: true, force: true });
+  }
+};
+for (const spec of specs.sort()) {
+  const { app } = load(spec, { ignoreLock: true });
+  // A spec that stops loading is a regression, never a new snapshot: fail, even with --update.
+  if (!app) {
+    console.error(`${spec} does not load: fix it (intent check ${spec}) before the snapshot can be taken`);
+    process.exit(1);
+  }
+  snap(spec, app);
+}
+// The hosts of the components that prove themselves in their contracts: the host the compiler writes
+// (as its text), and everything the harness generates for it, as for any app.
+for (const bundle of ["lib/std/feedback.intent.dsl", "lib/std/list.intent.dsl", "lib/ui/controls.intent.dsl"]) {
+  const text = readFileSync(bundle, "utf8");
+  const { app } = load(bundle, { ignoreLock: true });
+  const hosts = app ? componentHosts(text, app) : [];
+  if (!hosts.length) {
+    console.error(`${bundle} has no host: its components' contracts have examples that check (intent check ${bundle}) before the snapshot can be taken`);
+    process.exit(1);
+  }
+  for (const host of hosts) {
+    const hosted = loadHost(host, bundle, text, (f: string) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true }), printApp);
+    if (!hosted.app) {
+      console.error(`${bundle}: the host of ${host.component} does not load`);
+      process.exit(1);
+    }
+    out.push(`${bundle}#${host.component} host ${h(host.text)}`);
+    snap(`${bundle}#${host.component}`, hosted.app);
   }
 }
 rmSync(fake, { recursive: true, force: true });

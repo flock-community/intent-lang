@@ -362,6 +362,13 @@ contract lists; `@pager.page` is a `SEALED` error. The compiler expands this det
 become `pager.next`, `pager.page`, a call becomes the operation's steps, and the DOM gets
 `data-el="pager.next"`.
 
+A component proves itself in its contract: after the ports, `always { see(visible, rows = atMost(size)) }`
+and examples that name only the ports and the listed elements (`given(items, listOf(1, 2, 3))`,
+`call(goTo, page = 1)`, `see(visible, listOf(1, 2))`, `click(next)`). The compiler writes the host
+app they run in (`intent expand lib/std/list.intent.dsl --host Pager` prints it; `intent build
+lib/std/list.intent.dsl` builds and verifies it), and every failure leads back to the example's own
+line in the bundle.
+
 - `intent.lock` pins every bundle by content hash. A bundle that changes without being re-locked
   fails the check.
 - `intent expand` prints the canonical, expanded spec. The LLM always reads this form, with the

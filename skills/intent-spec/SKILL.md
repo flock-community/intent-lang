@@ -12,7 +12,7 @@ spec is written and what it means (every keyword in §10, the defaults in §9, t
 sentence may say); it is also exactly what the compiler reads. Read it before writing. This skill is about using the
 language *well*.
 
-This skill matches **language 2 with sealed components** (dsl-lang, `docs/LANGUAGE.md`): every
+This skill matches **language 2 with sealed components that prove themselves in their contracts** (dsl-lang, `docs/LANGUAGE.md`): every
 statement is `keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
 what stays the same; `docs/CHANGELOG.md` holds the history). Besides the core it has a record
 without fields, a choice with one value, a contract with only events and `Map(T)` (values by text
@@ -32,9 +32,10 @@ contract offers). A component that shows the app's own content has slots
 (`slot(body)`, listed in the contract's `screen`, filled by `fill(body) { … }` in the `use`); one
 that works on any record has a type parameter (`component(Table, of = T)`, with
 `param(rows, List(T), "the rows to show")` in its contract). Never copy a component to change
-what it contains. Prove a component with examples inside it (`examplesWith { … }` says what they
-run with), written in its own names; build the bundle (`intent build lib/x/y.intent.dsl`) to run
-them. A dialog says what Escape does (`on(dismiss, ask) { … }`) and proves it with
+what it contains. A component's examples go in its contract and use only its ports and listed
+elements (`given(size, 2)`, `call(goTo, page = 1)`, `see(visible, listOf(1, 2))`, `click(next)`);
+the compiler writes the host app they run in, and building the bundle
+(`intent build lib/x/y.intent.dsl`) runs them. A dialog says what Escape does (`on(dismiss, ask) { … }`) and proves it with
 `press(Escape)`. How an app looks is a theme's, never the app's: a theme is its own spec
 (`theme(stad) { look("…") }`), built into a skin any app can wear. If the
 changelog shows a newer version, read what it adds first.
@@ -768,15 +769,35 @@ should not update it again.
   `reset`) instead of a value to set, and let the component clamp and reset itself. Write every
   own name and param with `@` (`@page`, `@items`).
 - A component that only names a look (`component(StatCard, "…", as = card)`) has no contract.
-- Prove the bundle with a demo app, `lib/area/name.demo.intent.dsl`, whose examples cover its
-  behaviour. Build it before other apps rely on it.
+- **A component's examples go in its contract and use only its ports.** After the `screen` list,
+  write `always { see(visible, rows = atMost(size)) }` for what holds after every step, and one
+  small `example("…") { … }` per promise the contract's sentences make:
+  - `given(items, listOf(1, 2, 3))`, `given(size, 2)` first: what the example's params are. A list
+    of plain values is enough for a `List(T)`; a param no example gives keeps its `default`, or what
+    `examplesWith { set(…) }` says;
+  - `call(goTo, page = 9)` asks for an operation; `click(next)`, `see(pageInfo, "Page 2 of 2")`,
+    `see(next, disabled)` drive and check the listed elements by their own names;
+  - `see(current, 2)`, `see(visible, listOf(3))`, `see(visible, rows = 1)` read a provided value;
+    `see(pageChanged, 2)`, `see(noted.body.title, "first")` read what the last event carried, and
+    `see(pageChanged, absent)` says none was announced.
+  Write them from the contract's sentences, not from the body: an example that needs a name the
+  contract does not have (`SEALED`) means the contract lacks a port, or the example tests how the
+  component is built. Reach every port: `CONTRACT_UNPROVEN` names an operation never called, a
+  provided value or an event never seen, a listed element never named. Cover the edges the sentences
+  promise (the first and the last page, an empty list, a value past the end). `examplesWith { … }`
+  stays for what examples need besides params: sample records and their rows, and `fill` for slots.
+  Nobody writes the host: `intent expand lib/area/name.intent.dsl --host Pager` shows the app the
+  compiler wrote, and a failure points at the example's own line.
+- Prove how components work together with a demo app, `lib/area/name.demo.intent.dsl`. Build the
+  bundle (its hosts) and the demo before other apps rely on it.
 - After any change: check the demo and the apps that use the bundle, then run `intent lock`.
   A bundle change affects every app, so review it like an API change.
 - Publish with `intent publish lib/area/name.intent.dsl`. The
   version is computed: a removed or changed name, field type, wire name, `always` or change rule,
-  contract event, or a changed demo example is a new major version. Of a sealed component only the
-  contract counts (its params, provided values, operations, events and listed elements): what is
-  inside may change freely. Add, don't change, when you can.
+  contract event, or a changed demo example or contract example is a new major version; a new
+  example or a new `always` check of a contract is a minor one. Of a sealed component only the
+  contract counts (its params, provided values, operations, events, listed elements, `always`
+  checks and examples): what is inside may change freely. Add, don't change, when you can.
 
 ## Lessons from authors
 
@@ -797,6 +818,14 @@ remembering when you write or review a spec:
   `call @toast.show with message = …` and `call @pager.goTo with page = 1`, each as a step of its
   own (split "clear @search and set the page to 1" into two steps), and read `SEALED` as "ask
   the bundle for an operation", never as "find another way in";
+- a component's examples used to stand in its body and name whatever the body had (`see(page, 2)`),
+  so they proved one implementation, not the contract, and a rewrite of the body broke them. They
+  stand in the contract now: if an example cannot say what it means with `given`, `call`, `see` of
+  a provided value or an event, and the listed elements, add the port to the contract (a provided
+  value is the usual one) instead of reaching for the state. Give lists as plain values
+  (`listOf(1, 2, 3)`) unless the rows' fields matter; put every `given` before the first other
+  step (`GIVEN_FIRST`), and write one example per set of givens rather than changing a param
+  halfway;
 - "confirmed never exceeds capacity" can now be an `always` check per row (v14); authors
   before v14 had to keep it in words;
 - the second round of authors (reservations, library) asked what may go inside `{…}`, how to

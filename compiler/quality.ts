@@ -42,6 +42,8 @@ export interface Rule {
   level: Level;
   about: string;
   check?: (ctx: QualityContext) => Finding[];
+  /** The rule judges a bundle too. A bundle is a library: the other rules judge the apps that use it. */
+  bundles?: true;
 }
 
 export interface RuleSet {
@@ -108,6 +110,8 @@ export function applyQuality(file: string, app: App | undefined, diagnostics: Di
   const rules = new Map<string, Rule>();
   for (const set of sets) for (const r of set.rules) rules.set(r.id, r);
   for (const id of Object.keys(config.levels)) if (!rules.has(id)) throw new Error(`quality: no rule \`${id}\` in ${sets.map((s) => s.name).join(", ") || "the rule sets used"}`);
+  // A bundle is judged by the rules that say they judge bundles; everything else of it stays as the checker said it.
+  if (app?.kind === "bundle") for (const [id, r] of [...rules]) if (!r.bundles) rules.delete(id);
   const levelOf = (id: string) => config.levels[id] ?? rules.get(id)!.level;
   const out: Diagnostic[] = [];
   for (const d of diagnostics) {

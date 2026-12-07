@@ -14,6 +14,7 @@ import { canonicalJson, lineType, literalJson, parseString, suggest, typeToStrin
 export { parseString, suggest, typeToString };
 import { withStdQuality } from "./quality.ts";
 import { isDsl, lower } from "./dsl/lower.ts";
+import { contractProblems } from "./hosts.ts";
 import { declaredNames, refsIn, resolves, sentences, usedByAlias, usesClock } from "./refs.ts";
 import type { ScreenDecl, Stmt, App, Binding, LayerUse, Check, ChoiceDecl, Component, Contract, Diagnostic, Element, ElementKind, Endpoint, Example, Field, Handler, Literal, Param, RecordDecl, RefinedDecl, RowRef, Step, Type, Verb } from "./ast.ts";
 
@@ -377,6 +378,8 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     for (const x of Object.values(v)) walk(x, here);
   };
   walk({ records: app.records, state: app.state, derive: app.derive, endpoints: app.endpoints, events: app.events, screen: app.screen, components: app.components }, 1);
+  // The examples in a component's contract name its ports and listed elements only, and say what a host can hold.
+  for (const c of app.components) for (const p of contractProblems(c, app)) err(p.line, p.code, p.message);
   return { app, diagnostics: diags, clockLine: ctx.clockLine, language, languageLine };
 }
 
@@ -519,7 +522,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
       (app.since ??= []).push({ line: node.line, version: "1.1", what: `a type parameter (\`component ${m[1]} of ${m[2]}\`)` });
     }
     if (comp.params?.some((p) => p.type)) (app.since ??= []).push({ line: node.line, version: "1.1", what: "a typed param (`param name: Type`)" });
-    if (comp.body?.examples.length) (app.since ??= []).push({ line: comp.body.examples[0].line, version: "1.1", what: `examples inside a component (\`${m[1]}\`)` });
+    if (comp.contract?.examples.length) (app.since ??= []).push({ line: comp.contract.examples[0].line, version: "1.1", what: `examples in a component's contract (\`${m[1]}\`)` });
     app.components.push(comp);
   } else if (t === "state") {
     for (const c of node.children) {
@@ -745,7 +748,10 @@ function parseComponent(node: Line, name: string, base: string | undefined, look
   if (!look && !hasBody && !contract) err(node.line, "SYNTAX", `component ${name} needs a look: \`component(${name}, "…")\`, or a \`contract\` and behaviour blocks`);
   if (base && !Object.values(PRESENTATIONS).some((ps) => ps.includes(base))) err(node.line, "UNKNOWN_NAME", `\`${base}\` is not a built-in presentation`);
   if (hasBody && !body.screen.length) err(node.line, "SYNTAX", `component ${name} has behaviour but no \`screen\``);
-  if (examplesWith && !body.examples.length) err(examplesWith.line, "SYNTAX", `component ${name} has \`examplesWith\` but no \`example\``);
+  // A component's examples stand in its contract: they are the proof of every implementation of it.
+  for (const ex of body.examples) err(ex.line, "SYNTAX", `an example of component ${name} stands in its \`contract\` block, after the ports and the \`screen\` list, and names only its ports and listed elements: \`contract { … example(${JSON.stringify(ex.name)}) { … } }\` (\`given(param, value)\` gives a param, \`call(operation, p = value)\` asks for an operation, \`see(provided, value)\` reads a provided value)`);
+  body.examples = [];
+  if (examplesWith && !contract?.examples.length) err(examplesWith.line, "SYNTAX", `component ${name} has \`examplesWith\` but no \`example\` in its \`contract\` block`);
   // A behaviour component is known by its contract: there is no open form.
   if (hasBody && !contract) err(node.line, "NO_CONTRACT", `component ${name} has behaviour but no \`contract\` block: its first block says what its user gives it (\`param\`), reads (\`provides\`), asks of it (\`operation\`), hears from it (\`event\`), and which elements examples may drive (\`screen\`); nothing outside the component reaches past it`);
   if (contract && !hasBody) err(contract.line, "SYNTAX", `component ${name} has a \`contract\` but no body: a component that is only a look has no contract`);
@@ -761,7 +767,7 @@ const CONTRACT_ELEMENTS = ["text", "field", "button", "checkbox", "select", "lis
 
 /** The `contract` block of a component: `param`, `provides`, `operation`, `event` lines, each with its sentence, and `screen`. */
 function parseContract(node: Line, comp: string, params: Param[], err: Err): Contract {
-  const contract: Contract = { provides: [], operations: [], events: [], elements: [], line: node.line };
+  const contract: Contract = { provides: [], operations: [], events: [], elements: [], always: [], examples: [], line: node.line };
   const taken = new Map<string, string>();
   const claim = (n: string, what: string, c: Line) => {
     if (taken.has(n)) err(c.line, "DUPLICATE", `the contract of ${comp} names \`${n}\` twice (${taken.get(n)}, ${what}): a port has a name of its own`, c.indent + 1);
@@ -792,7 +798,35 @@ function parseContract(node: Line, comp: string, params: Param[], err: Err): Con
         else if (contract.elements.some((e) => e.name === em[2])) err(x.line, "DUPLICATE", `the contract of ${comp} lists \`${em[2]}\` twice`, x.indent + 1);
         else contract.elements.push({ kind: em[1], name: em[2], line: x.line });
       }
-    } else err(c.line, "SYNTAX", "a contract holds ports, each with its type and a sentence that says what it means: `param(name, Type, \"…\")`, `provides(name, Type, \"…\")`, `operation(name, \"…\") { param(p, Type) }`, `event(name, Type, \"…\")`, and `screen { … }` with the elements examples may drive", c.indent + 1);
+    } else if (c.text === "always") {
+      // What holds after every step of every implementation: `see` checks of provided values and listed elements.
+      for (const x of c.children) {
+        if (x.text.startsWith("- ")) {
+          err(x.line, "NOT_YET", `a contract's \`always\` holds \`see\` checks of its provided values and listed elements so far; a sentence over the data (\`rule("…")\`) stands in the \`always\` block of the body`, x.indent + 1);
+          continue;
+        }
+        const r = parseStep(x, err, true, true);
+        if (!r) continue;
+        if (r.step.do !== "see") err(x.line, "SYNTAX", "a contract's `always` holds `see` checks: `see(visible, rows = atMost(size))`", x.indent + 1);
+        else if (r.step.at) err(x.line, "SYNTAX", "`always` checks cannot point at a row", x.indent + 1);
+        else contract.always.push(r.step);
+      }
+      if (!c.children.length) err(c.line, "SYNTAX", "expected `see(…)` checks", c.indent + 1);
+    } else if ((m = c.text.match(new RegExp(`^example\\s+(${STR})$`)))) {
+      // A session that every implementation of the contract has to pass: it names ports and listed elements only.
+      const ex: Example = { name: parseString(m[1])!, steps: [], line: c.line };
+      for (const x of c.children) {
+        const st = parseStep(x, err, true, true);
+        if (st) ex.steps.push(st.step);
+      }
+      if (contract.examples.some((e) => e.name === ex.name)) err(c.line, "DUPLICATE", `the contract of ${comp} has two examples named ${JSON.stringify(ex.name)}`, c.indent + 1);
+      contract.examples.push(ex);
+    } else err(c.line, "SYNTAX", "a contract holds ports, each with its type and a sentence that says what it means: `param(name, Type, \"…\")`, `provides(name, Type, \"…\")`, `operation(name, \"…\") { param(p, Type) }`, `event(name, Type, \"…\")`, and `screen { … }` with the elements examples may drive; then its proof: `always { see(…) }` and `example(\"…\") { … }`", c.indent + 1);
+  }
+  // A provided value or an event that shares its name with a listed element: `see(name, …)` could not tell them apart.
+  for (const e of contract.elements) {
+    const port = contract.provides.some((p) => p.name === e.name) ? "a provided value" : contract.events.some((p) => p.name === e.name) ? "an event" : undefined;
+    if (port && e.kind !== "slot" && (contract.examples.length || contract.always.length)) err(e.line, "DUPLICATE", `the contract of ${comp} names \`${e.name}\` twice (${port}, an element): \`see(${e.name}, …)\` in its examples could mean either; give one of them another name`);
   }
   return contract;
 }
@@ -1382,7 +1416,7 @@ function splitTop(s: string): string[] {
 }
 
 /** A value in a \`call\` argument: a literal, a list \`[a, b]\`, or a record \`{ name = value, … }\`. */
-function parseArgValue(s: string): Literal | undefined {
+export function parseArgValue(s: string): Literal | undefined {
   s = s.trim();
   if (s.startsWith("[") && s.endsWith("]") && s !== "[]") {
     const items = splitTop(s.slice(1, -1)).map(parseArgValue);
@@ -1410,7 +1444,7 @@ function parseDuration(s: string): number | undefined {
   return Number(m[1]) * { ms: 1, s: 1000, m: 60000, h: 3600000, d: 86400000 }[m[2] as "ms"];
 }
 
-function parseType(s: string): Type | undefined {
+export function parseType(s: string): Type | undefined {
   s = s.trim();
   let m: RegExpMatchArray | null;
   if ((m = s.match(/^List\s+(.+)$/))) {
@@ -1704,7 +1738,7 @@ function parseElement(c: Line, err: (l: number, c: string, m: string, col?: numb
   return el;
 }
 
-function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number) => void, inComponent = false): { step: Step; waitMs?: number } | undefined {
+function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number) => void, inComponent = false, inContract = false): { step: Step; waitMs?: number } | undefined {
   const t = c.text;
   const line = c.line;
   const col = c.indent + 1;
@@ -1754,9 +1788,10 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
     }
     return { step: { do: "call", endpoint: m[1], args, ...(headers.length ? { headers } : {}), ...(as !== undefined ? { as } : {}), line } };
   }
-  // In a layer's example: `given key = ""` changes a param from here on.
+  // In a layer's example: `given key = ""` changes a param from here on. In a component's contract
+  // example it is the param's value in that example, which may be a list (`given items = [1, 2, 3]`).
   if ((m = t.match(new RegExp(`^given\\s+(${LOWER})\\s*=\\s*(.+)$`)))) {
-    const v = parseLiteral(m[2]);
+    const v = inContract ? parseArgValue(m[2]) : parseLiteral(m[2]);
     if (!v) err(line, "SYNTAX", `\`${m[2]}\` is not a literal`, col);
     else return { step: { do: "given", name: m[1], value: v, line } };
     return;
@@ -1878,7 +1913,10 @@ function parseStep(c: Line, err: (l: number, c: string, m: string, col?: number)
     // `see notify.body.actions = [{ label = "Open", type = "open" }]` (1.1): a Json compared as JSON, in
     // any key order (its canonical text); the checker requires the target to be a Json.
     const json = /^[[{]/.test(m[3].trim()) && !m[2] ? parseArgValue(m[3]) : undefined;
-    if (json && (json.k === "list" || json.k === "emptyList" || json.k === "record")) return { step: { do: "see", target: m[1], check: { is: "eq", value: JSON.stringify(canonicalJson(literalJson(json))), json: true }, line } };
+    // In a component's contract example, `see visible = [1, 2]` is a provided list, row by row: each value as it is shown.
+    const shown = (l: Literal): string | undefined => (l.k === "text" ? l.v : l.k === "number" ? l.raw : l.k === "bool" ? String(l.v) : l.k === "value" || l.k === "date" || l.k === "dateTime" || l.k === "instant" ? l.v : undefined);
+    const items = inContract && json?.k === "list" ? json.items.map(shown) : inContract && json?.k === "emptyList" ? [] : undefined;
+    if (json && (json.k === "list" || json.k === "emptyList" || json.k === "record")) return { step: { do: "see", target: m[1], check: { is: "eq", value: JSON.stringify(canonicalJson(literalJson(json))), json: true, ...(items?.every((x): x is string => x !== undefined) ? { items } : {}) }, line } };
     if (!lit || lit.k === "emptyList" || lit.k === "nothing" || lit.k === "table" || lit.k === "list" || lit.k === "record") {
       err(line, "SYNTAX", `\`${m[3]}\` is not a value to compare with; use a "string", a number or a choice value${lit?.k === "nothing" ? " (`nothing` is for a value in an answer or an event: `see(x.body.f, nothing)`)" : ""}`, col);
       return;
@@ -2379,7 +2417,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         continue;
       }
       if (s.do === "given") {
-        err(s.line, "STEP", "`given` belongs to a layer's examples");
+        err(s.line, "STEP", "`given` belongs to a layer's examples, and to the examples in a component's `contract` block");
         continue;
       }
       if (s.do === "call" || s.do === "request") {

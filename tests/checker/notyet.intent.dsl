@@ -15,15 +15,15 @@ app(NotYet) {
             screen {
                 text(shown)
             }
+            example("counts") {  // expect-not: NOT_YET
+                see(shown, "0")
+            }
         }
         state {
             has(value, Int, 0)
         }
         screen {
             text(shown, "{@value}")
-        }
-        example("counts") {  // expect-not: NOT_YET
-            see(shown, "0")
         }
     }
 

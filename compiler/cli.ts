@@ -13,7 +13,8 @@ import { compilerPins, load as loadSpec, modelPinProblem, readCompilerLock, sha,
 import { install, publish, readProject } from "./registry.ts";
 import { stepText } from "./print.ts";
 import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { componentHosts } from "./hosts.ts";
+import { componentHosts, loadHost } from "./hosts.ts";
+import { raise } from "./dsl/raise.ts";
 import { applySkins, buildTheme, parseTheme } from "./theme.ts";
 import { printApp } from "./print.ts";
 import { typedCoverage } from "./fit.ts";
@@ -169,16 +170,16 @@ switch (cmd) {
     // A bundle is proven by its demo app; a published app or contract is its own proof.
     const isApp = /^(app|contract)[\s(]/m.test(readFileSync(file, "utf8").split("\n").find((l) => l.trim() && !/^(#|\/\/)/.test(l.trim())) ?? "");
     const demo = isApp ? file : specFile(file.replace(/\.intent\.dsl$/, ".demo"));
-    // 1.1: a bundle's components may prove themselves (their examples); then a demo app is optional.
+    // A bundle's components prove themselves by the examples in their contracts; then a demo app is optional.
     const own = isApp ? undefined : loadSpec(resolve(file));
-    const proven = (own?.app?.components ?? []).filter((c) => c.body?.examples.length && !c.from);
+    const proven = (own?.app?.components ?? []).filter((c) => c.body && c.contract?.examples.length && !c.from);
     if (own && own.diagnostics.some((x) => x.level === "error")) {
       console.log(formatDiagnostics(file, own.sources[0].text, own.diagnostics, own.sources));
       console.log("the bundle (or its components' examples) does not pass the checker");
       process.exit(1);
     }
     if (!existsSync(demo) && !proven.length) {
-      console.log(`publishing needs a demo app that proves the bundle (${demo.replace(process.cwd() + "/", "")}), or examples in its components`);
+      console.log(`publishing needs a demo app that proves the bundle (${demo.replace(process.cwd() + "/", "")}), or examples in the contracts of its components`);
       process.exit(1);
     }
     const d = existsSync(demo) ? loadSpec(demo) : undefined;
@@ -189,7 +190,7 @@ switch (cmd) {
     }
     const fingerprints = [
       ...(d?.app?.examples ?? []).map((ex) => sha(ex.name + "\n" + ex.steps.map(stepText).join("\n"))),
-      ...proven.flatMap((c) => c.body!.examples.map((ex) => sha(`${c.name}: ${ex.name}\n` + ex.steps.map(stepText).join("\n")))),
+      ...proven.flatMap((c) => c.contract!.examples.map((ex) => sha(`${c.name}: ${ex.name}\n` + ex.steps.map(stepText).join("\n")))),
     ];
     const registry = resolve(flags.registry ?? readProject()?.registry ?? "registry");
     const r = await publish(file, registry, sha, fingerprints);
@@ -257,9 +258,19 @@ switch (cmd) {
   }
   case "expand": {
     // stdout is the spec (`intent expand x > y`); the check's report goes to stderr.
-    if (args.length !== 1) (console.error("usage: intent expand <file.intent.dsl>"), process.exit(2));
+    if (args.length !== 1) (console.error("usage: intent expand <file.intent.dsl> [--host <Component>]"), process.exit(2));
     const { app, src } = load(args[0], console.error);
     if (!app) process.exit(1);
+    // A bundle's components run their contracts' examples in host apps the compiler writes: `--host Pager`
+    // prints that app, as the spec it is.
+    const hosts = app.kind === "bundle" || app.kind === "app" ? componentHosts(readFileSync(resolve(args[0]), "utf8"), app) : [];
+    if (flags.host) {
+      const h = hosts.find((x) => x.component === flags.host || x.name === flags.host);
+      if (!h) (console.error(`${args[0]} has no host for \`${flags.host}\`: ${hosts.length ? `its components with examples are ${hosts.map((x) => x.component).join(", ")}` : "a host is built for a bundle's component whose contract has examples"}`), process.exit(1));
+      process.stdout.write(raise(h!.text) + "\n", () => process.exit(0));
+      break;
+    }
+    for (const h of hosts) console.error(`${args[0]}: the examples of ${h.component} run in the host app ${h.name} (intent expand ${args[0]} --host ${h.component})`);
     // Exit once the text is written: exiting at once cuts a long spec short when piped.
     process.stdout.write(src + "\n", () => process.exit(0));
     break;
@@ -325,22 +336,26 @@ switch (cmd) {
     const targets = service || job ? (wanted.filter(able).length ? wanted.filter(able) : (["ts"] as Target[])) : wanted;
     const out = resolve(flags.out ?? `runs/single/${specName(file)}`);
     const opts = (t: Target, tag: string = t) => ({ styled: !!flags.styled, kit: !!flags.kit, twin: c.twin, incremental: c.incremental === "auto", cleanCheck: c.cleanCheck === "always", sessions: c.sessions, length: c.length, repairs: c.repairs, log: (m: string) => say(`[${tag}] ${m}`) });
-    // A bundle (1.1): every component with examples is built in its host app, and its examples run there.
-    const jobs =
-      app.kind === "bundle"
-        ? componentHosts(readFileSync(resolve(file), "utf8"), app).flatMap((h) => {
+    // A bundle: every component whose contract has examples is built in its host app, and they run there.
+    // The host is written next to the builds for reading; every line of the app that is built is a line
+    // of the bundle, so the source map and every failure lead to the contract's own example.
+    // An app's own components with examples in their contracts are built the same way, next to the app.
+    const bundleText = app.kind === "bundle" || app.kind === "app" ? readFileSync(resolve(file), "utf8") : "";
+    const hostJobs =
+      bundleText
+        ? componentHosts(bundleText, app).flatMap((h) => {
             mkdirSync(out, { recursive: true });
-            const hf = join(out, `${h.name}.intent.dsl`);
-            writeFileSync(hf, h.text);
-            const hosted = loadSpec(hf, { ignoreLock: true });
+            writeFileSync(join(out, `${h.name}.intent.dsl`), raise(h.text) + "\n");
+            const hosted = loadHost(h, resolve(file), bundleText, (f) => loadSpec(f, { ignoreLock: true, quality: false, hosts: false, core: true }), printApp);
             if (!hosted.app) {
-              say(formatDiagnostics(hf, h.text, hosted.diagnostics, hosted.sources));
+              say(formatDiagnostics(file, bundleText, hosted.diagnostics, hosted.sources));
               return [];
             }
-            return targets.map((t) => () => compileApp(hosted.app!, `${h.name}.intent.dsl`, printApp(hosted.app!), t, `${out}/${h.component}/${t}`, opts(t, `${h.component} ${t}`)));
+            return targets.map((t) => () => compileApp(hosted.app!, `${h.name}.intent.dsl`, hosted.text, t, `${out}/${h.component}/${t}`, opts(t, `${h.component} ${t}`)));
           })
-        : targets.map((t) => () => compileApp(app, basename(file), src, t, `${out}/${t}`, opts(t)));
-    if (!jobs.length) say(`${file}: a bundle without component examples: nothing to build (its demo app proves it)`);
+        : [];
+    const jobs = app.kind === "bundle" ? hostJobs : [...targets.map((t) => () => compileApp(app, basename(file), src, t, `${out}/${t}`, opts(t))), ...hostJobs];
+    if (!jobs.length) say(`${file}: a bundle whose components' contracts have no examples: nothing to build (its demo app proves it)`);
     const results = await Promise.all(jobs.map((j) => j()));
     await closeBrowser();
     // `--skin <skin.css>`: the build looks as that theme says (its skin instead of the default look).
@@ -456,6 +471,7 @@ switch (cmd) {
   intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
   intent schema [--write]                  the schema of the language (.dsl/intent.json, for the dsl-lang language server)
   intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
+  intent expand <bundle.intent.dsl> --host <Component>   print the host app that runs the examples of that component's contract
   intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
   intent build <file.intent.dsl> [--target ts] [--out dir] [--styled --kit] [--twin auto|always|off]
                                            auto: reuse a verified build, else compile twice and

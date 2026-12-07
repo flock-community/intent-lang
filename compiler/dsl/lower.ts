@@ -601,7 +601,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     const d = !dv ? undefined : dv.kind === "call" && dv.name === "listOf" && dv.arguments.length ? dv.arguments.map((x) => lit(x.value, a)).join(", ") : lit(dv, a, true);
     if (n !== undefined && t !== undefined && doc !== undefined && a.done()) emit(c, indent, `${c.name} ${n}: ${t} ${q(doc)}${d !== undefined ? ` = ${d}` : ""}`);
   };
-  /** The `contract` block of a component: its ports, and the elements examples may drive. */
+  /** The `contract` block of a component: its ports, the elements examples may drive, and the `always` checks and examples that prove it. */
   const contractBlock = (s: DslCall, indent: number) => {
     if (new Args(s).done()) emit(s, indent, "contract");
     for (const c of kids(s)) {
@@ -624,7 +624,8 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
           if (x.block || a.pos_().length || a.others().length) a.fail(x, `the contract's \`screen\` gives an element only its kind and its name: \`${x.name}(${n ?? "name"})\`; what it shows stands in the body`);
           if (n !== undefined && a.done()) emit(x, indent + 2, `${x.name} ${n}`);
         }
-      } else err(c, `\`${c.name}\` is not a port: the \`contract\` of a component holds \`param\`, \`provides\`, \`operation\`, \`event\` and \`screen\``);
+      } else if (c.name === "always" || c.name === "example") block(c, indent + 1); // its proof: they name ports and listed elements only
+      else err(c, `\`${c.name}\` is not a port: the \`contract\` of a component holds \`param\`, \`provides\`, \`operation\`, \`event\` and \`screen\`, then its \`always\` checks and its examples`);
     }
   };
   const component = (s: DslCall, indent: number, prefix = "") => {

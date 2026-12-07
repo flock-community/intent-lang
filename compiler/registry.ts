@@ -203,6 +203,8 @@ export function apiOf(b: App): string[] {
       for (const o of c.contract.operations) out.push(`operation ${c.name}.${o.name}(${o.params.map((p) => `${p.name}: ${words(p.type)}`).join(", ")})`);
       for (const e of c.contract.events) out.push(`event ${c.name}.${e.name}: ${words(e.type)}`);
       for (const e of c.contract.elements) out.push(`${e.kind === "slot" ? "slot" : "element"} ${c.name}.${e.name}${e.kind === "slot" ? "" : `: ${e.kind}`}`);
+      // What its contract promises after every step, in its own names (its examples are part of the bundle's proof).
+      for (const st of c.contract.always) out.push(`always ${c.name}: ${words(stepText(st))}`);
     } else {
       const walk = (els: App["screen"]) => els.forEach((e) => (e.kind !== "heading" && out.push(`element ${c.name}.${e.name}`), walk(e.children)));
       walk(c.body?.screen ?? []);

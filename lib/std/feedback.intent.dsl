@@ -12,6 +12,25 @@ bundle(std.feedback) {
                 text(message)
                 button(dismiss)
             }
+            example("a message shows until it is dismissed") {
+                see(message, hidden)
+                see(dismiss, hidden)
+                call(show, message = "Saved")
+                see(message, "Saved")
+                click(dismiss)
+                see(message, hidden)
+                see(dismiss, hidden)
+            }
+            example("another message replaces the one on screen") {
+                call(show, message = "Saved")
+                call(show, message = "Sent")
+                see(message, "Sent")
+            }
+            example("an empty message shows no toast") {
+                call(show, message = "Saved")
+                call(show, message = "")
+                see(message, hidden)
+            }
         }
         state {
             has(message, Text, "")  // the message that is shown; empty means no toast

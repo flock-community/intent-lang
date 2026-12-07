@@ -63,6 +63,77 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, a contract's own examples — **a component proves itself in its contract, and the compiler
+  writes the host that runs the proof** (step 3 of docs/design/modules.md, its third slice;
+  `docs/design/language-3.md`, "Examples of a contract"). The spec line stays `language(2)`. **The
+  language:** inside a component's `contract { … }`, after the ports and the `screen` list, stand
+  `always { see(visible, rows = atMost(size)) }` and `example("…") { … }`. Their steps:
+  `given(param, value)` (before the first other step), `call(operation, p = value)`, `see` of a
+  provided value (`see(current, 1)`, `see(visible, rows = 2)`, `see(visible, rows = atMost(size))`,
+  `see(visible, listOf(1, 2))`, `see(current, atMost(size))`, a field in a row of a provided list of
+  records), `see` of an event (`see(pageChanged, 2)`, `see(noted.body.title, "first")`,
+  `see(pageChanged, absent)`), and the listed elements by their own names, as in any example. They
+  name the contract's ports and listed elements only. `example` in the body of a behaviour component
+  is an error that says where it goes; `examplesWith { … }` stays for sample records, host state,
+  `fill`, and `set(param, value)` as the value for the examples that give none. A type parameter is
+  told by the givens (`listOf(1, 2, 3)` makes `T` an `Int`) or by `examplesWith`. **Codes:**
+  `GIVEN_FIRST` (new: a `given` after another step); `SEALED` for a body's own name in a contract's
+  example, a param in `see`, an operation in `see`, a call of a private operation; `UNKNOWN_NAME`
+  (no such param, operation, port, field of what an event carried); `BAD_BINDING` (a param with no
+  given, no `set` in `examplesWith` and no default, on the example; a call that leaves out a param);
+  `DUPLICATE` (a param given twice, two examples of one name, a provided value or event named like a
+  listed element once the contract has examples); `TYPE` (a list param given something else; a field
+  of an event that carries a plain value); `STEP` (a port used in a way it does not have: a click on
+  a provided value, `rows` of a text, `hidden` of a provided value, an event that carries a record
+  seen whole); `SYNTAX` (`always` without an example; an `always` check that lists rows);
+  `NOT_YET` for `rule("…")` in a contract's `always`, examples that disagree on a type parameter, a
+  given for a param `examplesWith` sets to a state value, a given list for a param that is not
+  `List(T)`, records in a given list, a list or record as an argument of `call`, an event that
+  carries a list or a `Maybe`, `rows = param` without `atMost`/`atLeast`. **Quality:**
+  `CONTRACT_UNPROVEN` in std.quality (a hint): a port no contract example reaches (an operation
+  never called, a provided value or event never seen, a listed element never named), and a bundle's
+  component whose contract has no example. It is the one rule that judges a bundle (a rule says so
+  with `bundles: true`); an app's own component is judged once its contract has an example.
+  **The host** (`compiler/hosts.ts`) is generated from the contract and its examples: the bundle's
+  lines as they are, then a state value per given param bound in one `use` (the first example's
+  givens are the starting values; each further distinct set is a button `given<n>` whose handler
+  sets them, and the example's leading givens become one click on it), a record `<Component>T` with
+  one field `value` for a list of plain values given to `List(T)`, a button per distinct call whose
+  handler is `call @it.op with p = v`, a text or a list per provided value (a count next to a list
+  that `always` compares with a given param), per event a `Maybe(T)` state set by
+  `on(event, it.name)` and an element shown when there is one, and the contract's `always` on those
+  elements. No harness feature was added: the host is an ordinary app. Its lines are the bundle's:
+  `loadHost` gives the app that is built with every line mapped to the port, the call, the given or
+  the example step it stands for, and the bundle as its source, so `sourcemap.json`, checker
+  messages (prefixed `(examples of Pager)`) and example failures lead into the bundle. A contract
+  whose examples have a static error gets no host (the error is on its own line). Hosts are built
+  for a bundle's components, and now also for an app's own components with contract examples
+  (checked with the app; `intent build <app>` builds them after the app). **Tools:** `intent expand
+  <spec> --host <Component>` prints the host as a spec; `intent build <bundle>` writes it to
+  `<out>/<Component>Examples.intent.dsl` and builds it. (The bundle build loaded the host without
+  reading it as the compiler's own lines and so stopped with `LANGUAGE`; it reads it now.)
+  `stepText` prints `rows = atMost(param)` with the param's name (it printed `NaN`). **Registry:**
+  a contract's `always` checks are part of a bundle's surface (`always Pager: …`), and its examples
+  are the fingerprints a version is computed from, as the body's examples were. **Converted:**
+  `Stepper` (`ui.controls`: its example moved into the contract and sees `value`), the `Counter` of
+  `tests/checker/notyet`; `Table` and `Dialog` of `apps/44-team` had no examples and are proven by
+  the app's. **New examples:** `Pager` (the first page; next and previous stop at the ends; never
+  past the last page; `goTo` beyond the last page; an empty list has one page; `always`: the page
+  never shows more than `size` rows) and `Toast` (shows until dismissed; another message replaces
+  it; an empty message shows no toast). `std.list` and `std.feedback` are published as 2.1.0 (new
+  examples, and for `std.list` the new `always`). **Tests:** `tests/hosts.test.ts` (the host of
+  Pager as text; its lines; a stand-in build of the host on which the five examples pass, a planted
+  bug caught by "goTo beyond the last page" on its own line in the bundle, random sessions; Toast,
+  Stepper, events), `tests/checker/contract-examples.intent.dsl` (every error on its line),
+  `tests/checker/load/contract-hosts.intent.dsl` (hosts with events, records, `examplesWith` next to
+  givens; a host's own finding on the example's line). The harness snapshot now also holds the hosts
+  of `std.list`, `std.feedback` and `ui.controls` (the host text and everything generated for it):
+  1393 → 1438 entries; the 45 new ones are the hosts, and the 163 that differ are prompts (they hold
+  the reference, and for apps that import `std.list` or `std.feedback` the bundle's line numbers in
+  the expanded spec); no generated file of an existing spec changed. **Not in this slice:** a
+  `given` after the first other step (a param that changes during an example), operations that give
+  a value back, a host per implementation of one contract (there is one body per contract so far),
+  and `CONTRACT_UNPROVEN` per edge of a port's sentence.
 - 2, sealed components — **a behaviour component is known by its contract** (step 3 of
   docs/design/modules.md, slice 3a; docs/design/language-3.md is the chapter it comes from). This
   changes what a checked spec means, without a new `language(…)` line: it is the first slice of

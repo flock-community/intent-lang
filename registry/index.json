@@ -48,6 +48,36 @@
             "1086915fb1507f96",
             "78ca07d07eb02c78"
           ]
+        },
+        "2.1.0": {
+          "sha": "77c2f1d439bfe28c",
+          "file": "std/list/2.1.0.intent.dsl",
+          "requires": {},
+          "published": "2026-12-07T15:01:21.516Z",
+          "api": [
+            "always Pager: see visible has at most size rows",
+            "component Pager",
+            "element Pager.next: button",
+            "element Pager.pageInfo: text",
+            "element Pager.previous: button",
+            "operation Pager.goTo(page: Int)",
+            "param Pager.items",
+            "param Pager.size?",
+            "provides Pager.current: Int",
+            "provides Pager.visible: List T",
+            "takes Pager.items: List T",
+            "takes Pager.size: Int"
+          ],
+          "examples": [
+            "2264b34352eaf794",
+            "1086915fb1507f96",
+            "78ca07d07eb02c78",
+            "4b7e97afd62204a8",
+            "ef5cee0dc3922b4a",
+            "818b6a131990ae4b",
+            "d67d0b904081cf17",
+            "4daf29cc7a5277d6"
+          ]
         }
       }
     },
@@ -83,6 +113,25 @@
           "examples": [
             "d5d23f72aa37e763",
             "d9e4b58da2dac8e7"
+          ]
+        },
+        "2.1.0": {
+          "sha": "6502d757df0879d7",
+          "file": "std/feedback/2.1.0.intent.dsl",
+          "requires": {},
+          "published": "2026-12-07T15:01:22.451Z",
+          "api": [
+            "component Toast",
+            "element Toast.dismiss: button",
+            "element Toast.message: text",
+            "operation Toast.show(message: Text)"
+          ],
+          "examples": [
+            "d5d23f72aa37e763",
+            "d9e4b58da2dac8e7",
+            "b321c01c68bdaf61",
+            "6779f91b2d1dc666",
+            "34be4ec20cb3d97c"
           ]
         }
       }

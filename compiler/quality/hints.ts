@@ -149,6 +149,43 @@ export function unused(app: App, warn: Warn) {
   }
 }
 
+/**
+ * A port of a component is reached by an example in its contract: an operation is called, a provided value
+ * and an event are seen, a listed element is named. The contract's examples are what every implementation
+ * of it has to pass, so a port none of them reaches is a promise nothing proves. A bundle's components are
+ * judged, and an app's own component once its contract has an example (without one, the app's examples are
+ * its proof).
+ */
+export function contractUnproven(app: App, warn: Warn) {
+  for (const c of app.components) {
+    const k = c.contract;
+    if (!k || !c.body || c.from || c.line >= LINE_BASE) continue;
+    if (app.kind !== "bundle" && !k.examples.length) continue;
+    const elements = k.elements.filter((e) => e.kind !== "slot");
+    if (!k.operations.length && !k.provides.length && !k.events.length && !elements.length) continue;
+    if (!k.examples.length) {
+      warn(k.line, "CONTRACT_UNPROVEN", `the contract of \`${c.name}\` has no example: nothing proves its ports for every implementation of it (add \`example("…") { … }\` to the contract block, after the \`screen\` list)`);
+      continue;
+    }
+    const steps = [...k.always, ...k.examples.flatMap((e) => e.steps)];
+    const called = new Set(steps.flatMap((s) => (s.do === "call" ? [s.endpoint] : [])));
+    // Every name a step points at: what it acts on or sees, the list a row is in, what a check compares with.
+    const named = new Set<string>();
+    const walk = (v: unknown) => {
+      if (!v || typeof v !== "object") return;
+      for (const [key, x] of Object.entries(v)) {
+        if (typeof x === "string" && ["target", "list", "every", "ref"].includes(key)) named.add(x.split(".")[0]);
+        else walk(x);
+      }
+    };
+    steps.forEach(walk);
+    for (const o of k.operations) if (!called.has(o.name)) warn(o.line, "CONTRACT_UNPROVEN", `operation \`${o.name}\` of \`${c.name}\` is called by no example in its contract (\`call(${o.name}${o.params.map((p) => `, ${p.name} = …`).join("")})\`)`);
+    for (const p of k.provides) if (!named.has(p.name)) warn(p.line, "CONTRACT_UNPROVEN", `provided value \`${p.name}\` of \`${c.name}\` is seen by no example in its contract (\`see(${p.name}, …)\`)`);
+    for (const e of k.events) if (!named.has(e.name)) warn(e.line, "CONTRACT_UNPROVEN", `event \`${e.name}\` of \`${c.name}\` is seen by no example in its contract (\`see(${e.name}, …)\` after what announces it, \`see(${e.name}, absent)\` when nothing did)`);
+    for (const e of elements) if (!named.has(e.name)) warn(e.line, "CONTRACT_UNPROVEN", `element \`${e.name}\` of \`${c.name}\` is named by no example in its contract`);
+  }
+}
+
 /** A button, a call's answer, an undo's answer and a clock are handled. */
 export function noHandler(app: App, warn: Warn) {
   const handled = new Set(app.handlers.map((h) => `${h.verb} ${h.target}`));

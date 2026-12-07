@@ -169,13 +169,16 @@ export type Step =
   // api profile. `as`: the call is made as that caller, with their key (`call solveTicket as "Ann" with id = 4`).
   | { do: "call"; endpoint: string; args: { name: string; value: Literal }[]; headers?: { name: string; value: Literal }[]; as?: string; line: number }
   // A raw HTTP request (layers, and apps that use them): its answer is `request.status|header.x|body…`.
-  // In a layer's examples: a param's value from here on (\`given key = ""\`).
+  // In a layer's examples: a param's value from here on (\`given key = ""\`). In a component's contract
+  // example: the param's value in that example.
   | { do: "given"; name: string; value: Literal; line: number }
   | { do: "request"; method: string; path: string; args: { in: "header" | "query" | "body"; name: string; value: Literal }[]; line: number }
   | { do: "see"; target: string; at?: RowRef; every?: string; check: Check; line: number }; // every: check each row of that list
 
 export type Check =
-  | { is: "eq"; value: string; nothing?: true; json?: true } // canonical string of the expected value; `= nothing` (an answer's value is null); `json`: a Json's canonical JSON text (1.1)
+  // canonical string of the expected value; `= nothing` (an answer's value is null); `json`: a Json's canonical JSON text (1.1);
+  // `items`: in a component's contract example, the values of `see(provided, listOf(…))`, each as it is shown
+  | { is: "eq"; value: string; nothing?: true; json?: true; items?: string[] }
   | { is: "rows"; count: number; cmp?: "atMost" | "atLeast"; countParam?: string }
   | { is: "disabled" | "enabled" | "hidden" | "shown" | "checked" | "unchecked" }
   | { is: "tone"; value: string } // 1.1: `has tone danger`; "" for `has no tone`
@@ -221,6 +224,10 @@ export interface Contract {
   operations: { name: string; doc: string; params: { name: string; type: string; line: number }[]; line: number }[]; // `call @pager.goTo with page = 1`
   events: Port[]; // `on(event, pager.pageChanged)`: "its body" is what the event carries
   elements: { kind: string; name: string; line: number }[]; // what examples may drive and check; a slot (`kind` "slot") is what a `use` may fill
+  // The contract's own proof: what every implementation has to pass. They name ports and listed elements only,
+  // and run in a host app the compiler builds from the contract (compiler/hosts.ts).
+  always: Step[]; // `see` checks of provided values and listed elements, after every step
+  examples: Example[];
   line: number;
 }
 
@@ -242,7 +249,7 @@ export interface Component {
   params?: Param[]; // behaviour components: parameters bound by `use`
   typeParams?: string[]; // 1.1: `component Table of T`: types each `use` binds (from its params' values)
   // 1.1: what the component's own examples run with (`examples with { … }`), as written: the host's
-  // state fields (`samples: List Text = …`), the `use`'s bindings and slot fills. Its examples are in body.examples.
+  // state fields (`samples: List Text = …`), the `use`'s bindings and slot fills. Its examples are in contract.examples.
   examplesWith?: { lines: string[]; line: number };
   contract?: Contract; // a behaviour component is known by its contract: nothing outside reaches past it
   body?: App; // behaviour components: their state, derive, screen, handlers, rules and always

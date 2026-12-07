@@ -419,7 +419,7 @@ export function raise(source: string): string {
     else return false;
     return true;
   };
-  /** A line of a component's `contract` block: a port with its type and its sentence, or the elements it lists. */
+  /** A line of a component's `contract` block: a port with its type and its sentence, the elements it lists, or its proof. */
   const port = (n: Line, depth: number) => {
     let m: RegExpMatchArray | null;
     if ((m = n.text.match(new RegExp(`^param\\s+(${LOWER})\\s*:\\s*([A-Za-z][\\w ]*?)\\s+(${STR})(?:\\s*=\\s*(.+))?$`)))) {
@@ -446,6 +446,8 @@ export function raise(source: string): string {
           say(x, depth + 1, `${em[1]}(${em[2]})`);
         }),
       );
+    // Its proof: `always` checks and examples, which name ports and listed elements only.
+    else if (n.text === "always" || /^example\s/.test(n.text)) block(n, depth) || fail(n, "not something a contract holds");
     else fail(n, "not something a contract holds");
   };
   const component = (n: Line, depth: number, m: RegExpMatchArray) => {

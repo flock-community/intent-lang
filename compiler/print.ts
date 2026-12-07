@@ -87,7 +87,7 @@ export function stepText(s: Step): string {
       if (s.every) return `see every row of ${s.every}: ${s.target} ${c.is === "num" ? cmp(c) : c.is === "eq" ? `= ${q(c.value)}` : c.is === "tone" ? tone(c) : `is ${c.is}`}`;
       if (c.is === "tone") return `see ${s.target}${at} ${tone(c)}`;
       if (c.is === "num") return `see ${s.target}${at} ${cmp(c)}`;
-      if (c.is === "rows") return `see ${s.target}${at} has ${c.cmp === "atMost" ? "at most " : c.cmp === "atLeast" ? "at least " : ""}${c.count} rows`;
+      if (c.is === "rows") return `see ${s.target}${at} has ${c.cmp === "atMost" ? "at most " : c.cmp === "atLeast" ? "at least " : ""}${c.countParam ?? c.count} rows`;
       if (c.is === "eq" && s.target === "screen" && !at) return `see screen = ${c.value}`;
       if (c.is === "eq" && c.json) return `see ${s.target}${at} = ${jsonLit(JSON.parse(c.value))}`;
       if (c.is === "eq") return `see ${s.target}${at} = ${c.nothing ? "nothing" : q(c.value)}`;

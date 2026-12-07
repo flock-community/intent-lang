@@ -322,6 +322,13 @@ The app reaches the pager through its contract: a list shows `@pager.visible`, a
 `see(pager.pageInfo, "Page 2 of 2")`. `@pager.page` is the pager's own: writing it is a `SEALED`
 error that names the operation to call instead.
 
+The pager proves itself in its own contract: `lib/std/list.intent.dsl` holds, after the ports,
+`always { see(visible, rows = atMost(size)) }` and examples such as "never past the last page", written
+with `given(items, listOf(1, 2, 3))`, `call(goTo, page = 1)` and `see(visible, listOf(1, 2))`. They
+name only what the contract has, so they hold for every way the pager could be built. Nobody writes
+the app they run in: `intent expand lib/std/list.intent.dsl --host Pager` shows the one the compiler
+wrote, and `intent build lib/std/list.intent.dsl` builds and verifies it.
+
 **Looks** are words too. A bundle can carry a `design` (`lib/ui/admin.intent.dsl`):
 
 ```
