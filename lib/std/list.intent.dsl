@@ -7,8 +7,8 @@ bundle(std.list) {
             param(items, List(T), "the list to show one page at a time: a state or derived list")
             param(size, Int, "how many rows a page has", default = 5)
             provides(visible, List(T), "the items on the page that is shown")
-            provides(current, Int, "the number of the page that is shown: never past the last page")
-            operation(goTo, "shows that page, or the last page when there are fewer") {
+            provides(current, Int, "the number of the page that is shown: never before the first page and never past the last")
+            operation(goTo, "shows that page: the first page for a number below 1, and the last page when there are fewer") {
                 param(page, Int)
             }
             screen {
@@ -60,6 +60,15 @@ bundle(std.list) {
                 see(visible, listOf(3))
                 see(next, disabled)
             }
+            example("goTo below the first page shows the first page") {
+                given(items, listOf(1, 2, 3))
+                given(size, 2)
+                click(next)
+                call(goTo, page = 0)
+                see(current, 1)
+                see(pageInfo, "Page 1 of 2")
+                see(previous, disabled)
+            }
             example("an empty list has one page") {
                 given(items, listOf())
                 see(pageInfo, "Page 1 of 1")
@@ -73,7 +82,7 @@ bundle(std.list) {
         }
         derive {
             let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
-            let(current, "the smaller of @page and @pageCount")  // never past the last page, also when @items gets shorter
+            let(current, "@page, but at least 1 and at most @pageCount")  // never before the first page or past the last, also when @items gets shorter
             let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
         }
         screen {

@@ -63,6 +63,12 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, `std.list` 2.2.0 — **the Pager never shows a page before the first.** `goTo` with a number
+  below 1 left `current` at that number ("Page 0 of 2"): the body said "the smaller of @page and
+  @pageCount". It now says "@page, but at least 1 and at most @pageCount", the contract's sentences
+  say so, and a sixth example in the contract holds it. The first real builds of the hosts of
+  `Pager` and `Toast` (`claude-sonnet-5-5`) passed their examples at the first try, and the twin
+  behaved the same in 24 sessions each.
 - 2, a contract's own examples — **a component proves itself in its contract, and the compiler
   writes the host that runs the proof** (step 3 of docs/design/modules.md, its third slice;
   `docs/design/language-3.md`, "Examples of a contract"). The spec line stays `language(2)`. **The

@@ -69,6 +69,7 @@ assert.equal(
         button(given3, "given items = listOf(), size = 5")
         button(goTo1, "goTo page = 1")
         button(goTo2, "goTo page = 9")
+        button(goTo3, "goTo page = 0")
         use(pager, Pager) {
             set(items, items)
             set(size, size)
@@ -93,6 +94,9 @@ assert.equal(
     }
     on(click, goTo2) {
         step("call @pager.goTo with page = 9")
+    }
+    on(click, goTo3) {
+        step("call @pager.goTo with page = 0")
     }
     always {
         see(visibleCount, atMost(size))
@@ -138,6 +142,14 @@ assert.equal(
         see(value, "3", row = 1, of = visible)
         see(pager.next, disabled)
     }
+    example("goTo below the first page shows the first page") {
+        click(given2)
+        click(pager.next)
+        click(goTo3)
+        see(current, "1")
+        see(pager.pageInfo, "Page 1 of 2")
+        see(pager.previous, disabled)
+    }
     example("an empty list has one page") {
         click(given3)
         see(pager.pageInfo, "Page 1 of 1")
@@ -176,7 +188,7 @@ assert.equal(where(app, app.always[0].line).text, "see(visible, rows = atMost(si
 const map = sourceMap(app);
 const mapped = (k: string) => `${map[k].file === list.file ? "" : map[k].file}${map[k].line}: ${map[k].text}`;
 assert.equal(mapped("visible"), `${list.lineOf("provides(visible")}: provides(visible, List(T), "the items on the page that is shown")`);
-assert.equal(mapped("current"), `${list.lineOf("provides(current")}: provides(current, Int, "the number of the page that is shown: never past the last page")`);
+assert.equal(mapped("current"), `${list.lineOf("provides(current")}: provides(current, Int, "the number of the page that is shown: never before the first page and never past the last")`);
 assert.equal(mapped("goTo2"), `${list.lineOf("call(goTo, page = 9)")}: call(goTo, page = 9)`);
 assert.equal(mapped("on click goTo1"), `${list.lineOf("call(goTo, page = 1)")}: call(goTo, page = 1)`);
 assert.equal(mapped("given3"), `${list.lineOf("given(items, listOf())")}: given(items, listOf())`);
@@ -194,7 +206,7 @@ export function init(): Model {
 }
 
 const pageCount = (m: Model) => Math.max(1, Math.ceil(m.items.length / m.size));
-const current = (m: Model) => ${bug ? "m.page" : "Math.min(m.page, pageCount(m))"};
+const current = (m: Model) => ${bug ? "m.page" : "Math.max(1, Math.min(m.page, pageCount(m)))"};
 
 export function update(msg: Msg, m: Model): Model {
   switch (msg.tag) {
@@ -206,6 +218,8 @@ export function update(msg: Msg, m: Model): Model {
       return { ...m, page: 1 };
     case "GoTo2Clicked":
       return { ...m, page: 9 };
+    case "GoTo3Clicked":
+      return { ...m, page: 0 };
     case "PagerPreviousClicked":
       return { ...m, page: current(m) - 1 };
     case "PagerNextClicked":
@@ -222,6 +236,7 @@ export function view(m: Model): Screen {
     given3: on,
     goTo1: on,
     goTo2: on,
+    goTo3: on,
     pager: { pageInfo: "Page " + c + " of " + pageCount(m), previous: { enabled: c > 1 }, next: { enabled: c < pageCount(m) } },
     visible: visible.map((x) => ({ key: String(x.value), value: String(x.value) })),
     visibleCount: String(visible.length),
@@ -248,11 +263,11 @@ const bad = await buildOf(true);
 try {
   const jobs = app.examples.map((example) => ({ kind: "example" as const, example, always: app.always }));
   const ok = (await runJobs(good, "ts", jobs)) as ExampleResult[];
-  assert.deepEqual(ok.map((r) => r.name), ["the first page", "next and previous stop at the ends", "never past the last page", "goTo beyond the last page shows the last page", "an empty list has one page"]);
+  assert.deepEqual(ok.map((r) => r.name), ["the first page", "next and previous stop at the ends", "never past the last page", "goTo beyond the last page shows the last page", "goTo below the first page shows the first page", "an empty list has one page"]);
   for (const r of ok) assert.ok(r.pass, `example "${r.name}": ${r.failure && `${at(r.failure.line)}: ${r.failure.message}`}\n${r.failure?.screen}`);
   // A Pager that shows the page asked for, not the last one: the contract's example says so, on its own line.
   const failed = ((await runJobs(bad, "ts", jobs)) as ExampleResult[]).filter((r) => !r.pass);
-  assert.deepEqual(failed.map((r) => r.name), ["goTo beyond the last page shows the last page"], "the contract's example catches a page past the last");
+  assert.deepEqual(failed.map((r) => r.name), ["goTo beyond the last page shows the last page", "goTo below the first page shows the first page"], "the contract's examples catch a page past the last and one before the first");
   assert.equal(at(failed[0].failure!.line), `${list.lineOf("see(current, 2)")}: see(current, 2)`, "the failure leads to the step of the contract's example, in the bundle");
   // Random sessions on the host: its buttons (the cases, the calls) and the component's; the contract's `always` holds in each.
   const explored = (await runJobs(good, "ts", exploreJobs({ ...app, examples: [] }, 12, 20, 3))) as ExploreResult[];

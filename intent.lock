@@ -27,7 +27,7 @@ std.http.apiKey       sha256:4c2bc76d3e4175cc  lib/std/http/apiKey.intent.dsl
 std.http.cors         sha256:deefe586beda4ae2  lib/std/http/cors.intent.dsl
 std.http.secure       sha256:fe3b9261150099a8  lib/std/http/secure.intent.dsl
 std.http.sendKey      sha256:f1e55b8653607d7c  lib/std/http/sendKey.intent.dsl
-std.list              sha256:77c2f1d439bfe28c  lib/std/list.intent.dsl
+std.list              sha256:8887a1d8abdb3b8b  lib/std/list.intent.dsl
 std.text              sha256:ddded475a58322f1  lib/std/text.intent.dsl
 support.deskApi       sha256:080abbe491efa17a  lib/support/deskApi.intent.dsl
 support.helpdesk      sha256:6f53c2e1faf7d323  lib/support/helpdesk.intent.dsl

@@ -78,6 +78,37 @@
             "d67d0b904081cf17",
             "4daf29cc7a5277d6"
           ]
+        },
+        "2.2.0": {
+          "sha": "8887a1d8abdb3b8b",
+          "file": "std/list/2.2.0.intent.dsl",
+          "requires": {},
+          "published": "2026-12-08T09:22:11.682Z",
+          "api": [
+            "always Pager: see visible has at most size rows",
+            "component Pager",
+            "element Pager.next: button",
+            "element Pager.pageInfo: text",
+            "element Pager.previous: button",
+            "operation Pager.goTo(page: Int)",
+            "param Pager.items",
+            "param Pager.size?",
+            "provides Pager.current: Int",
+            "provides Pager.visible: List T",
+            "takes Pager.items: List T",
+            "takes Pager.size: Int"
+          ],
+          "examples": [
+            "2264b34352eaf794",
+            "1086915fb1507f96",
+            "78ca07d07eb02c78",
+            "4b7e97afd62204a8",
+            "ef5cee0dc3922b4a",
+            "818b6a131990ae4b",
+            "d67d0b904081cf17",
+            "451fecfa2556aa77",
+            "4daf29cc7a5277d6"
+          ]
         }
       }
     },
