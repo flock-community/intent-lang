@@ -615,8 +615,10 @@ app(TicketsUi) {
 
     import(support.tickets)
 
-    uses(support.ticketsApi, as = tickets) {
-        testedWith("apps/api/tickets-api.intent.dsl")
+    uses(support.ticketsApi, as = tickets)
+
+    examplesWith {
+        wire(tickets, "apps/api/tickets-api.intent.dsl")
     }
 
     state {
@@ -665,8 +667,9 @@ app(TicketsUi) {
 - **Import what you use.** `Ticket` and `@Solved` come from `support.tickets`, so the screen
   imports it itself, even though the contract imports it too: a reader can always see where a
   name comes from.
-- **No mocks.** `testedWith` names the real API spec. The examples run against a build of it,
-  with its seed data: that is why the list has 8 rows.
+- **No mocks.** `examplesWith { wire(tickets, "…") }` names the real API spec that answers
+  `tickets` in this screen's examples. They run against a build of it, with its seed data: that is
+  why the list has 8 rows.
 - Calls are answered right after the step that made them; the screen you `see` is settled.
 - **Other clients.** In a screen's example, `call(tickets.createTicket, …)` is *someone else*
   calling the API. The screen only sees the event, so this example proves the list follows
@@ -686,10 +689,13 @@ app(DeskUi) {
     import(support.tickets)
 
     uses(support.deskApi, as = desk) {
-        testedWith("apps/api/desk-api.intent.dsl")
         through(std.http.sendKey) {
             set(key, apiKey)
         }
+    }
+
+    examplesWith {
+        wire(desk, "apps/api/desk-api.intent.dsl")
     }
 
     state {

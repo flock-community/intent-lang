@@ -5,12 +5,15 @@ app(Approval) {
     import(pay.payments)
 
     uses(pay.paymentsApi, as = pay) {
-        testedWith("apps/api/payments-api.intent.dsl")
         through(std.actions) {
             set(agree, permissions)
             set(rejected, rejected)
             set(stop, stopped)
         }
+    }
+
+    examplesWith {
+        wire(pay, "apps/api/payments-api.intent.dsl")
     }
 
     state {

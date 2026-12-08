@@ -515,8 +515,9 @@ in the spirit of Wirespec: every status an endpoint may answer, with its body ty
 the typed handlers and a run-time check on every answer in every test hold implementations to
 it. **Refined types** (v19, `type Email = Text matching /…/`) get generated checks on every target.
 
-**Screens call APIs through contracts** (v20). `uses support.ticketsApi as tickets` plus
-`tested with "apps/api/tickets-api.intent.dsl"`; handlers `call tickets.createTicket with …`, and
+**Screens call APIs through contracts** (v20). `uses support.ticketsApi as tickets` plus, for its
+examples, the service that answers it (`examplesWith { wire(tickets, "apps/api/tickets-api.intent.dsl") }`
+now); handlers `call tickets.createTicket with …`, and
 `on answer tickets.createTicket` handles the typed answer. The harness generates the call and
 answer types (with JSON decoders for Elm), performs calls with `fetch` in the browser, and in
 tests answers them from the **real provider build**, not mocks. After each step the calls are

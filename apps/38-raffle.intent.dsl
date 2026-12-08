@@ -2,8 +2,10 @@ app(Raffle) {
     purpose("Enter the prize draw by name and see your ticket code; every entry is listed, oldest first.")
     language(2)
 
-    uses(raffle.raffleApi, as = raffle, only = listOf(listEntries, enter)) {
-        testedWith("apps/api/raffle-api.intent.dsl")
+    uses(raffle.raffleApi, as = raffle, only = listOf(listEntries, enter))
+
+    examplesWith {
+        wire(raffle, "apps/api/raffle-api.intent.dsl")
     }
 
     state {

@@ -273,7 +273,7 @@ export function checkDraws(app: App, err: Err) {
 
   // The examples' steering: a type that is drawn somewhere, values of that type.
   const drawnTypes = new Set(sites.filter((s) => s.type).map((s) => s.type!));
-  // A screen's example steers its providers' draws too (the provider named in \`tested with\`): a value
+  // A screen's example steers its providers' draws too (the provider a \`wire\` line names): a value
   // steered for a type only a provider draws goes to that provider. A type both draw is ambiguous.
   const providers = (app.clients ?? []).flatMap((c) => (c.providerDraws ?? []).map((d) => ({ ...d, alias: c.alias })));
   const ownWhat = (w: string) => (w === "shuffle" || w === "pick" ? sites.some((s) => s.form === w) : drawnTypes.has(w));

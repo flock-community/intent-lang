@@ -381,7 +381,7 @@ async function openSessionInner(dir: string, target: string, changes?: { watch: 
   const send = async (c: CallOut, mine = true): Promise<{ alias: string; answer: Answer; events: { event: string; body: unknown }[]; note: string }> => {
     const alias = c.endpoint.split(".")[0];
     const client = clients[alias];
-    if (!client) throw new Error(`a call to ${c.endpoint}, but no provider for \`${alias}\` (add \`testedWith("…")\` in the block of its \`uses\`)`);
+    if (!client) throw new Error(`a call to ${c.endpoint}, but no provider for \`${alias}\` (add \`wire(${alias}, "…")\` to the app's \`examplesWith\` block)`);
     // Another client acting as a caller sends their key (anonymous: none).
     let acted: Record<string, string> = {};
     const as = (c as Acting).as;

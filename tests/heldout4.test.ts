@@ -579,7 +579,7 @@ try {
   assert.match(missing.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /a contract lives in `lib\/<area>\/<name>\.intent.dsl` and starts with `contract\(home\.chores\)`/);
   // K3: a provider with errors: PROVIDER, and no ACCESS about keys that cannot be known.
   write("bad-provider.intent.dsl", `${head("BadProvider")}\n    implements(raffle.raffleApi)\n\n    state {\n        stored(entries, List(Entry), listOf())\n    }\n\n    endpoint(listEntries) {\n        answer("200 with @nothingHere")\n    }\n}\n`);
-  const screen = load(write("screen.intent.dsl", `${head("S")}\n    uses(raffle.raffleApi, as = raffle) {\n        testedWith("${tmp}/bad-provider.intent.dsl")\n    }\n\n    screen {\n        heading("x")\n    }\n\n    example("someone else enters") {\n        call(raffle.enter, as("Bob"), name = "Bob")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
+  const screen = load(write("screen.intent.dsl", `${head("S")}\n    uses(raffle.raffleApi, as = raffle)\n\n    examplesWith {\n        wire(raffle, "${tmp}/bad-provider.intent.dsl")\n    }\n\n    screen {\n        heading("x")\n    }\n\n    example("someone else enters") {\n        call(raffle.enter, as("Bob"), name = "Bob")\n    }\n}\n`), { ignoreLock: true }).diagnostics as D[];
   assert.ok(screen.some((d) => d.code === "PROVIDER"), "the provider's errors are said");
   assert.ok(!screen.some((d) => d.code === "ACCESS"), "and nothing about who the provider's keys belong to (K3)");
 } finally {

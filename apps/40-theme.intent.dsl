@@ -2,8 +2,10 @@ app(Theme) {
     purpose("Paint a role of the theme a colour, and see the colours of the primary and accent roles.")
     language(2)
 
-    uses(prefs.themeApi, as = themes, only = listOf(theme, paint)) {
-        testedWith("apps/api/theme-api.intent.dsl")
+    uses(prefs.themeApi, as = themes, only = listOf(theme, paint))
+
+    examplesWith {
+        wire(themes, "apps/api/theme-api.intent.dsl")
     }
 
     state {

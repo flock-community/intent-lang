@@ -207,7 +207,6 @@ export function printCore(app: App): string {
   for (const c of app.clients ?? [])
     block([
       `uses ${c.contract.name} as ${c.alias}${c.only ? ` only ${c.only.join(", ")}` : ""}`,
-      ...(c.testedWith ? [`  tested with ${q(c.testedWith)}${c.providerDigest ? `  # provider ${c.providerDigest}` : ""}`] : []),
       ...(c.through
         ? [
             `  through ${c.through.layer}${c.through.digest ? `  # layer ${c.through.digest}` : ""}`,
@@ -223,6 +222,9 @@ export function printCore(app: App): string {
       ]),
       ...(c.contract.events ?? []).map((e) => `  # event ${e.name}: ${typeToString(e.type)}${e.note ? ` — ${e.note}` : ""}`),
     ]);
+  // What the examples run with: the module that answers each `uses`.
+  const wired = (app.clients ?? []).filter((c) => c.testedWith);
+  if (wired.length) block(["examples with", ...wired.map((c) => `  wire ${c.alias} ${q(c.testedWith!)}${c.providerDigest ? `  # provider ${c.providerDigest}` : ""}`)]);
   if (app.design) {
     const d = app.design;
     block(["design", ...(d.look ? [`  look ${q(d.look)}`] : []), ...Object.entries(d.colors).map(([k, v]) => `  ${k}: ${v}`), ...(["font", "radius", "density"] as const).filter((k) => d[k]).map((k) => `  ${k}: ${d[k]}`)]);
@@ -233,8 +235,8 @@ export function printCore(app: App): string {
   const lengthRule = (r: NonNullable<App["refined"]>[number]) => (r.minLength !== undefined && r.maxLength !== undefined ? `of length ${r.minLength} to ${r.maxLength}` : r.maxLength !== undefined ? `of length at most ${r.maxLength}` : `of length at least ${r.minLength}`);
   // A code says its alphabet, and (as a note) how many values it has: what a draw is uniform over.
   const codeRule = (c: NonNullable<NonNullable<App["refined"]>[number]["code"]>) => `of ${c.n} ${c.alphabet === "from" ? `from ${q(c.chars)}` : c.alphabet}`;
-  // A platform's functions; an app names the platforms it imports (their functions are the installation's).
-  block((app.functions ?? []).map((f) => `function ${f.name}(${f.params.map((p) => `${p.name}: ${typeToString(p.type)}`).join(", ")}): ${typeToString(f.returns)}${origin(app, f.line, f.note)}`));
+  // A platform's operations; an app names the platforms it imports (their functions are the installation's).
+  for (const f of app.functions ?? []) block([`operation ${f.name} ${q(f.doc)}${origin(app, f.line, f.note)}`, ...f.params.map((p) => `  param ${p.name}: ${typeToString(p.type)}`), `  returns ${typeToString(f.returns)}`]);
   block((app.platforms ?? []).map((p) => `import ${p.name}  # a platform: its functions are the installation's`));
   block((app.refined ?? []).map((r) => `type ${r.name} = ${r.base} ${r.code ? codeRule(r.code) : r.pattern !== undefined ? `matching /${r.pattern}/` : r.minLength !== undefined || r.maxLength !== undefined ? lengthRule(r) : [r.min !== undefined ? `from ${r.min}` : "", r.max !== undefined ? `to ${r.max}` : ""].filter(Boolean).join(" ")}${origin(app, r.line, r.code ? codeSize(r.code.n, r.code.chars) : undefined)}`));
   // `Size` comes from the `sizes` line, printed above.

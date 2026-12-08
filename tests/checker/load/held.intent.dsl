@@ -5,14 +5,16 @@ app(HeldChecks) {
     import(pay.payments)
 
     uses(pay.paymentsApi, as = pay) {
-        testedWith("apps/api/payments-api.intent.dsl")
         through(std.actions) {
             set(agree, permissions)
         }
     }
 
-    uses(pay.paymentsApi, as = direct) {
-        testedWith("apps/api/payments-api.intent.dsl")
+    uses(pay.paymentsApi, as = direct)
+
+    examplesWith {
+        wire(pay, "apps/api/payments-api.intent.dsl")
+        wire(direct, "apps/api/payments-api.intent.dsl")
     }
 
     state {

@@ -3,8 +3,10 @@ app(Weather) {
     language(2)
     import(weather.readings)
 
-    uses(weather.updatesApi, as = weather, only = listOf(updated, pinged)) {
-        testedWith("apps/api/weather-api.intent.dsl")
+    uses(weather.updatesApi, as = weather, only = listOf(updated, pinged))
+
+    examplesWith {
+        wire(weather, "apps/api/weather-api.intent.dsl")
     }
 
     examplesStartAt("2026-09-24 09:00")

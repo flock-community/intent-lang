@@ -2,8 +2,10 @@ app(Schedules) {
     purpose("Plan two jobs, one daily and one weekly, and see every job with when it runs.")
     language(2)
 
-    uses(jobs.schedulesApi, as = plans, only = listOf(plan, schedules)) {
-        testedWith("apps/api/schedules-api.intent.dsl")
+    uses(jobs.schedulesApi, as = plans, only = listOf(plan, schedules))
+
+    examplesWith {
+        wire(plans, "apps/api/schedules-api.intent.dsl")
     }
 
     state {

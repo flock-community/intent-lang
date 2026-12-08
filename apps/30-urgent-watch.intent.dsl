@@ -4,8 +4,10 @@ app(UrgentWatch) {
     profile(job)
     import(notify.alerts)
 
-    uses(notify.alertsApi, as = alerts, only = listOf(raise, alertRaised)) {
-        testedWith("apps/api/alerts-api.intent.dsl")
+    uses(notify.alertsApi, as = alerts, only = listOf(raise, alertRaised))
+
+    examplesWith {
+        wire(alerts, "apps/api/alerts-api.intent.dsl")
     }
 
     state {

@@ -77,8 +77,10 @@ const RECENT = `app(Recent) {
     language(2)
     import(support.tickets)
 
-    uses(support.ticketsApi, as = tickets, only = listTickets) {
-        testedWith("apps/api/tickets-api.intent.dsl")
+    uses(support.ticketsApi, as = tickets, only = listTickets)
+
+    examplesWith {
+        wire(tickets, "apps/api/tickets-api.intent.dsl")
     }
 
     examplesStartAt("2026-01-05 09:00")

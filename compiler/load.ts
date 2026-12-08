@@ -290,7 +290,8 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     const parsed = parseSyntax(text);
     offsetLines(parsed.app, idx * LINE_BASE);
     diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
-    if (parsed.app.kind !== "contract") err(u.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`uses\` names a file that starts with \`contract(${u.contract})\``);
+    if (parsed.app.kind === "platform") err(u.line, "BAD_BINDING", `\`${u.contract}\` is a platform: its operations are done at once, in the app's own build, so it is imported, not used: \`import(${u.contract})\` (\`uses\` names a contract whose operations answer later, from a module that runs somewhere else)`);
+    else if (parsed.app.kind !== "contract") err(u.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`uses\` names a file that starts with \`contract(${u.contract})\``);
     else if (parsed.app.name !== u.contract) err(u.line, "BAD_BINDING", `${shown(path)} must declare \`contract(${u.contract})\` (it declares \`contract(${parsed.app.name})\`)`);
     const digest = sha(text);
     bundles.push({ name: u.contract, file: shown(path), sha: digest });
@@ -304,12 +305,14 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     let providerAccess: Record<string, string[]> | undefined;
     let providerDraws: { what: string; space?: Space }[] | undefined;
     let providerClock = false;
-    if (u.testedWith && !existsSync(join(PROJECT_ROOT, u.testedWith))) err(u.line, "UNKNOWN_NAME", `no provider spec at ${u.testedWith}`);
+    // The line of the `wire` that names the module: what is wrong with that module is said there.
+    const wireLine = app.wires?.find((w) => w.alias === u.alias)?.line ?? u.line;
+    if (u.testedWith && !existsSync(join(PROJECT_ROOT, u.testedWith))) err(wireLine, "UNKNOWN_NAME", `no provider spec at ${u.testedWith}`);
     else if (u.testedWith) {
       // The provider the examples run against: it must implement this contract, and build.
       const p = load(join(PROJECT_ROOT, u.testedWith), opts);
-      if (!p.app) err(u.line, "PROVIDER", `the provider ${u.testedWith} has errors; run \`intent check ${u.testedWith}\``);
-      else if (p.app.implements?.name !== u.contract) err(u.line, "PROVIDER", `${u.testedWith} does not implement \`${u.contract}\``);
+      if (!p.app) err(wireLine, "PROVIDER", `the provider ${u.testedWith} has errors; run \`intent check ${u.testedWith}\``);
+      else if (p.app.implements?.name !== u.contract) err(wireLine, "PROVIDER", `${u.testedWith} does not implement \`${u.contract}\``);
       else {
         providerDigest = sha(printApp(p.app)).slice(0, 12);
         // Whom a test may act as against it (its key owners), and its access rules per endpoint (the source map's).
@@ -721,7 +724,7 @@ export function sourceMap(app: App): Record<string, SourceEntry> {
       const ep = app.clients?.find((c) => c.alias === m[1])?.contract.endpoints?.find((e) => e.name === m[2]);
       return ep?.effect ? [`${m[1]}.${m[2]}: external${ep.undoneBy ? `, undone by ${m[1]}.${ep.undoneBy.endpoint}` : ", cannot be undone"}`] : [];
     });
-    // The provider's access rules for each endpoint the handler calls (from the \`tested with\` provider).
+    // The provider's access rules for each endpoint the handler calls (from the provider its \`wire\` names).
     const access = [...new Set(h.steps.flatMap((st) => [...st.matchAll(/\b(?:call|undo)\s+@?([a-z]\w*)\.([a-z]\w*)/gi)]).map((m) => `${m[1]}.${m[2]}`))].flatMap((n) => {
       const rules = app.clients?.find((c) => c.alias === n.split(".")[0])?.providerAccess?.[`endpoint ${n.split(".")[1]}`];
       return rules?.length ? [`${n}: ${rules.join(", ")}`] : [];

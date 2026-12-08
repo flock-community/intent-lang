@@ -59,10 +59,29 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
   /** The column each line's statement starts at: where a diagnostic on that line points. */
   const columns = new Map<number, number>();
   if (file.problems.length) return { text: "", diagnostics, fatal: true, columns };
+  // A word the language had: the statement that still writes it is told what stands in its place.
+  const gone = new Map<number, string>();
+  const findGone = (statements: DslValue[], parent?: DslCall) => {
+    for (const s of statements) {
+      if (s.kind !== "call") continue;
+      if (s.name === "testedWith") {
+        const alias = parent?.arguments.find((x) => x.name === "as")?.value;
+        const file = s.arguments[0]?.value;
+        gone.set(s.range.start.offset, `\`testedWith\` is not a word of the language: the module that answers a \`uses\` in the examples stands in the app's \`examplesWith\` block: \`examplesWith { wire(${alias?.kind === "name" ? alias.name : "alias"}, ${file?.kind === "string" ? file.source : '"path/to/service.intent.dsl"'}) }\``);
+      }
+      if (s.name === "function") {
+        const pos = s.arguments.filter((x) => x.name === null).map((x) => x.value);
+        const params = s.arguments.filter((x) => x.name !== null).map((x) => `param(${x.name}, ${x.value.source}) `);
+        gone.set(s.range.start.offset, `\`function\` is not a word of the language: a platform's operation says what it gives in a sentence, with its params and the type it returns in its block: \`operation(${pos[0]?.kind === "name" ? pos[0].name : "name"}, "what it gives, in a sentence") { ${params.join("")}returns(${pos[1]?.source ?? "Type"}) }\``);
+      }
+      if (s.block) findGone(s.block.statements, s);
+    }
+  };
+  findGone(file.statements);
   // The statements the schema does not allow are not lowered: one mistake, one error.
   const refused = new Set<number>();
   for (const p of checkSchema(file, SCHEMA)) {
-    err(p, p.message.replace(/'([^']*)'/g, "`$1`"));
+    err(p, (p.code === "unknown-keyword" && gone.get(p.range.start.offset)) || p.message.replace(/'([^']*)'/g, "`$1`"));
     if (p.code !== "missing-keyword" && p.code !== "repeated-keyword") refused.add(p.range.start.offset);
   }
   const ok = (s: DslValue): s is DslCall => s.kind === "call" && !refused.has(s.range.start.offset) && !(s.block && refused.has(s.block.range.start.offset));
@@ -659,7 +678,8 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         // What the component's examples run with: sample records and choices, the host's state, the params and the slots.
         if (new Args(c).done()) emit(c, indent + 1, "examples with");
         for (const x of kids(c)) {
-          if (x.name === "set") binding(x, indent + 2);
+          if (x.name === "wire") err(x, WIRE_HERE);
+          else if (x.name === "set") binding(x, indent + 2);
           else if (x.name === "has" || x.name === "stored") field(x, indent + 2, x.name === "stored" ? "stored " : "");
           else if (x.name === "fill") fill(x, indent + 2);
           else top(x, indent + 2);
@@ -670,6 +690,9 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
 
   // ---------------------------------------------------------------- the top of a spec
 
+  /** What the file is: `app`, `bundle`, `contract`, `layer` or `platform`. */
+  let rootKind = "";
+  const WIRE_HERE = "`wire` names the module that answers a `uses` of an app: it stands in the `examplesWith` block at the top of the app";
   const top = (s: DslCall, d = 0) => {
     if (block(s, d)) return;
     const a = new Args(s);
@@ -714,14 +737,9 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         say(contract !== undefined && alias !== undefined ? `uses ${contract} as ${alias}${only !== undefined ? ` only ${only}` : ""}` : undefined);
         for (const c of kids(s)) {
           const ca = new Args(c);
-          if (c.name === "testedWith") {
-            const p = str(ca.need("the provider's spec"), ca);
-            if (p !== undefined && ca.done()) emit(c, 1, `tested with ${q(p)}`);
-          } else {
-            const l = name(ca.need("a layer"), ca);
-            if (l !== undefined && ca.done()) emit(c, 1, `through ${l}`);
-            for (const b of kids(c)) binding(b, 2);
-          }
+          const l = name(ca.need("a layer"), ca);
+          if (l !== undefined && ca.done()) emit(c, 1, `through ${l}`);
+          for (const b of kids(c)) binding(b, 2);
         }
         return;
       }
@@ -815,7 +833,24 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         }
         return;
       case "component": return component(s, 0);
-      case "operation": return void err(s, "an `operation` belongs to a component: its line in the `contract` block, and `operation(name) { … }` in the body");
+      case "operation": {
+        if (rootKind !== "platform") return void err(s, "an `operation` belongs to a component: its line in the `contract` block, and `operation(name) { … }` in the body");
+        // A platform's operation: its sentence, its params, and the type it gives at once. What it does is the installation's code.
+        const n = name(a.need("a name"), a);
+        const doc = str(a.need("a sentence that says what it gives"), a, "a sentence");
+        if (n === undefined || doc === undefined || !a.done()) return; // its block says nothing without its line
+        emit(s, d, `operation ${n} ${q(doc)}`);
+        for (const x of kids(s)) {
+          if (x.name === "param") typed(x, 1, "param ");
+          else if (x.name === "returns") {
+            const xa = new Args(x);
+            const t = type(xa.need("a type"), xa);
+            if (t !== undefined && xa.done()) emit(x, 1, `returns ${t}`);
+          } else if (x.name === "answers") emit(x, 1, "answers"); // the checker says it is not there yet
+          else err(x, `a platform's operation holds its params and the type it gives (\`param(text, Text)\`, \`returns(Text)\`); what it does is the installation's code`);
+        }
+        return;
+      }
       case "param": return param(s, 0);
       case "provides": return typed(s, 0, "provides ");
       case "beforeEveryRequest": case "afterEveryAnswer": case "beforeEveryCall":
@@ -828,14 +863,21 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       }
       case "examplesWith":
         say("examples with");
-        for (const c of kids(s)) binding(c, 1);
+        for (const c of kids(s)) {
+          if (rootKind === "app") {
+            // An app's examples run with the modules that answer its `uses`.
+            if (c.name !== "wire") {
+              err(c, `at the top of an app \`examplesWith\` holds \`wire(alias, "path/to/service.intent.dsl")\` lines, so far: \`${c.name}\` is not there yet`, "NOT_YET");
+              continue;
+            }
+            const ca = new Args(c);
+            const alias = name(ca.need("the name a `uses` gives its contract"), ca);
+            const file = str(ca.need("the file of the module that answers it"), ca, "a file");
+            if (alias !== undefined && file !== undefined && ca.done()) emit(c, 1, `wire ${alias} ${q(file)}`);
+          } else if (c.name === "wire") err(c, WIRE_HERE);
+          else binding(c, 1);
+        }
         return;
-      case "function": {
-        const n = name(a.need("a name"), a);
-        const returns = type(a.need("the type it gives"), a);
-        const params = a.others().map((p) => ({ name: p.name, type: type(p.value, a) }));
-        return say(n !== undefined && returns !== undefined && params.every((p) => p.type !== undefined) ? `function ${n}(${params.map((p) => `${p.name}: ${p.type}`).join(", ")}): ${returns}` : undefined);
-      }
       case "override": {
         a.done();
         const [c, ...more] = kids(s);
@@ -925,6 +967,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       err(root, `one \`${root.name}\` per file: everything of the spec stands in the block of \`${roots[0].name}\``);
       continue;
     }
+    rootKind = root.name;
     const a = new Args(root);
     const n = name(a.need("its name"), a);
     if (n !== undefined && a.done()) emit(root, 0, `${root.name} ${n}`);

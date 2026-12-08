@@ -6,10 +6,13 @@ app(ExpensesUi) {
     import(expenses.expenses)
 
     uses(expenses.expensesApi, as = exp) {
-        testedWith("apps/api/expenses-api.intent.dsl")
         through(std.http.sendKey) {
             set(key, apiKey)
         }
+    }
+
+    examplesWith {
+        wire(exp, "apps/api/expenses-api.intent.dsl")
     }
 
     state {

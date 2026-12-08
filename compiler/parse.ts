@@ -138,20 +138,17 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       // `only listNotes, noteCreated`: the endpoints and events this app may use (its manifest).
       const only = m[3]?.split(/\s*,\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
       if (only?.some((x) => !new RegExp(`^${LOWER}$`).test(x))) err(node.line, "SYNTAX", "`only =` lists endpoint and event names of the contract: `uses(ouros.notes, as = notes, only = listOf(listNotes, noteCreated))`");
-      // A client of a contract; `tested with "<provider spec>"` names the implementation examples run against.
-      let testedWith: string | undefined;
+      // A client of a contract. The module that answers it in the examples is named by a `wire` line (below).
       let through: LayerUse | undefined;
       for (const c of node.children) {
-        const tm = c.text.match(new RegExp(`^tested\\s+with\\s+(${STR})$`));
         const lm = c.text.match(new RegExp(`^through\\s+(${LOWER}(?:\\.${LOWER})+)$`));
-        if (tm) testedWith = parseString(tm[1]);
-        else if (lm) {
+        if (lm) {
           // A client's layer: every call (and the event stream) goes through it; params bind to state or literals.
           if (through) err(c.line, "DUPLICATE", "one `through` per `uses`");
           through = { alias: m[2], layer: lm[1], bindings: c.children.map((b) => parseBinding(b, err, true)).filter((b): b is Binding => !!b), line: c.line };
-        } else err(c.line, "SYNTAX", 'in the block of `uses`: `testedWith("path/to/provider.intent.dsl")` or `through(<client layer>)`', c.indent + 1);
+        } else err(c.line, "SYNTAX", `in the block of \`uses\`: \`through(<client layer>)\`; the module that answers it in the examples stands in \`examplesWith { wire(${m[2]}, "path/to/service.intent.dsl") }\``, c.indent + 1);
       }
-      (app.uses ??= []).push({ contract: m[1], alias: m[2], testedWith, through, ...(only ? { only } : {}), line: node.line });
+      (app.uses ??= []).push({ contract: m[1], alias: m[2], through, ...(only ? { only } : {}), line: node.line });
     } else if ((m = t.match(new RegExp(`^(use|layer)\\s+(${LOWER})\\s*=\\s*(${LOWER}(?:\\.${LOWER})+)$`)))) {
       // An api app runs behind a layer: \`layer cors = std.http.cors\` (\`use\` is the older word), params bound in its block.
       (app.layers ??= []).push({ alias: m[2], layer: m[3], bindings: node.children.map((c) => parseBinding(c, err, true)).filter((b): b is Binding => !!b), line: node.line, ...(m[1] === "use" ? { spelledUse: true } : {}) });
@@ -173,18 +170,33 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     } else if (app.kind === "layer" && /^before\s+every\s+call$/.test(t)) {
       if (app.beforeCall) err(node.line, "DUPLICATE", "one `beforeEveryCall` per layer");
       app.beforeCall = { ...parseBody(node, err), line: node.line };
-    } else if (app.kind === "platform" && (m = t.match(new RegExp(`^function\\s+(${LOWER})\\s*\\(([^)]*)\\)\\s*:\\s*(.+)$`)))) {
-      // \`function sha256(text: Text): Text\`: a signature; the installation implements it.
+    } else if (app.kind === "platform" && (m = t.match(new RegExp(`^operation\\s+(${LOWER})\\s+(${STR})$`)))) {
+      // \`operation sha256 "…"\` with \`param text: Text\` and \`returns Text\` in its block: what the platform does at
+      // once, and the value it gives. A signature; the installation implements it.
       const params: { name: string; type: Type }[] = [];
-      for (const part of m[2].split(",").map((x) => x.trim()).filter(Boolean)) {
-        const pm = part.match(new RegExp(`^(${LOWER})\\s*:\\s*(.+)$`));
-        const type = pm ? parseType(pm[2]) : undefined;
-        if (!pm || !type) err(node.line, "SYNTAX", `\`${part}\`: a param looks like \`name = Type\` (\`function(sha256, Text, text = Text)\`)`);
-        else params.push({ name: pm[1], type });
+      let returns: Type | undefined;
+      let returnsLine = 0;
+      let later = false;
+      for (const c of node.children) {
+        let pm: RegExpMatchArray | null;
+        if (/^answers\b/.test(c.text)) {
+          later = true;
+          err(c.line, "NOT_YET", "an operation of a platform is done at once and gives a value, so far: `answers` (an operation that answers later) is not there yet", c.indent + 1);
+        } else if ((pm = c.text.match(new RegExp(`^param\\s+(${LOWER})\\s*:\\s*(.+)$`)))) {
+          const type = parseType(pm[2]);
+          if (!type) err(c.line, "SYNTAX", `\`${pm[2]}\` is not a type`, c.indent + 1);
+          else params.push({ name: pm[1], type });
+        } else if ((pm = c.text.match(/^returns\s+(.+)$/))) {
+          if (returnsLine) err(c.line, "DUPLICATE", `operation ${m[1]} returns one type`, c.indent + 1);
+          else if (!(returns = parseType(pm[1]))) err(c.line, "SYNTAX", `\`${pm[1]}\` is not a type`, c.indent + 1);
+          returnsLine ||= c.line;
+        } else err(c.line, "SYNTAX", "a platform's operation holds its params and the type it gives: `param(text, Text)`, `returns(Text)`", c.indent + 1);
       }
-      const returns = parseType(m[3]);
-      if (!returns) err(node.line, "SYNTAX", `\`${m[3]}\` is not a type`);
-      else (app.functions ??= []).push({ name: m[1], params, returns, line: node.line, note: node.note });
+      // One that answers later is said on its `answers` line; the others give a value.
+      if (!returnsLine && !later) err(node.line, "NOT_YET", `an operation of a platform is done at once and gives a value, so far: say its type with \`returns(Type)\` in the block of \`operation(${m[1]}, …)\``);
+      else if (returns && !later) (app.functions ??= []).push({ name: m[1], doc: parseString(m[2])!, params, returns, line: node.line, note: node.note });
+    } else if (app.kind === "platform" && /^operation\b/.test(t)) {
+      err(node.line, "SYNTAX", 'expected `operation(name, "what it gives, in a sentence") { param(text, Text) returns(Text) }`');
     } else if (app.kind === "layer" && /^acts\s+as\b/.test(t)) {
       // How a test acts as a caller (\`call x as "Ann"\`): the typed form the harness reads, never built.
       const am = t.match(/^acts\s+as\s+@caller\s+with\s+header\s+@([a-z]\w*)\s*=\s*the\s+@([a-z]\w*)\s+of\s+the\s+[a-z]\w*\s+in\s+@([a-z]\w*)\s+whose\s+@([a-z]\w*)\s+is\s+@caller$/);
@@ -210,6 +222,16 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       app.access ??= block;
     } else if (app.kind === "layer" && /^examples\s+with$/.test(t)) {
       app.exampleConfig = node.children.map((c) => parseBinding(c, err)).filter((b): b is Binding => !!b);
+    } else if (app.kind === "app" && /^examples\s+with$/.test(t)) {
+      // What the app's own examples run with: `wire tickets "services/tickets-api.intent.dsl"` names the module
+      // that answers a `uses` there (a real module that implements the contract, fresh for every example).
+      if (app.wires) err(node.line, "DUPLICATE", "one `examplesWith` block per app");
+      app.wires ??= [];
+      for (const c of node.children) {
+        const wm = c.text.match(new RegExp(`^wire\\s+(${LOWER})\\s+(${STR})$`));
+        if (wm && !c.children.length) app.wires.push({ alias: wm[1], file: parseString(wm[2])!, line: c.line });
+        else err(c.line, "SYNTAX", 'expected `wire(alias, "path/to/service.intent.dsl")`: the name a `uses` gives its contract (`as = alias`), and the file of the module that answers it in the examples', c.indent + 1);
+      }
     } else if ((m = t.match(new RegExp(`^implements\\s+(${BUNDLE_NAME})$`)))) {
       if (app.implements) err(node.line, "DUPLICATE", "an app implements one contract");
       app.implements = { name: m[1], line: node.line };
@@ -293,6 +315,14 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
   });
 
   if (!app.name) err(1, "SYNTAX", "a spec starts with `app(Name)` (or a library with `bundle(name)`)");
+  // Each `wire` answers one `uses`, and a `uses` has one module that answers it.
+  for (const [i, w] of (app.wires ?? []).entries()) {
+    const u = app.uses?.find((x) => x.alias === w.alias);
+    const names = (app.uses ?? []).map((x) => x.alias);
+    if (!u) err(w.line, "UNKNOWN_NAME", names.length ? `\`wire(${w.alias}, …)\`: no \`uses\` is called \`${w.alias}\`${suggest(w.alias, names) || ` (${names.join(", ")})`}` : `\`wire(${w.alias}, …)\`: this app has no \`uses\`; declare the contract it calls first: \`uses(<area>.<contract>, as = ${w.alias})\``);
+    else if (app.wires!.findIndex((x) => x.alias === w.alias) < i) err(w.line, "DUPLICATE", `\`${w.alias}\` is wired twice: one module answers a \`uses\` in the examples`);
+    else u.testedWith = w.file;
+  }
   // A qualified declared name (`pager.page: Int = 1`, `button pager.next`) is what `intent expand` prints
   // for a component's own names; it reads back only in an expanded spec, which says so on a line of its own.
   if (!EXPANDED.test(src)) {
@@ -310,21 +340,21 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     if (behaviour) err(1, "SYNTAX", "a bundle holds records, choices, components and a design; state, screens and behaviour go inside a component, examples in the bundle's demo app");
   }
   if (app.kind === "platform") {
-    // A platform declares functions, and the records they take and give; its examples prove the implementation.
+    // A platform declares operations, and the records they take and give; its examples prove the implementation.
     const other = app.state.length || app.derive.length || app.screen.length || app.handlers.length || app.components.length || app.endpoints?.length || app.layers?.length || app.rules.length;
-    if (other) err(1, "SYNTAX", "a platform holds records, choices, `function` signatures and examples; behaviour is in the installation's code");
-    if (!app.functions?.length) err(1, "SYNTAX", "a platform declares at least one `function(name, Type, param = Type)`");
+    if (other) err(1, "SYNTAX", "a platform holds records, choices, operations (`operation(name, \"…\") { param(…) returns(…) }`) and examples; behaviour is in the installation's code");
+    if (!app.functions?.length) err(1, "SYNTAX", 'a platform declares at least one operation: `operation(name, "what it gives, in a sentence") { param(text, Text) returns(Text) }`');
     const fns = new Map((app.functions ?? []).map((f) => [f.name, f]));
     for (const ex of app.examples)
       for (const s of ex.steps) {
         if (s.do === "call") {
           const f = fns.get(s.endpoint);
-          if (!f) err(s.line, "UNKNOWN_NAME", fns.size ? `no function \`${s.endpoint}\`${suggest(s.endpoint, [...fns.keys()])}` : `no function \`${s.endpoint}\`: the platform declares none (\`function(${s.endpoint}, …)\`)`);
+          if (!f) err(s.line, "UNKNOWN_NAME", fns.size ? `no operation \`${s.endpoint}\`${suggest(s.endpoint, [...fns.keys()])}` : `no operation \`${s.endpoint}\`: the platform declares none (\`operation(${s.endpoint}, "…") { … }\`)`);
           else for (const a of s.args) if (!f.params.some((p) => p.name === a.name)) err(s.line, "UNKNOWN_NAME", `\`${s.endpoint}\` has no param \`${a.name}\``);
         } else if (s.do === "see") {
-          // With no function declared, the example has nothing to see (the missing `function` line is the error).
-          if (fns.size && !fns.has(s.target.split(/[.[]/)[0])) err(s.line, "UNKNOWN_NAME", `\`see(${s.target}, …)\`: see a function's latest result (\`see(${[...fns.keys()][0]}, …)\`, \`see(${[...fns.keys()][0]}.field, …)\`)`);
-        } else err(s.line, "STEP", "a platform's example calls its functions (`call(f, x = …)`) and sees their results (`see(f, …)`)");
+          // With no operation declared, the example has nothing to see (the missing `operation` is the error).
+          if (fns.size && !fns.has(s.target.split(/[.[]/)[0])) err(s.line, "UNKNOWN_NAME", `\`see(${s.target}, …)\`: see what an operation last returned (\`see(${[...fns.keys()][0]}, …)\`, \`see(${[...fns.keys()][0]}.field, …)\`)`);
+        } else err(s.line, "STEP", "a platform's example calls its operations (`call(f, x = …)`) and sees what they returned (`see(f, …)`)");
       }
   }
   if (app.kind === "layer") {
@@ -2399,7 +2429,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
       }
       if (s.do === "tick") {
         // `tick` needs a clock tick; `wait` needs one, or an app that reads the clock (@now, @today).
-        if (!app.clockMs && !(s.ms && (usesClock(app) || app.clients?.some((c) => c.providerClock)))) err(s.line, "STEP", s.ms ? "`wait` moves the clock on: it needs `clock(…)`, or sentences that read `@now` or `@today` (here or in a provider named in `testedWith`)" : "`tick` needs a clock: `clock(1s)`");
+        if (!app.clockMs && !(s.ms && (usesClock(app) || app.clients?.some((c) => c.providerClock)))) err(s.line, "STEP", s.ms ? "`wait` moves the clock on: it needs `clock(…)`, or sentences that read `@now` or `@today` (here or in a module named by `wire`)" : "`tick` needs a clock: `clock(1s)`");
         continue;
       }
       if (s.do === "call" && s.endpoint.includes(".")) {
@@ -2410,7 +2440,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         if (!client) err(s.line, "UNKNOWN_NAME", `no client \`${alias}\`; declare it with \`uses(<contract>, as = ${alias})\``);
         else if (!ep) err(s.line, "UNKNOWN_NAME", `contract ${client.contract.name} has no endpoint \`${epName}\``);
         else {
-          if (!client.testedWith) err(s.line, "STEP", `another client's call needs a provider: add \`testedWith("…")\` in the block of \`uses(${client.contract.name}, as = ${alias})\``);
+          if (!client.testedWith) err(s.line, "STEP", `another client's call needs a module that answers it: add \`wire(${alias}, "…")\` to the app's \`examplesWith\` block, with the file of a service that implements \`${client.contract.name}\``);
           for (const a of s.args) if (!ep.params.some((p) => p.name === a.name)) err(s.line, "UNKNOWN_NAME", `endpoint ${epName} has no param \`${a.name}\` (${ep.params.map((p) => p.name).join(", ") || "none"})`);
         }
         if (ex.line === 0) err(s.line, "SYNTAX", "`always` holds only `see` checks");
@@ -2440,7 +2470,7 @@ function check(app: App, err: (l: number, c: string, m: string, col?: number) =>
         const client = app.clients?.find((c) => c.alias === s.api);
         if (ex.line === 0) err(s.line, "SYNTAX", "`always` holds only `see` checks");
         else if (!client) err(s.line, "STEP", `\`steer\` goes wrong on the way to an api this screen uses; there is no \`${s.api}\`${app.clients?.length ? ` (${app.clients.map((c) => c.alias).join(", ")})` : ""}`);
-        else if (!client.testedWith) err(s.line, "STEP", `\`steer(${s.api}, …)\` needs a real provider to go wrong with: add \`testedWith("…")\` to its \`uses\``);
+        else if (!client.testedWith) err(s.line, "STEP", `\`steer(${s.api}, …)\` needs a real module to go wrong with: add \`wire(${s.api}, "…")\` to the app's \`examplesWith\` block`);
         continue;
       }
       if (s.do === "size") {

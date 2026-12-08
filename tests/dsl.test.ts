@@ -119,6 +119,43 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   const got = load(join("tests/dsl", f), { ignoreLock: true }).diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code}`);
   assert.deepEqual([...new Set(got)].sort(), [...new Set(expected)].sort(), `tests/dsl/${f}`);
 }
+// A word the language had is told what stands in its place, with the spec's own names.
+{
+  const head = 'app(A) {\n    purpose("x")\n    language(2)\n';
+  const gone = parseSyntax(`${head}    uses(support.ticketsApi, as = tickets) {\n        testedWith("services/tickets-api.intent.dsl")\n    }\n}\n`).diagnostics;
+  assert.deepEqual(gone.map((d) => `${d.line}:${d.code}`), ["5:SYNTAX"]);
+  assert.equal(gone[0].message, "`testedWith` is not a word of the language: the module that answers a `uses` in the examples stands in the app's `examplesWith` block: `examplesWith { wire(tickets, \"services/tickets-api.intent.dsl\") }`");
+  // What an app's examples run with: `wire` lines only, so far, each for a `uses` of the app, one for each.
+  const wires = (block: string) => parseSyntax(`${head}    uses(support.ticketsApi, as = tickets)\n    examplesWith {\n${block}    }\n}\n`).diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code} ${d.message}`);
+  assert.deepEqual(wires('        wire(tickets, "a.intent.dsl")\n'), []);
+  assert.deepEqual(wires('        wire(desk, "a.intent.dsl")\n'), ["6:UNKNOWN_NAME `wire(desk, …)`: no `uses` is called `desk` (tickets)"]);
+  assert.deepEqual(wires('        wire(tickets, "a.intent.dsl")\n        wire(tickets, "b.intent.dsl")\n'), ["7:DUPLICATE `tickets` is wired twice: one module answers a `uses` in the examples"]);
+  assert.deepEqual(wires("        set(size, 2)\n"), ['6:NOT_YET at the top of an app `examplesWith` holds `wire(alias, "path/to/service.intent.dsl")` lines, so far: `set` is not there yet']);
+  assert.match(parseSyntax(`${head}    examplesWith {\n        wire(tickets, "a.intent.dsl")\n    }\n}\n`).diagnostics.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /this app has no `uses`; declare the contract it calls first: `uses\(<area>\.<contract>, as = tickets\)`/);
+  // In a layer the block gives params, and a `wire` there is told where it stands.
+  assert.match(parseSyntax('layer(my.layer) {\n    purpose("x")\n    language(2)\n    param(key, Text)\n    beforeEveryCall {\n        step("add the header \'x-api-key\' with @key")\n    }\n    examplesWith {\n        wire(tickets, "a.intent.dsl")\n    }\n}\n').diagnostics.find((d) => d.line === 9)?.message ?? "", /`wire` names the module that answers a `uses` of an app/);
+}
+// A platform's operation: its sentence, its params and the type it returns at once; `function` is told the new form.
+{
+  const platform = (body: string) => parseSyntax(`platform(my.numbers) {\n    purpose("x")\n    language(2)\n${body}}\n`);
+  const errors = (body: string) => platform(body).diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code} ${d.message}`);
+  const double = '    operation(double, "twice the number") {\n        param(n, Int)\n        returns(Int)\n    }\n';
+  const read = platform(double);
+  assert.deepEqual(read.diagnostics, []);
+  assert.deepEqual(read.app.functions?.map((f) => [f.name, f.doc, f.params.map((p) => p.name).join(), f.returns.k]), [["double", "twice the number", "n", "Int"]]);
+  assert.deepEqual(errors('    function(double, Int, n = Int)\n'), [
+    '1:SYNTAX `platform` requires `operation` in its block',
+    '1:SYNTAX a platform declares at least one operation: `operation(name, "what it gives, in a sentence") { param(text, Text) returns(Text) }`',
+    '4:SYNTAX `function` is not a word of the language: a platform\'s operation says what it gives in a sentence, with its params and the type it returns in its block: `operation(double, "what it gives, in a sentence") { param(n, Int) returns(Int) }`',
+  ]);
+  assert.deepEqual(errors(`${double}    operation(square, "the number times itself") {\n        param(n, Int)\n    }\n`), ["8:NOT_YET an operation of a platform is done at once and gives a value, so far: say its type with `returns(Type)` in the block of `operation(square, …)`"]);
+  assert.deepEqual(errors(`${double}    operation(later, "the number, some time") {\n        param(n, Int)\n        answers(Int)\n    }\n`), ["10:NOT_YET an operation of a platform is done at once and gives a value, so far: `answers` (an operation that answers later) is not there yet"]);
+  assert.match(errors(`${double}    operation(triple) {\n        param(n, Int)\n        returns(Int)\n    }\n`).join("\n"), /^8:SYNTAX `operation` needs a sentence that says what it gives: /);
+  // A platform is imported: `uses` reaches a module that answers later.
+  assert.match(load("tests/checker/load/platform-used.intent.dsl", { ignoreLock: true }).diagnostics.find((d) => d.code === "BAD_BINDING")?.message ?? "", /^`std\.crypto` is a platform: its operations are done at once, in the app's own build, so it is imported, not used: `import\(std\.crypto\)`/);
+  // Printed again, an operation is an operation.
+  assert.ok(raise(lower(`platform(my.numbers) {\n    purpose("x")\n    language(2)\n${double}}\n`).text).includes(double));
+}
 // A language 2 spec says so, and a language 1 spec is not read as one.
 assert.ok(parseSyntax("app(A) {\n    language(1)\n}\n").diagnostics.some((d) => d.line === 2 && /language\(2\)/.test(d.message)));
 assert.ok(parseSyntax("app(A) {\n    purpose(\"x\")\n}\n").diagnostics.some((d) => /requires `language`/.test(d.message)));

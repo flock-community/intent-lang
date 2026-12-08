@@ -3,8 +3,10 @@ app(Recipes) {
     language(2)
     import(kitchen.recipes)
 
-    uses(kitchen.recipesApi, as = kitchen) {
-        testedWith("apps/api/recipes-api.intent.dsl")
+    uses(kitchen.recipesApi, as = kitchen)
+
+    examplesWith {
+        wire(kitchen, "apps/api/recipes-api.intent.dsl")
     }
 
     state {

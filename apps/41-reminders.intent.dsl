@@ -2,8 +2,10 @@ app(Reminders) {
     purpose("Two quick reminders and the list of reminders, earliest first, each at its moment in UTC.")
     language(2)
 
-    uses(notes.remindersApi, as = reminders, only = listOf(remind, due)) {
-        testedWith("apps/api/reminders-api.intent.dsl")
+    uses(notes.remindersApi, as = reminders, only = listOf(remind, due))
+
+    examplesWith {
+        wire(reminders, "apps/api/reminders-api.intent.dsl")
     }
 
     state {

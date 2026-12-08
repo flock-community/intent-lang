@@ -2,8 +2,10 @@ app(ImportChecks) {
     purpose("A name that only arrives through another spec must be imported directly.")
     language(2)
 
-    uses(support.ticketsApi, as = tickets) {
-        testedWith("apps/api/tickets-api.intent.dsl")
+    uses(support.ticketsApi, as = tickets)
+
+    examplesWith {
+        wire(tickets, "apps/api/tickets-api.intent.dsl")
     }
 
     state {

@@ -3,8 +3,10 @@ app(CallsFit) {
 
     import(support.tickets)
 
-    uses(support.ticketsApi, as = tickets) {
-        testedWith("apps/api/tickets-api.intent.dsl")
+    uses(support.ticketsApi, as = tickets)
+
+    examplesWith {
+        wire(tickets, "apps/api/tickets-api.intent.dsl")
     }
 
     state {

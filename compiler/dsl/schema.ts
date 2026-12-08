@@ -30,9 +30,9 @@ const KEYWORDS: Record<string, Entry> = {
   // ---- what a spec is
   app: k("app(Name) { … }", "An app: its data, its screens or endpoints, what happens, and the examples that prove it.", {
     arguments: [A],
-    block: [...HEADER, "profile", "extends", "implements", "uses", "behind", "sizes", "examplesStartAt", "clock", "every", "everyEndpoint", "event", "endpoint", "access", ...TYPES, "design", "component", ...BLOCKS, "override", "addTo", "dropElement", "dropExample", "dropHandler"],
+    block: [...HEADER, "profile", "extends", "implements", "uses", "behind", "sizes", "examplesWith", "examplesStartAt", "clock", "every", "everyEndpoint", "event", "endpoint", "access", ...TYPES, "design", "component", ...BLOCKS, "override", "addTo", "dropElement", "dropExample", "dropHandler"],
     required: ["language"],
-    single: ["language", "profile", "extends", "implements", "sizes", "examplesStartAt", "clock", "design", "access"],
+    single: ["language", "profile", "extends", "implements", "sizes", "examplesWith", "examplesStartAt", "clock", "design", "access"],
   }),
   bundle: k("bundle(area.name) { … }", "A library: records, choices, types, components and a design that other specs import.", {
     arguments: [A], block: [...HEADER, ...TYPES, "design", "component"], required: ["language"], single: ["language", "design"],
@@ -49,8 +49,8 @@ const KEYWORDS: Record<string, Entry> = {
     required: ["language"],
     single: ["language", "beforeEveryRequest", "afterEveryAnswer", "beforeEveryCall", "actsAs", "examplesWith", "examplesStartAt"],
   }),
-  platform: k("platform(area.name) { … }", "Functions the installation implements: their signatures, the records they take and give, and examples.", {
-    arguments: [A], block: [...HEADER, ...TYPES, "function", "example"], required: ["language", "function"], single: ["language"],
+  platform: k("platform(area.name) { … }", "A contract the installation implements in reviewed code: its operations, the records they take and give, and examples.", {
+    arguments: [A], block: [...HEADER, ...TYPES, "operation", "example"], required: ["language", "operation"], single: ["language"],
   }),
   purpose: k('purpose("What it is for.")', "What the spec is for, in a sentence. Comes first in the block.", { arguments: [S] }),
   language: k("language(2)", "The lowest language version the spec needs.", { arguments: [N] }),
@@ -58,8 +58,7 @@ const KEYWORDS: Record<string, Entry> = {
   import: k("import(std.list) or import(std.list.Pager, as = TicketPager)", "A bundle, or one name of it.", { arguments: [A] }),
   extends: k("extends(support.helpdesk)", "The published app this spec refines.", { arguments: [A] }),
   implements: k("implements(support.ticketsApi)", "The contract this api implements.", { arguments: [A] }),
-  uses: k("uses(support.ticketsApi, as = tickets, only = listOf(listTickets, ticketCreated)) { … }", "A contract this app calls, and the name it calls it by.", { arguments: [A], block: ["testedWith", "through"], single: ["testedWith", "through"] }),
-  testedWith: k('testedWith("api/tickets.intent.dsl")', "The spec of the provider the examples run against.", { arguments: [S] }),
+  uses: k("uses(support.ticketsApi, as = tickets, only = listOf(listTickets, ticketCreated)) { … }", "A contract this app calls, and the name it calls it by.", { arguments: [A], block: ["through"], single: ["through"] }),
   through: k("through(std.http.key) { set(key, apiKey) }", "The client's layer every call goes through.", { arguments: [A], block: ["set"] }),
   behind: k("behind(cors, std.http.cors) { set(origins, \"https://desk.example\") }", "A layer this api runs behind, by the name the spec gives it.", { arguments: [A, A], block: ["set"] }),
   set: k('set(name, value) or set(name) { … } with its rows', "The value of a param: one value or more, a state field, or the rows of a list.", { arguments: [A, A], block: TABLE }),
@@ -76,7 +75,7 @@ const KEYWORDS: Record<string, Entry> = {
   query: k("query(status, Status)", "A param in the query of an endpoint.", { arguments: [A, A] }),
   body: k("body(subject, Text)", "A param in the body of an endpoint.", { arguments: [A, A] }),
   answers: k("answers(201, Ticket)", "A status the endpoint may answer, and the type of its body.", { arguments: [N, A] }),
-  returns: k("returns(List(Ticket))", "What the endpoint gives when all goes well.", { arguments: [A] }),
+  returns: k("returns(List(Ticket))", "What the endpoint gives when all goes well. In a platform's operation: the operation is done at once and gives a value of this type.", { arguments: [A] }),
   effect: k("effect(external) or effect(external, of = amount)", "The endpoint reaches outside the system: money, mail, another company's service.", { arguments: [A] }),
   undoneBy: k('undoneBy(refund, payment = "@charge.body.id")', "The endpoint that takes this one's effect back.", { arguments: [A] }),
   access: k('access { rule("an @Agent may call @myTickets") }', "Who may call which endpoint and hear which event.", { block: ["roles", "rule"], required: ["rule"], single: ["roles"] }),
@@ -107,11 +106,12 @@ const KEYWORDS: Record<string, Entry> = {
   component: k('component(StatCard, "A small label above a large number.", as = card) or component(Pager) { contract { … } … }', "A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses.", {
     arguments: [A, S], block: ["look", "contract", "param", "examplesWith", "operation", ...BLOCKS], single: ["contract", "examplesWith"],
   }),
-  param: k('param(size, Int, "how many rows a page has", default = 5)', "A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation, or of a layer.", { arguments: [A, A, S] }),
-  operation: k('operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body', "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own.", {
-    arguments: [A, S], block: ["param", "returns", "answers", ...BODY],
+  param: k('param(size, Int, "how many rows a page has", default = 5)', "A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation (its name and its type), or of a layer.", { arguments: [A, A, S] }),
+  operation: k('operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body, or in a platform operation(sha256, "the hash of the text, as 64 hex digits") { param(text, Text) returns(Text) }', "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value.", {
+    arguments: [A, S], block: ["param", "returns", "answers", ...BODY], single: ["returns"],
   }),
-  examplesWith: k("examplesWith { set(size, 2) }", "What the examples run with besides what they give: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots.", { block: ["set", "has", "stored", "fill", "record", "choice", "union"] }),
+  examplesWith: k('examplesWith { set(size, 2) } or, in an app, examplesWith { wire(tickets, "services/tickets-api.intent.dsl") }', "What the examples run with besides what they give. In an app: the module that answers each `uses`. In a layer or a component: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots.", { block: ["wire", "set", "has", "stored", "fill", "record", "choice", "union"] }),
+  wire: k('wire(tickets, "services/tickets-api.intent.dsl")', "In an app's `examplesWith`: the module that answers that `uses` in the app's own examples, by the name the `uses` gives it and the module's file.", { arguments: [A, S] }),
 
   // ---- screens
   screen: k('screen { … } or screen(ticket, "/tickets/{id}") { path(id, Int) … }', "What is on screen. An app with several screens gives each a name and a path.", { arguments: [A, S], block: ["path", ...ELEMENTS] }),
@@ -147,7 +147,6 @@ const KEYWORDS: Record<string, Entry> = {
   beforeEveryCall: k("beforeEveryCall { … }", "What a client's layer does to every call that goes out.", { block: BODY }),
   provides: k('provides(caller, Text) or, in a component\'s contract, provides(visible, List(T), "the items on the page that is shown")', "A value a layer hands to the api behind it, or a value the user of a component can read at any time.", { arguments: [A, A, S] }),
   actsAs: k("actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)", "How a test acts as a caller: the header it sends, and the key that is theirs.", { arguments: [] }),
-  function: k("function(sha256, Text, text = Text)", "A function of a platform: its name, what it gives, and its params.", { arguments: [A, A] }),
 
   // ---- refinement
   override: k("override { button(send, \"Send now\") }", "Replaces one thing of the base: an element, a derived value, a state value, a handler or a component.", { block: ["let", "has", "on", "component", ...ELEMENTS] }),
@@ -171,7 +170,7 @@ const KEYWORDS: Record<string, Entry> = {
   tick: k("tick or tick(3)", "The clock ticks.", { arguments: [N] }),
   wait: k("wait(30m)", "Time passes.", { arguments: [A] }),
   see: k('see(count, 2), see(add, disabled), see(stock, atLeast(0)), see(shown, rows = 3) or see(title, "Milk", row = 1)', "What is there to see: a value, a state, a number compared, a number of rows or a tone; `row =` names the row, `every =` checks every row of a list.", { arguments: [A, A] }),
-  call: k('call(createTicket, subject = "Printer", priority = Urgent), call(solveTicket, as("Ann"), id = 4) or, in a component\'s contract, call(goTo, page = 1)', "A call of an endpoint (or a platform's function, or in a component's contract an operation) with its params.", { arguments: [A] }),
+  call: k('call(createTicket, subject = "Printer", priority = Urgent), call(solveTicket, as("Ann"), id = 4) or, in a component\'s contract, call(goTo, page = 1)', "A call of an endpoint (or a platform's operation, or in a component's contract an operation) with its params.", { arguments: [A] }),
   given: k('given(key, "") or, in a component\'s contract, given(items, listOf(1, 2, 3))', "In a layer's example: a param's value from here on. In a component's contract example: the param's value in this example, before its first other step.", { arguments: [A, A] }),
   request: k('request(OPTIONS, "/tickets", header(origin, "https://desk.example"))', "A raw request.", { arguments: [A, S] }),
   steer: k("steer(tickets, loseAnswer) or steer(tickets, fail, 2)", `Makes an api misbehave: ${Object.keys(FAULTS).join(", ")}.`, { arguments: [A, A] }),

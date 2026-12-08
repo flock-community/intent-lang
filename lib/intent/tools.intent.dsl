@@ -12,7 +12,10 @@ platform(intent.tools) {
         has(sha, Text)  // the digest `intent publish` and intent.lock record
     }
 
-    function(check, Checked, source = Text)  // a spec without imports; one with imports is not ok, with that as its problem
+    operation(check, "a spec without imports; one with imports is not ok, with that as its problem") {
+        param(source, Text)
+        returns(Checked)
+    }
 
     example("a spec that checks") {
         call(check, source = "app Tiny {\n  \"One button.\"\n}\n\nstate {\n  count: Int = 0\n}\n\nscreen {\n  text count\n  button up \"+\"\n}\n\non click up {\n  - increase @count by 1\n}\n\nexample \"up\" {\n  click up\n  see count = \"1\"\n}\n")

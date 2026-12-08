@@ -4,10 +4,13 @@ app(Chores) {
     language(2)
 
     uses(home.choresApi, as = chores, only = listOf(me, listChores, listHistory, markDone, tickItem, pickSomeone, choreDone, choreChanged)) {
-        testedWith("apps/held-out-4/chores-api.intent.dsl")
         through(std.http.sendKey) {
             set(key, apiKey)
         }
+    }
+
+    examplesWith {
+        wire(chores, "apps/held-out-4/chores-api.intent.dsl")
     }
 
     examplesStartAt("2026-09-24 09:00")

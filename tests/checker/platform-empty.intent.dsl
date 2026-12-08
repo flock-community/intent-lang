@@ -1,5 +1,5 @@
 platform(my.hash) {  // expect: SYNTAX
-    purpose("A platform whose function line was removed: the example's call is unknown, and nothing says `undefined` (v72).")
+    purpose("A platform whose operation was removed: the example's call is unknown, and nothing says `undefined` (v72).")
     language(2)
 
     example("a vector") {

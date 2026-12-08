@@ -12,7 +12,7 @@ spec is written and what it means (every keyword in §10, the defaults in §9, t
 sentence may say); it is also exactly what the compiler reads. Read it before writing. This skill is about using the
 language *well*.
 
-This skill matches **language 2 with sealed components that prove themselves in their contracts** (dsl-lang, `docs/LANGUAGE.md`): every
+This skill matches **language 2 with sealed components that prove themselves in their contracts, `wire` in `examplesWith`, and platforms written as contracts** (dsl-lang, `docs/LANGUAGE.md`): every
 statement is `keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
 what stays the same; `docs/CHANGELOG.md` holds the history). Besides the core it has a record
 without fields, a choice with one value, a contract with only events and `Map(T)` (values by text
@@ -495,7 +495,7 @@ data). A contract is a file in the
 project's `lib/`, one area deep: `contract(shop.ordersApi)` is `lib/shop/ordersApi.intent.dsl`. Name
 it, never give its path: `implements(shop.ordersApi)` in the service,
 `uses(shop.ordersApi, as = orders)` in the screen, and
-`testedWith("<the service's file, from the project's root>")` in the block of `uses`. Run
+`examplesWith { wire(orders, "<the service's file, from the project's root>") }` below it. Run
 `intent lock` after writing or changing it. Publish it. The service
 `implements` it and writes only steps. Consumers generate a typed client with `intent client`.
 A source that only announces (a station's readings, a ping) is a contract with events and no
@@ -625,14 +625,20 @@ hard-code the digest). `random` or `shuffled` outside those forms is an error (`
   `steerRandom(BookingCode, "M8TX3Q")`, click, then `see(code, "M8TX3Q", row = 3)`. `wait` moves
   the service's clock too.
 
-## 5l. Hashing, checking specs: platform functions
+## 5l. Hashing, checking specs: a platform's operations
 
 Never describe a hash, a checksum or a checker in sentences. Import the platform that has it
-(`import(std.crypto)` for `@sha256`, `import(intent.tools)` for `@check`) and name the function in
+(`import(std.crypto)` for `@sha256`, `import(intent.tools)` for `@check`) and name the operation in
 a sentence. If a service must not trust what a client sends (a version, a digest), compute it with
-a platform function (`@digest = the @sha256 of the given @source`). A screen can use a pure platform
-too, in both targets (`std.crypto`'s `@sha256`); `intent.tools` runs in the harness, so it is for
+a platform's operation (`@digest = the @sha256 of the given @source`). A screen can use a pure platform
+too (`std.crypto`'s `@sha256`); `intent.tools` runs in the harness, so it is for
 services.
+
+A platform is a contract the installation implements, so read it like one: each
+`operation(sha256, "the hash of the text, as 64 lower-case hex digits") { param(text, Text) returns(Text) }`
+has its sentence, its params and `returns(Type)`, which says it is done at once and gives a value
+(no waiting, no failure, no `on(answer, …)`). That is why a platform is imported and never named by
+`uses`: `uses` is for a contract whose operations answer later (`BAD_BINDING` otherwise).
 
 ## 5m. Jobs and sizes
 
@@ -732,7 +738,12 @@ Ask only for what the screen uses:
 checker holds the app to that list and every build writes it to `manifest.json`, so a host grants
 exactly those rights.
 
-`uses(<contract>, as = <alias>) { testedWith("<provider spec>") }` (§4i). Load data in
+`uses(<contract>, as = <alias>)` says what the screen calls, with `through(…)` in its block when a
+client layer wraps the calls. What the screen's own examples run with stands apart from it, in one
+block at the top of the app: `examplesWith { wire(<alias>, "<provider spec>") }` names the service
+that answers that `uses` there (§4i), one `wire` line for each `uses` the examples reach. A `wire`
+for a name no `uses` gives, or two for one name, is an error; so is an example that calls or steers
+a `uses` without one. Load data in
 `on(start)`, and handle every call's answer with `on(answer, <alias>.<endpoint>)`: the success
 status (`if("its status is 200") { … }`), and `else` for the
 rest (show the Problem's error). The screen's examples run against the real provider with
@@ -873,7 +884,7 @@ remembering when you write or review a spec:
 - the fourth round (a chores app, a clinic booking app, a to-do list built step by
   step) found:
   - all three authors wrote their contract next to their app and gave it as a path; a contract is
-    named and lives in the project's `lib/` (§5e), and `testedWith` gives the service's file from
+    named and lives in the project's `lib/` (§5e), and a `wire` line gives the service's file from
     the project's root;
   - a screen could not be tested against a service that draws (a booking code): the harness now
     gives the service the example's draws and clock, so steer its codes from the screen's example;

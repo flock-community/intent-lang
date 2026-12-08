@@ -22,6 +22,7 @@
         "uses",
         "behind",
         "sizes",
+        "examplesWith",
         "examplesStartAt",
         "clock",
         "every",
@@ -54,6 +55,7 @@
         "extends",
         "implements",
         "sizes",
+        "examplesWith",
         "examplesStartAt",
         "clock",
         "design",
@@ -156,7 +158,7 @@
       ]
     },
     "platform": {
-      "description": "Functions the installation implements: their signatures, the records they take and give, and examples. As in: platform(area.name) { … }",
+      "description": "A contract the installation implements in reviewed code: its operations, the records they take and give, and examples. As in: platform(area.name) { … }",
       "arguments": [
         "any"
       ],
@@ -168,7 +170,7 @@
         "record",
         "choice",
         "union",
-        "function",
+        "operation",
         "example"
       ],
       "single": [
@@ -176,7 +178,7 @@
       ],
       "required": [
         "language",
-        "function"
+        "operation"
       ]
     },
     "purpose": {
@@ -221,18 +223,10 @@
         "any"
       ],
       "block": [
-        "testedWith",
         "through"
       ],
       "single": [
-        "testedWith",
         "through"
-      ]
-    },
-    "testedWith": {
-      "description": "The spec of the provider the examples run against. As in: testedWith(\"api/tickets.intent.dsl\")",
-      "arguments": [
-        "string"
       ]
     },
     "through": {
@@ -374,7 +368,7 @@
       ]
     },
     "returns": {
-      "description": "What the endpoint gives when all goes well. As in: returns(List(Ticket))",
+      "description": "What the endpoint gives when all goes well. In a platform's operation: the operation is done at once and gives a value of this type. As in: returns(List(Ticket))",
       "arguments": [
         "any"
       ]
@@ -585,7 +579,7 @@
       ]
     },
     "param": {
-      "description": "A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation, or of a layer. As in: param(size, Int, \"how many rows a page has\", default = 5)",
+      "description": "A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation (its name and its type), or of a layer. As in: param(size, Int, \"how many rows a page has\", default = 5)",
       "arguments": [
         "any",
         "any",
@@ -593,7 +587,7 @@
       ]
     },
     "operation": {
-      "description": "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. As in: operation(goTo, \"shows that page\") { param(page, Int) } in a contract, operation(goTo) { step(\"set @page to the given @page\") } in the body",
+      "description": "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value. As in: operation(goTo, \"shows that page\") { param(page, Int) } in a contract, operation(goTo) { step(\"set @page to the given @page\") } in the body, or in a platform operation(sha256, \"the hash of the text, as 64 hex digits\") { param(text, Text) returns(Text) }",
       "arguments": [
         "any",
         "string"
@@ -609,11 +603,15 @@
         "forEach",
         "answer",
         "stop"
+      ],
+      "single": [
+        "returns"
       ]
     },
     "examplesWith": {
-      "description": "What the examples run with besides what they give: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots. As in: examplesWith { set(size, 2) }",
+      "description": "What the examples run with besides what they give. In an app: the module that answers each `uses`. In a layer or a component: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots. As in: examplesWith { set(size, 2) } or, in an app, examplesWith { wire(tickets, \"services/tickets-api.intent.dsl\") }",
       "block": [
+        "wire",
         "set",
         "has",
         "stored",
@@ -621,6 +619,13 @@
         "record",
         "choice",
         "union"
+      ]
+    },
+    "wire": {
+      "description": "In an app's `examplesWith`: the module that answers that `uses` in the app's own examples, by the name the `uses` gives it and the module's file. As in: wire(tickets, \"services/tickets-api.intent.dsl\")",
+      "arguments": [
+        "any",
+        "string"
       ]
     },
     "screen": {
@@ -996,13 +1001,6 @@
       "description": "How a test acts as a caller: the header it sends, and the key that is theirs. As in: actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)",
       "arguments": []
     },
-    "function": {
-      "description": "A function of a platform: its name, what it gives, and its params. As in: function(sha256, Text, text = Text)",
-      "arguments": [
-        "any",
-        "any"
-      ]
-    },
     "override": {
       "description": "Replaces one thing of the base: an element, a derived value, a state value, a handler or a component. As in: override { button(send, \"Send now\") }",
       "block": [
@@ -1163,7 +1161,7 @@
       ]
     },
     "call": {
-      "description": "A call of an endpoint (or a platform's function, or in a component's contract an operation) with its params. As in: call(createTicket, subject = \"Printer\", priority = Urgent), call(solveTicket, as(\"Ann\"), id = 4) or, in a component's contract, call(goTo, page = 1)",
+      "description": "A call of an endpoint (or a platform's operation, or in a component's contract an operation) with its params. As in: call(createTicket, subject = \"Printer\", priority = Urgent), call(solveTicket, as(\"Ann\"), id = 4) or, in a component's contract, call(goTo, page = 1)",
       "arguments": [
         "any"
       ]

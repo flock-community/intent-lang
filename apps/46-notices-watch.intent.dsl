@@ -3,8 +3,10 @@ app(NoticesWatch) {
     language(2)
     profile(job)
 
-    uses(notify.noticesApi, as = notices, only = noticeCreated) {
-        testedWith("apps/api/notice-actions-api.intent.dsl")
+    uses(notify.noticesApi, as = notices, only = noticeCreated)
+
+    examplesWith {
+        wire(notices, "apps/api/notice-actions-api.intent.dsl")
     }
 
     state {

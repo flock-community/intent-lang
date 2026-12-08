@@ -101,7 +101,7 @@ export function cacheKey(specText: string, target: Target, o: Pick<TwinOptions, 
 const providerBuilds = new Map<string, Promise<TwinResult>>();
 
 /**
- * Apps that make calls are tested against the real provider: build each \`tested with\` app first
+ * Apps that make calls are tested against the real provider: build each app a \`wire\` names first
  * (twin-verified and cached like any build; once per provider spec, shared by every target).
  */
 /** The dependency builds whose cost was counted already in this process (a provider two apps share is paid once). */
@@ -151,7 +151,7 @@ async function ensureLayers(app: App, o: TwinOptions): Promise<{ layers: Record<
 }
 
 /**
- * The builds an app is tested against before it is built itself: its `tested with` providers (for
+ * The builds an app is tested against before it is built itself: the providers its `wire` lines name (for
  * a screen that makes calls) and the layers its api runs behind. `converge` resolves the same ones
  * `build` does, so a screen-with-calls or an api behind layers converges too.
  */

@@ -2,10 +2,13 @@ app(ThroughTypeChecks) {
     language(2)
 
     uses(support.deskApi, as = desk) {
-        testedWith("apps/api/desk-api.intent.dsl")
         through(std.http.sendKey) {
             set(key, count)  // expect: BAD_BINDING
         }
+    }
+
+    examplesWith {
+        wire(desk, "apps/api/desk-api.intent.dsl")
     }
 
     state {

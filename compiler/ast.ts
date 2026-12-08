@@ -282,8 +282,11 @@ export interface Endpoint {
 }
 
 /** \`function sha256(text: Text): Text\` in a platform: a pure, exact function (docs/design/platform.md). */
+/** An operation of a platform that is done at once and gives a value: a function of the installation's code. */
 export interface PlatformFunction {
   name: string;
+  /** Its sentence: what it gives. */
+  doc: string;
   params: { name: string; type: Type }[];
   returns: Type;
   line: number;
@@ -324,7 +327,9 @@ export interface App {
   imports?: Import[];
   extends?: { name: string; line: number }; // refinement of a published app (see refine.ts)
   implements?: { name: string; line: number }; // an api app that implements a published contract
-  uses?: { contract: string; alias: string; testedWith?: string; through?: LayerUse; only?: string[]; line: number }[]; // clients of contracts
+  uses?: { contract: string; alias: string; testedWith?: string; through?: LayerUse; only?: string[]; line: number }[]; // clients of contracts; `testedWith` is the file its `wire` names
+  /** `examplesWith { wire(alias, "file") }` in an app: the module that answers each `uses` in the app's own examples, as written. */
+  wires?: { alias: string; file: string; line: number }[];
   // resolved by the loader. providerCallers: whom a test may act as against the provider (`call x.y as "Sam"`), its key owners.
   clients?: { alias: string; contract: App; testedWith?: string; providerDigest?: string; through?: LayerUse; only?: string[]; line?: number; providerCallers?: string[]; providerAccess?: Record<string, string[]>; providerDraws?: { what: string; space?: import("./draws.ts").Space }[]; providerClock?: boolean }[];
   refinements?: import("./refine.ts").Refinement[];

@@ -5,10 +5,13 @@ app(Checkout) {
     import(pay.payments)
 
     uses(pay.paymentsApi, as = pay) {
-        testedWith("apps/api/payments-api.intent.dsl")
         through(std.http.sendKey) {
             set(key, staffKey)
         }
+    }
+
+    examplesWith {
+        wire(pay, "apps/api/payments-api.intent.dsl")
     }
 
     state {

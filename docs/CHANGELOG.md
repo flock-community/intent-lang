@@ -63,6 +63,54 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, `wire` and platforms — **what a module's examples run with stands in `examplesWith`, and a
+  platform is a contract whose operations say that they are done at once** (step 3 of
+  docs/design/modules.md, its fourth slice; `docs/design/language-3.md`, "At once, or later", the
+  platform under "Writing a contract", and "What a module's examples run with"). The spec line stays
+  `language(2)`. Two changes of words: what specs mean, and every generated file, are as they were.
+  **`wire`:** `uses(support.ticketsApi, as = tickets) { testedWith("apps/api/tickets-api.intent.dsl") }`
+  is now `uses(support.ticketsApi, as = tickets)` and, at the top of the app (a screen or a job),
+  `examplesWith { wire(tickets, "apps/api/tickets-api.intent.dsl") }`: the module that answers that
+  `uses` in the app's own examples, by the name the `uses` gives it. It means what `testedWith`
+  meant: a real module that implements the contract, fresh for every example, in the example's time
+  and chance. The block of `uses` holds only `through(…)`; `uses` without a block and with `only =`
+  are as before. `examplesWith` at the top of an app is new there and holds only `wire` lines so far
+  (`set`, `has` and the rest are `NOT_YET` there); in a layer and in a component it is what it was,
+  and a `wire` there is `SYNTAX`. **`testedWith` is removed:** writing it is `SYNTAX` with the line
+  to write instead, in the spec's own names (`examplesWith { wire(tickets, "…") }`). **Codes** (none
+  new): `UNKNOWN_NAME` for a `wire` whose name no `uses` gives (with the names there are) and for a
+  file that is not there; `DUPLICATE` for two `wire` lines for one `uses`, and for a second
+  `examplesWith` block; `SYNTAX` for a `wire` that is not a name and a file; `PROVIDER` as before
+  (the module has errors, or does not implement the contract), now on the `wire` line; `STEP` as
+  before for an example that calls or steers a `uses` no `wire` answers, with the `wire` line to add.
+  **A platform is a contract:** `function(sha256, Text, text = Text)` is now
+  `operation(sha256, "the hash of the text, as 64 lower-case hex digits") { param(text, Text)
+  returns(Text) }`. The sentence is required. `returns(Type)` is the new word for an operation that
+  is done at once and gives a value; it stands in a platform's operations only (on a component's
+  operation it is still `NOT_YET`). An operation of a platform without `returns`, or with `answers`,
+  is `NOT_YET`. How a sentence uses it (`"the @sha256 of the given @source"`), a platform's examples
+  (`call(sha256, text = "abc")`, then `see(sha256, "ba78…")`, `see(check.ok, true)`,
+  `see(check.problems, rows = 0)`) and the declarations a build gets are unchanged: the comment that
+  was a function's note is now the operation's sentence, word for word, and it is what the generated
+  declaration says. **`function` is removed:** writing it is `SYNTAX` with the operation to write
+  instead, from its own name, params and type. **`uses` of a platform** is `BAD_BINDING` with its
+  own message (a platform is imported, not used: its operations are done at once, in the app's own
+  build; `uses` names a contract whose operations answer later). It was `BAD_BINDING` "is not a
+  contract" before. **Keywords:** `wire` is new; `testedWith` and `function` are gone (110 keywords);
+  `returns` may stand once in an `operation`. **Converted:** 31 `testedWith` lines in 28 specs (17
+  apps, 11 checker fixtures) and two specs inside tests; the two platforms (`std.crypto`,
+  `intent.tools`); the excerpts of the reference, the guide and the skill. **Tests:**
+  `tests/checker/load/wire.intent.dsl`, `tests/checker/load/platform-used.intent.dsl`,
+  `tests/dsl/wire.intent.dsl`, `tests/dsl/platform.intent.dsl` (every error on its line), and the
+  messages in `tests/dsl.test.ts`; `tests/checker/load/provider.intent.dsl` expects `PROVIDER` on
+  the `wire` lines. The harness snapshot: 1438 entries, 169 differ, all of them prompts (168 build
+  prompts, which hold the reference, and for 17 apps the spec's own text; one stage prompt of an app
+  that wires a service); no generated file changed. `intent.lock`: the language pin, `std.crypto`
+  and `intent.tools`. Nothing published changed, so the registry is as it was. **Not in this
+  slice:** `set` and `has` in an app's `examplesWith` (params and sample state of an app), an
+  operation of a platform that gives nothing back or answers later, a platform's types checked
+  against its records, and the check that a contract named by `uses` has only operations that answer
+  later (true by construction: an HTTP contract has endpoints).
 - 2, `std.list` 2.2.0 — **the Pager never shows a page before the first.** `goTo` with a number
   below 1 left `current` at that number ("Page 0 of 2"): the body said "the smaller of @page and
   @pageCount". It now says "@page, but at least 1 and at most @pageCount", the contract's sentences

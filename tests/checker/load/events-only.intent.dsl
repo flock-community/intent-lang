@@ -2,8 +2,10 @@ app(EventsOnly) {
     purpose("`only` covers events too: handling one it does not list is undeclared. A value from a bundle this file does not import is an import error.")
     language(2)
 
-    uses(notify.alertsApi, as = alerts, only = raise) {  // expect: UNDECLARED  # expect-not: UNUSED
-        testedWith("apps/api/alerts-api.intent.dsl")
+    uses(notify.alertsApi, as = alerts, only = raise)  // expect: UNDECLARED  # expect-not: UNUSED
+
+    examplesWith {
+        wire(alerts, "apps/api/alerts-api.intent.dsl")
     }
 
     state {

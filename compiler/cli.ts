@@ -417,7 +417,7 @@ switch (cmd) {
       const [spec, dir] = pair.split("=");
       const s = loadSpec(resolve(spec)).app;
       const client = s?.clients?.find((c) => c.testedWith && resolve(c.testedWith) === resolve(file));
-      if (!s || !client) throw new Error(`${spec} does not load, or is not tested with ${file}`);
+      if (!s || !client) throw new Error(`${spec} does not load, or no \`wire\` of it names ${file}`);
       return { name: specName(spec), app: s, dir: resolve(dir), target: "ts", alias: client.alias };
     });
     const results = await mutateAccess(app, resolve(flags.build), screens, (m) => console.log(m));

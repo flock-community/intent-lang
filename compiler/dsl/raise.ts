@@ -529,10 +529,8 @@ export function raise(source: string): string {
       if (!n.children.length) return say(n, d, head);
       open(n, d, head, () => {
         for (const c of n.children) {
-          const tm = c.text.match(re(`tested\\s+with\\s+(${STR})`));
           const lm = c.text.match(re(`through\\s+(${LOWER}(?:\\.${LOWER})+)`));
-          if (tm) say(c, d + 1, `testedWith(${text(tm[1])})`);
-          else if (lm) c.children.length ? open(c, d + 1, `through(${lm[1]})`, () => c.children.forEach((b) => binding(b, d + 2))) : say(c, d + 1, `through(${lm[1]})`);
+          if (lm) c.children.length ? open(c, d + 1, `through(${lm[1]})`, () => c.children.forEach((b) => binding(b, d + 2))) : say(c, d + 1, `through(${lm[1]})`);
           else fail(c, "not something `uses` holds");
         }
       });
@@ -544,13 +542,18 @@ export function raise(source: string): string {
     else if (/^before\s+every\s+request$/.test(t)) open(n, d, "beforeEveryRequest", () => body(n.children, d + 1));
     else if (/^after\s+every\s+answer$/.test(t)) open(n, d, "afterEveryAnswer", () => body(n.children, d + 1));
     else if (/^before\s+every\s+call$/.test(t)) open(n, d, "beforeEveryCall", () => body(n.children, d + 1));
-    else if ((m = t.match(new RegExp(`^function\\s+(${LOWER})\\s*\\(([^)]*)\\)\\s*:\\s*(.+)$`)))) {
-      const params = m[2].split(",").map((x) => x.trim()).filter(Boolean).map((part) => {
-        const pm = part.match(re(`(${LOWER})\\s*:\\s*(.+)`)) ?? fail(n, "not a param");
-        return `${pm[1]} = ${type(pm[2], n)}`;
-      });
-      say(n, d, `function(${[m[1], type(m[3], n), ...params].join(", ")})`);
-    } else if ((m = t.match(/^acts\s+as\s+@caller\s+with\s+header\s+@([a-z]\w*)\s*=\s*the\s+@([a-z]\w*)\s+of\s+the\s+[a-z]\w*\s+in\s+@([a-z]\w*)\s+whose\s+@([a-z]\w*)\s+is\s+@caller$/)))
+    else if ((m = t.match(re(`operation\\s+(${LOWER})\\s+(${STR})`))))
+      // A platform's operation: its params and the type it returns.
+      open(n, d, `operation(${m[1]}, ${text(m[2])})`, () =>
+        n.children.forEach((c) => {
+          const pm = c.text.match(re(`param\\s+(${LOWER})\\s*:\\s*(.+)`));
+          const rm = c.text.match(/^returns\s+(.+)$/);
+          if (pm) say(c, d + 1, `param(${pm[1]}, ${type(pm[2], c)})`);
+          else if (rm) say(c, d + 1, `returns(${type(rm[1], c)})`);
+          else fail(c, "not something a platform's operation holds");
+        }),
+      );
+    else if ((m = t.match(/^acts\s+as\s+@caller\s+with\s+header\s+@([a-z]\w*)\s*=\s*the\s+@([a-z]\w*)\s+of\s+the\s+[a-z]\w*\s+in\s+@([a-z]\w*)\s+whose\s+@([a-z]\w*)\s+is\s+@caller$/)))
       say(n, d, `actsAs(header = ${m[1]}, secret = ${m[2]}, in = ${m[3]}, owner = ${m[4]})`);
     else if (t === "access")
       open(n, d, "access", () => {
@@ -561,7 +564,14 @@ export function raise(source: string): string {
           else fail(c, "not something `access` holds");
         }
       });
-    else if (/^examples\s+with$/.test(t)) open(n, d, "examplesWith", () => n.children.forEach((c) => binding(c, d + 1)));
+    else if (/^examples\s+with$/.test(t))
+      open(n, d, "examplesWith", () =>
+        n.children.forEach((c) => {
+          // In an app: the module that answers a `uses`. In a layer: a param's value.
+          const wm = c.text.match(re(`wire\\s+(${LOWER})\\s+(${STR})`));
+          wm ? say(c, d + 1, `wire(${wm[1]}, ${text(wm[2])})`) : binding(c, d + 1);
+        }),
+      );
     else if ((m = t.match(re(`(implements|extends)\\s+(${BUNDLE})`)))) say(n, d, `${m[1]}(${m[2]})`);
     else if (t.startsWith("override ") || t.startsWith("add to ") || t.startsWith("drop ")) refinement(n);
     else if ((m = t.match(/^profile\s+([a-z]+)$/))) say(n, d, `profile(${m[1]})`);

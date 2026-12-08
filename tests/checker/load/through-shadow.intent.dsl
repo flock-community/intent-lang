@@ -5,10 +5,13 @@ app(ThroughShadowChecks) {
     import(pay.payments)
 
     uses(pay.paymentsApi, as = pay) {
-        testedWith("apps/api/payments-api.intent.dsl")
         through(std.actions) {
             set(agree, permissions)
         }
+    }
+
+    examplesWith {
+        wire(pay, "apps/api/payments-api.intent.dsl")
     }
 
     record(Permission) {  // expect: DUPLICATE

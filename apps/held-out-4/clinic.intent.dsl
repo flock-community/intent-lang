@@ -3,10 +3,13 @@ app(ClinicBooking) {
     language(2)
 
     uses(clinic.bookingsApi, as = clinic, only = listOf(openSlots, book, myBookings, cancelBooking)) {
-        testedWith("apps/held-out-4/clinic-api.intent.dsl")
         through(std.http.sendKey) {
             set(key, apiKey)
         }
+    }
+
+    examplesWith {
+        wire(clinic, "apps/held-out-4/clinic-api.intent.dsl")
     }
 
     examplesStartAt("2026-09-28 09:00")

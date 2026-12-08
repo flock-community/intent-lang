@@ -789,18 +789,22 @@ on(open, ticket) {
   example's `open`, `goBack` and a clicked button's `go to`, so a `see` of an element that is on
   another screen is an error (the checker names the screen it is on).
 
-## 4b. Platform functions
+## 4b. Platforms
 
 Some work needs no judgement but cannot be written well in sentences: a hash, a format, running a
-checker. A **platform** declares such functions; the Intent installation implements them in
-reviewed code, never the compiler, so every build calls the same code:
+checker. A **platform** is a contract for such work: it declares operations, and the Intent
+installation implements them in reviewed code, never the compiler, so every build calls the same
+code. A platform has no body: its block is the contract.
 
 ```intent
 platform(std.crypto) {
     purpose("Hashes that need exact, reviewed code.")
     language(2)
 
-    function(sha256, Text, text = Text)    // 64 lower-case hex digits
+    operation(sha256, "the hash of the text, as 64 lower-case hex digits") {
+        param(text, Text)
+        returns(Text)
+    }
 
     example("the standard's test vectors") {
         call(sha256, text = "abc")
@@ -809,10 +813,21 @@ platform(std.crypto) {
 }
 ```
 
-A function is its name, the type it gives, and its params by name (`text = Text`).
-An app imports a platform like a bundle and names its functions in sentences:
-`import(std.crypto)`, then `@digest = the @sha256 of the given @source`. A platform's examples run
-against its implementation in the installation's tests. Platforms so far: `std.crypto`
+- An operation is its name and a sentence that says what it gives (the sentence is required: the
+  contract is all its user gets to read), and in its block its params (`param(text, Text)`) and
+  `returns(Type)`.
+- `returns(Type)` says the operation is **done at once and gives a value**: no waiting and no
+  failure. The user writes the value in a sentence, by the operation's name:
+  `"the @sha256 of the given @source"`. Every operation of a platform has `returns`; one that gives
+  nothing back or answers later (`answers`) is not there yet for a platform (`NOT_YET`).
+- A platform is built into the app's own build, so a spec gets it with `import`, like a bundle:
+  `import(std.crypto)`. `uses` is for a contract whose operations answer later, from a module that
+  runs somewhere else (§4i): `uses` of a platform is an error (`BAD_BINDING`).
+- In a platform's example `call(sha256, text = "abc")` asks for the operation, and `see(sha256, "…")`
+  checks what it last returned (`see(check.ok, true)` a field of it, `see(check.problems, rows = 0)`
+  the rows of a list in it).
+
+A platform's examples run against its implementation in the installation's tests. Platforms so far: `std.crypto`
 (`sha256`) and `intent.tools` (`check`: a spec's checker result, public names, example
 fingerprints and digest, as `intent publish` computes them; a spec with imports is not checked
 alone). A **screen** can use a platform too, for example the `@sha256` of what the user types
@@ -1620,8 +1635,10 @@ app(UrgentWatch) {
     profile(job)
     import(notify.alerts)
 
-    uses(notify.alertsApi, as = alerts, only = listOf(raise, alertRaised)) {
-        testedWith("services/alerts-api.intent.dsl")
+    uses(notify.alertsApi, as = alerts, only = listOf(raise, alertRaised))
+
+    examplesWith {
+        wire(alerts, "services/alerts-api.intent.dsl")
     }
 
     state {
@@ -1671,8 +1688,8 @@ deep: `contract(support.ticketsApi)` is `lib/support/ticketsApi.intent.dsl`. It 
 the service, `uses(support.ticketsApi, as = tickets)` in a screen or job that calls it. Its records,
 choices and refined types come with that line; a contract is never imported (`import` is for
 bundles: import the domain bundle a contract imports when you use its names yourself). The service
-and the screens that call it are apps, anywhere outside `lib/`; `testedWith` names the service's
-file from the project's root (`testedWith("services/tickets-api.intent.dsl")`).
+and the screens that call it are apps, anywhere outside `lib/`; a `wire` line names the service's
+file from the project's root (`wire(tickets, "services/tickets-api.intent.dsl")`, §4i).
 
 ```intent-excerpt
 contract(support.ticketsApi) {
@@ -1792,8 +1809,10 @@ A screen that talks to a service names the service's contract and calls its endp
 answers come back as events:
 
 ```intent-excerpt
-uses(support.ticketsApi, as = tickets) {  // the contract; its types come with it
-    testedWith("services/tickets-api.intent.dsl")  // the provider the examples run against
+uses(support.ticketsApi, as = tickets)  // the contract; its types come with it
+
+examplesWith {
+    wire(tickets, "services/tickets-api.intent.dsl")  // the provider the examples run against
 }
 
 on(start) {
@@ -1829,6 +1848,11 @@ on(answer, tickets.createTicket) {
   error (`UNDECLARED`), and a listed name the app never uses is a hint (`UNUSED`). Every build
   writes `manifest.json` (per api: its contract, endpoints and events; what the handlers use when
   there is no `only`), so a host can grant exactly that.
+- `examplesWith { wire(<alias>, "<file>") }`, at the top of the app, says what the app's own examples
+  run with: for each `uses` the examples reach, the module that answers it there. The file is a
+  service's spec, from the project's root; the service `implements` the contract of that `uses`. One
+  `wire` line for a `uses`, all in the one block. A `uses` without one is only declared: an example
+  that calls or steers it is an error (`STEP`).
 - `step("call @<alias>.<endpoint> with @a = … and @b = …")` in a handler sends a request. An optional
   argument that is not given is nothing (sent as `null`).
 - `on(answer, <alias>.<endpoint>)` handles the answer. "its status" is the status; "its body" is
@@ -1851,7 +1875,7 @@ on(answer, tickets.createTicket) {
   In the browser, the screen listens to the service's `/events` stream.
 
 **Tests run against the real provider, not mocks.** The examples of the screen run against a
-build of the app named in `testedWith` (built first, and cached). A call is answered right
+build of the app its `wire` line names (built first, and cached). A call is answered right
 after the step that made it, before the next `see`; calls made in one step are answered in the
 order they were made, and calls made by answers are answered in turn, until nothing is pending.
 Every example starts with a fresh provider, so the screen's examples read the provider's seed
@@ -2012,10 +2036,13 @@ leaves: ``see(header.`x-api-key`, "…")``, `see(body.path, "/tickets/mine")`.
 
 ```intent-excerpt
 uses(support.deskApi, as = desk) {
-    testedWith("services/desk-api.intent.dsl")
     through(std.http.sendKey) {
         set(key, apiKey)  // bound to the screen's state: the key the user typed
     }
+}
+
+examplesWith {
+    wire(desk, "services/desk-api.intent.dsl")
 }
 ```
 
@@ -2064,12 +2091,15 @@ reload.
 
 ```intent-excerpt
 uses(pay.paymentsApi, as = pay) {
-    testedWith("services/payments-api.intent.dsl")
     through(std.actions) {
         set(agree, permissions)  // List(Permission): endpoint, count, per, upTo, approver
         set(rejected, rejected)  // List(Text): each entry drops the calls held for that endpoint when it is added
         set(stop, stopped)  // Bool: the emergency stop
     }
+}
+
+examplesWith {
+    wire(pay, "services/payments-api.intent.dsl")
 }
 ```
 
@@ -2231,7 +2261,7 @@ see(screen, ticket)                      // where the app is; also: see(path, "/
 snapshot("dialog open")                  // a visual checkpoint: every build must look the same here
 restart                                  // the app starts again: `stored` fields keep their values, the rest starts from its default (§3)
 size(Standard)                           // the host shows the app at another size (§3b)
-call(createTicket, subject = "Printer")  // an api's example calls an endpoint with its params (§4f); a platform's, a function (§4b)
+call(createTicket, subject = "Printer")  // an api's example calls an endpoint with its params (§4f); a platform's, an operation (§4b)
 steer(pay, loseAnswer)                   // the next call to the api `pay` is done, but its answer is lost (a screen's provider)
 steer(pay, slow)                         // a retry arrives while the first attempt still runs: the same key, sent again
 steer(pay, restartAfterEffect)           // the service restarts after the effect, its keys kept
@@ -2585,7 +2615,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `bundle` | `bundle(area.name) { … }` | A library: records, choices, types, components and a design that other specs import. |
 | `contract` | `contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } always { … } example("…") { … } }` | A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. |
 | `layer` | `layer(area.name) { … }` | What wraps every request of an api, or every call of a client. |
-| `platform` | `platform(area.name) { … }` | Functions the installation implements: their signatures, the records they take and give, and examples. |
+| `platform` | `platform(area.name) { … }` | A contract the installation implements in reviewed code: its operations, the records they take and give, and examples. |
 | `purpose` | `purpose("What it is for.")` | What the spec is for, in a sentence. Comes first in the block. |
 | `language` | `language(2)` | The lowest language version the spec needs. |
 | `profile` | `profile(api)` | The vocabulary of the app: `ui` (the default), `api` or `job`. |
@@ -2593,7 +2623,6 @@ Every keyword, with an example and the section that says what it means in full:
 | `extends` | `extends(support.helpdesk)` | The published app this spec refines. |
 | `implements` | `implements(support.ticketsApi)` | The contract this api implements. |
 | `uses` | `uses(support.ticketsApi, as = tickets, only = listOf(listTickets, ticketCreated)) { … }` | A contract this app calls, and the name it calls it by. |
-| `testedWith` | `testedWith("api/tickets.intent.dsl")` | The spec of the provider the examples run against. |
 | `through` | `through(std.http.key) { set(key, apiKey) }` | The client's layer every call goes through. |
 
 ### An api: endpoints, events, access
@@ -2613,7 +2642,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `query` | `query(status, Status)` | A param in the query of an endpoint. |
 | `body` | `body(subject, Text)` | A param in the body of an endpoint. |
 | `answers` | `answers(201, Ticket)` | A status the endpoint may answer, and the type of its body. |
-| `returns` | `returns(List(Ticket))` | What the endpoint gives when all goes well. |
+| `returns` | `returns(List(Ticket))` | What the endpoint gives when all goes well. In a platform's operation: the operation is done at once and gives a value of this type. |
 | `effect` | `effect(external) or effect(external, of = amount)` | The endpoint reaches outside the system: money, mail, another company's service. |
 | `undoneBy` | `undoneBy(refund, payment = "@charge.body.id")` | The endpoint that takes this one's effect back. |
 | `access` | `access { rule("an @Agent may call @myTickets") }` | Who may call which endpoint and hear which event. |
@@ -2648,9 +2677,10 @@ Every keyword, with an example and the section that says what it means in full:
 | `radius` | `radius(large)` | none, small, medium, large, xl or full. |
 | `density` | `density(comfortable)` | compact, comfortable or spacious. |
 | `component` | `component(StatCard, "A small label above a large number.", as = card) or component(Pager) { contract { … } … }` | A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses. |
-| `param` | `param(size, Int, "how many rows a page has", default = 5)` | A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation, or of a layer. |
-| `operation` | `operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body` | Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. |
-| `examplesWith` | `examplesWith { set(size, 2) }` | What the examples run with besides what they give: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots. |
+| `param` | `param(size, Int, "how many rows a page has", default = 5)` | A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation (its name and its type), or of a layer. |
+| `operation` | `operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body, or in a platform operation(sha256, "the hash of the text, as 64 hex digits") { param(text, Text) returns(Text) }` | Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value. |
+| `examplesWith` | `examplesWith { set(size, 2) } or, in an app, examplesWith { wire(tickets, "services/tickets-api.intent.dsl") }` | What the examples run with besides what they give. In an app: the module that answers each `uses`. In a layer or a component: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots. |
+| `wire` | `wire(tickets, "services/tickets-api.intent.dsl")` | In an app's `examplesWith`: the module that answers that `uses` in the app's own examples, by the name the `uses` gives it and the module's file. |
 
 ### The screen
 
@@ -2693,7 +2723,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `always` | `always { see(shown, rows = atMost(5)) }` | What holds after every step: checks of the screen, and sentences over the data. |
 | `rules` | `rules { rule("…") }` | What the reader has to know. `rules(by = ai)` are an LLM's. |
 
-### Layers and platforms
+### Layers
 
 | keyword | as in | what it is |
 |---|---|---|
@@ -2702,7 +2732,6 @@ Every keyword, with an example and the section that says what it means in full:
 | `beforeEveryCall` | `beforeEveryCall { … }` | What a client's layer does to every call that goes out. |
 | `provides` | `provides(caller, Text) or, in a component's contract, provides(visible, List(T), "the items on the page that is shown")` | A value a layer hands to the api behind it, or a value the user of a component can read at any time. |
 | `actsAs` | `actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)` | How a test acts as a caller: the header it sends, and the key that is theirs. |
-| `function` | `function(sha256, Text, text = Text)` | A function of a platform: its name, what it gives, and its params. |
 
 ### Refinement
 
@@ -2732,7 +2761,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `tick` | `tick or tick(3)` | The clock ticks. |
 | `wait` | `wait(30m)` | Time passes. |
 | `see` | `see(count, 2), see(add, disabled), see(stock, atLeast(0)), see(shown, rows = 3) or see(title, "Milk", row = 1)` | What is there to see: a value, a state, a number compared, a number of rows or a tone; `row =` names the row, `every =` checks every row of a list. |
-| `call` | `call(createTicket, subject = "Printer", priority = Urgent), call(solveTicket, as("Ann"), id = 4) or, in a component's contract, call(goTo, page = 1)` | A call of an endpoint (or a platform's function, or in a component's contract an operation) with its params. |
+| `call` | `call(createTicket, subject = "Printer", priority = Urgent), call(solveTicket, as("Ann"), id = 4) or, in a component's contract, call(goTo, page = 1)` | A call of an endpoint (or a platform's operation, or in a component's contract an operation) with its params. |
 | `given` | `given(key, "") or, in a component's contract, given(items, listOf(1, 2, 3))` | In a layer's example: a param's value from here on. In a component's contract example: the param's value in this example, before its first other step. |
 | `request` | `request(OPTIONS, "/tickets", header(origin, "https://desk.example"))` | A raw request. |
 | `steer` | `steer(tickets, loseAnswer) or steer(tickets, fail, 2)` | Makes an api misbehave: loseRequest, loseAnswer, duplicate, slow, restartAfterEffect, expireKeys, fail. |

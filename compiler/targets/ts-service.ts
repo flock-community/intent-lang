@@ -760,7 +760,7 @@ async function compileLayer(dir: string): Promise<string> {
 function platformDeclarations(p: NonNullable<App["platforms"]>[number]): string {
   return `// Generated from platform ${p.name} — do not edit. Implemented by the Intent installation (runtime/ts/platform/${p.name}.ts).
 ${p.records.map((r) => r.union ? `export type ${mangle(r.name)} = ${r.union.variants.map((v) => `({ ${r.union!.tag}: ${q(v)} } & ${mangle(v)})`).join(" | ")};\n` : `export type ${mangle(r.name)} = ${r.fields.length ? `{ ${r.fields.map((f) => `${f.name}: ${tsType(f.type)}`).join("; ")} }` : "Record<string, never>"};\n`).join("")}
-${p.functions.map((f) => `/**${f.note ? ` ${doc(f.note)}` : ""} */\nexport declare function ${f.name}(${f.params.map((x) => `${mangle(x.name)}: ${tsType(x.type)}`).join(", ")}): ${tsType(f.returns)};\n`).join("\n")}`;
+${p.functions.map((f) => `/** ${doc(f.doc)} */\nexport declare function ${f.name}(${f.params.map((x) => `${mangle(x.name)}: ${tsType(x.type)}`).join(", ")}): ${tsType(f.returns)};\n`).join("\n")}`;
 }
 
 // ---------------------------------------------------------------- the service module

@@ -3,8 +3,10 @@ app(EffectOrder) {
 
     import(pay.payments)
 
-    uses(pay.paymentsApi, as = pay) {
-        testedWith("apps/api/payments-api.intent.dsl")
+    uses(pay.paymentsApi, as = pay)
+
+    examplesWith {
+        wire(pay, "apps/api/payments-api.intent.dsl")
     }
 
     state {

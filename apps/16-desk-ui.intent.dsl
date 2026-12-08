@@ -6,10 +6,13 @@ app(DeskUi) {
     import(support.tickets)
 
     uses(support.deskApi, as = desk) {
-        testedWith("apps/api/desk-api.intent.dsl")
         through(std.http.sendKey) {
             set(key, apiKey)
         }
+    }
+
+    examplesWith {
+        wire(desk, "apps/api/desk-api.intent.dsl")
     }
 
     state {
