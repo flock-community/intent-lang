@@ -1,6 +1,6 @@
 app(Hints) {
     purpose("std.quality's hints on a small app: each on the line it is about, with a near miss next to it.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(name, Text)

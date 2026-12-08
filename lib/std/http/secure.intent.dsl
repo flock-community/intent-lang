@@ -1,6 +1,6 @@
 layer(std.http.secure) {
     purpose("Safe headers for a JSON API: answers are not sniffed, framed, cached, or leak where a request came from.")
-    language(2)
+    language(3)
 
     afterEveryAnswer {
         step("set header x-content-type-options to 'nosniff'")

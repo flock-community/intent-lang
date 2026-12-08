@@ -1,7 +1,7 @@
 layer(std.http.cors) {
     purpose("Lets web pages on other origins call the API: only the origins you allow, with the methods and headers you allow.")
     purpose("Pages served from the API's own origin need none of this.")
-    language(2)
+    language(3)
 
     contract {
         param(origins, List(Text), "origins that may call, exactly as browsers send them (\"https://desk.example\"); empty: any origin", default = listOf())

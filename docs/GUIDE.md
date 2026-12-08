@@ -38,7 +38,7 @@ So the same spec gives the same app, and a vague spec is caught instead of guess
 ```intent
 app(Counter) {
     purpose("Count things up and down, never below zero.")
-    language(2)
+    language(3)
 
     state {
         has(count, Int, 0)
@@ -97,8 +97,9 @@ Reading it top to bottom:
   single quotes: `step("set @toast to 'Saved'")`.
 - **`app`** gives the app a name, and **`purpose`** says what it is for. It comes first in the
   block, and the compiler reads it too.
-- **`language(2)`** says which edition of Intent the spec is written in, and comes right after the
-  purpose. What a spec means is stable ([`STABILITY.md`](STABILITY.md)).
+- **`language(3)`** says which language the spec is written in, and comes right after the
+  purpose. Language 3 is the one the compiler reads; what a spec means in it is stable
+  ([`STABILITY.md`](STABILITY.md)).
 - **`state`** is what the app remembers: `has(name, Type, start value)`.
 - **`screen`** lists what the user sees. `text(count)` shows the state `count`. A button has a
   name (`down`) and a label (`"−"`). `enabledWhen("…")` is a condition, written as a sentence.
@@ -118,7 +119,7 @@ in the app leads back to its line in the spec.
 ```intent
 app(Todo) {
     purpose("A short list of things to do today.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(title, Text)
@@ -256,7 +257,7 @@ it can reach.
 ```intent
 bundle(my.list) {
     purpose("Showing long lists in pieces.")
-    language(2)
+    language(3)
 
     component(Pager, "The page info on the left; the previous and next buttons on the right.", of = T, as = footer) {
         contract {
@@ -386,7 +387,7 @@ refined(Email, Text, matching = "[^@\s]+@[^@\s]+\.[^@\s]+")
 ```intent
 app(SupportDesk) {
     purpose("Our support desk: the standard helpdesk, tuned to how we triage.")
-    language(2)
+    language(3)
 
     extends(support.helpdesk)
 
@@ -425,14 +426,16 @@ A project lists where its bundles come from and which versions it needs
 project consumer
 registry ../../registry
 requires {
-  support.helpdesk 1.0
+  support.helpdesk 2.0
 }
 ```
 
-`intent install` downloads them and pins exact versions and hashes in `intent.lock`.
-`intent publish` computes a bundle's version from its names and types, a contract's events, its
-`always` and change rules, *and* the behaviour of its demo app, so a change that breaks users is a
-new major version.
+`intent install` downloads them and pins exact versions and hashes in `intent.lock` (in that
+folder: `intent install desk.intent.dsl`, then `intent check desk.intent.dsl`).
+`intent publish` computes a bundle's version from its names and types, a component's contract, a
+contract's events, its `always` and change rules, *and* the behaviour of its demo app, so a change
+that breaks users is a new major version. Every published version says the language it is written
+in, and a requirement is only ever met by a version in the language the compiler reads.
 
 ---
 
@@ -443,7 +446,7 @@ new major version.
 ```
 app(TicketsApi) {
     purpose("The support desk's tickets and comments, as an HTTP API.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 
@@ -516,7 +519,7 @@ the service accepts and answers, and nothing about how (`lib/support/ticketsApi.
 ```intent
 contract(support.ticketsApi) {
     purpose("The support desk's tickets and comments over HTTP: what clients send, and what they get back.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 
@@ -551,7 +554,7 @@ endpoint signatures; the `endpoint(name) { … }` blocks after it hold the steps
 ```intent-excerpt
 app(LedgerApi) {
     purpose("A ledger: only deposits and withdrawals change the balance.")
-    language(2)
+    language(3)
     profile(api)
 
     contract {
@@ -580,7 +583,7 @@ their own in `lib/std/http/`, built and verified once, reused by every API that 
 ```
 app(DeskApi) {
     purpose("The support desk's API for agents, called from the desk's web pages.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 
@@ -635,7 +638,7 @@ A layer is a small spec too. The whole of `lib/std/http/secure.intent.dsl`:
 ```intent
 layer(std.http.secure) {
     purpose("Safe headers for a JSON API: answers are not sniffed, framed, cached, or leak where a request came from.")
-    language(2)
+    language(3)
 
     afterEveryAnswer {
         step("set header x-content-type-options to 'nosniff'")
@@ -664,7 +667,7 @@ A screen `uses` a contract, calls its endpoints, and handles the answers and eve
 ```
 app(TicketsUi) {
     purpose("A small front end for the tickets API: list, add and solve tickets.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 
@@ -737,7 +740,7 @@ A screen sends the user's key through a **client layer**, bound to its state
 ```
 app(DeskUi) {
     purpose("An agent's own tickets, after signing in with their API key.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 

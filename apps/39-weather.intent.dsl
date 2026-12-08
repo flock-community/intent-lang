@@ -1,6 +1,6 @@
 app(Weather) {
     purpose("Shows the latest reading a station sends, and how often it said it is alive. It calls nothing: it only listens.")
-    language(2)
+    language(3)
     import(weather.readings)
 
     uses(weather.updatesApi, as = weather, only = listOf(updated, pinged))

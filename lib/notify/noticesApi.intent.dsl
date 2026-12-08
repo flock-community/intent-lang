@@ -1,6 +1,6 @@
 contract(notify.noticesApi) {
     purpose("Notices and the actions the host offers with each. The service keeps the actions as they came: the host decides their shape.")
-    language(2)
+    language(3)
 
     record(Notice) {
         has(id, Int)

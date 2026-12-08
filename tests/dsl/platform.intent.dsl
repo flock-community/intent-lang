@@ -2,7 +2,7 @@
 // type it returns at once. `function` is not a word of the language (tests/dsl.test.ts).
 platform(my.numbers) {
     purpose("The words of a platform's operations, each mistake on its line.")
-    language(2)
+    language(3)
 
     operation(double, "twice the number") {
         param(n, Int)

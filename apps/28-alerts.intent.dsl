@@ -1,7 +1,7 @@
 app(AlertsUi) {
     purpose("Raise an alert with a level and see every alert, also those others raise.")
     purpose("The service names the levels in lower case on the wire; the screen shows them as the spec names them.")
-    language(2)
+    language(3)
     import(notify.alerts)
 
     uses(notify.alertsApi, as = alerts, only = listOf(raise, listAlerts, alertRaised))

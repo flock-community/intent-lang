@@ -1,6 +1,6 @@
 app(AccessChecks) {
     purpose("The access block's checks: names, roles, the typed forms of a condition, rows, contracts.")
-    language(2)
+    language(3)
 
     profile(api)
 
@@ -148,6 +148,11 @@ app(AccessChecks) {
         see(`audit[1]`.caller, "Ann")
         see(`audit[1]`.color, "red")  // expect: UNKNOWN_NAME
         see(`audit[1]`.decision, "maybe")  // expect: STEP
+        see(`audit[1]`.rules, "[\"tests/checker/load/access.intent.dsl:80\"]")  // expect-not: STEP
+        see(`audit[1]`.rules, "[\"tests/checker/load/access.intent.dsl:79\"]")  // expect: STEP
+        see(`audit[1]`.rules, "[\"tests/checker/load/access.intent.dsl:80\",\"tests/checker/load/access.intent.dsl:152\"]")  // expect: STEP
+        see(`audit[1]`.rules, "[\"another-api.intent.dsl:79\"]")  // expect-not: STEP
+        see(`audit[1]`.rules, "[]")  // expect-not: STEP
         see(audit, rows = 1)
     }
 }

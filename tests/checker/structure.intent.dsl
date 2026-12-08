@@ -1,6 +1,6 @@
 app(StructureChecks) {
     purpose("if / else / answer / stop / for each: misplaced or unreachable steps are errors, prose control words a hint.")
-    language(2)
+    language(3)
 
     record(Row) {
         has(id, Int)

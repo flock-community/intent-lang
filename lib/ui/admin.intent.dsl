@@ -1,6 +1,6 @@
 bundle(ui.admin) {
     purpose("A calm, modern admin look for internal tools.")
-    language(2)
+    language(3)
 
     design {
         look("A calm, modern SaaS admin. Light neutral page background; white surfaces with a thin neutral border and a subtle shadow; comfortable spacing; dark neutral headings and muted neutral secondary text; the brand color for primary actions and the active navigation item.")

@@ -464,8 +464,27 @@ function checkActing(app: App, err: Err) {
         if (!m || (m[2] && !m[1])) err(s.line, "STEP", "the audit is a list: `see(audit, rows = 3)`, `see(\`audit[1]\`.caller, \"Ann\")` (entries count from 1)");
         else if (m[2] && !AUDIT_FIELDS.includes(m[2])) err(s.line, "UNKNOWN_NAME", `an audit entry has ${AUDIT_FIELDS.join(", ")}; not \`${m[2]}\`${suggest(m[2], AUDIT_FIELDS)}`);
         else if (m[2] === "decision" && s.check.is === "eq" && !["allowed", "refused"].includes(s.check.value)) err(s.line, "STEP", `an audit entry's decision is "allowed" or "refused", never ${JSON.stringify(s.check.value)}`);
+        else if (m[2] === "rules" && s.check.is === "eq" && app.access) auditRules(app, s.line, s.check.value, err);
       }
     }
+}
+
+/**
+ * `see(\`audit[2]\`.rules, "[\"desk-api.intent.dsl:98\"]")` pins which rule decided, by its line. Lines
+ * move when a spec is edited: a line of this spec (or of a spec it is built from) that the audit can
+ * never name is said here, with the rules and their lines, and not only found by a build.
+ */
+function auditRules(app: App, line: number, expected: string, err: Err) {
+  const files = new Set((app.sources ?? []).map((x) => x.file));
+  if (!files.size) return; // a spec that is not read from a file: what its lines are called is not known
+  const rules = app.access!.rules.map((r) => ({ at: lineOf(app, r.line), line: r.line, text: ruleText(r) }));
+  const auth = authLayer(app);
+  const key = auth ? lineOf(app, auth.line) : undefined;
+  const where = (l: number) => (l < LINE_BASE ? `line ${l}` : lineOf(app, l));
+  for (const [, at, file] of expected.matchAll(/(([^"\s\[\],]+):\d+)/g)) {
+    if (!files.has(file) || at === key || rules.some((r) => r.at === at)) continue;
+    err(line, "STEP", `an audit entry's \`rules\` are the access rules that decided, each as \`file:line\`, and \`${at}\` is no rule of the \`access\` block (lines move when a spec is edited). The rules: ${rules.map((r) => `${where(r.line)} \`${r.text}\``).join("; ")}${auth ? `. ${where(auth.line)[0].toUpperCase()}${where(auth.line).slice(1)} is the key layer \`${auth.alias}\`: the rule of a request it refused` : ""}`);
+  }
 }
 
 // ---------------------------------------------------------------- the plan the harness runs

@@ -1,5 +1,5 @@
 contract(home.choresApi) {
-    language(2)
+    language(3)
 
     choice(Role, Member, Parent)
 

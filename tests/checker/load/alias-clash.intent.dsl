@@ -1,5 +1,5 @@
 app(AliasClash) {
-    language(2)
+    language(3)
 
     import(support.tickets)
     import(support.tickets.Ticket, as = Comment)  // expect: DUPLICATE

@@ -1,6 +1,6 @@
 contract(support.ticketsApi) {
     purpose("The support desk's tickets and comments over HTTP: what clients send, and what they get back.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 

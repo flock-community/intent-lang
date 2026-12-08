@@ -1,6 +1,6 @@
 app(Counter) {
     purpose("Count things up and down, never below zero.")
-    language(2)
+    language(3)
     state {
         has(count, Int, 0)
     }

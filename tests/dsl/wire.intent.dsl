@@ -2,7 +2,7 @@
 // the top of an app the block holds `wire` lines only, so far (tests/dsl.test.ts).
 app(Wires) {
     purpose("The words around `wire`, each mistake on its line.")
-    language(2)
+    language(3)
     import(support.tickets)
 
     uses(support.ticketsApi, as = tickets) {

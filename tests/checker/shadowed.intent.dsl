@@ -1,6 +1,6 @@
 app(Shadowed) {
     purpose("A row element whose name is both a field of the row and an app-level name.")
-    language(2)
+    language(3)
 
     record(Booking) {
         has(party, Int)

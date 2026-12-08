@@ -17,7 +17,7 @@ const app = (src: string) => {
 // The same app, with the record's `subject` a Text or an Int, and the state fields in either order.
 const spec = (subject: string, order = false) => `app(Units) {
     purpose("A tiny app for testing units.")
-    language(2)
+    language(3)
 
     record(Ticket) {
         has(id, Int)
@@ -97,7 +97,7 @@ assert.ok(planIncremental(handlerEdit, { code: "", units: a }), "a handler chang
 // A rule is prose the compiler reads for everything: changing one rewrites all behaviour.
 const ruled = (word: string) => `app(Ruled) {
     purpose("Rules.")
-    language(2)
+    language(3)
 
     state {
         has(count, Int, 0)
@@ -123,7 +123,7 @@ assert.deepEqual(rd.dirty, ["element count", "element up", "on click up"], "a ch
 // Several screens may reuse a name: each screen's element is its own unit (`about/title`).
 const screens = units(app(`app(Screens) {
     purpose("Two screens.")
-    language(2)
+    language(3)
 
     screen(home, "/") {
         text(title, "Home")

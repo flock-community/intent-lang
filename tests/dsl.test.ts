@@ -1,4 +1,4 @@
-// The language (language 2): an Intent spec is written in dsl-lang (`*.intent.dsl`, compiler/dsl/). What is promised:
+// The language (language 3): an Intent spec is written in dsl-lang (`*.intent.dsl`, compiler/dsl/). What is promised:
 // 1. `.dsl/intent.json` is the schema the compiler checks against, and it is a schema dsl-lang can use.
 // 2. The parser reads dsl-lang as dsl-lang does.
 // 3. Every spec of this repository is dsl-lang, reads line for line, and printed again means the same;
@@ -23,7 +23,7 @@ import { apiTraces, callText } from "../compiler/api.ts";
 
 /** What a spec means: the app as it is read, without where each thing stands. */
 const meaning = (app: App): string => {
-  const skip = new Set(["line", "sigLine", "stepLines", "ruleLines", "language", "edition", "spelledUse", "since"]);
+  const skip = new Set(["line", "sigLine", "stepLines", "ruleLines", "language"]);
   const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).filter((k) => !skip.has(k)).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])])) : v);
   return JSON.stringify(sorted(app));
 };
@@ -90,9 +90,20 @@ function parseDslString(s: string): string {
 // ---- 3. every spec of this repository reads line for line, and written again it means the same
 const specs = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? specs(join(d, f)) : f.endsWith(".intent.dsl") ? [join(d, f)] : []));
 let upgraded = 0;
+let notRead = 0;
 for (const f of ["apps", "lib", "examples", "registry", "tests/checker", "tests/ambiguity", "tests/harness"].flatMap(specs)) {
   const src = readFileSync(f, "utf8");
-  assert.ok(isDsl(src), `${f} is not language 2`);
+  assert.ok(isDsl(src), `${f} is not a spec`);
+  // A published version stays as it was published. One of another language is not read: it gets the one error
+  // of its `language` line, and nothing else. Everywhere else a spec is language 3.
+  const says = src.match(/^[ \t]*language\(([^)\s]+)\)[ \t]*$/m);
+  if (f.startsWith("registry/") && says && says[1] !== "3") {
+    const line = src.slice(0, says.index! + says[0].length).split("\n").length;
+    assert.deepEqual(parseSyntax(src).diagnostics.map((d) => `${d.line}:${d.code}`), [`${line}:LANGUAGE`], `${f}: a published version in language ${says[1]} is not read`);
+    notRead++;
+    continue;
+  }
+  assert.ok(!/language\((?!3\))/.test(src) || f.startsWith("tests/"), `${f} says another language than 3`);
   const low = lower(src);
   // Line for line: what the core form says on a line, the spec says on that line.
   assert.equal(low.text.split("\n").length, src.split("\n").length, `${f}: the core form has other lines`);
@@ -183,9 +194,9 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   const two = load("tests/dsl/service-contract-two.intent.dsl", { ignoreLock: true }).diagnostics;
   assert.equal(two.find((x) => x.code === "DUPLICATE")?.message, "a module has one contract: the `contract` block, or `implements(notify.alertsApi)`, not both");
   // Without a contract an endpoint has no signature; a screen has no contract block.
-  const bare = parseSyntax('app(A) {\n    purpose("x")\n    language(2)\n    profile(api)\n    endpoint(ping) {\n        answer("204")\n    }\n}\n').diagnostics;
+  const bare = parseSyntax('app(A) {\n    purpose("x")\n    language(3)\n    profile(api)\n    endpoint(ping) {\n        answer("204")\n    }\n}\n').diagnostics;
   assert.equal(bare.find((x) => x.code === "CONTRACT")?.message, 'endpoint `ping` has no signature: the app has no contract. Start the app with `contract { endpoint(ping, POST, "/path", "what it does, in a sentence") { … } }`, or name the contract it implements: `implements(area.contract)`');
-  const screen = parseSyntax('app(A) {\n    purpose("x")\n    language(2)\n    contract {\n        endpoint(ping, GET, "/ping", "answers") {\n            answers(204)\n        }\n    }\n    endpoint(ping) {\n        answer("204")\n    }\n}\n').diagnostics;
+  const screen = parseSyntax('app(A) {\n    purpose("x")\n    language(3)\n    contract {\n        endpoint(ping, GET, "/ping", "answers") {\n            answers(204)\n        }\n    }\n    endpoint(ping) {\n        answer("204")\n    }\n}\n').diagnostics;
   assert.ok(screen.some((x) => x.line === 4 && x.code === "BAD_BINDING" && /^a `contract` block at the top of an app lists the endpoints and events of a service: add `profile\(api\)`/.test(x.message)));
   // The block and the bodies are one endpoint each, in the contract's order: its signature from the block (with
   // its line), its steps from the body; printed again it is the same service, block first.
@@ -213,7 +224,7 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   assert.match(at(9) ?? "", /^`provides` needs a sentence that says what it means/);
   assert.equal(at(13), 'a param is a port: it stands in the `contract` block of the layer, with its type and a sentence that says what it means: `contract { param(late, Int, "what it is", default = …) }`');
   assert.equal(at(14), 'what a layer provides is a port: it stands in the `contract` block of the layer, with its type and a sentence that says what it hands to every endpoint: `contract { provides(tenant, Text, "what it is") }`');
-  const late = parseSyntax('layer(my.layer) {\n    purpose("x")\n    language(2)\n    beforeEveryRequest {\n        step("every request passes on")\n    }\n    contract {\n        provides(caller, Text, "who calls")\n    }\n}\n').diagnostics;
+  const late = parseSyntax('layer(my.layer) {\n    purpose("x")\n    language(3)\n    beforeEveryRequest {\n        step("every request passes on")\n    }\n    contract {\n        provides(caller, Text, "who calls")\n    }\n}\n').diagnostics;
   assert.deepEqual(late.filter((x) => x.level === "error").map((x) => `${x.line}:${x.code} ${x.message}`), ["7:SYNTAX the `contract` block of a layer stands after `purpose`, `language`, the imports and the records its ports need: it stands above `beforeEveryRequest`"]);
   const key = load("lib/std/http/apiKey.intent.dsl", { ignoreLock: true }).app!;
   assert.deepEqual(key.params?.map((p) => [p.name, p.doc?.slice(0, 30)]), [["keys", "the keys that may call, and wh"], ["keyHeader", "the header that carries the ke"], ["public", "what anyone may call without a"]]);
@@ -234,7 +245,7 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   assert.equal(pomodoro.examples.length, 5);
   const api = parse(`app(Till) {
     purpose("x")
-    language(2)
+    language(3)
     profile(api)
 
     contract {
@@ -287,7 +298,7 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   // A component does not reach the app's operation.
   const sealed = parse(`app(A) {
     purpose("x")
-    language(2)
+    language(3)
 
     component(Box) {
         contract {
@@ -334,7 +345,7 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
 }
 // A word the language had is told what stands in its place, with the spec's own names.
 {
-  const head = 'app(A) {\n    purpose("x")\n    language(2)\n';
+  const head = 'app(A) {\n    purpose("x")\n    language(3)\n';
   const gone = parseSyntax(`${head}    uses(support.ticketsApi, as = tickets) {\n        testedWith("services/tickets-api.intent.dsl")\n    }\n}\n`).diagnostics;
   assert.deepEqual(gone.map((d) => `${d.line}:${d.code}`), ["5:SYNTAX"]);
   assert.equal(gone[0].message, "`testedWith` is not a word of the language: the module that answers a `uses` in the examples stands in the app's `examplesWith` block: `examplesWith { wire(tickets, \"services/tickets-api.intent.dsl\") }`");
@@ -346,11 +357,11 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   assert.deepEqual(wires("        set(size, 2)\n"), ['6:NOT_YET at the top of an app `examplesWith` holds `wire(alias, "path/to/service.intent.dsl")` lines, so far: `set` is not there yet']);
   assert.match(parseSyntax(`${head}    examplesWith {\n        wire(tickets, "a.intent.dsl")\n    }\n}\n`).diagnostics.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /this app has no `uses`; declare the contract it calls first: `uses\(<area>\.<contract>, as = tickets\)`/);
   // In a layer the block gives params, and a `wire` there is told where it stands.
-  assert.match(parseSyntax('layer(my.layer) {\n    purpose("x")\n    language(2)\n    contract {\n        param(key, Text, "the key")\n    }\n    beforeEveryCall {\n        step("add the header \'x-api-key\' with @key")\n    }\n    examplesWith {\n        wire(tickets, "a.intent.dsl")\n    }\n}\n').diagnostics.find((d) => d.line === 11)?.message ?? "", /`wire` names the module that answers a `uses` of an app/);
+  assert.match(parseSyntax('layer(my.layer) {\n    purpose("x")\n    language(3)\n    contract {\n        param(key, Text, "the key")\n    }\n    beforeEveryCall {\n        step("add the header \'x-api-key\' with @key")\n    }\n    examplesWith {\n        wire(tickets, "a.intent.dsl")\n    }\n}\n').diagnostics.find((d) => d.line === 11)?.message ?? "", /`wire` names the module that answers a `uses` of an app/);
 }
 // A platform's operation: its sentence, its params and the type it returns at once; `function` is told the new form.
 {
-  const platform = (body: string) => parseSyntax(`platform(my.numbers) {\n    purpose("x")\n    language(2)\n${body}}\n`);
+  const platform = (body: string) => parseSyntax(`platform(my.numbers) {\n    purpose("x")\n    language(3)\n${body}}\n`);
   const errors = (body: string) => platform(body).diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code} ${d.message}`);
   const double = '    operation(double, "twice the number") {\n        param(n, Int)\n        returns(Int)\n    }\n';
   const read = platform(double);
@@ -367,10 +378,28 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   // A platform is imported: `uses` reaches a module that answers later.
   assert.match(load("tests/checker/load/platform-used.intent.dsl", { ignoreLock: true }).diagnostics.find((d) => d.code === "BAD_BINDING")?.message ?? "", /^`std\.crypto` is a platform: its operations are done at once, in the app's own build, so it is imported, not used: `import\(std\.crypto\)`/);
   // Printed again, an operation is an operation.
-  assert.ok(raise(lower(`platform(my.numbers) {\n    purpose("x")\n    language(2)\n${double}}\n`).text).includes(double));
+  assert.ok(raise(lower(`platform(my.numbers) {\n    purpose("x")\n    language(3)\n${double}}\n`).text).includes(double));
 }
-// A language 2 spec says so, and a language 1 spec is not read as one.
-assert.ok(parseSyntax("app(A) {\n    language(1)\n}\n").diagnostics.some((d) => d.line === 2 && /language\(2\)/.test(d.message)));
+// A spec says `language(3)`. A spec of another language is not read: one error, on that line, whatever else
+// it holds (here a word that is gone and a statement the schema refuses), with the forms language 2 most likely has.
+{
+  const two = parseSyntax('app(A) {\n    purpose("x")\n    language(2)\n    uses(support.ticketsApi, as = tickets) {\n        testedWith("apps/api/tickets-api.intent.dsl")\n    }\n    nonsense(1)\n}\n');
+  assert.deepEqual(two.diagnostics.map((d) => `${d.line}:${d.col}:${d.level}:${d.code}`), ["3:5:error:LANGUAGE"]);
+  assert.equal(two.language, "2");
+  assert.equal(
+    two.diagnostics[0].message,
+    "this compiler reads language 3: `language(3)`. Language 2 is no longer read, and nothing converts a spec. What a language 2 spec most likely still has, and its new form: " +
+      '(1) a component with state, a screen or handlers starts with a `contract { … }` block: its `param` lines move into it, each with its type and a sentence (`param(size, Int, "how many rows a page has", default = 5)`), next to what it `provides`, its `operation` lines and the elements it lists in `screen { … }`; an app calls an operation (`step("call @pager.goTo with page = 1")`) and never sets a component\'s state; ' +
+      '(2) `uses(area.contract, as = alias) { testedWith("file") }` is `uses(area.contract, as = alias)` and, at the top of the app, `examplesWith { wire(alias, "file") }`; ' +
+      '(3) a service that declares its own endpoints writes their signatures and its events in a `contract { … }` block, each with a sentence (`endpoint(createTicket, POST, "/tickets", "makes a ticket") { … }`), and their steps in `endpoint(createTicket) { … }` after it. ' +
+      "Then write `language(3)`: the checker shows the new form for every other old one",
+  );
+  const four = parseSyntax('app(A) {\n    purpose("x")\n    language(4)\n}\n').diagnostics;
+  assert.deepEqual(four.map((d) => `${d.line}:${d.code}:${d.message}`), ["3:LANGUAGE:this compiler reads language 3: `language(3)`. `language(4)` is no language it knows"]);
+  // The right number reads, and the spec says it once.
+  assert.equal(parseSyntax('app(A) {\n    purpose("x")\n    language(3)\n    screen {\n        heading("x")\n    }\n}\n').language, "3");
+  assert.deepEqual(parseSyntax('app(A) {\n    purpose("x")\n    language(3, 2)\n    screen {\n        heading("x")\n    }\n}\n').diagnostics.map((d) => `${d.line}:${d.code}`), ["3:SYNTAX"]);
+}
 assert.ok(parseSyntax("app(A) {\n    purpose(\"x\")\n}\n").diagnostics.some((d) => /requires `language`/.test(d.message)));
 assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(Counter) {\n}\n") && !isDsl("# app(Counter)\napp Counter\n"));
 
@@ -387,7 +416,7 @@ assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(Counter) {\n}\n"
         const shape = t.replace(/"[^"]*"/g, '""').replace(/\d+/g, "0");
         if (shapes.has(shape) || t.startsWith("choose(…")) continue;
         shapes.add(shape);
-        const problems = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("e") {\n        ${t}\n    }\n}\n`).diagnostics.filter((d) => d.code === "SYNTAX");
+        const problems = parseSyntax(`app(X) {\n    purpose("x")\n    language(3)\n\n    example("e") {\n        ${t}\n    }\n}\n`).diagnostics.filter((d) => d.code === "SYNTAX");
         assert.deepEqual(problems.map((d) => d.message), [], `${f}: the written step \`${t}\` is not a step of a spec`);
       }
     }
@@ -396,10 +425,10 @@ assert.ok(!isDsl("app Counter {\n}\n") && isDsl("// a note\napp(Counter) {\n}\n"
 
 // An optional list and a list of optional values are printed as they were written.
 {
-  const printed = printApp(parseSyntax('app(A) {\n    purpose("x")\n    language(2)\n    state {\n        has(a, Maybe(List(Text)), nothing)\n        has(b, List(Maybe(Text)), listOf())\n        has(c, Maybe(Map(Int)), nothing)\n    }\n    screen {\n        heading("x")\n    }\n}\n').app!);
+  const printed = printApp(parseSyntax('app(A) {\n    purpose("x")\n    language(3)\n    state {\n        has(a, Maybe(List(Text)), nothing)\n        has(b, List(Maybe(Text)), listOf())\n        has(c, Maybe(Map(Int)), nothing)\n    }\n    screen {\n        heading("x")\n    }\n}\n').app!);
   for (const line of ["has(a, Maybe(List(Text)), nothing)", "has(b, List(Maybe(Text)), listOf())", "has(c, Maybe(Map(Int)), nothing)"]) assert.ok(printed.includes(line), `printed: ${printed}`);
 }
 
 const reference = readFileSync("docs/LANGUAGE.md", "utf8");
 for (const name of Object.keys(SCHEMA.keywords)) assert.ok(reference.includes(`| \`${name}\` |`), `docs/LANGUAGE.md does not list the keyword ${name}`);
-console.log(`ok dsl: the schema (${Object.keys(SCHEMA.keywords).length} keywords), ${upgraded} specs read line for line and printed again the same, nothing left of the line form, and the errors on their lines`);
+console.log(`ok dsl: the schema (${Object.keys(SCHEMA.keywords).length} keywords), ${upgraded} specs read line for line and printed again the same, ${notRead} published versions of another language not read, nothing left of the line form, and the errors on their lines`);

@@ -1,6 +1,6 @@
 app(FitChecks) {
     purpose("References fit where they are used: the pairs a phrase relates are held to their types.")
-    language(2)
+    language(3)
 
     refined(Email, Text, matching = "[^@]+@[^@]+")
     choice(Status, Open, Done)

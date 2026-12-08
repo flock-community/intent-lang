@@ -1,6 +1,6 @@
 contract(std.pager, of = T) {
     purpose("One page of a long list at a time, with the page that is shown, a way to ask for a page, and previous and next.")
-    language(2)
+    language(3)
 
     param(items, List(T), "the list to show one page at a time: a state or derived list")
     param(size, Int, "how many rows a page has", default = 5)

@@ -1,6 +1,6 @@
 app(Sized) {
     purpose("A notes widget a host shows compact (the count only) or standard (the count and the list).")
-    language(2)
+    language(3)
 
     sizes(Compact, Standard)
 

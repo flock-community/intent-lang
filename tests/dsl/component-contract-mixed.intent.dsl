@@ -1,7 +1,7 @@
 // A contract of its own is of one kind: the ports of a component, or the ports of a service (tests/dsl.test.ts).
 contract(test.mixed, of = T) {
     purpose("A component's ports, and an endpoint that does not belong.")
-    language(2)
+    language(3)
 
     param(items, List(T), "the list to show")
     provides(count, Int, "how many items there are")

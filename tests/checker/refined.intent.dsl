@@ -1,6 +1,6 @@
 app(Refined) {
     purpose("Refined types: seed data and defaults must satisfy their rule.")
-    language(2)
+    language(3)
 
     refined(Email, Text, matching = "[^@\s]+@[^@\s]+\.[^@\s]+")
     refined(Age, Int, min = 0, max = 150)

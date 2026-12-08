@@ -1,6 +1,6 @@
 app(Wordle) {
     purpose("Guess the hidden five-letter word in six tries.")
-    language(2)
+    language(3)
     record(Guess) {
         has(word, Text)
         has(marks, Text)

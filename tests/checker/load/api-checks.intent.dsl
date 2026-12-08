@@ -1,6 +1,6 @@
 app(ApiChecks) {
     purpose("An api's own checks and hints: undeclared statuses, answers on every path, unproven endpoints and statuses.")
-    language(2)
+    language(3)
 
     profile(api)
 

@@ -97,8 +97,11 @@ up a library change silently. A refining spec's base (§4e) is locked with a fin
 part the spec overrides: when the base changes, the check stops (`LOCK`) and marks each override
 whose base part changed (`BASE_CHANGED`). A changed language reference or model is a `LOCK` warning
 for `intent check`; `intent build` and `intent converge` refuse a changed model until `intent lock`
-pins it. A spec says its language right after its purpose: `language(2)`, the one version there is.
-A spec without the line, or with another number, is an error (`SYNTAX`).
+pins it. A spec says its language right after its purpose: `language(3)`, the one language the
+compiler reads. A spec without the line is an error (`SYNTAX`). A spec with another number gets one
+error on that line and no other (`LANGUAGE`): it says that the compiler reads language 3 and, for
+`language(2)`, which forms such a spec most likely still has and what each is now. Language 2 is not
+read, and nothing converts a spec.
 
 ## 3. Projects, dependencies and the registry
 
@@ -118,8 +121,8 @@ A project lists the bundles it needs in `intent.project`, at its root:
 project our-desk
 registry https://registry.example.org       # or a folder: ./registry
 requires {
-  support.helpdesk 1.0
-  std.list 1.2
+  support.helpdesk 2.0
+  std.list 3.0
 }
 ```
 
@@ -127,11 +130,34 @@ requires {
 selection**: for every bundle, the highest of the minimum versions required anywhere, within
 the same major version. It never picks a release that nobody asked for. Downloads go to
 `.intent/deps/`, and `intent.lock` pins each version with its hash. A bundle in the project's
-own `lib/` always wins, so bundles can be developed in place.
+own `lib/` always wins, so bundles can be developed in place. `intent install <app>` also locks
+that app's overrides of its base (§2). An install that cannot meet a requirement says why, pins
+nothing and leaves `intent.lock` as it was.
+
+**Every version says its language.** The registry's index records, for each published version, the
+language its text is written in. Published versions never change and stay where they are, also the
+ones in a language the compiler no longer reads. Picking a version never crosses languages: a
+requirement is met only by versions in the language the compiler reads (language 3). When the only
+versions that meet a requirement are in another language, the install stops with one problem that
+names them and the way on:
+
+```
+problem: support.helpdesk 1.0: the versions that satisfy it (1.0.0, 1.1.0) are written in language 2, and this compiler reads language 3: language 2 is no longer read; the newest version of support.helpdesk in language 3 is 2.0.0: require `support.helpdesk 2.0` in intent.project, then run `intent install`
+```
+
+A spec that still names a downloaded version of another language (a lock from before) gets the
+same message as a `LANGUAGE` error on the line that names it, and no other error.
+
+The project `examples/consumer` shows the whole round: its `intent.project` requires
+`support.helpdesk 2.0` from the sample registry in `registry/`, and in that folder
+`intent install desk.intent.dsl` downloads the six bundles and writes `intent.lock`, and
+`intent check desk.intent.dsl` checks the app against them.
 
 `intent publish lib/x/y.intent.dsl` publishes a bundle with a **computed** version:
 
-- **major:** a name, field or choice value is removed or changed: a record field's type, a choice
+- **major:** the language changed (the last release is written in another language than this one:
+  a spec in the new language cannot be read as the old one, whatever its names); or a name, field
+  or choice value is removed or changed: a record field's type, a choice
   value's wire name, a bundle's `always` or change rule, a contract's endpoint signature, param
   and answer types, and its events; of a component, what its `contract` block says: a param (its
   type; one that becomes required), a provided value, an operation and its params, an event, a
@@ -141,8 +167,10 @@ own `lib/` always wins, so bundles can be developed in place.
 - **patch:** anything else. What is inside a component (its state, derived values, elements the
   contract does not list, the steps of its operations) is not part of the version.
 
-A published spec requires the versions its imports are pinned to in `intent.lock`; an import that
-is not pinned (the publisher's own `lib/`) requires the registry's latest version of it.
+A published spec says its language (`intent publish` refuses one that does not, or that says
+another than the compiler reads), and the index records it. It requires the versions its imports
+are pinned to in `intent.lock`; an import that is not pinned (the publisher's own `lib/`) requires
+the registry's latest version of it in the same language, so publish what a bundle imports first.
 
 A component's contract in a file of its own (`contract(std.pager)`) is published as itself: its
 surface is its ports, its listed elements and slots, its type parameters and its `always` checks, and
@@ -268,7 +296,7 @@ project's levels; `intent check` also runs the project's own rule sets. It adds 
 
 | Code | Level | When |
 |---|---|---|
-| `SYNTAX` | error | a statement the schema does not allow where it stands (the message names the keyword and what may stand there); an argument too many or one missing; a block under a statement that takes none (`click(add) { … }`); a spec without `language`, or with another than `language(2)`; a qualified declared name (`has(pager.page, Int, 1)`, `button(pager.next, "Next")`) in a spec that is not an expanded one; a file where a name belongs (`implements("./x.intent.dsl")`: a contract is named, `implements(area.name)`, and lives in `lib/area/name.intent.dsl`); `uses(area.name)` without `as = <alias>` |
+| `SYNTAX` | error | a statement the schema does not allow where it stands (the message names the keyword and what may stand there); an argument too many or one missing; a block under a statement that takes none (`click(add) { … }`); a spec without its `language` line; a qualified declared name (`has(pager.page, Int, 1)`, `button(pager.next, "Next")`) in a spec that is not an expanded one; a file where a name belongs (`implements("./x.intent.dsl")`: a contract is named, `implements(area.name)`, and lives in `lib/area/name.intent.dsl`); `uses(area.name)` without `as = <alias>` |
 | `INDENT` | error | a block under a statement that takes none: a state field that is not a list with rows, a binding |
 | `UNKNOWN_NAME` | error | a reference to an undeclared element, field, type or value; a contract or bundle that is not in `lib/` (the message says the file it looked for, and what it must start with); a `wire` for a name no `uses` gives, or for a file that is not there |
 | `NO_ROW` | error | "that ticket", "this habit", "the new charge" or "its @f" with no such row before it (the clicked row, a loop row, a lookup, a new record); in an access rule, "that ticket" for an endpoint without a `ref(Ticket)` param (or with two), or in a rule about an event |
@@ -277,7 +305,7 @@ project's levels; `intent check` also runs the project's own rule sets. It adds 
 | `TYPE` | error | a reference that does not fit where a phrase puts it (`increase @draft` on a Text, `set @count to @draft`, `@status is @Urgent` for another choice); a type that cannot hold what is declared; a steered value that is not of its type (`steerRandom(PickupCode, "12345")`); `ref(X, in = xs)` where `xs` is not a state list of X; `@x exists` where `@x` is not a reference, `there is a @x` where it is one; a change rule its subject does not fit (`never goes down` on a Text or a row, `only changes from` on a Text, a value that is not the field's choice, `from @A to @A`, `is never removed` on a value); alternatives without `otherwise` whose conditions do not name every value of one choice (`1 when @f is @A; 2 when @f is @B` with a `C`); a `sorted by` key that is not a field of the rows, or a direction its type has not (`earliest` on a text, `A to Z` on a number); a read into a `Json` (`@answer's @text`, a template hole, `sorted by`, a sentence about what is inside), a `Json` where another type is needed; a time form on the wrong kind (`2 hours after @today`: minutes and hours move a moment; `the days between` two moments); in an access rule, a role that is a value of another choice, a comparison a param cannot make (`@amount is at most "x"`, an order on a text), a field compared with the caller that is not text |
 | `DUPLICATE` | error | a choice value named like a record, choice or refined type (they share one namespace); a name declared twice in one scope (a row and the rows of a list inside it are one scope); two seeded rows with one key in a list a reference points into; two items with one key in a seeded row's inner list; a pair listed twice in `only changes from … to …`; two `wire` lines for one `uses` |
 | `RESERVED` | error | a name that is one of Intent's own words (the reference's §7): `key`, `nothing`, `true`, `false`, `random`, a type word; in an api `path`, `query`, `body`; `random` as an api's alias (it is what `steer random` steers) |
-| `STEP` | error | an example step that does not match the element (click a text, …), or names another number of rows than the element is deep (`row =` and `inRow =`, one per level); `steerRandom(T, …)` where no sentence draws a `T` (in the spec, or in a screen's provider), or where both the screen and its provider draw one, `steerRandom(shuffle, …)` / `steerRandom(pick, …)` with nothing shuffled / picked; `click` on a button that is disabled at that step, where the checker can tell (its `enabledWhen` over what the example has set: defaults, seeded rows, fields typed into, selects chosen, boxes ticked; a step it cannot follow leaves it to the harness): prove it with `see(x, disabled)`; `wait` in an app that reads no clock and whose provider reads none; `see(x.body.f, absent)` on a declared `Maybe(T)` (it is written `see(x.body.f, nothing)`), `see(x.body.f, nothing)` on a `T` |
+| `STEP` | error | an example step that does not match the element (click a text, …), or names another number of rows than the element is deep (`row =` and `inRow =`, one per level); `steerRandom(T, …)` where no sentence draws a `T` (in the spec, or in a screen's provider), or where both the screen and its provider draw one, `steerRandom(shuffle, …)` / `steerRandom(pick, …)` with nothing shuffled / picked; `click` on a button that is disabled at that step, where the checker can tell (its `enabledWhen` over what the example has set: defaults, seeded rows, fields typed into, selects chosen, boxes ticked; a step it cannot follow leaves it to the harness): prove it with `see(x, disabled)`; `wait` in an app that reads no clock and whose provider reads none; `see(x.body.f, absent)` on a declared `Maybe(T)` (it is written `see(x.body.f, nothing)`), `see(x.body.f, nothing)` on a `T`; an expected value of an audit entry's `rules` that names a line of the spec which is no rule of its `access` block (nor its key layer's line): the message lists the rules with their lines |
 | `NOT_YET` | error | a construct the language does not have yet: a list inside a row of a list that is itself inside a row (a third level), a record field `List(R)` where `R` holds a list of records itself (or of its own kind: a tree), a `table` inside a `table` row, a path param that is not an Int, Text, Date or DateTime, a draw in a loop inside a loop, an operation of a component with `returns` or `answers`, an operation of a platform without `returns` or with `answers`, anything but `wire` lines in an app's `examplesWith` (docs/CHANGELOG.md lists the candidates for the next version) |
 | `NO_HANDLER` | warning | a button without `on(click, …)` |
 | `UNPROVEN` | warning | a dynamic element never checked by any `see` |
@@ -316,7 +344,7 @@ project's levels; `intent check` also runs the project's own rule sets. It adds 
 | `PROVIDER` | error | the module a `wire` line names has errors, or does not implement the contract of the `uses` it answers |
 | `PROFILE` | error | a profile file (`profile(ui) { element(…) … }`) is not well formed: a statement that is no profile statement, no name, or no `element` |
 | `SHADOWED` | warning | inside a list, an element's name is both a field of the row and an app-level name; inside a row of a list inside a row, a field of both rows' records (it shows the inner row's) |
-| `LANGUAGE` | error | the text is not dsl-lang, so it is not an Intent spec: a spec is one statement, `app(Name) { … }` (or `bundle`, `contract`, `layer`, `platform`) |
+| `LANGUAGE` | error | the text is not dsl-lang, so it is not an Intent spec: a spec is one statement, `app(Name) { … }` (or `bundle`, `contract`, `layer`, `platform`); a spec that says another language than `language(3)`: the one error of that spec, on that line, and for `language(2)` it shows the forms such a spec most likely still has, each with its new form (§2); a spec that names a spec in another language (an import, a contract, a base, a downloaded version): on the line that names it, with the newest version in language 3 for a downloaded one (§3) |
 | `NO_ACCESS` | error | an api with a layer that says who calls does not say what they may do: without an `access` block every key holder may call every endpoint |
 | `OVERRIDES_PROOF` | warning | a base example or `always` check is about something this spec overrides |
 | `BASE_CHANGED` | warning | the base changed a part this spec overrides (see §4e) |

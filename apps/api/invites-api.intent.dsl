@@ -1,6 +1,6 @@
 app(InvitesApi) {
     purpose("A team owner invites people with a code they can read over the phone. A code works once, and no two invitations share one.")
-    language(2)
+    language(3)
 
     profile(api)
 

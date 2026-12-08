@@ -1,6 +1,6 @@
 app(EffectChecks) {
     purpose("Effects: what reaches outside, and what takes it back.")
-    language(2)
+    language(3)
 
     profile(api)
 

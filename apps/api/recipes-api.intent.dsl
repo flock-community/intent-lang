@@ -1,6 +1,6 @@
 app(RecipesApi) {
     purpose("A small recipe service for tests and demos: recipes with their ingredients inside them, read-only.")
-    language(2)
+    language(3)
 
     import(kitchen.recipes)
 

@@ -1,6 +1,6 @@
 app(AdminDemo) {
     purpose("Proves ui.admin: its design, a StatCard and an EmptyState.")
-    language(2)
+    language(3)
 
     import(ui.admin)
 

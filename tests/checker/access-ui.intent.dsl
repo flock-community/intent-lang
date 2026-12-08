@@ -1,6 +1,6 @@
 app(AccessInAScreen) {
     purpose("A screen cannot enforce access: whoever controls the browser controls the screen.")
-    language(2)
+    language(3)
 
     state {
         has(count, Int, 0)

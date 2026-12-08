@@ -1,7 +1,7 @@
 app(Chores) {
     purpose("The household's chores on one screen: whose turn it is, what is overdue, each chore's checklist, and who did what when.")
     purpose("Only the person a chore is assigned to can tick its checklist and mark it done; the service refuses everyone else, and the screen shows why.")
-    language(2)
+    language(3)
 
     uses(home.choresApi, as = chores, only = listOf(me, listChores, listHistory, markDone, tickItem, pickSomeone, choreDone, choreChanged)) {
         through(std.http.sendKey) {

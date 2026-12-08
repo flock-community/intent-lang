@@ -1,6 +1,6 @@
 app(ThemeApi) {
     purpose("Keeps a theme: a colour per role name.")
-    language(2)
+    language(3)
 
     implements(prefs.themeApi)
 

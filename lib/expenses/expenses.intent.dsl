@@ -1,6 +1,6 @@
 bundle(expenses.expenses) {
     purpose("Team expenses: what an employee spent, and who decided on it.")
-    language(2)
+    language(3)
 
     choice(Category, Travel, Meals, Equipment, Other)
     choice(ExpenseStatus, Pending, Approved, Rejected)

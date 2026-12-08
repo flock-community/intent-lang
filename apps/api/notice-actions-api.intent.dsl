@@ -1,6 +1,6 @@
 app(NoticeActionsApi) {
     purpose("Keeps notices with the actions the host offers with each, exactly as they came, and announces each one.")
-    language(2)
+    language(3)
 
     implements(notify.noticesApi)
 

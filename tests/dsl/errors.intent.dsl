@@ -1,8 +1,8 @@
-// What a language 2 spec is told when it is wrong: each line marked with the code it expects has that error,
+// What a spec is told when it is wrong: each line marked with the code it expects has that error,
 // and no other line has one (tests/dsl.test.ts).
 app(Errors) {
     purpose("Mistakes, each on its line.")
-    language(2)
+    language(3)
     state {
         has(count, Int, 0)
         has(draft, Text)  // expect: SYNTAX

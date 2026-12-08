@@ -1,7 +1,7 @@
 // The contract of a component is named by the component that implements it, never imported (tests/dsl.test.ts).
 app(Imports) {
     purpose("Imports a contract.")
-    language(2)
+    language(3)
     import(std.pager)  // expect: BAD_BINDING
 
     state {

@@ -1,6 +1,6 @@
 contract(support.deskApi) {
     purpose("The support desk's API for agents: every call carries an agent's API key (std.http.sendKey).")
-    language(2)
+    language(3)
 
     import(support.tickets)
 

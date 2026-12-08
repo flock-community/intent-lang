@@ -1,6 +1,6 @@
 app(SizeChecks) {
     purpose("Sizes: the host shows the app compact or standard.")
-    language(2)
+    language(3)
 
     sizes(Compact, Standard)
     sizes(Small, Large)  // expect: DUPLICATE

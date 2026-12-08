@@ -1,7 +1,7 @@
 layer(std.http.sendKey) {
     purpose("Every call a screen makes carries the user's API key in a header, and so does its event stream.")
     purpose("The service side is std.http.apiKey.")
-    language(2)
+    language(3)
 
     contract {
         param(key, Text, "the key; bind it to the screen's state (what the user signed in with)")

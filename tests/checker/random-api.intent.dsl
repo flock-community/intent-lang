@@ -1,6 +1,6 @@
 app(RandomApiChecks) {
     purpose("Draws in an api: a secret is kept and answered once; a short code taken as input can be guessed.")
-    language(2)
+    language(3)
 
     profile(api)
 

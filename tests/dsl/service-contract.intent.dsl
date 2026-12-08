@@ -2,7 +2,7 @@
 // steps. Each mistake on its line (tests/dsl.test.ts).
 app(Notes) {
     purpose("The contract of a service, each mistake on its line.")
-    language(2)
+    language(3)
     profile(api)
 
     contract {

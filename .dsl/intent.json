@@ -193,7 +193,7 @@
       ]
     },
     "language": {
-      "description": "The lowest language version the spec needs. As in: language(2)",
+      "description": "The language the spec is written in: 3, the one language this compiler reads. As in: language(3)",
       "arguments": [
         "number"
       ]
@@ -235,7 +235,7 @@
       ]
     },
     "through": {
-      "description": "The client's layer every call goes through. As in: through(std.http.key) { set(key, apiKey) }",
+      "description": "The client's layer every call goes through. As in: through(std.http.sendKey) { set(key, apiKey) }",
       "arguments": [
         "any"
       ],

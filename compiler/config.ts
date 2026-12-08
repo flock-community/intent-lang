@@ -21,7 +21,7 @@ export interface CompilerConfig {
   budget: number; // stop spending on the LLM after this many US dollars in this run (0: no limit)
 }
 
-export const DEFAULTS: CompilerConfig = { llm: "claude-cli", model: "claude-opus-5-5", probeLlm: "", probeModel: "", twin: "auto", incremental: "off", cleanCheck: "off", sessions: 24, length: 20, repairs: 3, budget: 0 };
+export const DEFAULTS: CompilerConfig = { llm: "claude-cli", model: "claude-sonnet-5-5", probeLlm: "", probeModel: "", twin: "auto", incremental: "off", cleanCheck: "off", sessions: 24, length: 20, repairs: 3, budget: 0 };
 
 /** The option names, what each takes, and its environment variable. */
 export const OPTIONS: Record<keyof CompilerConfig, { takes: string; env?: string }> = {

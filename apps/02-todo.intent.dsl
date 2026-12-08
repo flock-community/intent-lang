@@ -1,6 +1,6 @@
 app(Todo) {
     purpose("A short list of things to do today.")
-    language(2)
+    language(3)
     record(Item) {
         has(title, Text)
         has(done, Bool, false)

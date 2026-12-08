@@ -1,6 +1,6 @@
 app(Holes) {
     purpose("Every template hole is typed and nothing-safe: an answer's message too.")
-    language(2)
+    language(3)
 
     profile(api)
 

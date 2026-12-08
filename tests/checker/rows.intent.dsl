@@ -1,6 +1,6 @@
 app(RowChecks) {
     purpose("A select inside a list row chooses among the values of the row item's field.")
-    language(2)
+    language(3)
 
     choice(Status, Open, Done)
     choice(Color, Red, Banana)

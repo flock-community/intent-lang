@@ -1,6 +1,6 @@
 app(PlatformUsed) {
     purpose("A platform's operations are done at once, in the app's own build: it is imported. `uses` names a contract whose operations answer later.")
-    language(2)
+    language(3)
 
     import(std.crypto)  // expect-not: BAD_BINDING
 

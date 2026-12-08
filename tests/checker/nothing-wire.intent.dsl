@@ -1,6 +1,6 @@
 app(NothingOnTheWire) {
     purpose("Nothing on the wire is null: a declared `T or nothing` is in every answer, so an example asks `= nothing`.")
-    language(2)
+    language(3)
 
     profile(api)
 

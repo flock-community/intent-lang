@@ -1,6 +1,6 @@
 app(WordCount) {
     purpose("Count the words in a piece of text.")
-    language(2)
+    language(3)
 
     state {
         has(text, Text, "")

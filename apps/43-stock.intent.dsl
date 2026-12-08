@@ -1,6 +1,6 @@
 app(Stock) {
     purpose("Items in stock: each shows how many are left, and its tone says whether that is fine, low or none.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(id, Int)

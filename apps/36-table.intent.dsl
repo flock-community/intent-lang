@@ -1,6 +1,6 @@
 app(Table) {
     purpose("Roll two dice, deal five cards from a shuffled deck, or draw one card at random.")
-    language(2)
+    language(3)
 
     refined(Die, Int, min = 1, max = 6)
 

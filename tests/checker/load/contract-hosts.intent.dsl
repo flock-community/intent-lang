@@ -1,6 +1,6 @@
 app(ContractHosts) {
     purpose("Components whose contracts hold examples: each runs them in a host app the compiler writes.")
-    language(2)
+    language(3)
 
     choice(Tone, Calm, Loud)
 

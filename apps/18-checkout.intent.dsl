@@ -1,7 +1,7 @@
 app(Checkout) {
     purpose("Buy a class pass: one payment per click, never two, even when the connection drops.")
     purpose("Anyone pays; a refund is given by a member of staff, who types the shop's key.")
-    language(2)
+    language(3)
     import(pay.payments)
 
     uses(pay.paymentsApi, as = pay) {

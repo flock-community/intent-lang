@@ -1,6 +1,6 @@
 app(Team) {
     purpose("A team in a table whose cells the app chooses, and a dialog that asks before someone is removed.")
-    language(2)
+    language(3)
 
     record(Person) {
         has(id, Int)
@@ -17,12 +17,32 @@ app(Team) {
                 slot(cells)
                 text(count)
             }
+            example("a row for each record, and their count below") {
+                see(shown, rows = 2)
+                see(label, "first", row = 1)
+                see(label, "second", row = 2)
+                see(count, "2 rows")
+            }
         }
         screen {
             list(shown, of = T, is = "@rows", as = table) {
                 slot(cells, "what each row shows")
             }
             text(count, "{the number of @rows} rows", as = caption)
+        }
+        examplesWith {
+            record(Sample) {
+                has(label, Text)
+            }
+            has(samples, List(Sample)) {
+                columns(label)
+                row("first")
+                row("second")
+            }
+            set(rows, samples)
+            fill(cells) {
+                text(label)
+            }
         }
     }
 
@@ -35,11 +55,30 @@ app(Team) {
                 slot(body)
                 slot(actions)
             }
+            example("the question is its title, over what the app puts in it") {
+                given(question, "Remove this person?")
+                see(title, "Remove this person?")
+                see(note, "This cannot be undone.")
+                see(agree, enabled)
+            }
+            example("another question, the same content") {
+                given(question, "Discard the draft?")
+                see(title, "Discard the draft?")
+                see(note, "This cannot be undone.")
+            }
         }
         screen {
             text(title, "{question}", as = title)
             slot(body, "what the dialog says or asks for")
             slot(actions, "its buttons")
+        }
+        examplesWith {
+            fill(body) {
+                text(note, "This cannot be undone.")
+            }
+            fill(actions) {
+                button(agree, "OK")
+            }
         }
     }
 

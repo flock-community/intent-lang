@@ -1,6 +1,6 @@
 app(Raffle) {
     purpose("Enter the prize draw by name and see your ticket code; every entry is listed, oldest first.")
-    language(2)
+    language(3)
 
     uses(raffle.raffleApi, as = raffle, only = listOf(listEntries, enter))
 

@@ -1,6 +1,6 @@
 app(TextDemo) {
     purpose("Proves std.text: which texts are a valid Email, and a valid Token.")
-    language(2)
+    language(3)
 
     import(std.text)
 

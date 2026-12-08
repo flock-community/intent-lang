@@ -1,6 +1,6 @@
 app(Calculator) {
     purpose("A pocket calculator that works like the cheap ones: operations happen in the order they are typed, without precedence.")
-    language(2)
+    language(3)
     record(Key) {
         has(label, Text)
     }

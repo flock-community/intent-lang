@@ -6,6 +6,7 @@ import { EXPANDED_LINE } from "./parse.ts";
 import { lineType as typeToString } from "./words.ts";
 import { toBraces } from "./braces.ts";
 import { raise } from "./dsl/raise.ts";
+import { LANGUAGE } from "./dsl/lower.ts";
 import { codeSize } from "./alphabets.ts";
 import { ruleText } from "./access.ts";
 
@@ -196,16 +197,8 @@ export function printCore(app: App): string {
   const els = (xs: Element[]): boolean => xs.some((e) => e.name.includes(".") || els(e.children));
   if (app.state.some((f) => f.name.includes(".")) || app.derive.some((d) => d.name.includes(".")) || els(app.screen)) out.push(EXPANDED_LINE);
   block([`${app.kind ?? "app"} ${app.name}${app.componentContract?.typeParams?.length ? ` of ${app.componentContract.typeParams.join(", ")}` : ""}`, ...app.purpose.map((p) => `  ${q(p)}`)]);
-  // Some forms (from this spec or a bundle it imports) need their version on the line.
-  const seen = new Set<object>();
-  const hasMap = (v: unknown): boolean => {
-    if (!v || typeof v !== "object" || seen.has(v)) return false;
-    seen.add(v);
-    return ((v as { k?: unknown }).k === "Map" && "of" in v) || (v as { k?: unknown }).k === "Json" || Object.values(v).some(hasMap);
-  };
-  const since = app.records.some((r) => !r.fields.length) || app.choices.some((c) => c.values.length === 1) || (app.profile === "api" && !app.endpoints?.length && !!app.events?.length) || hasMap({ r: app.records, s: app.state, d: app.derive, e: app.endpoints, v: app.events });
-  const own = app.language && /^\d+\.\d+$/.test(app.language) ? app.language : undefined;
-  if (own || since) block([`language ${own ?? "1.1"}`]);
+  // The language the spec is written in: the one this compiler reads.
+  block([`language ${LANGUAGE}`]);
   if (app.profile && app.profile !== "ui" && app.kind !== "layer") block([`profile ${app.profile}`]);
   // A service's contract: its events and its endpoints' signatures, each with its sentence (its own block, or the
   // contract it implements); what happens stands in the `endpoint name` blocks below.

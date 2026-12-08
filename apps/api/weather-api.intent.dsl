@@ -1,6 +1,6 @@
 app(WeatherApi) {
     purpose("A weather station for tests and demos: every quarter of an hour it publishes a reading, one degree warmer than the last, and a ping.")
-    language(2)
+    language(3)
 
     import(weather.readings)
 

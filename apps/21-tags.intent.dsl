@@ -1,6 +1,6 @@
 app(Tags) {
     purpose("Tags, each value in its own row.")
-    language(2)
+    language(3)
     state {
         has(tags, List(Text), listOf())
         has(draft, Text, "")

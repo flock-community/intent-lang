@@ -1,6 +1,6 @@
 app(Inventory) {
     purpose("The parts warehouse of a small bike shop: see every part and its stock, spot what needs reordering, receive and pick stock, and keep a short history of movements.")
-    language(2)
+    language(3)
 
     import(ui.admin)
     import(std.list)

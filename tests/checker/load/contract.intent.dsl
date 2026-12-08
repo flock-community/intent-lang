@@ -1,6 +1,6 @@
 app(ContractChecks) {
     purpose("An implementation matches its contract exactly: every endpoint, no extra ones, the contract's signatures and events.")
-    language(2)
+    language(3)
 
     import(notify.alerts)
 

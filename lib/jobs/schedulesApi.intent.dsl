@@ -1,6 +1,6 @@
 contract(jobs.schedulesApi) {
     purpose("When a job runs: every day at a time, or every week on a day at a time. On the wire a trigger says which by its kind.")
-    language(2)
+    language(3)
 
     choice(Day,
         Mon(wire = "mon"),

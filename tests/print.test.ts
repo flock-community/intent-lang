@@ -54,7 +54,7 @@ assert.ok(printed >= 80, `only ${printed} specs were printed`);
 const empty = join(dir, "empty.intent.dsl");
 writeFileSync(empty, `app(EmptyLabel) {
     purpose("A button with an empty label.")
-    language(2)
+    language(3)
     state {
         has(count, Int, 0)
     }

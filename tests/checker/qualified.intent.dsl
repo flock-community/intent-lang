@@ -1,6 +1,6 @@
 app(Qualified) {
     purpose("v73: a qualified declared name is the expansion's (intent expand), never an author's.")
-    language(2)
+    language(3)
 
     state {
         has(pager.page, Int, 1)  // expect: SYNTAX

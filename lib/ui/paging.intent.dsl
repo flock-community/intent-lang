@@ -1,6 +1,6 @@
 bundle(ui.paging) {
     purpose("Paging a long list with its controls in one row.")
-    language(2)
+    language(3)
 
     component(Pager, "Previous, the page info and next side by side, in that order.", of = T, as = row) {
         implements(std.pager)

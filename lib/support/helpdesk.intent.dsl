@@ -1,6 +1,6 @@
 app(Helpdesk) {
     purpose("A support desk for a small team: see what needs attention, triage tickets and answer customers.")
-    language(2)
+    language(3)
 
     import(ui.admin)
     import(std.list)

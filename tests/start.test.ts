@@ -24,7 +24,7 @@ import { usesClock } from "../compiler/refs.ts";
 
 const WELCOME = `app(Welcome) {
     purpose("Greets the person back by name after a restart, and counts how often it was opened.")
-    language(2)
+    language(3)
 
     refined(Die, Int, min = 1, max = 6)
 
@@ -74,7 +74,7 @@ const WELCOME = `app(Welcome) {
 
 const RECENT = `app(Recent) {
     purpose("Remembers the status filter and loads the tickets with it when it starts again.")
-    language(2)
+    language(3)
     import(support.tickets)
 
     uses(support.ticketsApi, as = tickets, only = listTickets)

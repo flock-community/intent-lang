@@ -1,7 +1,7 @@
 app(Approval) {
     purpose("A payment that goes out only after a person allows it: without a permission the call waits, a one-time permission lets one payment through, Reject drops that payment (the next one waits for approval again), and Stop blocks every external call.")
     purpose("This is a brake in the screen (std.actions), against an agent acting too fast; it is not access control: the payment service decides who may pay, refund and look up charges.")
-    language(2)
+    language(3)
     import(pay.payments)
 
     uses(pay.paymentsApi, as = pay) {

@@ -1,6 +1,6 @@
 app(InlineEdit) {
     purpose("Edit a row's title in place: a field inside a list row changes that row's item.")
-    language(2)
+    language(3)
     design {
         look("A calm, modern list. White surfaces on a light neutral background, one brand color, muted secondary text.")
         color(brand, indigo)

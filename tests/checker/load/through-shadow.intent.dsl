@@ -1,6 +1,6 @@
 app(ThroughShadowChecks) {
     purpose("A client layer's records are the app's: the app cannot declare its own with the same name.")
-    language(2)
+    language(3)
 
     import(pay.payments)
 

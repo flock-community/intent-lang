@@ -1,6 +1,6 @@
 app(HolesScreen) {
     purpose("Every template hole on a screen is typed and nothing-safe.")
-    language(2)
+    language(3)
 
     record(Ticket) {
         has(id, Int)

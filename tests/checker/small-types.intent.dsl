@@ -1,6 +1,6 @@
 app(SmallTypes) {
     purpose("1.1: a record without fields (in both spellings) and a choice with one value; a choice still needs a value.")
-    language(2)
+    language(3)
 
     record(Ping)  // expect-not: SYNTAX
     record(Pong)  // expect-not: SYNTAX

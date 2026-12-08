@@ -1,6 +1,6 @@
 app(TicketsApi) {
     purpose("The support desk's tickets and comments, as an HTTP API.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 

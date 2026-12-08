@@ -1,6 +1,6 @@
 layer(std.http.apiKey) {
     purpose("Every request carries an API key in a header; the caller is whoever the key belongs to.")
-    language(2)
+    language(3)
 
     record(ApiKey) {
         has(secret, Text)

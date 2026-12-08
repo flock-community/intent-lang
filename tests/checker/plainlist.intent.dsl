@@ -1,6 +1,6 @@
 app(PlainList) {
     purpose("A list of plain values shows each value as a row; it has no row elements.")
-    language(2)
+    language(3)
 
     state {
         has(tags, List(Text), listOf())

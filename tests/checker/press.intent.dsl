@@ -1,6 +1,6 @@
 app(Press) {
     purpose("1.1: `press Escape` dismisses a dialog the app handles (`on dismiss`); other keys are not in the language yet.")
-    language(2)
+    language(3)
 
     state {
         has(open, Bool, true)

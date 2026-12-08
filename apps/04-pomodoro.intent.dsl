@@ -1,6 +1,6 @@
 app(Pomodoro) {
     purpose("A focus timer: 25 minutes of work, then a 5 minute break; every fourth break is a long one of 15 minutes.")
-    language(2)
+    language(3)
     choice(Phase, Work, ShortBreak, LongBreak)
 
     state {

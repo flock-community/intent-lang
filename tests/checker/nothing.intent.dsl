@@ -1,6 +1,6 @@
 app(NothingChecks) {
     purpose("A value that may be absent is handled where it is used.")
-    language(2)
+    language(3)
 
     record(Book) {
         has(id, Int)

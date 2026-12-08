@@ -1,6 +1,6 @@
 app(Expenses) {
     purpose("Share costs within a group and see who should pay whom.")
-    language(2)
+    language(3)
     record(Person) {
         has(name, Text)
     }

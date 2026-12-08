@@ -1,6 +1,6 @@
 app(RandomChecks) {
     purpose("Random values: drawn from a type that lists its values, unique only when asked, steered in examples.")
-    language(2)
+    language(3)
 
     refined(Code, Text, count = 6, alphabet = "digits")
     refined(Invite, Text, count = 8, alphabet = "unambiguous letters and digits")

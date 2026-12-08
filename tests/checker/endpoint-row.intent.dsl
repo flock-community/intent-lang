@@ -1,6 +1,6 @@
 app(EndpointRow) {
     purpose("v73: an endpoint's row named by a `ref` param is smart-cast by asking whether it exists.")
-    language(2)
+    language(3)
 
     profile(api)
 

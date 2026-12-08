@@ -1,6 +1,6 @@
 contract(weather.updatesApi) {
     purpose("A station's updates: nothing to call, only events to hear.")
-    language(2)
+    language(3)
 
     import(weather.readings)
 

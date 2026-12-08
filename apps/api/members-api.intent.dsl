@@ -1,7 +1,7 @@
 app(MembersApi) {
     purpose("Anyone can sign up and gets an API key; with it they can see who they are.")
     purpose("Keys belong to the members who signed up, and survive a restart.")
-    language(2)
+    language(3)
 
     profile(api)
     import(std.text)

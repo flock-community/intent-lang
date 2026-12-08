@@ -1,6 +1,6 @@
 app(NoticesApi) {
     purpose("Short notices for a team: each one disappears when its time is up, and nobody posts more than three an hour.")
-    language(2)
+    language(3)
 
     profile(api)
 

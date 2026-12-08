@@ -2,7 +2,7 @@ app(Reservations) {
     purpose("Tonight's reservations for a small restaurant with 8 tables of 2, 4 or 6 seats.")
     purpose("Staff book a party into a fixed time slot; the system gives the smallest free table that fits.")
     purpose("A reservation holds its table for its own slot and the next one. Staff can cancel and mark arrivals.")
-    language(2)
+    language(3)
 
     import(ui.admin)
     import(std.feedback)

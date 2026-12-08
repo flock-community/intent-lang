@@ -1,6 +1,6 @@
 app(RowAssign) {
     purpose("Assign a task to a person: a select whose options come from a list, inside the row.")
-    language(2)
+    language(3)
     design {
         look("A calm, modern list. White surfaces on a light neutral background, one brand color, muted secondary text.")
         color(brand, indigo)

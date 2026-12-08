@@ -1,5 +1,5 @@
 app(AliasChecks) {
-    language(2)
+    language(3)
 
     import(support.tickets.Ticket, as = Issue)
 

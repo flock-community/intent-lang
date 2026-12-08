@@ -10,11 +10,12 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { applyQuality, withStdQuality, type QualityConfig, type RuleSet } from "./quality.ts";
-import { readProject } from "./registry.ts";
+import { otherLanguageDep, readProject } from "./registry.ts";
 import { LINE_BASE, type App, type ChoiceDecl, type Component, type Diagnostic, type Design, type Element, type RecordDecl, type RefinedDecl, type Type } from "./ast.ts";
 import { expandUses } from "./expand.ts";
 import { PROJECT_ROOT, ROOT } from "./gen.ts";
-import { callOf, needsLanguage, checkApp, checkContract, emptyApp, jobScreen, parseSyntax, sigLineOf, typeToString } from "./parse.ts";
+import { LANGUAGE } from "./dsl/lower.ts";
+import { callOf, checkApp, checkContract, emptyApp, jobScreen, parseSyntax, sigLineOf, typeToString } from "./parse.ts";
 import { baseTarget, refine, targetOf } from "./refine.ts";
 import { checkHosts, contractProblems } from "./hosts.ts";
 import { model } from "./llm.ts";
@@ -93,16 +94,6 @@ export function modelPinProblem(): string | undefined {
   if (locked.model && locked.model !== now) return `the compiler model is ${now}, but intent.lock pins ${locked.model}: review the change, then run \`intent lock\` (a build never picks up a new model silently)`;
 }
 
-/** What a spec without a \`language\` line means, and what a pre-1 \`language vNN\` line reads as. */
-export const BASE_LANGUAGE = "1";
-
-/** Is language version `a` (`1.2`) newer than `b` (`1`)? */
-export function versionAbove(a: string, b: string): boolean {
-  const [a1, a2 = 0] = a.split(".").map(Number);
-  const [b1, b2 = 0] = b.split(".").map(Number);
-  return !Number.isNaN(b1) && (a1 > b1 || (a1 === b1 && a2 > b2));
-}
-
 export function readCompilerLock(): { language?: string; model?: string } {
   if (!existsSync(LOCK)) return {};
   const text = readFileSync(LOCK, "utf8");
@@ -135,6 +126,8 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   const warn = push("warning");
 
   const main = parseSyntax(sources[0].text, opts.core ? { core: true } : {});
+  // A text that is no spec, or a spec of another language, is not read: its one error, and nothing else.
+  if (main.diagnostics.some((d) => d.code === "LANGUAGE")) return { diagnostics: main.diagnostics.filter((d) => d.code === "LANGUAGE").map((d) => ({ ...d, file: sources[0].file })), sources, bundles: [] };
   diagnostics.push(...main.diagnostics);
   let app = main.app;
   // What this file names itself (for the direct-imports rule): its own imports, before anything is merged in.
@@ -150,12 +143,22 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     if (locked.model && locked.model !== pins.model) warn(1, "LOCK", `the compiler model is ${pins.model}, but intent.lock pins ${locked.model}: \`intent build\` and \`intent converge\` refuse until you run \`intent lock\``);
   }
   const bundles: Loaded["bundles"] = [];
+  /**
+   * A spec this one names that is written in another language is not read: one error, on the line that
+   * names it. For a version from a registry it says which version to move to.
+   */
+  const unread = (name: string, path: string, parsed: { language?: string }, line: number): boolean => {
+    if (parsed.language === undefined || parsed.language === LANGUAGE) return false;
+    const dep = shown(path).match(/^\.intent\/deps\/.+@(\d+\.\d+\.\d+)\.intent\.dsl$/);
+    err(line, "LANGUAGE", dep ? otherLanguageDep(name, dep[1], parsed.language) : `\`${name}\` (${shown(path)}) is written in language ${parsed.language}, and this compiler reads language ${LANGUAGE}: run \`intent check ${shown(path)}\` for what to change in it`);
+    return true;
+  };
 
   // Refinement: start from the published base app, apply the explicit overrides.
   if (app.extends) {
     const base = app.extends;
-    /** A base, with its own base applied first (1.1: refinement is as deep as the chain; a cycle is an error). */
-    const resolveBase = (ref: { name: string; line: number }, chain: string[]): { app: App; text: string; digest: string; deep: boolean } | undefined => {
+    /** A base, with its own base applied first (refinement is as deep as the chain; a cycle is an error). */
+    const resolveBase = (ref: { name: string; line: number }, chain: string[]): { app: App; text: string; digest: string } | undefined => {
       const path = bundlePath(ref.name);
       if (!existsSync(path)) {
         err(ref.line, "UNKNOWN_NAME", `no published app \`${ref.name}\` (looked for ${shown(path)})`);
@@ -164,6 +167,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
       const text = readFileSync(path, "utf8");
       const idx = sources.push({ file: shown(path), text }) - 1;
       const parsed = parseSyntax(text);
+      if (unread(ref.name, path, parsed, ref.line)) return undefined;
       offsetLines(parsed.app, idx * LINE_BASE);
       diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
       if (parsed.app.kind !== "app") err(ref.line, "BAD_BINDING", `${shown(path)} is a bundle; \`extends\` takes a published app`);
@@ -184,7 +188,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
           if (grand) resolved = refine(grand.app, parsed.app, parsed.app.refinements ?? [], err, warn);
         }
       }
-      return { app: resolved, text, digest, deep: !!up };
+      return { app: resolved, text, digest };
     };
     const got = resolveBase(base, [sources[0].file]);
     if (got) {
@@ -202,7 +206,6 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
         }
       }
       app = refine(parsed.app, app, app.refinements ?? [], err, warn);
-      if (got.deep) (app.since ??= []).push({ line: base.line, version: "1.1", what: `extending a base that extends another (\`${base.name}\`)` });
       baseApp = parsed.app;
     }
   } else if (app.refinements?.length) err(app.refinements[0].line, "SYNTAX", "`override`, `addTo`, `dropElement`, `dropExample` and `dropHandler` need `extends(<published app>)`");
@@ -217,18 +220,20 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
       const text = readFileSync(path, "utf8");
       const idx = sources.push({ file: shown(path), text }) - 1;
       const parsed = parseSyntax(text);
-      offsetLines(parsed.app, idx * LINE_BASE);
-      diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
-      if (parsed.app.kind !== "contract") err(c.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`implements\` names a file that starts with \`contract(${c.name})\``);
-      else if (parsed.app.name !== c.name) err(c.line, "BAD_BINDING", `${shown(path)} must declare \`contract(${c.name})\` (it declares \`contract(${parsed.app.name})\`)`);
-      const digest = sha(text);
-      bundles.push({ name: c.name, file: shown(path), sha: digest });
-      if (!opts.ignoreLock) {
-        const locked = lock.get(c.name);
-        if (!locked) err(c.line, "LOCK", `the contract \`${c.name}\` is not locked; run \`intent lock ${sources[0].file}\``);
-        else if (locked !== digest) err(c.line, "LOCK", `the contract \`${c.name}\` changed since it was locked; review it, then run \`intent lock ${sources[0].file}\``);
+      if (!unread(c.name, path, parsed, c.line)) {
+        offsetLines(parsed.app, idx * LINE_BASE);
+        diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
+        if (parsed.app.kind !== "contract") err(c.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`implements\` names a file that starts with \`contract(${c.name})\``);
+        else if (parsed.app.name !== c.name) err(c.line, "BAD_BINDING", `${shown(path)} must declare \`contract(${c.name})\` (it declares \`contract(${parsed.app.name})\`)`);
+        const digest = sha(text);
+        bundles.push({ name: c.name, file: shown(path), sha: digest });
+        if (!opts.ignoreLock) {
+          const locked = lock.get(c.name);
+          if (!locked) err(c.line, "LOCK", `the contract \`${c.name}\` is not locked; run \`intent lock ${sources[0].file}\``);
+          else if (locked !== digest) err(c.line, "LOCK", `the contract \`${c.name}\` changed since it was locked; review it, then run \`intent lock ${sources[0].file}\``);
+        }
+        implementContract(app, parsed.app, err);
       }
-      implementContract(app, parsed.app, err);
     }
   }
 
@@ -288,6 +293,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     const text = readFileSync(path, "utf8");
     const idx = sources.push({ file: shown(path), text }) - 1;
     const parsed = parseSyntax(text);
+    if (unread(u.contract, path, parsed, u.line)) continue;
     offsetLines(parsed.app, idx * LINE_BASE);
     diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
     if (parsed.app.kind === "platform") err(u.line, "BAD_BINDING", `\`${u.contract}\` is a platform: its operations are done at once, in the app's own build, so it is imported, not used: \`import(${u.contract})\` (\`uses\` names a contract whose operations answer later, from a module that runs somewhere else)`);
@@ -382,6 +388,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     const text = readFileSync(path, "utf8");
     const idx = sources.push({ file: shown(path), text }) - 1;
     const parsed = parseSyntax(text);
+    if (unread(name, path, parsed, fromLine)) return;
     offsetLines(parsed.app, idx * LINE_BASE);
     diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
     if (parsed.app.kind === "contract" && parsed.app.componentContract) err(fromLine, "BAD_BINDING", `\`${name}\` is the contract of a component, not a bundle: a component names it as its first line (\`component(Name) { implements(${name}) … }\`), and an app imports the bundle that holds such a component; drop this \`import\``);
@@ -418,6 +425,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     const text = readFileSync(path, "utf8");
     const idx = sources.push({ file: shown(path), text }) - 1;
     const parsed = parseSyntax(text);
+    if (unread(ref.name, path, parsed, ref.line)) return;
     offsetLines(parsed.app, idx * LINE_BASE);
     diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
     const digest = sha(text);
@@ -565,11 +573,6 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     diagnostics.push(...checkApp(app, main.clockLine, used, new Set(diagnostics.filter((d) => d.code === "SYNTAX").map((d) => d.line))));
     checkDirectImports(app, sources, bundles, ownImports, err);
   }
-  {
-    // A form added after the spec's own line needs that version on the line (as Go's \`go\` line);
-    // this file's own forms only (a bundle or base says its own line).
-    needsLanguage(app);
-  }
   // The compiler's checks, then std.quality's hints at the project's levels (`intent check` adds the
   // project's own rule sets: it loads with `quality: false` and applies them all).
   if (opts.quality !== false && app.name)
@@ -585,7 +588,8 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   if ((app.kind === "bundle" || app.kind === "app") && opts.hosts !== false && app.components.some((c) => c.contract?.examples.length && !c.from))
     out.push(...checkHosts(sources[0].file, sources[0].text, unfit.size ? { ...app, components: app.components.filter((c) => !unfit.has(c)) } : app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true }), out).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
   out.sort((a, b) => (a.file === b.file ? a.line - b.line || a.col - b.col : a.file === sources[0].file ? -1 : 1));
-  needsLanguage(app);
+  // What a spec names in another language is not read, so nothing else can be said of the spec: those errors alone.
+  if (out.some((d) => d.code === "LANGUAGE")) return { diagnostics: out.filter((d) => d.code === "LANGUAGE"), sources, bundles, read: app };
   return { app: out.some((d) => d.level === "error") ? undefined : app, diagnostics: out, sources, bundles, base: baseApp, read: app };
 }
 

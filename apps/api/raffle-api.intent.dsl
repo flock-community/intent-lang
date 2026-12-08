@@ -1,6 +1,6 @@
 app(RaffleApi) {
     purpose("The prize draw's entries over HTTP: anyone enters by name and gets a ticket code no other entry holds. An entry can be withdrawn, and an id is never handed out twice.")
-    language(2)
+    language(3)
 
     implements(raffle.raffleApi)
 

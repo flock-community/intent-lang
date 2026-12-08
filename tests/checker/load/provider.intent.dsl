@@ -1,6 +1,6 @@
 app(ProviderChecks) {
     purpose("The module a `wire` names must check clean and implement the contract of its `uses`; what is wrong with it is said on the `wire` line.")
-    language(2)
+    language(3)
 
     uses(notify.alertsApi, as = alerts)  // expect-not: PROVIDER
 

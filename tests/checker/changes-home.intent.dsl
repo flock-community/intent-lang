@@ -1,6 +1,6 @@
 app(ChangesHome) {
     purpose("A change rule's `a @Ticket` reads the rows of the one state list of Tickets.")
-    language(2)
+    language(3)
 
     record(Ticket) {
         has(id, Int)

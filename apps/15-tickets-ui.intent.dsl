@@ -1,7 +1,7 @@
 app(TicketsUi) {
     purpose("A small front end for the tickets API: list, add and solve tickets.")
     purpose("The list stays up to date when other agents add or solve tickets.")
-    language(2)
+    language(3)
     import(support.tickets)
 
     uses(support.ticketsApi, as = tickets)

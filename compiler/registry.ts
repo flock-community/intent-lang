@@ -5,8 +5,10 @@
 // so bundles can be developed in place.
 //
 // The registry is static files, so any file server can host it:
-//   <registry>/index.json                     { bundles: { "std.list": { versions: { "1.0.0": { sha, file, requires, published } } } } }
+//   <registry>/index.json                     { bundles: { "std.list": { versions: { "1.0.0": { sha, file, language, requires, published } } } } }
 //   <registry>/<bundle path>/<version>.intent.dsl
+// A published version is immutable and stays where it is. Each says the language its text is written in:
+// a version of another language than the compiler reads is never picked, and never read.
 import { fromBraces } from "./braces.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -14,6 +16,7 @@ import type { App, Type } from "./ast.ts";
 import { stepText } from "./print.ts";
 import { PROJECT_ROOT } from "./gen.ts";
 import { parseSyntax } from "./parse.ts";
+import { LANGUAGE, otherLanguage } from "./dsl/lower.ts";
 
 export const PROJECT = join(PROJECT_ROOT, "intent.project");
 export const DEPS = join(PROJECT_ROOT, ".intent/deps");
@@ -31,6 +34,8 @@ export interface Project {
 export interface IndexEntry {
   sha: string;
   file: string;
+  /** The language the version's text is written in (its `language(…)` line). */
+  language: number;
   requires: Record<string, string>;
   published: string;
   api: string[]; // the exported surface, for computing the next version
@@ -39,6 +44,21 @@ export interface IndexEntry {
   docs?: Record<string, string>;
 }
 export type RegistryIndex = { bundles: Record<string, { versions: Record<string, IndexEntry> }> };
+
+/** The language of a published version. An index from before its entries said so holds language 2. */
+export const languageOf = (e: { language?: number }): number => e.language ?? 2;
+/** The language this compiler reads, as an index holds it. */
+const READS = Number(LANGUAGE);
+
+/** The newest version of a bundle that is written in the language this compiler reads. */
+export const newestReadable = (index: RegistryIndex, name: string): string | undefined =>
+  Object.keys(index.bundles[name]?.versions ?? {}).filter((v) => languageOf(index.bundles[name].versions[v]) === READS).sort(cmpVersion).pop();
+
+/** What to do about a version in another language: the newest one in this language, or that there is none. */
+const moveTo = (index: RegistryIndex, name: string): string => {
+  const newest = newestReadable(index, name);
+  return newest ? `the newest version of ${name} in language ${LANGUAGE} is ${newest}: require \`${name} ${parseVersion(newest).slice(0, 2).join(".")}\` in intent.project, then run \`intent install\`` : `no version of ${name} is published in language ${LANGUAGE} yet`;
+};
 
 // ---------------------------------------------------------------- versions
 
@@ -104,6 +124,25 @@ export async function readIndex(base: string): Promise<RegistryIndex> {
   }
 }
 
+/** The registry's index as the last `intent install` saw it: what the loader, which fetches nothing, reads. */
+const SEEN_INDEX = join(DEPS, "index.json");
+
+/**
+ * A version in `.intent/deps/` that is written in another language than this compiler reads (a lock from
+ * before the language changed): what the line that names it is told. One error, with the version to move to.
+ */
+export function otherLanguageDep(name: string, version: string, language: string): string {
+  let index: RegistryIndex | undefined;
+  try {
+    const project = readProject();
+    const base = project ? registryBase(project) : undefined;
+    index = JSON.parse(readFileSync(base && !/^https?:\/\//.test(base) ? join(base, "index.json") : SEEN_INDEX, "utf8"));
+  } catch {
+    // no registry to ask here: `intent install` says which version to move to
+  }
+  return `${name} ${version} is written in language ${language}, and this compiler reads language ${LANGUAGE}: language ${language} is no longer read; ${index ? moveTo(index, name) : `require a version of ${name} in language ${LANGUAGE} in intent.project, then run \`intent install\` (it names the newest one)`}`;
+}
+
 // ---------------------------------------------------------------- minimal version selection
 
 /**
@@ -118,10 +157,16 @@ export function selectVersions(project: Project, index: RegistryIndex): { select
   while (queue.length) {
     const [name, min] = queue.shift()!;
     const versions = Object.keys(index.bundles[name]?.versions ?? {}).sort(cmpVersion);
-    // The lowest published version that satisfies the minimum (same major).
-    const pick = versions.find((v) => cmpVersion(v, min) >= 0 && parseVersion(v)[0] === parseVersion(min)[0]);
+    const satisfies = (v: string) => cmpVersion(v, min) >= 0 && parseVersion(v)[0] === parseVersion(min)[0];
+    // The lowest published version that satisfies the minimum (same major), among those written in the language
+    // this compiler reads: a version of another language is never picked.
+    const pick = versions.find((v) => satisfies(v) && languageOf(index.bundles[name].versions[v]) === READS);
     if (!pick) {
-      problems.push(`no published version of ${name} satisfies ${min} (published: ${versions.join(", ") || "none"})`);
+      const other = versions.filter(satisfies);
+      if (other.length) {
+        const languages = [...new Set(other.map((v) => languageOf(index.bundles[name].versions[v])))].sort();
+        problems.push(`${name} ${min}: the version${other.length > 1 ? "s" : ""} that satisf${other.length > 1 ? "y" : "ies"} it (${other.join(", ")}) ${other.length > 1 ? "are" : "is"} written in language ${languages.join(" and ")}, and this compiler reads language ${LANGUAGE}: language ${languages.join(" and ")} is no longer read; ${moveTo(index, name)}`);
+      } else problems.push(`no published version of ${name} satisfies ${min} (published: ${versions.join(", ") || "none"})`);
       continue;
     }
     const prev = selected.get(name);
@@ -141,6 +186,8 @@ export async function install(project: Project): Promise<{ installed: { name: st
   const { selected, problems } = selectVersions(project, index);
   const installed: { name: string; version: string; sha: string; file: string }[] = [];
   mkdirSync(DEPS, { recursive: true });
+  // What a registry on a server said, for the loader to read (a registry in a folder is read where it is).
+  if (/^https?:\/\//.test(base)) writeFileSync(SEEN_INDEX, JSON.stringify(index, null, 2) + "\n");
   for (const [name, version] of [...selected].sort()) {
     const entry = index.bundles[name].versions[version];
     const target = depPath(name, version);
@@ -261,10 +308,13 @@ export function docsOf(b: App): Record<string, string> {
 /**
  * The next version is computed, not chosen: a removed or changed name, a new required param, or a
  * changed or removed demo example is a breaking change (major); anything new is a minor; else patch.
+ * Another language than the last release was written in is a breaking change whatever else changed: a
+ * spec that used the last release cannot use this one as it is.
  */
-export function nextVersion(prev: IndexEntry | undefined, prevVersion: string | undefined, api: string[], examples: string[]): { version: string; why: string[] } {
+export function nextVersion(prev: IndexEntry | undefined, prevVersion: string | undefined, api: string[], examples: string[], language = READS): { version: string; why: string[] } {
   if (!prev || !prevVersion) return { version: "1.0.0", why: ["first release"] };
   const [maj, min, pat] = parseVersion(prevVersion);
+  if (languageOf(prev) !== language) return { version: fmtVersion([maj + 1, 0, 0]), why: [`the language changed: ${prevVersion} is written in language ${languageOf(prev)}, this version in language ${language}`] };
   const removed = prev.api.filter((a) => !api.includes(a) && !api.includes(a.replace(/\?$/, "")) && !api.includes(a + "?"));
   const newRequired = api.filter((a) => a.startsWith("param ") && !a.endsWith("?") && !prev.api.includes(a));
   const nowRequired = api.filter((a) => a.startsWith("param ") && !a.endsWith("?") && prev.api.includes(a + "?"));
@@ -281,9 +331,10 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   if (/^https?:\/\//.test(registry)) throw new Error("publishing goes to a registry folder (upload that folder to your server)");
   const text = readFileSync(bundleFile, "utf8");
   const { app, language } = parseSyntax(text);
+  // A published spec says the language it is written in, and the registry records it with the version.
+  if (!language) throw new Error(`${relative(process.cwd(), bundleFile)} does not say its language: a published spec says the language it is written in (\`language(${LANGUAGE})\`)`);
+  if (language !== LANGUAGE) throw new Error(`${relative(process.cwd(), bundleFile)}: ${otherLanguage(language)}`);
   if (app.kind !== "bundle" && app.kind !== "app" && app.kind !== "contract") throw new Error(`${bundleFile} is not a bundle, app or contract`);
-  // A published spec says the language it needs: its users check it under that line, whatever compiler they run.
-  if (!language) throw new Error(`${relative(process.cwd(), bundleFile)} does not say its language: a published spec says the language version it needs (\`language(2)\`)`);
   const name = app.name.includes(".") ? app.name : relative(join(PROJECT_ROOT, "lib"), bundleFile).replace(/\.intent.dsl$/, "").split("/").join(".");
   const index = await readIndex(registry);
   const versions = Object.keys(index.bundles[name]?.versions ?? {}).sort(cmpVersion);
@@ -309,15 +360,20 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   // What this version requires: the versions its imports resolve to right now (the publisher's lock).
   const pinned = readLockVersions();
   const requires: Record<string, string> = {};
-  // An import that is not pinned is the publisher's own source: the registry's latest version of it.
-  const latest = (b: string) => Object.keys(index.bundles[b]?.versions ?? {}).sort(cmpVersion).pop();
+  // An import that is not pinned is the publisher's own source: the registry's latest version of it, in this
+  // language (a version of another language is never required: publish what this spec names first).
+  const latest = (b: string) => {
+    const newest = newestReadable(index, b);
+    if (!newest && index.bundles[b]) throw new Error(`${name} names \`${b}\`, which the registry holds only in another language: publish \`${b}\` first, so that this version can require it`);
+    return newest;
+  };
   for (const imp of app.imports ?? []) requires[imp.bundle] = pinned.get(imp.bundle) ?? latest(imp.bundle) ?? "1.0.0";
   if (app.extends) requires[app.extends.name] = pinned.get(app.extends.name) ?? latest(app.extends.name) ?? "1.0.0";
   // The contract a component implements: this version holds what that version of the contract says.
   for (const c of app.components) if (c.implements) requires[c.implements.name] = pinned.get(c.implements.name) ?? latest(c.implements.name) ?? "1.0.0";
   index.bundles[name] ??= { versions: {} };
   const docs = docsOf(app);
-  index.bundles[name].versions[next.version] = { sha: digest, file, requires, published: new Date().toISOString(), api, examples: demoExamples, ...(Object.keys(docs).length ? { docs } : {}) };
+  index.bundles[name].versions[next.version] = { sha: digest, file, language: READS, requires, published: new Date().toISOString(), api, examples: demoExamples, ...(Object.keys(docs).length ? { docs } : {}) };
   writeFileSync(join(registry, "index.json"), JSON.stringify(index, null, 2) + "\n");
   return { name, version: next.version, why: next.why };
 }

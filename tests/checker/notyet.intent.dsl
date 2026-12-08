@@ -1,6 +1,6 @@
 app(NotYet) {
     purpose("Constructs the language does not have yet are NOT_YET; wire names for a choice are all or none, and each is used once.")
-    language(2)
+    language(3)
 
     choice(Level, Info(wire = "info"), Urgent(wire = "urgent"))  // expect-not: SYNTAX  # expect-not: DUPLICATE
     choice(Half, Low(wire = "low"), High)  // expect: SYNTAX

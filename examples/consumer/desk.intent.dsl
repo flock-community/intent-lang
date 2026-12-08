@@ -1,6 +1,6 @@
 app(OurDesk) {
     purpose("The standard helpdesk from the registry, with our own title.")
-    language(2)
+    language(3)
 
     extends(support.helpdesk)
 

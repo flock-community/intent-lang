@@ -1,5 +1,5 @@
 app(EventChecks) {
-    language(2)
+    language(3)
     profile(api)
 
     contract {

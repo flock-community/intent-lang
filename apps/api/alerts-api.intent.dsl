@@ -1,6 +1,6 @@
 app(AlertsApi) {
     purpose("An alert service for tests and demos: it keeps alerts and announces each one.")
-    language(2)
+    language(3)
 
     import(notify.alerts)
 

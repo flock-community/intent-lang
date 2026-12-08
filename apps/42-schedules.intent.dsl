@@ -1,6 +1,6 @@
 app(Schedules) {
     purpose("Plan two jobs, one daily and one weekly, and see every job with when it runs.")
-    language(2)
+    language(3)
 
     uses(jobs.schedulesApi, as = plans, only = listOf(plan, schedules))
 

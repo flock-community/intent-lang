@@ -1,6 +1,6 @@
 app(OnlyChecks) {
     purpose("A manifest: `only` names what the app may use of an api, and the checker holds it to that.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 

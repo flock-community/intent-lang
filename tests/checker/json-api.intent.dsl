@@ -1,6 +1,6 @@
 app(JsonApiChecks) {
     purpose("1.1: an example compares a Json as JSON with a record or list literal; another type keeps only `{}`.")
-    language(2)
+    language(3)
     profile(api)
 
     contract {

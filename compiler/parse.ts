@@ -13,7 +13,7 @@ import { checkAccess, parseRule } from "./access.ts";
 import { canonicalJson, lineType, literalJson, parseString, suggest, typeToString } from "./words.ts";
 export { parseString, suggest, typeToString };
 import { withStdQuality } from "./quality.ts";
-import { isDsl, lower } from "./dsl/lower.ts";
+import { isDsl, LANGUAGE, lower } from "./dsl/lower.ts";
 import { contractProblems } from "./hosts.ts";
 import { declaredNames, refsIn, resolves, sentences, usedByAlias, usesClock } from "./refs.ts";
 import type { ScreenDecl, Stmt, App, Binding, LayerUse, Check, ChoiceDecl, Component, Contract, Diagnostic, Element, ElementKind, Endpoint, EventDecl, Example, Field, Handler, Literal, Param, RecordDecl, RefinedDecl, RowRef, Step, Type, Verb } from "./ast.ts";
@@ -82,18 +82,17 @@ export const emptyApp = (): App => ({ name: "", components: [], purpose: [], rec
  * and without semantic checks. `load.ts` resolves imports and expands components, then checks.
  */
 export function parseSyntax(src: string, opts: { core?: true } = {}): { app: App; diagnostics: Diagnostic[]; clockLine: number; language?: string; languageLine: number } {
-  // Language 2: a spec written in dsl-lang is lowered to the core form first, statement for line,
-  // so everything below (and every line number) is the same for both.
+  // A spec is written in dsl-lang and lowered to the compiler's own lines first, statement for line, so
+  // everything below keeps the lines of the spec. `language` is the number the spec says; a spec of another
+  // language is not read (one `LANGUAGE` error, from the lowering).
   if (isDsl(src)) {
     const low = lower(src);
-    if (low.fatal) return { app: { ...emptyApp(), imports: [] }, diagnostics: low.diagnostics, clockLine: 0, languageLine: 1 };
+    if (low.fatal) return { app: { ...emptyApp(), imports: [] }, diagnostics: low.diagnostics, clockLine: 0, languageLine: low.diagnostics[0]?.line ?? 1, language: low.language };
     const core = parseCore(low.text);
-    core.app.edition = "2";
-    needsLanguage(core.app);
     for (const d of core.diagnostics) d.col = low.columns.get(d.line) ?? d.col;
     // One mistake, one error: what the schema says of a statement written twice, the checker says better.
     const twice = low.diagnostics.filter((d) => !(/ only once$/.test(d.message) && core.diagnostics.some((c) => c.line === d.line && c.level === "error")));
-    return { ...core, diagnostics: [...twice, ...core.diagnostics].sort((a, b) => a.line - b.line), language: core.language === undefined ? undefined : "2" };
+    return { ...core, diagnostics: [...twice, ...core.diagnostics].sort((a, b) => a.line - b.line) };
   }
   // The form a spec is lowered to is the compiler's own: nobody writes a spec in it.
   if (opts.core) return parseCore(src);
@@ -159,9 +158,9 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
         } else err(c.line, "SYNTAX", `in the block of \`uses\`: \`through(<client layer>)\`; the module that answers it in the examples stands in \`examplesWith { wire(${m[2]}, "path/to/service.intent.dsl") }\``, c.indent + 1);
       }
       (app.uses ??= []).push({ contract: m[1], alias: m[2], through, ...(only ? { only } : {}), line: node.line });
-    } else if ((m = t.match(new RegExp(`^(use|layer)\\s+(${LOWER})\\s*=\\s*(${LOWER}(?:\\.${LOWER})+)$`)))) {
-      // An api app runs behind a layer: \`layer cors = std.http.cors\` (\`use\` is the older word), params bound in its block.
-      (app.layers ??= []).push({ alias: m[2], layer: m[3], bindings: node.children.map((c) => parseBinding(c, err, true)).filter((b): b is Binding => !!b), line: node.line, ...(m[1] === "use" ? { spelledUse: true } : {}) });
+    } else if ((m = t.match(new RegExp(`^layer\\s+(${LOWER})\\s*=\\s*(${LOWER}(?:\\.${LOWER})+)$`)))) {
+      // An api app runs behind a layer (\`behind(cors, std.http.cors)\`), its params set in its block.
+      (app.layers ??= []).push({ alias: m[1], layer: m[2], bindings: node.children.map((c) => parseBinding(c, err, true)).filter((b): b is Binding => !!b), line: node.line });
     } else if (app.kind === "layer" && t === "contract") {
       // A layer's ports: the params an app sets, and what the layer hands to every endpoint, each with its type and its sentence.
       if (layerContract) err(node.line, "DUPLICATE", "a layer has one `contract` block");
@@ -303,13 +302,13 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       const ev = parseEvent(node, m[1], m[2], m[3], err);
       if (ev) (app.events ??= []).push(ev);
     } else if ((m = t.match(/^sizes\s+(.+)$/))) {
-      // The sizes a host shows the screen at, smallest first: \`sizes Compact | Standard\` (choice values; the older lower-case spelling still reads). The app
+      // The sizes a host shows the screen at, smallest first: \`sizes(Compact, Standard)\` (choice values). The app
       // reads \`@size\` (a value of the choice \`Size\`: \`@Compact\`) like it reads \`@now\`.
       const words = m[1].split(/\s*\|\s*/).map((w) => w.trim());
-      if (words.length < 2 || words.some((w) => !/^[A-Za-z][a-zA-Z0-9]*$/.test(w))) err(node.line, "SYNTAX", "`sizes(Compact, Standard)`: two or more sizes, written like choice values, the default first");
+      if (words.length < 2 || words.some((w) => !/^[A-Z][a-zA-Z0-9]*$/.test(w))) err(node.line, "SYNTAX", "`sizes(Compact, Standard)`: two or more sizes, written like choice values, the default first");
       else if (app.sizes) err(node.line, "DUPLICATE", "one `sizes` per app");
       else {
-        app.sizes = words.map((w) => w[0].toUpperCase() + w.slice(1));
+        app.sizes = words;
         app.choices.push({ name: "Size", values: app.sizes, labels: Object.fromEntries(app.sizes.map((v) => [v, v])), line: node.line });
       }
     } else if ((m = t.match(/^examples\s+start\s+at\s+(\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)$/))) {
@@ -333,13 +332,13 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       err(node.line, "SYNTAX", 'expected `event(name, Type, "what happened")` (the payload and its sentence), for example `event(ticketCreated, Ticket, "a ticket was created, by anyone")`');
     } else if (t.startsWith("endpoint")) {
       err(node.line, "SYNTAX", 'expected `endpoint(name, METHOD, "/path/{id}", "what it does")` in a contract (the method one of GET, POST, PUT, PATCH, DELETE), or `endpoint(name) { … }` with its steps in the app');
-    } else if ((m = t.match(/^language\s+(\d+(?:\.\d+)?|v\d+)$/))) {
-      // The version line the lowering writes for `language(2)`.
-      language = m[1];
+    } else if (t === `language ${LANGUAGE}`) {
+      // The line the lowering writes for `language(3)`.
+      language = LANGUAGE;
       languageLine = node.line;
-      app.language = m[1].startsWith("v") ? "1" : m[1];
+      app.language = LANGUAGE;
     } else if (t.startsWith("language")) {
-      err(node.line, "SYNTAX", "expected `language(2)`");
+      err(node.line, "SYNTAX", `expected \`language(${LANGUAGE})\``);
     } else if ((m = t.match(/^(implements|uses|import|extends)\s+"([^"]*)"/))) {
       // A file where a name belongs (held-out round 4): say where the file lives and how it is named.
       const file = m[2].replace(/^\.\//, "").replace(/\.intent.dsl$/, "");
@@ -447,7 +446,6 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     const params: Param[] = [];
     const contract = parseContract({ ...roots[0], children: ports }, app.name, params, err);
     app.componentContract = { params, ...(typeParams ? { typeParams } : {}), contract };
-    if (contract.examples.length) (app.since ??= []).push({ line: contract.examples[0].line, version: "1.1", what: `examples in a component's contract (\`${app.name}\`)` });
     const other = app.endpoints?.[0]?.line ?? app.state[0]?.line ?? app.derive[0]?.line ?? app.screen[0]?.line ?? app.handlers[0]?.line ?? app.components[0]?.line ?? app.examples[0]?.line;
     if (other !== undefined || app.rules.length) err(other ?? app.ruleLines?.[0] ?? 1, "SYNTAX", "the contract of a component holds its ports (`param`, `provides`, `operation`, `event`), `screen` with the elements examples may drive, its `always` checks and its examples, and the records and choices they name; what the component does stands in the body of a component that `implements` it");
   } else if (app.kind === "contract") {
@@ -464,7 +462,7 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     if (w.ms % app.clockMs !== 0) err(w.step.line, "STEP", `wait duration is not a whole number of clock ticks (${app.clockMs}ms)`);
     else w.step.times = w.ms / app.clockMs;
   }
-  // Types added after language 1, wherever they appear (fields, state, params, answers, events).
+  // The types that are words of the language, wherever they appear (fields, state, params, answers, events).
   // `Instant` is a word read in its place: a spec's own record, choice or type named so keeps it.
   const ownInstant = app.records.some((r) => r.name === "Instant") || app.choices.some((c) => c.name === "Instant") || !!app.refined?.some((r) => r.name === "Instant");
   const ownJson = app.records.some((r) => r.name === "Json") || app.choices.some((c) => c.name === "Json") || !!app.refined?.some((r) => r.name === "Json");
@@ -473,22 +471,16 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     if (!v || typeof v !== "object" || seen.has(v)) return;
     seen.add(v);
     const here = typeof (v as { line?: unknown }).line === "number" ? (v as { line: number }).line : line;
-    if ((v as { k?: unknown }).k === "Map" && "of" in v) (app.since ??= []).push({ line: here, version: "1.1", what: "a map (`Map T`)" });
-    if (Array.isArray((v as { tones?: unknown }).tones)) (app.since ??= []).push({ line: here, version: "1.1", what: "a tone (`tone …`)" });
-    if ((v as { slot?: unknown }).slot === true) (app.since ??= []).push({ line: here, version: "1.1", what: "a slot (`slot …`)" });
-    if ((v as { fills?: unknown }).fills) (app.since ??= []).push({ line: here, version: "1.1", what: "a slot's content in a `use`" });
     if (!ownInstant && (v as { k?: unknown }).k === "Named" && (v as { name?: unknown }).name === "Instant") {
       const t = v as { k: string; name?: string };
       t.k = "Instant";
       delete t.name;
-      (app.since ??= []).push({ line: here, version: "1.1", what: "an instant (`Instant`)" });
     }
     // `Json` likewise: a JSON value the spec does not own, unless the spec declares its own `Json`.
     if (!ownJson && (v as { k?: unknown }).k === "Named" && (v as { name?: unknown }).name === "Json") {
       const t = v as { k: string; name?: string };
       t.k = "Json";
       delete t.name;
-      (app.since ??= []).push({ line: here, version: "1.1", what: "a JSON value (`Json`)" });
     }
     for (const x of Object.values(v)) walk(x, here);
   };
@@ -496,15 +488,6 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
   // The examples in a component's contract name its ports and listed elements only, and say what a host can hold.
   for (const c of app.components) for (const p of contractProblems(c, app)) err(p.line, p.code, p.message);
   return { app, diagnostics: diags, clockLine: ctx.clockLine, language, languageLine };
-}
-
-/**
- * A language 2 spec may use every form of the language: its line in the core form is the lowest version
- * its forms need, so the canonical spec is the same as that of a language 1 spec that says the same.
- */
-export function needsLanguage(app: App) {
-  if (app.edition !== "2") return;
-  for (const f of app.since ?? []) if (Number(f.version) > Number(app.language ?? "1")) app.language = f.version;
 }
 
 /** One block (top level, or inside a component). Returns false when the line is not a block. */
@@ -569,7 +552,6 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
       if (key && rec.key) err(c.line, "DUPLICATE", `record ${rec.name} has one key: \`${rec.key}\` is already its key`);
       else if (key) rec.key = f.name;
     }
-    if (!rec.fields.length) (app.since ??= []).push({ line: node.line, version: "1.1", what: `a record without fields (\`record ${rec.name}\`)` });
     app.records.push(rec);
   } else if ((m = t.match(new RegExp(`^choice\\s+(${UPPER})\\s*(?::\\s*(.*))?$`)))) {
     onlyTop("choice");
@@ -598,7 +580,6 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
     if (m[2] !== undefined && m[2].trim()) for (const v of splitCells(m[2])) addValue(v, node.line);
     for (const c of node.children) addValue(c.text, c.line, c.indent + 1);
     if (!values.length) err(node.line, "SYNTAX", `choice ${m[1]} needs a value, e.g. \`choice(${m[1]}, A, B)\``);
-    if (values.length === 1) (app.since ??= []).push({ line: node.line, version: "1.1", what: `a choice with one value (\`choice ${m[1]}\`)` });
     const some = Object.keys(wire).length;
     if (some && some < values.length) err(node.line, "SYNTAX", `choice ${m[1]}: give every value a wire name, or none (${values.filter((v) => !(v in wire)).join(", ")} has none)`);
     app.choices.push({ name: m[1], values, labels, ...(some ? { wire } : {}), line: node.line });
@@ -625,7 +606,6 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
     const some = Object.keys(wire).length;
     if (some && some < variants.length) err(node.line, "SYNTAX", `union ${m[1]}: give every variant a wire name, or none`);
     app.records.push({ name: m[1], fields: [], line: node.line, union: { tag: m[2] ?? "kind", variants, ...(some ? { wire } : {}) } });
-    (app.since ??= []).push({ line: node.line, version: "1.1", what: `a union (\`union ${m[1]}\`)` });
   } else if (t === "design") {
     onlyTop("design");
     app.design = parseDesign(node, err);
@@ -634,10 +614,7 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
     const comp = parseComponent(node, m[1], m[3], m[4], ctx);
     if (m[2]) {
       comp.typeParams = m[2].split(",").map((x) => x.trim());
-      (app.since ??= []).push({ line: node.line, version: "1.1", what: `a type parameter (\`component ${m[1]} of ${m[2]}\`)` });
     }
-    if (comp.params?.some((p) => p.type)) (app.since ??= []).push({ line: node.line, version: "1.1", what: "a typed param (`param name: Type`)" });
-    if (comp.contract?.examples.length) (app.since ??= []).push({ line: comp.contract.examples[0].line, version: "1.1", what: `examples in a component's contract (\`${m[1]}\`)` });
     app.components.push(comp);
   } else if (t === "state") {
     for (const c of node.children) {
@@ -2776,7 +2753,6 @@ function checkApi(
   for (const h of app.handlers) if (h.verb === "start") err(h.line, "NOT_YET", "an api has no `on(start)` yet: it starts from its state's defaults and what it stored; write what it starts with as the state's default (seed data as its rows: `columns(…)`, `row(…)`)");
   // An api with only events (a contract a station publishes to, nothing to call) is an api too (1.1).
   if (!app.endpoints?.length && !app.events?.length) err(1, "SYNTAX", "an api needs at least one `endpoint` or `event`");
-  else if (!app.endpoints?.length) (app.since ??= []).push({ line: 1, version: "1.1", what: "an api with only events" });
   const routes = new Set<string>();
   for (const ep of app.endpoints ?? []) {
     if (eps.has(ep.name)) err(sigLineOf(ep), "DUPLICATE", `endpoint \`${ep.name}\` is declared twice`);

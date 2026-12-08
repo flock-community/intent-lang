@@ -2,7 +2,7 @@ app(Library) {
     purpose("A neighbourhood library desk. The librarian picks a member, sees their loans, and lends or takes back books.")
     purpose("A member can borrow a book when a copy is available and they have fewer than 3 books out; otherwise the loan is refused with the reason.")
     purpose("There is no real clock: the librarian advances the day number by one. Loans are due 14 days after they were made; overdue loans stand out and are counted at the top.")
-    language(2)
+    language(3)
 
     import(ui.admin)
     import(std.list)

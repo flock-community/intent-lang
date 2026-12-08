@@ -1,5 +1,5 @@
 layer(test.broken) {
-    language(2)
+    language(3)
 
     contract {
         param(keys, List(Text), "the keys that may call")  // expect: BAD_BINDING

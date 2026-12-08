@@ -1,6 +1,6 @@
 app(ClinicApi) {
     purpose("Appointment booking for a small clinic. Receptionists open and remove slots and manage every booking; patients book open slots, see only their own bookings, and cancel them up to 24 hours before the appointment. A slot is never booked twice, and every booking gets a 6-character code that people can read out without mixing up 0/O or 1/I/L.")
-    language(2)
+    language(3)
 
     implements(clinic.bookingsApi)
 

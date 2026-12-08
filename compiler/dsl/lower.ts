@@ -6,8 +6,25 @@ import type { Diagnostic } from "../ast.ts";
 import { checkSchema, parseDsl, type DslArgument, type DslCall, type DslValue } from "./syntax.ts";
 import { FAULTS, ROOTS, SCHEMA, STATES, USAGE } from "./schema.ts";
 
-/** The versions of the language (`language(2)`), and the version line each has in the compiler's own lines. */
-export const CORE_LANGUAGE: Record<string, string> = { "2": "1.1" };
+/** The language this compiler reads: a spec says it right after its purpose, `language(3)`. */
+export const LANGUAGE = "3";
+
+/**
+ * What a spec with another number is told, once, on that line: this compiler reads one language. A language 2
+ * spec gets the forms it most likely still has, each with its new form; the checker shows the rest once the
+ * line says `language(3)`.
+ */
+export function otherLanguage(written: string): string {
+  const reads = `this compiler reads language ${LANGUAGE}: \`language(${LANGUAGE})\``;
+  if (!/^[12](\.\d+)?$/.test(written)) return `${reads}. \`language(${written})\` is no language it knows`;
+  return (
+    `${reads}. Language ${written} is no longer read, and nothing converts a spec. What a language 2 spec most likely still has, and its new form: ` +
+    '(1) a component with state, a screen or handlers starts with a `contract { … }` block: its `param` lines move into it, each with its type and a sentence (`param(size, Int, "how many rows a page has", default = 5)`), next to what it `provides`, its `operation` lines and the elements it lists in `screen { … }`; an app calls an operation (`step("call @pager.goTo with page = 1")`) and never sets a component\'s state; ' +
+    '(2) `uses(area.contract, as = alias) { testedWith("file") }` is `uses(area.contract, as = alias)` and, at the top of the app, `examplesWith { wire(alias, "file") }`; ' +
+    '(3) a service that declares its own endpoints writes their signatures and its events in a `contract { … }` block, each with a sentence (`endpoint(createTicket, POST, "/tickets", "makes a ticket") { … }`), and their steps in `endpoint(createTicket) { … }` after it. ' +
+    `Then write \`language(${LANGUAGE})\`: the checker shows the new form for every other old one`
+  );
+}
 
 /** Is this text a spec? Its first statement is a root keyword with its name in parentheses: `app(Counter) {`. */
 export function isDsl(src: string): boolean {
@@ -49,7 +66,7 @@ export function sentenceToCore(s: string): string {
 
 const UPPER = /^[A-Z][A-Za-z0-9]*$/;
 
-export function lower(src: string): { text: string; diagnostics: Diagnostic[]; fatal: boolean; columns: Map<number, number> } {
+export function lower(src: string): { text: string; diagnostics: Diagnostic[]; fatal: boolean; columns: Map<number, number>; language?: string } {
   const file = parseDsl(src);
   const diagnostics: Diagnostic[] = [];
   const err = (v: { range: { start: { line: number; column: number } } } | undefined, message: string, code = "SYNTAX") =>
@@ -59,6 +76,16 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
   /** The column each line's statement starts at: where a diagnostic on that line points. */
   const columns = new Map<number, number>();
   if (file.problems.length) return { text: "", diagnostics, fatal: true, columns };
+  // A spec of another language is not read: one error on its `language` line, and nothing else.
+  {
+    const root = file.statements[0];
+    const line = root?.kind === "call" ? root.block?.statements.find((s): s is DslCall => s.kind === "call" && s.name === "language") : undefined;
+    const written = line?.arguments.length === 1 && line.arguments[0].name === null ? line.arguments[0].value.source : undefined;
+    if (line && written !== undefined && written !== LANGUAGE) {
+      err(line, otherLanguage(written), "LANGUAGE");
+      return { text: "", diagnostics, fatal: true, columns, language: written };
+    }
+  }
   // A word the language had: the statement that still writes it is told what stands in its place.
   const gone = new Map<number, string>();
   const findGone = (statements: DslValue[], parent?: DslCall) => {
@@ -719,10 +746,10 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     };
     switch (s.name) {
       case "language": {
-        const v = a.need("the version");
-        const core = v && Object.hasOwn(CORE_LANGUAGE, v.source) ? CORE_LANGUAGE[v.source] : undefined;
-        if (v && core === undefined) return void a.fail(v, `a spec in this form is \`language(2)\`, not \`language(${v.source})\``);
-        return say(core !== undefined ? `language ${core}` : undefined);
+        // (A spec with another number never comes here: it is not read at all.)
+        const v = a.need("the number of the language");
+        if (v && v.source !== LANGUAGE) return void a.fail(v, `a spec says \`language(${LANGUAGE})\``);
+        return say(v ? `language ${LANGUAGE}` : undefined);
       }
       case "profile": case "extends": case "implements": {
         const first = s.arguments[0]?.value;

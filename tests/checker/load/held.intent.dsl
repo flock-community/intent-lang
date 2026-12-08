@@ -1,6 +1,6 @@
 app(HeldChecks) {
     purpose("Only the agreement holds or rejects a call: `its status is held` / `rejected` need an external endpoint through std.actions.")
-    language(2)
+    language(3)
 
     import(pay.payments)
 

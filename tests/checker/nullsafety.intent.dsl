@@ -1,6 +1,6 @@
 app(NullSafety) {
     purpose("`T or nothing` works like Kotlin's `T?`: it is not a T, and a sentence handles nothing before it uses one.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(id, Int)

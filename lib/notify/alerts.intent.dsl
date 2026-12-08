@@ -1,6 +1,6 @@
 bundle(notify.alerts) {
     purpose("Alerts with a level, as an existing service names them on the wire (lower case).")
-    language(2)
+    language(3)
 
     choice(Level, Info(wire = "info"), Urgent(wire = "urgent"))
 

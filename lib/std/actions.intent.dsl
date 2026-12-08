@@ -3,7 +3,7 @@ layer(std.actions) {
     purpose("A rejection is about the calls waiting when it is given: they are dropped, and a later call waits for approval again.")
     purpose("The harness gates the calls with the bound permissions (docs/design/effects.md); this layer only carries them.")
     purpose("It is a brake in the screen, not access control: it holds an agent's calls until a person agrees, and cannot hold back a person, who controls the browser. Who may do what is decided by the service's access block.")
-    language(2)
+    language(3)
 
     record(Permission) {
         has(endpoint, Text)  // "pay.charge"

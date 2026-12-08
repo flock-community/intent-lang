@@ -1,6 +1,6 @@
 app(JsonChecks) {
     purpose("1.1: a Json is a value the spec does not own: held, passed on and compared, never read into or shown.")
-    language(2)
+    language(3)
 
     record(Notice) {
         has(title, Text)

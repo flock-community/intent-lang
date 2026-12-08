@@ -1,6 +1,6 @@
 app(ContractExamples) {
     purpose("The examples in a component's contract: they name its ports and listed elements, and nothing else.")
-    language(2)
+    language(3)
 
     choice(Tone, Calm, Loud)
 

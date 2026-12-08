@@ -12,7 +12,7 @@ import stdQuality from "../compiler/quality/std.ts";
 
 const src = `app(Shop) {
     purpose("A price list. A price is never below zero.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(name, Text)
@@ -76,7 +76,7 @@ assert.ok(load(specFile).diagnostics.some((d) => d.code === "SHADOWED"), "a load
 {
   const spec = `app(Desk) {
     purpose("Tickets whose ids never change.")
-    language(2)
+    language(3)
 
     choice(Status, Open, Solved, Closed)
     choice(Decision, Pending, Approved)
@@ -177,7 +177,7 @@ assert.ok(load(specFile).diagnostics.some((d) => d.code === "SHADOWED"), "a load
   assert.equal(at("apps/api/members-api.intent.dsl", "NO_ACCESS").length + at("apps/api/members-api.intent.dsl", "ACCESS_UNPROVEN").length, 0, "members-api says what callers may do (keys in state count as callers)");
   assert.equal(at("apps/api/desk-api.intent.dsl", "NO_ACCESS").length + at("apps/api/desk-api.intent.dsl", "ACCESS_UNPROVEN").length + at("apps/api/desk-api.intent.dsl", "HAND_ACCESS").length, 0, "the desk api says what callers may do, proves every rule, and checks nothing by hand");
   const dir = mkdtempSync(join(tmpdir(), "access-quality-"));
-  const spec = (hand: string, extra = "", language = "    language(2)\n") => `app(Hand) {
+  const spec = (hand: string, extra = "", language = "    language(3)\n") => `app(Hand) {
     purpose("Tickets behind keys.")
 ${language}
     profile(api)
@@ -230,13 +230,14 @@ ${hand}        answer("200 with the ticket")
   const conflict = write("conflict.intent.dsl", spec(`        if("that ticket's @assignee is not the @caller") {\n            answer("404 'No such ticket'")\n        }\n`, block));
   assert.equal(at(conflict, "HAND_ACCESS").length, 0, "near miss: a condition on the caller that answers something else is the endpoint's own business");
   // Without the block the same api gets NO_ACCESS, the compiler's error (once, at the key layer): with
-  // \`language(2)\`, and also in a spec the schema refuses for its language line (none, or another version).
+  // \`language(3)\`, and also in a spec the schema refuses for having no language line.
   const bare = write("bare.intent.dsl", spec("", "", ""));
   assert.deepEqual(at(bare, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 12]], "no language line: still an error (once)");
   const one = write("one.intent.dsl", spec(""));
-  assert.deepEqual(at(one, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 13]], "language(2): an error at the key layer");
-  const old = write("old.intent.dsl", spec("", "", "    language(v60)\n"));
-  assert.deepEqual(at(old, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 13]], "a line of another version: an error, never a hint");
+  assert.deepEqual(at(one, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 13]], "language(3): an error at the key layer");
+  // A spec of another language is not read: its one error is LANGUAGE, on that line, and no rule judges it.
+  const old = write("old.intent.dsl", spec("", "", "    language(2)\n"));
+  assert.deepEqual(load(old, { ignoreLock: true }).diagnostics.map((d) => [d.code, d.level, d.line]), [["LANGUAGE", "error", 3]], "a line of another language: one error, and nothing else");
   // ACCESS_UNPROVEN: \`any caller may call @solve\` is proven the permitted way only (Ann's 403 is the hand check's).
   const unproven = at(byHand, "ACCESS_UNPROVEN");
   assert.equal(unproven.length, 1, `one rule, unproven one way (got ${unproven.map((d) => d.message).join("; ")})`);

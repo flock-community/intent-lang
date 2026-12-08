@@ -1,6 +1,6 @@
 bundle(tests.counter) {
     purpose("A counter that says when it moves and when it is full.")
-    language(2)
+    language(3)
 
     record(Mark) {
         has(label, Text)

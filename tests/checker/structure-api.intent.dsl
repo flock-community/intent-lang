@@ -1,6 +1,6 @@
 app(StructureApi) {
     purpose("An endpoint must answer on every path.")
-    language(2)
+    language(3)
 
     profile(api)
 

@@ -29,7 +29,7 @@ try {
 // A reference that may be nothing: its lookup passes nothing through.
 const optional = `app(O) {
     purpose("x")
-    language(2)
+    language(3)
 
     record(T) {
         has(id, Int)

@@ -1,6 +1,6 @@
 app(Reminders) {
     purpose("Two quick reminders and the list of reminders, earliest first, each at its moment in UTC.")
-    language(2)
+    language(3)
 
     uses(notes.remindersApi, as = reminders, only = listOf(remind, due))
 

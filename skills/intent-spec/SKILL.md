@@ -7,13 +7,13 @@ description: Write, refine, review and debug Intent specs (.intent.dsl files) an
 
 Intent describes **what an app must be**; the compiler (an LLM held in place by a harness)
 makes the code. You never edit generated code: every change is a spec change. A spec is written
-in language 2 (dsl-lang, files `<name>.intent.dsl`): `docs/LANGUAGE.md` is the reference, how a
+in language 3 (dsl-lang, files `<name>.intent.dsl`): `docs/LANGUAGE.md` is the reference, how a
 spec is written and what it means (every keyword in §10, the defaults in §9, the checks, what a
 sentence may say); it is also exactly what the compiler reads. Read it before writing. This skill is about using the
 language *well*.
 
-This skill matches **language 2 with sealed components that prove themselves in their contracts, `wire` in `examplesWith`, platforms written as contracts, a `contract` block at the top of every service and layer with a sentence on every port, private operations in an app, a component's contract in a file of its own (`implements`), and `intent show`** (dsl-lang, `docs/LANGUAGE.md`): every
-statement is `keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
+This skill matches **language 3: every module that others use is known by its contract** (sealed components that prove themselves in their contracts, `wire` in `examplesWith`, platforms written as contracts, a `contract` block at the top of every service and layer with a sentence on every port, private operations in an app, a component's contract in a file of its own (`implements`), and `intent show`; dsl-lang, `docs/LANGUAGE.md`). Language 2 is no longer read: §7 says what to change in a spec that still says `language(2)`. Every
+statement is `keyword(values) { block }`, and a spec just says `language(3)` (`docs/STABILITY.md` says
 what stays the same; `docs/CHANGELOG.md` holds the history). Besides the core it has a record
 without fields, a choice with one value, a contract with only events and `Map(T)` (values by text
 keys not known ahead, such as a theme's colour per role; prefer a record whenever the keys are
@@ -132,7 +132,7 @@ A spec is one statement, and every statement in it is `keyword(values) { block }
 ```intent
 app(Todo) {
     purpose("A short list of things to do today.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(title, Text)
@@ -182,10 +182,10 @@ indented 4 spaces inside its block (a block with one statement may stand on its 
 `if("…") { stop }`); the parentheses go when there is nothing in them (`state { … }`, `stop`,
 `goBack`). Comments are `//`.
 
-Order: `app(Name) {` → `purpose("…")` → `language(2)` → `import` → `design` / `component` →
+Order: `app(Name) {` → `purpose("…")` → `language(3)` → `import` → `design` / `component` →
 `choice` → `record` → `state` → `derive` → `screen` → `on(…)` → `rules` → `always` → `example`s.
 
-Every spec says `purpose("…")` first in its block and `language(2)` right after it; that is the
+Every spec says `purpose("…")` first in its block and `language(3)` right after it; that is the
 whole version line, whatever the spec uses.
 
 The schema (`.dsl/intent.json`, the keyword tables of `docs/LANGUAGE.md` §10) says which keyword
@@ -480,9 +480,11 @@ copying it (§4e of the reference):
 
 ## 5c. Dependencies
 
-Bundles from a registry are listed in `intent.project` (`requires std.list 1.2`) and
+Bundles from a registry are listed in `intent.project` (`requires { std.list 3.0 }`) and
 installed by `intent install` or `intent build`. Ask for the lowest version that has what you
-need: minimal version selection never upgrades behind your back.
+need: minimal version selection never upgrades behind your back. Every published version says the
+language it is written in, and only versions in language 3 are picked: when a requirement is met
+only by versions in language 2, the install says which version to require instead.
 
 ## 5d. An API instead of a screen
 
@@ -809,7 +811,7 @@ should not update it again.
 - A component that only names a look (`component(StatCard, "…", as = card)`) has no contract.
 - **Put a contract in a file of its own when a second library should be able to take its place.**
   The file is `lib/area/name.intent.dsl` and starts with `contract(area.name) {` (with the type
-  parameters, `contract(std.pager, of = T) {`): after `purpose` and `language(2)` it holds exactly
+  parameters, `contract(std.pager, of = T) {`): after `purpose` and `language(3)` it holds exactly
   the lines of a `contract` block (`param`, `provides`, `operation`, `event`, `screen`, `always`, the
   examples), and the records and choices they name (declared there, or imported). Each component that
   keeps it says so as its first line, in the place of the block, and has the contract's type
@@ -851,6 +853,32 @@ should not update it again.
   example or a new `always` check of a contract is a minor one. Of a sealed component only the
   contract counts (its params, provided values, operations, events, listed elements, `always`
   checks and examples): what is inside may change freely. Add, don't change, when you can.
+
+## 7. A spec in language 2: what to change
+
+The compiler reads language 3 only. A spec that says `language(2)` gets one error on that line
+(`LANGUAGE`) and nothing else, and nothing converts it: change the forms below, write
+`language(3)`, and run `intent check`. For every other old form the checker's message shows the
+new one. What the spec means does not change; the examples stay as they are unless a row says so.
+
+| Language 2 | Language 3 |
+|---|---|
+| `language(2)` | `language(3)` |
+| a component with state, a screen or handlers, its `param(size, default = 5)` lines at its top | the component starts with `contract { … }`: `param(size, Int, "how many rows a page has", default = 5)` (type and sentence required), `provides(visible, List(T), "…")`, `operation(goTo, "…") { param(page, Int) }`, `event(pageChanged, Int, "…")`, `screen { button(next) … slot(body) }`; the body follows (`NO_CONTRACT` without it) |
+| the app sets or reads a component's state: `step("set @pager.page to 1")`, `step("set @toast.message to 'Saved'")` | the app asks for an operation and reads what is provided: `step("call @pager.goTo with page = 1")`, `step("call @toast.show with message = 'Saved'")`, `@pager.visible`; anything else of the component is `SEALED`, and the message names what the contract offers |
+| a handler on a component's element: `on(click, pager.next)` | the component announces it (`step("publish @pageChanged with @current")`), and the app reacts: `on(event, pager.pageChanged) { … }` |
+| a component's `example(…)` in its body | the example stands in the `contract` block, after the `screen` list, and names only ports and listed elements: `given(size, 2)`, `call(goTo, page = 1)`, `see(visible, listOf(1, 2))`, `click(next)`; `examplesWith { … }` stays in the component for sample records, `fill` and `set` |
+| `uses(support.ticketsApi, as = tickets) { testedWith("services/tickets-api.intent.dsl") }` | `uses(support.ticketsApi, as = tickets)` and, at the top of the app, `examplesWith { wire(tickets, "services/tickets-api.intent.dsl") }` (one block, a `wire` line per `uses`) |
+| a service that declares its own endpoints: `endpoint(createTicket, POST, "/tickets") { body(…) answers(…) step(…) }`, `event(ticketCreated, Ticket)` | first `contract { event(ticketCreated, Ticket, "a ticket was created, by anyone") endpoint(createTicket, POST, "/tickets", "makes a ticket and announces it") { body(…) answers(…) } }`, then the steps by name: `endpoint(createTicket) { … }` |
+| an `endpoint` or `event` of a contract file without a sentence | its sentence is its last value: what the endpoint does, what happened |
+| a layer's `param(keys, List(ApiKey))` and `provides(caller, Text)` at its top | in the layer's `contract { … }` block, each with a sentence: `param(keys, List(ApiKey), "the keys that may call, and who each belongs to")` |
+| a platform's `function(sha256, Text, text = Text)` | `operation(sha256, "the hash of the text, as 64 lower-case hex digits") { param(text, Text) returns(Text) }` |
+| a rule that handlers refer to in prose: `rules { rule("Moving to the next @phase: …") }` | a private operation the handlers call: `operation(nextPhase) { … }` at the top of the app, `step("call @nextPhase")` |
+| `requires { support.helpdesk 1.0 }` in `intent.project` | the versions published in language 3: `support.helpdesk 2.0`, `std.list 3.0`, `std.feedback 3.0`, `std.pager 2.0`, `std.text 2.0`, `support.tickets 2.0`, `support.ticketsApi 3.0`, `ui.admin 2.0`, `ui.paging 2.0`; then `intent install` |
+| `targets elm` | TypeScript is the one target |
+
+Unchanged: screens, state, sentences, `always`, an app's own examples, `implements` of a service's
+contract, `on(answer, …)`, `on(event, …)`, refinement, `access`, jobs.
 
 ## Lessons from authors
 
@@ -964,5 +992,5 @@ remembering when you write or review a spec:
 ## Keep this skill current
 
 When the language changes (a new version in the changelog), update the version line at the
-top and any section it affects. When a spec author, human or LLM, stumbles over something,
+top and any section it affects (a form that goes also gets a row in §7). When a spec author, human or LLM, stumbles over something,
 add the lesson here.

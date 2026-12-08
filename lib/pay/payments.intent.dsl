@@ -1,6 +1,6 @@
 bundle(pay.payments) {
     purpose("Payments: an amount taken from a customer, and given back.")
-    language(2)
+    language(3)
 
     choice(ChargeStatus, Paid, Refunded)
 

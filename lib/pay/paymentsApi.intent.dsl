@@ -1,6 +1,6 @@
 contract(pay.paymentsApi) {
     purpose("Taking payments and giving them back, over HTTP. Money leaves the customer: every charge reaches outside, and a refund is how it is undone.")
-    language(2)
+    language(3)
 
     import(pay.payments)
 

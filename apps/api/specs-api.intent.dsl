@@ -1,6 +1,6 @@
 app(SpecsApi) {
     purpose("Keeps specs that pass the Intent checker; what it records about each is computed here, never taken from the sender.")
-    language(2)
+    language(3)
 
     profile(api)
 
@@ -58,7 +58,7 @@ app(SpecsApi) {
     }
 
     example("a spec that checks is kept, with what was computed, never what was sent") {
-        call(submit, source = "app(Tiny) {\n    purpose(\"One button.\")\n    language(2)\n\n    state {\n        has(count, Int, 0)\n    }\n\n    screen {\n        text(count)\n        button(up, \"+\")\n    }\n\n    on(click, up) {\n        step(\"increase @count by 1\")\n    }\n\n    example(\"up\") {\n        click(up)\n        see(count, 1)\n    }\n}\n")
+        call(submit, source = "app(Tiny) {\n    purpose(\"One button.\")\n    language(3)\n\n    state {\n        has(count, Int, 0)\n    }\n\n    screen {\n        text(count)\n        button(up, \"+\")\n    }\n\n    on(click, up) {\n        step(\"increase @count by 1\")\n    }\n\n    example(\"up\") {\n        click(up)\n        see(count, 1)\n    }\n}\n")
         see(submit.status, 201)
         see(submit.body.name, "Tiny")
         see(submit.body.kind, "app")
@@ -69,7 +69,7 @@ app(SpecsApi) {
     }
 
     example("a spec that does not check is refused") {
-        call(submit, source = "app(Broken) {\n    purpose(\"No screen.\")\n    language(2)\n}\n")
+        call(submit, source = "app(Broken) {\n    purpose(\"No screen.\")\n    language(3)\n}\n")
         see(submit.status, 422)
         see(submit.body.error, "The spec does not pass the checker")
         see(submit.body.problems, rows = 1)

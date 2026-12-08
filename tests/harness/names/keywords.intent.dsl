@@ -1,6 +1,6 @@
 app(Keywords) {
     purpose("Names that are keywords of TypeScript or Kotlin, or names the harness generates, build.")
-    language(2)
+    language(3)
 
     record(Model) {
         has(id, Int)

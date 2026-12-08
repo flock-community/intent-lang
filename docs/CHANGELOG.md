@@ -60,8 +60,106 @@ written against. The others (written before language 2, in the syntax of their t
 
 Versions v1–v73 are the development history before the first stable version: specs said
 `language vNN`, and any version could change what a spec meant. Language 1 (and 1.1) was the first
-stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
-only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
+stable version, in a syntax of its own; language 2 was the same language written in dsl-lang;
+language 3, in which every module is known by its contract, replaced it and is the only one the
+compiler reads. docs/STABILITY.md is the promise. Entries below 3 show the forms of their time.
+
+- 3 — **the language is language 3: every module that others use is known by its contract.** Step 3
+  of docs/design/modules.md is done; this entry is its seventh and last slice, and it gives the
+  result of the six entries below its number. A new language replaces language 2, with no backwards
+  compatibility and no converter (docs/design/modules.md, "Decided", point 1). Every spec says
+  `language(3)`.
+  **What changed since language 2** (each row is one of the slices below, where the codes and the
+  converted specs are listed):
+
+  | Language 2 | Language 3 |
+  |---|---|
+  | `language(2)` | `language(3)`. Language 2 is not read, and nothing converts a spec. |
+  | A component with behaviour: `param(size, default = 5)` at its top; the app reads and sets its state (`set @pager.page to 1`, `set @toast.message to '…'`) and handles its elements (`on(click, pager.next)`) | It starts with a `contract { … }` block: `param(size, Int, "how many rows a page has", default = 5)`, `provides`, `operation`, `event`, `screen { … }`. The app calls an operation (`call @pager.goTo with page = 1`), reads what is provided and reacts to events; everything else is `SEALED`. Without a contract: `NO_CONTRACT`. (Sealed components.) |
+  | A component's examples in its body | In its contract, over its ports and listed elements only: `given`, `call(op, p = v)`, `see` of a provided value or an event; `always` there too. The compiler writes the host app they run in (`intent expand <spec> --host <Component>`), and `CONTRACT_UNPROVEN` names a port no example reaches. (A contract's own examples.) |
+  | `uses(api, as = alias) { testedWith("file") }` | `uses(api, as = alias)` and, at the top of the app, `examplesWith { wire(alias, "file") }`. `testedWith` is `SYNTAX` with the line to write. (`wire` and platforms.) |
+  | `platform(std.crypto) { function(sha256, Text, text = Text) }` | A platform is a contract: `operation(sha256, "…") { param(text, Text) returns(Text) }`. `function` is `SYNTAX` with the operation to write. (`wire` and platforms.) |
+  | A service that declares its endpoints itself, with method, path and steps in one block; `event(name, Type)` at the top | A `contract { … }` block first: every endpoint's signature and every event, each with a sentence. The steps follow in `endpoint(name) { … }`. (Contracts of services and layers.) |
+  | An `endpoint` or `event` of a contract without a sentence | The sentence is required, as the last value. A changed sentence alone is a patch. (Contracts of services and layers.) |
+  | A layer's `param` and `provides` at its top | In the layer's `contract { … }` block, each with its type and a sentence. (Contracts of services and layers.) |
+  | A rule that handlers refer to in prose (`rule("Moving to the next @phase: …")`) | A private operation: `operation(nextPhase) { … }` at the top of the app, called with `step("call @nextPhase")`. (Contracts of services and layers.) |
+  | A component's contract only inside the component | Also in a file of its own (`contract(std.pager, of = T) { … }`), named by `implements(std.pager)` as the component's first line; several libraries may implement it, and its examples are the tests of each. `intent show` prints a module's contract. (A component's contract in a file of its own.) |
+  | The registry counts every state value, derived value and element of a component | It counts the contract: ports, listed elements and slots, `always` checks, examples. What is behind it may change in a patch. (Sealed components; a contract's own examples.) |
+  | Two targets, Elm and TypeScript | TypeScript is the one target; Kotlin for apis is planned. (The targets.) |
+
+  Unchanged: screens, state, sentences, `always`, an app's own examples, a service's contract in a
+  file of its own with `implements`, `on(answer, …)`, `on(event, …)`, refinement, `access`, jobs.
+  **The number.** `language(2)`, or any other number, is one `LANGUAGE` error on that line and no
+  other error for that spec (it was `SYNTAX`, next to whatever else the spec had): the compiler
+  reads language 3; language 2 is no longer read and nothing converts a spec; and, for a language 1
+  or 2 spec, the three forms it most likely still has, each with its new form (a component's
+  `contract` block, `examplesWith { wire(…) }` for `testedWith`, a service's `contract` block). A spec
+  without the line is `SYNTAX`, as before. A spec that names a spec of another language (an import,
+  a contract, a base, a downloaded version) gets one `LANGUAGE` error on the line that names it.
+  `intent publish` refuses a spec that does not say its language.
+  **Removed from the compiler,** because it only read or marked older forms: the marks of what a
+  spec needed above the first stable language (`since`, the minimum `1.1` in the canonical spec's
+  language line: the canonical spec now always says `language 3`), the older word `use` for a layer
+  in the compiler's own lines, and `sizes` written in lower case. The errors that show the new form
+  for a removed word stay (`testedWith`, `function`, a `param` outside a contract block, an endpoint's
+  method and path outside the block, an example in a component's body, …), and so do the `SPELLING`
+  warnings: they are how docs/STABILITY.md lets a spelling go.
+  **The registry.** Every entry of `index.json` records the language its text is written in
+  (`"language": 2` on the 17 existing entries, also where their text is in forms nobody reads any
+  more; published versions never change and stay on disk). A version of another language is never
+  picked: a requirement that only such versions meet is one problem that names them and the newest
+  version of that bundle in language 3, and `intent install` then leaves `intent.lock` as it was
+  (it used to write a lock without the pins). A lock or a `.intent/deps` file from before gives the
+  same message as a `LANGUAGE` error. **A change of language is a major version:** the rule is new
+  in `nextVersion` (a version whose last release is in another language is major, whatever its
+  names), because without it six of the nine bundles would have been patch releases of text no
+  language 2 compiler reads. Published again, each for that reason ("the language changed"):
+  `std.pager` 2.0.0, `std.list` 3.0.0, `std.feedback` 3.0.0, `std.text` 2.0.0, `ui.admin` 2.0.0,
+  `support.tickets` 2.0.0, `support.ticketsApi` 3.0.0, `support.helpdesk` 2.0.0, `ui.paging` 2.0.0,
+  each requiring the language 3 versions of what it imports. (Without the rule: `std.text` 1.1.0 for
+  its new type `Token`, `ui.admin` and `support.tickets` 2.0.0 for a changed demo example, the other
+  six a patch.) **`examples/consumer`** requires `support.helpdesk 2.0`; `desk.intent.dsl` changed
+  only its language line (its override and its example were already forms language 3 reads); its
+  lock is new (six bundles, `.intent/deps/…` paths, the override's fingerprint). It did not check
+  before this entry (its lock was from v29); `tests/registry.test.ts` now installs and checks it in
+  a copy, and compares the lock.
+  **The checker, new:** an example that pins an access rule by its line
+  (``see(`audit[2]`.rules, "[\"apps/api/payouts-api.intent.dsl:98\"]")``) and names a line of the
+  spec that is no rule of its `access` block (nor its key layer's line) is a `STEP` error on the
+  example's line, and the message lists the rules with their lines. Until now only a build found
+  that (the fix after `runs/m3d-contracts-sonnet`, below). A pin that lands on another rule's line
+  is still only found by a build. `tests/access.test.ts`, `tests/checker/load/access.intent.dsl`.
+  **`Table` and `Dialog` of `apps/44-team`** have examples in their contracts (a row for each record
+  and their count; the question as the title, over what the app puts in the slots), with
+  `examplesWith` for sample rows and what fills the slots; their hosts are in the harness snapshot.
+  **The model pin** is `claude-sonnet-5-5` (it was `claude-opus-5-5`): `intent.lock`, the default in
+  `compiler/config.ts`, a price row in `compiler/providers/anthropic.ts`, README.md
+  (docs/design/modules.md, "Decided", point 7). Nothing recorded is keyed by the model: recordings
+  are keyed by the prompt, and the build cache (`.intent/cache`, not in the repository) holds the pin
+  in its key, so every cached build is built anew. The rounds in README.md and `runs/` were measured
+  on the models named there and stay as they are.
+  **Documents.** docs/STABILITY.md is rewritten for language 3 (what is promised to the user of a
+  module is its contract; the one break is said in its status). The reference lost the paragraph
+  about "the lowest language version a spec needs" and says what the language line is; README.md's
+  passage about layers says the form there is (`behind(cors, std.http.cors) { … }`), and its history
+  moved to v21 below. The skill has a table for someone who holds a language 2 spec (§7).
+  **Tests that pinned the old forms, converted:** `tests/diagnostics.test.ts` (another number: one
+  `LANGUAGE` error and nothing else, for `2`, `1`, `1.2`, `v1`, `4`), `tests/quality.test.ts` (a spec
+  of another language is judged by no rule; it asserted `NO_ACCESS` next to the `SYNTAX`),
+  `tests/dsl.test.ts` (the registry's language 2 files give exactly that one error; the message's
+  text), `tests/registry.test.ts` (entries have a language; the rule for a change of language;
+  resolution; the repository's own registry; the consumer), `tests/swap.test.ts` (the newest
+  `std.list` and `ui.paging` are language 3 and require `std.pager` in language 3), and every spec
+  text inside tests. Harness snapshot: 1453 → 1483 entries; 30 new (the hosts of `Table` and
+  `Dialog`: 2 texts, 24 generated files, 4 prompts); 188 different: all 184 prompts (the reference
+  and the language line) and the 4 host texts of `lib/` (their language line); no generated file of
+  an existing spec changed. `intent.lock`: `@language 3` with the reference's new hash, `@model`,
+  and the hashes of the `lib/` files (their language line).
+  **Not measured with a model.** The first round on the new pin and the hosts of `Table` and
+  `Dialog`: `intent converge` on the baseline apps of step 0 (docs/design/modules.md), and
+  `intent build apps/44-team.intent.dsl`. **Not in language 3** (the plan's next step, systems):
+  `system`, `runs`, `at`; a `contract { param }` block on a screen app or a job; `provides` on a
+  service's contract.
 
 - 2, a component's contract in a file of its own, a second implementation, `intent show` — **a
   contract that several libraries can implement** (step 3 of docs/design/modules.md, its sixth slice).
@@ -1138,6 +1236,18 @@ only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 s
   `examples with`) and `use <name> = <layer>` in api apps; `std.http.secure`, `std.http.cors`
   and `std.http.apiKey`; request and answer headers in api examples (`call … with header h =
   …`, `see x.header.h`), raw `request` steps and `is absent`.
+  How it was first built and measured (this passage stood in README.md until language 3; later
+  the form was `layer cors = std.http.cors`, and it is `behind(cors, std.http.cors) { … }` now):
+  `apps/api/desk-api.intent.dsl` ran behind all three layers, and what an agent may do depended on
+  the caller. All three layers and the desk API built on the first attempt and were twin-verified.
+  Random sessions reached every status the spec names (401, 403, 404, 409 and the successes). Eight
+  planted bugs (any origin allowed, keys matched ignoring case or spaces, a forgotten public path, a
+  missing header) were each caught by a layer's own examples. On a rebuild, the twin probe found a
+  real gap in the CORS spec: does a header sent with an empty value count? One compiler treated
+  `access-control-request-method: ""` as a preflight and the other did not. The spec now says a
+  blank header counts as absent, with an example. The same run exposed an off-by-one in the
+  ambiguity report for api and layer sessions (it stopped one request before the request that
+  differed), which is fixed.
 
 - v20: screens call APIs through contracts: `uses <contract> as <alias>` (with `tested with
   "<provider spec>"`), `call <alias>.<endpoint> with …` in handlers, `on answer <alias>.<endpoint>`

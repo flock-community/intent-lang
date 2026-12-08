@@ -1,6 +1,6 @@
 app(LockersApi) {
     purpose("The parcel lockers of one building. A courier deposits a parcel into a free locker of the size asked for and gets the locker number and a six-digit pickup code. The recipient picks it up with the number and the code; after that the locker is free again. A parcel not picked up within 72 hours expires and its locker is freed. A locker never holds two parcels.")
-    language(2)
+    language(3)
 
     profile(api)
     implements(lockers.lockersApi)

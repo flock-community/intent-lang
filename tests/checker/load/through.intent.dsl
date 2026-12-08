@@ -1,5 +1,5 @@
 app(ThroughChecks) {
-    language(2)
+    language(3)
 
     uses(support.deskApi, as = desk) {
         through(std.http.sendKey) {

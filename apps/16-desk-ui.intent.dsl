@@ -2,7 +2,7 @@ app(DeskUi) {
     purpose("An agent's own tickets, after signing in with their API key.")
     purpose("The list follows changes made elsewhere: a ticket taken in another tab shows up here.")
     purpose("The desk tells each agent only about their own tickets; a lead hears about every ticket.")
-    language(2)
+    language(3)
     import(support.tickets)
 
     uses(support.deskApi, as = desk) {

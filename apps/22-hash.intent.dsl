@@ -1,6 +1,6 @@
 app(Hash) {
     purpose("Show the SHA-256 of what you type, computed by the installation's reviewed code.")
-    language(2)
+    language(3)
     import(std.crypto)
 
     state {

@@ -1,6 +1,6 @@
 app(Tones) {
     purpose("1.1: tones say what a state means; one default; only real tones; a check of a tone needs one.")
-    language(2)
+    language(3)
 
     state {
         has(left, Int, 0)

@@ -1,6 +1,6 @@
 app(Once) {
     purpose("Each mistake is said once, however often it is repeated on its line (v72).")
-    language(2)
+    language(3)
 
     choice(Status, Open, Closed, Open, Open)  // expect: DUPLICATE
 

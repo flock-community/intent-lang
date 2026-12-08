@@ -1,6 +1,6 @@
 app(NoticesWatch) {
     purpose("A headless job: it counts the notices it hears and keeps the actions of the last one, as they came.")
-    language(2)
+    language(3)
     profile(job)
 
     uses(notify.noticesApi, as = notices, only = noticeCreated)

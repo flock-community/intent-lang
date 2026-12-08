@@ -1,6 +1,6 @@
 app(TipSplit) {
     purpose("Split a restaurant bill, tip included, between friends.")
-    language(2)
+    language(3)
     choice(Tip, NoTip, Ten, Fifteen, Twenty)
 
     state {

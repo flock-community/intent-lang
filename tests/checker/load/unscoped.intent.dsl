@@ -1,6 +1,6 @@
 app(Unscoped) {
     purpose("Inside a component its own names are written with @, so each use gets its own; a bare one is UNSCOPED.")
-    language(2)
+    language(3)
 
     component(Counter) {
         contract {

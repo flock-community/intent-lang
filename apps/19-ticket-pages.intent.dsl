@@ -1,6 +1,6 @@
 app(TicketPages) {
     purpose("Tickets on two pages: a list, and one page per ticket with its own address.")
-    language(2)
+    language(3)
     choice(Status, Open, Solved)
 
     record(Ticket) {

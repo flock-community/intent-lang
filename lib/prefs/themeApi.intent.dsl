@@ -1,6 +1,6 @@
 contract(prefs.themeApi) {
     purpose("A theme: a colour for each role name, as a host keeps it. The roles are not known ahead: any name may get a colour.")
-    language(2)
+    language(3)
 
     refined(Color, Text, matching = "\x23[0-9a-f]{6}")  // a hash and six hex digits, in lower case
 

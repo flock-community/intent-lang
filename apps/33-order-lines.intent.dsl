@@ -2,7 +2,7 @@ app(OrderLines) {
     purpose("Orders with their lines. Each order shows its total; a line is chosen into a drawer to change its quantity.")
     purpose("A line's id is unique only within its order, so the chosen line is the chosen order's line with the chosen id.")
     purpose("Removing an order removes its lines with it.")
-    language(2)
+    language(3)
     record(Line) {
         has(id, Int)
         has(product, Text)

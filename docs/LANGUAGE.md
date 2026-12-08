@@ -1,4 +1,4 @@
-# Intent — language reference (2)
+# Intent — language reference (3)
 
 Intent describes **what an interactive app must be**: its data, what is on screen, what
 happens when the user acts, and examples that prove it. A compiler (an LLM held in place
@@ -29,7 +29,7 @@ is a keyword called with values, and a block if it has parts**.
 ```intent
 app(Counter) {
     purpose("Count clicks.")
-    language(2)
+    language(3)
 
     state {
         has(count, Int, 0)
@@ -68,7 +68,7 @@ Seven rules hold for every keyword:
    (`state { … }`, `goBack`), the block when it has no parts. One statement per line; inside a
    block, indent 4 spaces per level.
 2. **A spec is one statement**: `app`, `bundle`, `contract`, `layer` or `platform`. `purpose("…")`,
-   what the spec is for, comes first in its block, then `language(2)`; the rest follows in any order.
+   what the spec is for, comes first in its block, then `language(3)`; the rest follows in any order.
 3. **What you name is a bare name**: an element, a record, a field, a type, a choice's value
    (`add`, `Ticket`, `std.list.Pager`, `pager.next`). A part that is not a name goes in backticks:
    `` header.`x-api-key` ``, `` listTickets.`body[1]`.id ``.
@@ -245,7 +245,7 @@ After `purpose` and `language`, the block of an app holds these statements, in a
 ```
 app(Name) { … }                 // the spec: all that follows stands in its block
 purpose("What it is for.")      // first in the block
-language(2)                     // then the language
+language(3)                     // then the language
 bundle(std.name) { … }          // a library file instead of an app (§4d)
 import(std.list)                // reuse a bundle (§4d)
 extends(support.helpdesk)       // refine a published app (§4e): override, add to, drop
@@ -801,7 +801,7 @@ code. A platform has no body: its block is the contract.
 ```intent
 platform(std.crypto) {
     purpose("Hashes that need exact, reviewed code.")
-    language(2)
+    language(3)
 
     operation(sha256, "the hash of the text, as 64 lower-case hex digits") {
         param(text, Text)
@@ -1220,7 +1220,7 @@ keeps it names it.
 ```
 contract(std.pager, of = T) {
     purpose("One page of a long list at a time, with a way to ask for a page.")
-    language(2)
+    language(3)
 
     param(items, List(T), "the list to show one page at a time")
     param(size, Int, "how many rows a page has", default = 5)
@@ -1250,7 +1250,7 @@ contract(std.pager, of = T) {
 ```
 bundle(std.list) {
     purpose("Showing long lists in pieces.")
-    language(2)
+    language(3)
 
     component(Pager, "The page info on the left; the previous and next buttons on the right.", of = T, as = footer) {
         implements(std.pager)
@@ -1445,10 +1445,12 @@ the row's fields). A slot left empty is a `BAD_BINDING` error, a slot the compon
 **Pinned.** Every bundle a spec uses is pinned by its content: a bundle that changed is reviewed
 before a build uses it, so a build never picks up a library change silently.
 
-**Version.** A spec says the lowest language version it needs, on a line of its own right after its
-purpose (`app(Chores) {`, its `purpose("…")` lines, then the version), before anything else:
-`language(2)`. Every spec has the line (`SYNTAX` without it). A spec that needs a newer version
-than the compiler reads is an error.
+**The language line.** A spec says the language it is written in, on a line of its own right after
+its purpose (`app(Chores) {`, its `purpose("…")` lines, then the language), before anything else:
+`language(3)`. Every spec has the line (`SYNTAX` without it). The compiler reads language 3: another
+number is the one error of that spec (`LANGUAGE`), on that line. A spec an app names (an import, a
+contract, a base) says `language(3)` too; one that does not is a `LANGUAGE` error on the line that
+names it.
 
 **Notes.** A comment at the end of a line (`has(remaining, Int, 1500)  // seconds left`) is a note:
 the compiler reads it too. A comment on a line of its own is only for people.
@@ -1488,7 +1490,7 @@ of another spec. The new spec starts as a copy of the base and names every chang
 ```intent
 app(SupportDesk) {
     purpose("Our support desk: the standard helpdesk, tuned to how we triage.")
-    language(2)
+    language(3)
     extends(support.helpdesk)
 
     override {
@@ -1544,7 +1546,7 @@ examples, imports and refinement work as everywhere else.
 ```intent-excerpt
 app(TicketsApi) {
     purpose("The support desk's tickets over HTTP.")
-    language(2)
+    language(3)
     profile(api)
     import(support.tickets)
 
@@ -1728,7 +1730,11 @@ layer's line as the rule) and every permitted request with a method that changes
 one; never a key's secret. On the server it is kept with the stored state of the same request; no
 endpoint reads or changes it. Examples read
 it: `see(audit, rows = 2)`, ``see(`audit[1]`.caller, "Ann")``, ``see(`audit[2]`.decision, "refused")``
-(entries count from 1).
+(entries count from 1). An example may pin the rule that decided by its line,
+``see(`audit[2]`.rules, "[\"payouts-api.intent.dsl:98\"]")``: the file as the checker's messages name
+it, and the line of the `rule(…)` (for a request the key layer refused, the line of that layer). A
+line of the spec that is neither is a `STEP` error on the example, with the rules and their lines:
+lines move when a spec is edited.
 
 **Events, per listener.** On `GET /events` each event goes only to the streams whose caller may hear
 it. With an `access` block the stream itself needs no rule. Before every event a stream passes the
@@ -1749,7 +1755,7 @@ state, `uses` apis (calls, answers, events, the agreement), `on(start)`, `on(eve
 ```intent-excerpt
 app(UrgentWatch) {
     purpose("Passes urgent alerts on to the on-call channel.")
-    language(2)
+    language(3)
     profile(job)
     import(notify.alerts)
 
@@ -1823,7 +1829,7 @@ file from the project's root (`wire(tickets, "services/tickets-api.intent.dsl")`
 ```intent-excerpt
 contract(support.ticketsApi) {
     purpose("The support desk's tickets over HTTP: what clients send, and what they get back.")
-    language(2)
+    language(3)
     import(support.tickets)
 
     event(ticketCreated, Ticket, "a ticket was created, by anyone")
@@ -1847,7 +1853,7 @@ contract(support.ticketsApi) {
 ```intent-excerpt
 app(TicketsApi) {
     purpose("The support desk's tickets over HTTP.")
-    language(2)
+    language(3)
     implements(support.ticketsApi)
 
     endpoint(createTicket) {  // the signature comes from the contract
@@ -1890,7 +1896,7 @@ says so, and says what takes it back:
 ```intent-excerpt
 contract(pay.paymentsApi) {
     purpose("Taking payments and giving them back, over HTTP.")
-    language(2)
+    language(3)
 
     endpoint(charge, POST, "/charges", "takes a payment of that amount") {
         body(amount, Int)
@@ -2080,7 +2086,7 @@ examples, and reused by every api that runs behind them.
 ```intent-excerpt
 app(DeskApi) {
     purpose("The support desk's API for agents.")
-    language(2)
+    language(3)
 
     profile(api)
 
@@ -2158,7 +2164,7 @@ that runs behind the layer gets to read.
 ```intent-excerpt
 layer(std.http.apiKey) {
     purpose("Who is calling: every request carries a key, and the key says whose it is.")
-    language(2)
+    language(3)
 
     record(ApiKey) {
         has(secret, Text)
@@ -2818,13 +2824,13 @@ Every keyword, with an example and the section that says what it means in full:
 | `layer` | `layer(area.name) { … }` | What wraps every request of an api, or every call of a client. |
 | `platform` | `platform(area.name) { … }` | A contract the installation implements in reviewed code: its operations, the records they take and give, and examples. |
 | `purpose` | `purpose("What it is for.")` | What the spec is for, in a sentence. Comes first in the block. |
-| `language` | `language(2)` | The lowest language version the spec needs. |
+| `language` | `language(3)` | The language the spec is written in: 3, the one language this compiler reads. |
 | `profile` | `profile(api)` | The vocabulary of the app: `ui` (the default), `api` or `job`. |
 | `import` | `import(std.list) or import(std.list.Pager, as = TicketPager)` | A bundle, or one name of it. |
 | `extends` | `extends(support.helpdesk)` | The published app this spec refines. |
 | `implements` | `implements(support.ticketsApi) in an app, or implements(std.pager) as the first line of a component` | The contract this module implements: a contract that stands in a file of its own. In an api, the contract of a service. In a behaviour component, the contract of a component: the line takes the place of the `contract` block. |
 | `uses` | `uses(support.ticketsApi, as = tickets, only = listOf(listTickets, ticketCreated)) { … }` | A contract this app calls, and the name it calls it by. |
-| `through` | `through(std.http.key) { set(key, apiKey) }` | The client's layer every call goes through. |
+| `through` | `through(std.http.sendKey) { set(key, apiKey) }` | The client's layer every call goes through. |
 
 ### An api: endpoints, events, access
 

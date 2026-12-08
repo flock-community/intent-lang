@@ -30,7 +30,7 @@ assert.equal(JSON.parse(j.stdout).length, readdirSync(join(ROOT, "apps")).filter
 // its diagnostics; a build whose calls all miss (llm replay over no recordings) reports its attempts.
 {
   const d = mkdtempSync(join(tmpdir(), "cli-build-"));
-  writeFileSync(join(d, "bad.intent.dsl"), 'app(Bad) {\n    purpose("x")\n    language(2)\n\n    screen {\n        text(t, is = "@nope")\n    }\n}\n');
+  writeFileSync(join(d, "bad.intent.dsl"), 'app(Bad) {\n    purpose("x")\n    language(3)\n\n    screen {\n        text(t, is = "@nope")\n    }\n}\n');
   const b = spawnSync(process.execPath, [join(ROOT, "compiler/cli.ts"), "build", join(d, "bad.intent.dsl"), "--json", "--out", join(d, "out")], { cwd: ROOT, encoding: "utf8" });
   assert.equal(b.status, 1);
   const r = JSON.parse(b.stdout);
@@ -58,7 +58,7 @@ assert.deepEqual(load(join(dir, "expanded.intent.dsl"), { ignoreLock: true }).di
 {
   const proj = mkdtempSync(join(tmpdir(), "cli-pin-"));
   const at = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, "compiler/cli.ts"), ...args], { cwd: proj, encoding: "utf8" });
-  writeFileSync(join(proj, "counter.intent.dsl"), 'app(Counter) {\n    purpose("A counter.")\n    language(2)\n\n    state {\n        has(count, Int, 0)\n    }\n\n    screen {\n        text(count)\n        button(up, "Up")\n    }\n\n    on(click, up) {\n        step("increase @count by 1")\n    }\n\n    example("counting") {\n        click(up)\n        see(count, 1)\n    }\n}\n');
+  writeFileSync(join(proj, "counter.intent.dsl"), 'app(Counter) {\n    purpose("A counter.")\n    language(3)\n\n    state {\n        has(count, Int, 0)\n    }\n\n    screen {\n        text(count)\n        button(up, "Up")\n    }\n\n    on(click, up) {\n        step("increase @count by 1")\n    }\n\n    example("counting") {\n        click(up)\n        see(count, 1)\n    }\n}\n');
   assert.equal(at("lock", "counter.intent.dsl").status, 0);
   writeFileSync(join(proj, "intent.lock"), readFileSync(join(proj, "intent.lock"), "utf8").replace(/^@model\s+\S+/m, "@model    some-older-model"));
   const c = at("check", "counter.intent.dsl");

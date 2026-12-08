@@ -18,7 +18,7 @@ import { runApiJobs } from "../compiler/api.ts";
 
 const spec = `app(Approvals) {
     purpose("Expenses: approved or rejected ones never change.")
-    language(2)
+    language(3)
 
     choice(Status, Pending, Approved, Rejected)
 
@@ -129,7 +129,7 @@ const screenDir = mkdtempSync(join(tmpdir(), "changes-screen-"));
 try {
   const screenSpec = `app(Flow) {
     purpose("x")
-    language(2)
+    language(3)
 
     choice(Status, Pending, Approved, Rejected)
     choice(Phase, Open, Solved, Closed)
@@ -210,7 +210,7 @@ const apiDir = mkdtempSync(join(tmpdir(), "changes-api-"));
 try {
   const ledger = `app(Ledger) {
     purpose("x")
-    language(2)
+    language(3)
 
     profile(api)
 

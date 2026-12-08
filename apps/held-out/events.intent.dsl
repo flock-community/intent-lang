@@ -3,7 +3,7 @@ app(CommunityWorkshops) {
     purpose("Each event has a fixed capacity; when it is full, new sign-ups join a waiting list.")
     purpose("When a confirmed person cancels, the first person waiting for that event gets the place.")
     purpose("The organiser sees, per event, who is signed up and who is waiting.")
-    language(2)
+    language(3)
 
     import(ui.admin)
     import(std.list)

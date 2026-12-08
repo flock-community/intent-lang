@@ -1,6 +1,6 @@
 bundle(lockers.lockers) {
     purpose("Parcel lockers in a building: each locker has a number and a size; a parcel waits in one until it is picked up with its code.")
-    language(2)
+    language(3)
 
     choice(Size, Small, Medium, Large)
 

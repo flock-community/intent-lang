@@ -1,6 +1,6 @@
 app(PivotOrder) {
     purpose("A call that cannot be undone goes last: a receipt (an email) cannot be unsent, a charge can be refunded.")
-    language(2)
+    language(3)
 
     import(pay.payments)
 

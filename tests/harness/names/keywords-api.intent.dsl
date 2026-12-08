@@ -1,6 +1,6 @@
 app(KeywordsApi) {
     purpose("An api whose params and fields are named like keywords.")
-    language(2)
+    language(3)
     profile(api)
 
     contract {

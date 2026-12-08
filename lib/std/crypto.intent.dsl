@@ -1,6 +1,6 @@
 platform(std.crypto) {
     purpose("Hashes that need exact, reviewed code: never written per app.")
-    language(2)
+    language(3)
 
     operation(sha256, "the SHA-256 of the text's UTF-8 bytes, as 64 lower-case hex digits") {
         param(text, Text)

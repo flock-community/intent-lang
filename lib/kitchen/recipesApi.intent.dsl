@@ -1,6 +1,6 @@
 contract(kitchen.recipesApi) {
     purpose("Reading recipes with their ingredients, over HTTP: each recipe comes with its ingredients inside it.")
-    language(2)
+    language(3)
 
     import(kitchen.recipes)
 

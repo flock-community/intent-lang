@@ -1,6 +1,6 @@
 app(ChangeThroughRef) {
     purpose("v73: a change rule's subject is a field of the record's own rows, never a hop through a reference.")
-    language(2)
+    language(3)
 
     record(Ticket) {
         has(id, Int)

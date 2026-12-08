@@ -1,6 +1,6 @@
 bundle(ui.controls) {
     purpose("Small controls that keep a value in bounds.")
-    language(2)
+    language(3)
 
     component(Stepper) {
         look("A number from 0 up to a highest value, one step at a time.")

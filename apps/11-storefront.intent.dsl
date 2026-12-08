@@ -1,6 +1,6 @@
 app(Storefront) {
     purpose("A small online shop: browse products by category, fill a cart, apply a code and check out.")
-    language(2)
+    language(3)
     design {
         look("A fresh grocery shop: warm off-white page, white product cards with a hairline border, compact spacing, dark stone text, emerald as the brand for prices and main actions.")
         color(brand, emerald)

@@ -1,6 +1,6 @@
 app(WireChecks) {
     purpose("`examplesWith { wire(alias, \"file\") }` names the module that answers a `uses` in the app's own examples: one wire for a `uses`, and a `uses` that the examples reach has one.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 

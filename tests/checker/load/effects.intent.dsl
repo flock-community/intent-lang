@@ -1,5 +1,5 @@
 app(EffectOrder) {
-    language(2)
+    language(3)
 
     import(pay.payments)
 

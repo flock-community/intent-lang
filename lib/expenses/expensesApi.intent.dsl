@@ -1,6 +1,6 @@
 contract(expenses.expensesApi) {
     purpose("Team expenses over HTTP: employees submit, a manager who did not submit an expense decides on it. Every call carries a key (std.http.sendKey).")
-    language(2)
+    language(3)
 
     import(expenses.expenses)
 

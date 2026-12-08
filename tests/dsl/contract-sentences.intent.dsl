@@ -2,7 +2,7 @@
 // (tests/dsl.test.ts).
 contract(my.notesApi) {
     purpose("The sentences of a contract's ports, each mistake on its line.")
-    language(2)
+    language(3)
 
     record(Note) {
         has(id, Int)

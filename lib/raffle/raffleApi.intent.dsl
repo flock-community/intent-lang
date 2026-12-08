@@ -1,6 +1,6 @@
 contract(raffle.raffleApi) {
     purpose("A prize draw: people enter by name and get a ticket code to read out when they collect a prize; an entry can be withdrawn.")
-    language(2)
+    language(3)
 
     // 6 of Crockford's 32 (no I, L, O or U): easy to read out, and read back forgivingly.
     refined(TicketCode, Text, count = 6, alphabet = "unambiguous letters and digits")

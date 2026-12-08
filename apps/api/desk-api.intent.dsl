@@ -1,7 +1,7 @@
 app(DeskApi) {
     purpose("The support desk's API for agents, called from the desk's web pages.")
     purpose("Every request carries an agent's API key; what an agent may do depends on who they are: an agent works on their own tickets, a lead on every ticket.")
-    language(2)
+    language(3)
 
     import(support.tickets)
 

@@ -1,6 +1,6 @@
 app(ScreenChecks) {
     purpose("Several screens: addresses, going to one, and examples that move between them.")
-    language(2)
+    language(3)
 
     record(Ticket) {
         has(id, Int)

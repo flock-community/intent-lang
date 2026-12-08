@@ -1,6 +1,6 @@
 app(Board) {
     purpose("A tiny kanban board with three columns and at most three cards in progress.")
-    language(2)
+    language(3)
     choice(Column, Todo, Doing, Done)
 
     record(Card) {

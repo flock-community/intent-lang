@@ -13,7 +13,7 @@ import { renderReport } from "../compiler/converge.ts";
 type D = { level: string; code: string; line: number; message: string; file?: string };
 const lineOf = (src: string, text: string) => src.split("\n").findIndex((l) => l.includes(text)) + 1;
 const at = (ds: D[], code: string, line: number) => ds.filter((d) => d.code === code && d.line === line);
-const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${purpose}")\n    language(2)\n`;
+const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${purpose}")\n    language(3)\n`;
 
 // ---------------------------------------------------------------- K1: the hint names the working form
 {

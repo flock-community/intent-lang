@@ -6,7 +6,7 @@ import { typedCoverage } from "../compiler/fit.ts";
 
 const { app, diagnostics } = parse(`app(Typed) {
     purpose("Coverage.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(id, Int)
@@ -52,7 +52,7 @@ console.log(`ok typed: ${cov.filter((c) => c.typed).length}/${cov.length} typed,
 // every order), a row's inner list is typed where it is read, filtered and written.
 const nested = parse(`app(Lines) {
     purpose("Nested.")
-    language(2)
+    language(3)
 
     record(Line) {
         has(id, Int)
@@ -109,7 +109,7 @@ assert.equal(ntyped("add a @Line to the end of that order's @lines"), true, "add
 assert.equal(ntyped("remove that line from that order's @lines"), true, "removing from a row's inner list is typed");
 const wrong = parse(nested.app ? `app(W) {
     purpose("w")
-    language(2)
+    language(3)
 
     record(Line) {
         has(id, Int)

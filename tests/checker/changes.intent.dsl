@@ -1,6 +1,6 @@
 app(Changes) {
     purpose("Change rules: `always` sentences about the data before a step and after it.")
-    language(2)
+    language(3)
 
     choice(Status, Open, Solved, Closed)
     choice(Priority, Low, Urgent)

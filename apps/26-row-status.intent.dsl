@@ -1,6 +1,6 @@
 app(RowStatus) {
     purpose("Change a row's status with a select inside the row.")
-    language(2)
+    language(3)
     design {
         look("A calm, modern list. White surfaces on a light neutral background, one brand color, muted secondary text.")
         color(brand, indigo)

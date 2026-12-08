@@ -1,7 +1,7 @@
 app(PayoutsApi) {
     purpose("Clerks request payouts to suppliers. A small payout is paid at once; a larger one waits until an approver who did not request it approves it.")
     purpose("A clerk is never also an approver (separation of duty), and a role that is granted or revoked counts from the next request on.")
-    language(2)
+    language(3)
 
     profile(api)
 

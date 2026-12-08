@@ -9,7 +9,7 @@ import { printApp } from "../compiler/print.ts";
 
 const spec = `app(Linked) {
     purpose("Calls and events of a sealed component, as they are linked.")
-    language(2)
+    language(3)
 
     component(Pager, "Pages through a list.", of = T, as = footer) {
         contract {
@@ -200,7 +200,7 @@ assert.equal(printApp(back.app!), expanded, "and prints the same again");
 // phrase with a text of its own cannot stand in a text.
 const said = (call: string) => `app(Said) {
     purpose("An operation that puts what it is given in a text.")
-    language(2)
+    language(3)
 
     component(Note, "A line of text.") {
         contract {

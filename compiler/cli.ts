@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // intent CLI: check | build | converge
 import { DSL_EXT, specFile } from "./dsl/files.ts";
-import { isDsl } from "./dsl/lower.ts";
+import { isDsl, LANGUAGE } from "./dsl/lower.ts";
 import { schemaJson } from "./dsl/schema.ts";
 import { specName } from "./dsl/files.ts";
 import { readFileSync } from "node:fs";
@@ -154,17 +154,19 @@ switch (cmd) {
     const { installed, problems } = await install(project);
     for (const d of installed) console.log(`${d.name} ${d.version}  → ${d.file}`);
     for (const p of problems) console.log(`problem: ${p}`);
+    // A requirement that cannot be met pins nothing: the lock stays as it is until it can.
+    if (problems.length) process.exit(1);
     // Pin the versions first, so the specs can be loaded against them for the override fingerprints.
     writeLock([], installed);
     writeLock(args.map((f) => resolve(f)), installed);
-    process.exit(problems.length ? 1 : 0);
+    process.exit(0);
   }
   case "publish": {
     // The version is computed from the bundle's names and its demo's examples, never chosen.
     const file = resolve(args[0]);
-    // A published spec says the language it needs (checked before its demo is loaded).
+    // A published spec says the language it is written in (checked before its demo is loaded).
     if (!parseSyntax(readFileSync(file, "utf8")).language) {
-      console.log(`${args[0]} does not say its language: a published spec says the language version it needs (\`language(2)\`)`);
+      console.log(`${args[0]} does not say its language: a published spec says the language it is written in (\`language(${LANGUAGE})\`)`);
       process.exit(1);
     }
     // A bundle is proven by its demo app; a published app or contract is its own proof.

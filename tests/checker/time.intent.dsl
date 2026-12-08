@@ -1,6 +1,6 @@
 app(TimeChecks) {
     purpose("Dates and the clock: wrong literals, and waits without a clock, are errors.")
-    language(2)
+    language(3)
 
     state {
         has(due, Date, date("2026-09-24"))

@@ -1,6 +1,6 @@
 bundle(std.list) {
     purpose("Showing long lists in pieces.")
-    language(2)
+    language(3)
 
     component(Pager, "The page info on the left; the previous and next buttons on the right.", of = T, as = footer) {
         implements(std.pager)

@@ -5,6 +5,7 @@
         "1.0.0": {
           "sha": "5d1e19c1d634a63f",
           "file": "std/list/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-09-23T17:24:49.911Z",
           "api": [
@@ -28,6 +29,7 @@
         "2.0.0": {
           "sha": "2f36008853021b69",
           "file": "std/list/2.0.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-12-07T14:12:13.488Z",
           "api": [
@@ -52,6 +54,7 @@
         "2.1.0": {
           "sha": "77c2f1d439bfe28c",
           "file": "std/list/2.1.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-12-07T15:01:21.516Z",
           "api": [
@@ -82,6 +85,7 @@
         "2.2.0": {
           "sha": "8887a1d8abdb3b8b",
           "file": "std/list/2.2.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-12-08T09:22:11.682Z",
           "api": [
@@ -113,10 +117,46 @@
         "2.3.0": {
           "sha": "3386d65b572734fe",
           "file": "std/list/2.3.0.intent.dsl",
+          "language": 2,
           "requires": {
             "std.pager": "1.0.0"
           },
           "published": "2026-12-08T16:55:05.067Z",
+          "api": [
+            "always Pager: see visible has at most size rows",
+            "component Pager",
+            "element Pager.next: button",
+            "element Pager.pageInfo: text",
+            "element Pager.previous: button",
+            "implements Pager: std.pager",
+            "operation Pager.goTo(page: Int)",
+            "param Pager.items",
+            "param Pager.size?",
+            "provides Pager.current: Int",
+            "provides Pager.visible: List T",
+            "takes Pager.items: List T",
+            "takes Pager.size: Int"
+          ],
+          "examples": [
+            "2264b34352eaf794",
+            "1086915fb1507f96",
+            "78ca07d07eb02c78",
+            "4b7e97afd62204a8",
+            "ef5cee0dc3922b4a",
+            "818b6a131990ae4b",
+            "d67d0b904081cf17",
+            "451fecfa2556aa77",
+            "4daf29cc7a5277d6"
+          ]
+        },
+        "3.0.0": {
+          "sha": "e6daff2dd44da12c",
+          "file": "std/list/3.0.0.intent.dsl",
+          "language": 3,
+          "requires": {
+            "std.pager": "2.0.0"
+          },
+          "published": "2026-12-08T17:30:06.955Z",
           "api": [
             "always Pager: see visible has at most size rows",
             "component Pager",
@@ -151,6 +191,7 @@
         "1.0.0": {
           "sha": "8911b216ce8e4436",
           "file": "std/feedback/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-09-23T17:24:50.139Z",
           "api": [
@@ -167,6 +208,7 @@
         "2.0.0": {
           "sha": "3dc5616de5d26b7e",
           "file": "std/feedback/2.0.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-12-07T14:12:14.440Z",
           "api": [
@@ -183,8 +225,29 @@
         "2.1.0": {
           "sha": "6502d757df0879d7",
           "file": "std/feedback/2.1.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-12-07T15:01:22.451Z",
+          "api": [
+            "component Toast",
+            "element Toast.dismiss: button",
+            "element Toast.message: text",
+            "operation Toast.show(message: Text)"
+          ],
+          "examples": [
+            "d5d23f72aa37e763",
+            "d9e4b58da2dac8e7",
+            "b321c01c68bdaf61",
+            "6779f91b2d1dc666",
+            "34be4ec20cb3d97c"
+          ]
+        },
+        "3.0.0": {
+          "sha": "5ab8a88f1e754f13",
+          "file": "std/feedback/3.0.0.intent.dsl",
+          "language": 3,
+          "requires": {},
+          "published": "2026-12-08T17:30:07.952Z",
           "api": [
             "component Toast",
             "element Toast.dismiss: button",
@@ -206,6 +269,7 @@
         "1.0.0": {
           "sha": "850a035a4c7fb52d",
           "file": "ui/admin/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-09-23T17:24:50.359Z",
           "api": [
@@ -216,6 +280,21 @@
           "examples": [
             "446ef9cfbf390794"
           ]
+        },
+        "2.0.0": {
+          "sha": "b674ab61936d8ecb",
+          "file": "ui/admin/2.0.0.intent.dsl",
+          "language": 3,
+          "requires": {},
+          "published": "2026-12-08T17:30:09.614Z",
+          "api": [
+            "component EmptyState",
+            "component StatCard",
+            "design"
+          ],
+          "examples": [
+            "a8ca8acd8bbaf132"
+          ]
         }
       }
     },
@@ -224,6 +303,7 @@
         "1.0.0": {
           "sha": "55b5e356a21c4299",
           "file": "support/tickets/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-09-23T17:24:50.584Z",
           "api": [
@@ -249,6 +329,52 @@
           "examples": [
             "0dc01e02d81c5fd0"
           ]
+        },
+        "2.0.0": {
+          "sha": "28630cc34a86ff24",
+          "file": "support/tickets/2.0.0.intent.dsl",
+          "language": 3,
+          "requires": {},
+          "published": "2026-12-08T17:30:10.358Z",
+          "api": [
+            "choice Priority.High",
+            "choice Priority.Low",
+            "choice Priority.Normal",
+            "choice Priority.Urgent",
+            "choice Status.Open",
+            "choice Status.Pending",
+            "choice Status.Solved",
+            "component PriorityBadge",
+            "component StatusBadge",
+            "field Comment.author: Text",
+            "field Comment.body: Text",
+            "field Comment.ticket: Int",
+            "field Ticket.assignee: Maybe Text",
+            "field Ticket.customer: Text",
+            "field Ticket.id: Int",
+            "field Ticket.priority: Priority",
+            "field Ticket.status: Status",
+            "field Ticket.subject: Text",
+            "record Comment.author",
+            "record Comment.body",
+            "record Comment.ticket",
+            "record Ticket.assignee?",
+            "record Ticket.customer",
+            "record Ticket.id",
+            "record Ticket.priority",
+            "record Ticket.status",
+            "record Ticket.subject",
+            "wire Priority.High = High",
+            "wire Priority.Low = Low",
+            "wire Priority.Normal = Normal",
+            "wire Priority.Urgent = Urgent",
+            "wire Status.Open = Open",
+            "wire Status.Pending = Pending",
+            "wire Status.Solved = Solved"
+          ],
+          "examples": [
+            "22f04f02ef16ef90"
+          ]
         }
       }
     },
@@ -257,6 +383,7 @@
         "1.0.0": {
           "sha": "40d3a459fdad405e",
           "file": "support/helpdesk/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {
             "ui.admin": "1.0.0",
             "std.list": "1.0.0",
@@ -294,6 +421,7 @@
         "1.1.0": {
           "sha": "6f53c2e1faf7d323",
           "file": "support/helpdesk/1.1.0.intent.dsl",
+          "language": 2,
           "requires": {
             "ui.admin": "1.0.0",
             "std.list": "2.0.0",
@@ -301,6 +429,58 @@
             "support.tickets": "1.0.0"
           },
           "published": "2026-12-07T14:12:22.038Z",
+          "api": [
+            "always see shown has at most 5 rows",
+            "choice Page.Inbox",
+            "choice Page.Reports",
+            "choice Page.Settings",
+            "choice Sort.ByPriority",
+            "choice Sort.Newest",
+            "choice Sort.Oldest",
+            "choice StatusFilter.AllTickets",
+            "choice StatusFilter.OnlyOpen",
+            "choice StatusFilter.OnlyPending",
+            "choice StatusFilter.OnlySolved",
+            "field Bar.count: Int",
+            "field Bar.label: Text",
+            "field Bar.share: Int",
+            "record Bar.count",
+            "record Bar.label",
+            "record Bar.share",
+            "wire Page.Inbox = Inbox",
+            "wire Page.Reports = Reports",
+            "wire Page.Settings = Settings",
+            "wire Sort.ByPriority = ByPriority",
+            "wire Sort.Newest = Newest",
+            "wire Sort.Oldest = Oldest",
+            "wire StatusFilter.AllTickets = AllTickets",
+            "wire StatusFilter.OnlyOpen = OnlyOpen",
+            "wire StatusFilter.OnlyPending = OnlyPending",
+            "wire StatusFilter.OnlySolved = OnlySolved"
+          ],
+          "examples": [
+            "b05cdc1b386d645e",
+            "ab310667f73e031c",
+            "cfc3bac3ce54f57f",
+            "ce064330b9553c40",
+            "ac0b11896d87d96e",
+            "003ca06250fa0f17",
+            "bfe0b6c1124ae34c",
+            "fbf44cdcbf7bfe15",
+            "542eadcb692525e5"
+          ]
+        },
+        "2.0.0": {
+          "sha": "24dffb8a7bfb8cac",
+          "file": "support/helpdesk/2.0.0.intent.dsl",
+          "language": 3,
+          "requires": {
+            "ui.admin": "2.0.0",
+            "std.list": "3.0.0",
+            "std.feedback": "3.0.0",
+            "support.tickets": "2.0.0"
+          },
+          "published": "2026-12-08T17:30:12.095Z",
           "api": [
             "always see shown has at most 5 rows",
             "choice Page.Inbox",
@@ -349,6 +529,7 @@
         "1.0.0": {
           "sha": "7f11e28265d0081c",
           "file": "std/text/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-09-23T17:46:38.387Z",
           "api": [
@@ -356,6 +537,21 @@
           ],
           "examples": [
             "2c9d163118e6da8f"
+          ]
+        },
+        "2.0.0": {
+          "sha": "f9df9b4034d93e0f",
+          "file": "std/text/2.0.0.intent.dsl",
+          "language": 3,
+          "requires": {},
+          "published": "2026-12-08T17:30:08.750Z",
+          "api": [
+            "type Email = Text [^@\\s]+@[^@\\s]+\\.[^@\\s]+..",
+            "type Token = Text .."
+          ],
+          "examples": [
+            "2c9d163118e6da8f",
+            "f52dd2cb64359fbd"
           ]
         }
       }
@@ -365,6 +561,7 @@
         "1.0.0": {
           "sha": "77578aa0e34b3b52",
           "file": "support/ticketsApi/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {
             "support.tickets": "1.0.0"
           },
@@ -409,10 +606,68 @@
         "2.0.0": {
           "sha": "61689139186f0dd8",
           "file": "support/ticketsApi/2.0.0.intent.dsl",
+          "language": 2,
           "requires": {
             "support.tickets": "1.0.0"
           },
           "published": "2026-12-08T10:39:26.500Z",
+          "api": [
+            "answers addComment 201: Comment",
+            "answers addComment 400: Problem",
+            "answers addComment 404: Problem",
+            "answers createTicket 201: Ticket",
+            "answers createTicket 400: Problem",
+            "answers getTicket 200: Ticket",
+            "answers getTicket 404: Problem",
+            "answers listComments 200: List Comment",
+            "answers listComments 404: Problem",
+            "answers listTickets 200: List Ticket",
+            "answers solveTicket 200: Ticket",
+            "answers solveTicket 404: Problem",
+            "answers solveTicket 409: Problem",
+            "endpoint addComment POST /tickets/{id}/comments",
+            "endpoint createTicket POST /tickets",
+            "endpoint getTicket GET /tickets/{id}",
+            "endpoint listComments GET /tickets/{id}/comments",
+            "endpoint listTickets GET /tickets",
+            "endpoint solveTicket POST /tickets/{id}/solve",
+            "event ticketCreated: Ticket",
+            "event ticketSolved: Ticket",
+            "param addComment.body.author: Text",
+            "param addComment.body.text: Text",
+            "param addComment.path.id: ref Ticket",
+            "param createTicket.body.customer: Text",
+            "param createTicket.body.priority: Priority",
+            "param createTicket.body.subject: Text",
+            "param getTicket.path.id: ref Ticket",
+            "param listComments.path.id: ref Ticket",
+            "param listTickets.query.status: Maybe Status?",
+            "param solveTicket.path.id: ref Ticket"
+          ],
+          "examples": [
+            "9f6f5270b09f62b1",
+            "42301b3ed19802ed",
+            "e70a7006f546e41d"
+          ],
+          "docs": {
+            "endpoint listTickets": "the tickets, newest first",
+            "endpoint getTicket": "one ticket, by its id",
+            "endpoint createTicket": "makes a ticket and announces it",
+            "endpoint solveTicket": "marks a ticket as solved and announces it",
+            "endpoint addComment": "adds a comment to a ticket; an open ticket becomes pending",
+            "endpoint listComments": "the comments of a ticket, in their order",
+            "event ticketCreated": "a ticket was created, by anyone",
+            "event ticketSolved": "a ticket was solved, by anyone"
+          }
+        },
+        "3.0.0": {
+          "sha": "bbc2e7b0099fd1af",
+          "file": "support/ticketsApi/3.0.0.intent.dsl",
+          "language": 3,
+          "requires": {
+            "support.tickets": "2.0.0"
+          },
+          "published": "2026-12-08T17:30:11.116Z",
           "api": [
             "answers addComment 201: Comment",
             "answers addComment 400: Problem",
@@ -469,8 +724,45 @@
         "1.0.0": {
           "sha": "56f82deab9e308e2",
           "file": "std/pager/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {},
           "published": "2026-12-08T16:55:03.972Z",
+          "api": [
+            "always see visible has at most size rows",
+            "element next: button",
+            "element pageInfo: text",
+            "element previous: button",
+            "of T",
+            "operation goTo(page: Int)",
+            "param items",
+            "param size?",
+            "provides current: Int",
+            "provides visible: List T",
+            "takes items: List T",
+            "takes size: Int"
+          ],
+          "examples": [
+            "bcbd305160c02e8d",
+            "8695823f978144fc",
+            "5037309d6854e469",
+            "0eac18d474ac6c2c",
+            "bd3756f5dbfc20f2",
+            "7ef8e3d3b9348e65"
+          ],
+          "docs": {
+            "param items": "the list to show one page at a time: a state or derived list",
+            "param size": "how many rows a page has",
+            "provides visible": "the items on the page that is shown",
+            "provides current": "the number of the page that is shown: never before the first page and never past the last",
+            "operation goTo": "shows that page: the first page for a number below 1, and the last page when there are fewer"
+          }
+        },
+        "2.0.0": {
+          "sha": "6c2b67c327f38f0f",
+          "file": "std/pager/2.0.0.intent.dsl",
+          "language": 3,
+          "requires": {},
+          "published": "2026-12-08T17:30:05.925Z",
           "api": [
             "always see visible has at most size rows",
             "element next: button",
@@ -508,10 +800,43 @@
         "1.0.0": {
           "sha": "c8d8a896ce4d2048",
           "file": "ui/paging/1.0.0.intent.dsl",
+          "language": 2,
           "requires": {
             "std.pager": "1.0.0"
           },
           "published": "2026-12-08T16:55:06.002Z",
+          "api": [
+            "always Pager: see visible has at most size rows",
+            "component Pager",
+            "element Pager.next: button",
+            "element Pager.pageInfo: text",
+            "element Pager.previous: button",
+            "implements Pager: std.pager",
+            "operation Pager.goTo(page: Int)",
+            "param Pager.items",
+            "param Pager.size?",
+            "provides Pager.current: Int",
+            "provides Pager.visible: List T",
+            "takes Pager.items: List T",
+            "takes Pager.size: Int"
+          ],
+          "examples": [
+            "4b7e97afd62204a8",
+            "ef5cee0dc3922b4a",
+            "818b6a131990ae4b",
+            "d67d0b904081cf17",
+            "451fecfa2556aa77",
+            "4daf29cc7a5277d6"
+          ]
+        },
+        "2.0.0": {
+          "sha": "a8350f294a1fa44b",
+          "file": "ui/paging/2.0.0.intent.dsl",
+          "language": 3,
+          "requires": {
+            "std.pager": "2.0.0"
+          },
+          "published": "2026-12-08T17:30:12.937Z",
           "api": [
             "always Pager: see visible has at most size rows",
             "component Pager",

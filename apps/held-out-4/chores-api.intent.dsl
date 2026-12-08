@@ -1,7 +1,7 @@
 app(ChoresApi) {
     purpose("A household's shared chores: who is in turn, a checklist per chore, and a history of who did what when.")
     purpose("A chore is marked done only by the person it is assigned to. A done chore passes to the next person in its rotation.")
-    language(2)
+    language(3)
 
     profile(api)
     implements(home.choresApi)

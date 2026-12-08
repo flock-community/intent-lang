@@ -1,7 +1,7 @@
 // A module has one contract: its own block, or the contract it implements (tests/dsl.test.ts).
 app(Alerts) {
     purpose("Two contracts for one service.")
-    language(2)
+    language(3)
     profile(api)
     import(notify.alerts)
     implements(notify.alertsApi)

@@ -1,6 +1,6 @@
 bundle(tests.unproven) {
     purpose("Ports that no example in the contract reaches.")
-    language(2)
+    language(3)
 
     component(Counter, "A number that counts up and down.") {
         contract {

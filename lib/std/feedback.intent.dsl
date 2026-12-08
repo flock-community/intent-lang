@@ -1,6 +1,6 @@
 bundle(std.feedback) {
     purpose("Telling people what just happened.")
-    language(2)
+    language(3)
 
     component(Toast) {
         look("A short message that floats at the bottom right until it is dismissed.")

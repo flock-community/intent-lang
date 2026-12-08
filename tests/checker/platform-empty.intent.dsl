@@ -1,6 +1,6 @@
 platform(my.hash) {  // expect: SYNTAX
     purpose("A platform whose operation was removed: the example's call is unknown, and nothing says `undefined` (v72).")
-    language(2)
+    language(3)
 
     example("a vector") {
         call(sha256, text = "")  // expect: UNKNOWN_NAME

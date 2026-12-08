@@ -7,7 +7,7 @@ import { sourceMap } from "../compiler/load.ts";
 
 const src = `app(Rules) {
     purpose("Rules from a person and from an LLM.")
-    language(2)
+    language(3)
 
     state {
         has(count, Int, 0)

@@ -1,7 +1,7 @@
 app(LedgerApi) {
     purpose("A ledger: only deposits and withdrawals change the balance, and a recorded deposit or withdrawal is never removed and never changes.")
     purpose("Once a day a fee of 1.00 is withdrawn, while the balance allows it.")
-    language(2)
+    language(3)
 
     profile(api)
 

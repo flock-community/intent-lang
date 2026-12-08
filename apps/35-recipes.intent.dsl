@@ -1,6 +1,6 @@
 app(Recipes) {
     purpose("Recipes from the recipe service, each shown with its ingredients inside it, and a search by name.")
-    language(2)
+    language(3)
     import(kitchen.recipes)
 
     uses(kitchen.recipesApi, as = kitchen)

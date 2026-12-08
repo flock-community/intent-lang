@@ -330,9 +330,7 @@ export interface App {
   // An api app: the layers it runs behind, in order (`layer cors = std.http.cors`).
   layers?: LayerUse[];
   profile?: string; // "ui" (default) or "api": which vocabulary the app uses (lib/profile/*.profile.dsl)
-  edition?: string; // "2": the spec is written in dsl-lang (`*.intent.dsl`, compiler/dsl/) and may use every form of the language
-  language?: string; // `language 1`, `language 1.2`: the lowest language version the spec needs (a pre-1 `language vNN` is "1")
-  since?: { line: number; version: string; what: string }[]; // forms added after language 1, by the version that added them (NEEDS_LANGUAGE)
+  language?: string; // "3": the language the spec says it is written in (`language(3)`), the one this compiler reads
   endpoints?: Endpoint[];
   events?: EventDecl[];
   startsAt?: string; // `examples start at 2026-09-24 09:00`: the clock at the start of every example and session
@@ -440,7 +438,6 @@ export interface LayerUse {
   line: number;
   spec?: App; // resolved by the loader
   digest?: string; // the layer spec's canonical hash: its build is reused by every app
-  spelledUse?: boolean; // written with the older \`use cors = …\` (SPELLING: \`layer cors = …\`)
 }
 
 /** Lines from imported files are offset by their file index × LINE_BASE (see App.sources). */

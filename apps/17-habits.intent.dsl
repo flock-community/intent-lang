@@ -1,6 +1,6 @@
 app(Habits) {
     purpose("Small daily habits: tick each one off once a day, and keep a streak going.")
-    language(2)
+    language(3)
     examplesStartAt("2026-09-24 08:00")
 
     record(Habit) {

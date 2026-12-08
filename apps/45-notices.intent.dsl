@@ -1,6 +1,6 @@
 app(Notices) {
     purpose("Send a notice with the actions this app offers, and see every notice, also those others send; the actions of the last one are kept as they came.")
-    language(2)
+    language(3)
 
     uses(notify.noticesApi, as = notices, only = listOf(notify, noticeCreated))
 

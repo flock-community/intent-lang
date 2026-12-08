@@ -1,6 +1,6 @@
 app(NoExamples) {  // expect: NO_EXAMPLES
     purpose("An app with a clock and no examples: nothing proves it, and nothing handles the tick.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(name, Text)

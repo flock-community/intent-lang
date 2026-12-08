@@ -1,7 +1,7 @@
 // The contract of a component, on its own: its examples give its params and call its operations (tests/dsl.test.ts).
 contract(test.counter) {
     purpose("A number that goes up by a step.")
-    language(2)
+    language(3)
 
     param(step, Int, "how much one click adds", default = 1)
     provides(count, Int, "the number so far")

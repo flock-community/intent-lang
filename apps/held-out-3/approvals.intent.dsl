@@ -1,7 +1,7 @@
 app(ExpenseApprovals) {
     purpose("Team expense approvals: an employee submits an expense, a manager approves or rejects it while it is pending.")
     purpose("The screen shows the pending expenses, newest first, and per category the total of the approved ones.")
-    language(2)
+    language(3)
 
     import(std.feedback)
     import(ui.admin)

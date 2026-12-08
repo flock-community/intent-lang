@@ -1,6 +1,6 @@
 app(InstantOwn) {
-    purpose("A spec of language 1 whose own record is called Instant keeps it: the 1.1 type is a word read in its place.")
-    language(2)
+    purpose("A spec whose own record is called Instant keeps it: the type of that name is a word read in its place.")
+    language(3)
 
     record(Instant) {
         has(label, Text)

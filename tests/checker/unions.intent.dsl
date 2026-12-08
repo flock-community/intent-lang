@@ -1,6 +1,6 @@
 app(Unions) {
     purpose("1.1: a union of records, told apart by a tag; its variants are records without a field named like the tag.")
-    language(2)
+    language(3)
 
     record(Daily) {
         has(at, Text)

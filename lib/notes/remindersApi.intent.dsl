@@ -1,6 +1,6 @@
 contract(notes.remindersApi) {
     purpose("Reminders at moments on the world's clock: a client in any time zone sends when, and every client lists the same moments, earliest first.")
-    language(2)
+    language(3)
 
     record(Reminder) {
         has(id, Int)

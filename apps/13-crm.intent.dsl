@@ -1,6 +1,6 @@
 app(Crm) {
     purpose("A small CRM: keep track of customers and the deals in progress.")
-    language(2)
+    language(3)
     import(ui.admin)
     import(std.list)
     import(std.feedback)

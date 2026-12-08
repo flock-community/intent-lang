@@ -1,6 +1,6 @@
 app(Theme) {
     purpose("Paint a role of the theme a colour, and see the colours of the primary and accent roles.")
-    language(2)
+    language(3)
 
     uses(prefs.themeApi, as = themes, only = listOf(theme, paint))
 

@@ -133,7 +133,7 @@ import { targetModule } from "../compiler/targets/index.ts";
 // ---------------------------------------------------------------- v73: the checker: orders on nothing, the spelling of values and `anyone`
 {
   const dir = mkdtempSync(join(tmpdir(), "access-v73-"));
-  const spec = (access: string, extra = "") => `app(A) {\n    purpose("t")\n    language(2)\n    profile(api)\n\n    contract {\n        endpoint(health, GET, "/health", "says that the service is up")\n\n        endpoint(take, POST, "/tickets/{id}/take", "takes a ticket") {\n            path(id, ref(Ticket))\n            query(amount, Maybe(Int))\n        }\n    }\n\n    record(Ticket) {\n        has(id, Int)\n        has(assignee, Maybe(Text), nothing)\n        has(status, Status, Open)\n    }\n    choice(Status, Open, Archived)\n\n    state {\n        has(tickets, List(Ticket), listOf())\n        has(limit, Maybe(Int), nothing)\n    }\n\n    behind(auth, std.http.apiKey) {\n        set(keys) {\n            columns(secret, owner)\n            row("k-ann", "Ann")\n        }\n    }\n${extra}\n    access {\n${access}\n    }\n\n    endpoint(health) {\n        answer("200 with 'ok'")\n    }\n\n    endpoint(take) {\n        answer("200 with 'ok'")\n    }\n}\n`;
+  const spec = (access: string, extra = "") => `app(A) {\n    purpose("t")\n    language(3)\n    profile(api)\n\n    contract {\n        endpoint(health, GET, "/health", "says that the service is up")\n\n        endpoint(take, POST, "/tickets/{id}/take", "takes a ticket") {\n            path(id, ref(Ticket))\n            query(amount, Maybe(Int))\n        }\n    }\n\n    record(Ticket) {\n        has(id, Int)\n        has(assignee, Maybe(Text), nothing)\n        has(status, Status, Open)\n    }\n    choice(Status, Open, Archived)\n\n    state {\n        has(tickets, List(Ticket), listOf())\n        has(limit, Maybe(Int), nothing)\n    }\n\n    behind(auth, std.http.apiKey) {\n        set(keys) {\n            columns(secret, owner)\n            row("k-ann", "Ann")\n        }\n    }\n${extra}\n    access {\n${access}\n    }\n\n    endpoint(health) {\n        answer("200 with 'ok'")\n    }\n\n    endpoint(take) {\n        answer("200 with 'ok'")\n    }\n}\n`;
   const check = (access: string) => {
     const f = join(dir, `a${Math.random().toString(36).slice(2)}.intent.dsl`);
     writeFileSync(f, spec(access));
@@ -179,7 +179,7 @@ import { targetModule } from "../compiler/targets/index.ts";
     mkdirSync(join(proj, "lib/expenses"), { recursive: true });
     copyFileSync("apps/api/expenses-api.intent.dsl", join(proj, "lib/base/expensesApp.intent.dsl"));
     for (const f of ["expenses.intent.dsl", "expensesApi.intent.dsl"]) copyFileSync(join("lib/expenses", f), join(proj, "lib/expenses", f));
-    const child = (rules: string) => `app(MyExpenses) {\n    purpose("Our expenses api.")\n    language(2)\n    extends(base.expensesApp)\n\n    access {\n${rules}\n    }\n}\n`;
+    const child = (rules: string) => `app(MyExpenses) {\n    purpose("Our expenses api.")\n    language(3)\n    extends(base.expensesApp)\n\n    access {\n${rules}\n    }\n}\n`;
     writeFileSync(join(proj, "child.intent.dsl"), child(`        rule("any caller may call @approveExpense when that expence's @submitter is the @caller")\n        rule("an @Employee may call @rejectExpense when that expense's @submiter is the @caller")`));
     // The project root is where a process starts: load the child from there.
     const { execFileSync } = await import("node:child_process");
@@ -211,6 +211,43 @@ import { targetModule } from "../compiler/targets/index.ts";
   const c = compileRule(other, hear);
   assert.ok("problems" in c && /event ticketSolved/.test(c.problems[0].message), `the second event's payload is checked on its own: ${JSON.stringify(c)}`);
   assert.throws(() => accessPlan(other), /cannot be enforced/);
+}
+
+// ---------------------------------------------------------------- an example that pins a rule by its line
+{
+  // `see(\`audit[2]\`.rules, "[\"…payouts-api.intent.dsl:98\"]")`: when lines move, the checker says so, not only a build.
+  const { shown } = await import("../compiler/load.ts");
+  const text = readFileSync("apps/api/payouts-api.intent.dsl", "utf8");
+  const pin = text.split("\n").findIndex((l) => l.includes("`audit[2]`.rules")) + 1;
+  const named = Number(text.match(/payouts-api\.intent\.dsl:(\d+)/)![1]);
+  assert.match(text.split("\n")[named - 1], /rule\("no one may call @approvePayout when that payout's @requester is the @caller/, "the spec's own example names the rule that refused");
+  assert.deepEqual(load("apps/api/payouts-api.intent.dsl", { ignoreLock: true }).diagnostics.filter((d) => d.level === "error"), [], "and the spec as it stands has no error");
+  const dir = mkdtempSync(join(tmpdir(), "access-audit-"));
+  try {
+    const file = join(dir, "payouts-api.intent.dsl");
+    const check = (edit: (t: string) => string) => {
+      // The copy's lines are called by the copy's own name.
+      writeFileSync(file, edit(text.replaceAll("apps/api/payouts-api.intent.dsl:", `${shown(file)}:`)));
+      return load(file, { ignoreLock: true }).diagnostics.filter((d) => d.level === "error");
+    };
+    assert.deepEqual(check((t) => t), [], "the copy checks like the spec");
+    // Two lines above the block: the pinned line is now the block's `roles(…)` line, which is no rule.
+    const access = text.split("\n").findIndex((l) => /^\s*access \{/.test(l)) + 1;
+    const moved = check((t) => t.replace(`${shown(file)}:${named}`, `${shown(file)}:${access + 1}`));
+    assert.deepEqual(moved.map((d) => [d.line, d.code]), [[pin, "STEP"]], "a line of the spec that is no access rule is an error on the example's line");
+    assert.ok(moved[0].message.includes(`\`${shown(file)}:${access + 1}\` is no rule of the \`access\` block`), moved[0].message);
+    assert.ok(moved[0].message.includes(`line ${named} \`no one may call @approvePayout when that payout's @requester is the @caller: "A second person must approve"\``), "the message lists the rules with their lines");
+    assert.equal((moved[0].message.match(/line \d+ `[^`]+ may /g) ?? []).length, 6, "every rule of the block");
+    // A line far from the block, next to a right one: each wrong line is said.
+    assert.deepEqual(check((t) => t.replace(`[\\"${shown(file)}:${named}\\"]`, `[\\"${shown(file)}:${named}\\",\\"${shown(file)}:3\\"]`)).map((d) => [d.line, d.code]), [[pin, "STEP"]]);
+    // The key layer's line is what the audit names for a request the layer refused: no error.
+    const layer = text.split("\n").findIndex((l) => l.includes("behind(auth,")) + 1;
+    assert.deepEqual(check((t) => t.replace(`${shown(file)}:${named}`, `${shown(file)}:${layer}`)), [], "the key layer's line can be what an audit entry names");
+    // Another file's line is not this spec's to judge.
+    assert.deepEqual(check((t) => t.replace(`${shown(file)}:${named}`, `elsewhere.intent.dsl:${access + 1}`)), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // ---------------------------------------------------------------- the harness, around stand-ins
@@ -429,4 +466,4 @@ try {
   rmSync(root, { recursive: true, force: true });
 }
 
-console.log("ok access: the decision (default deny, forbid wins, undecidable refuses, missing row, anonymous, per listener), the print, the harness (examples, audit, grants per request, replay order, 401s, random callers, a planted refusal that writes, rule mutation)");
+console.log("ok access: the decision (default deny, forbid wins, undecidable refuses, missing row, anonymous, per listener), the print, a rule pinned by its line, the harness (examples, audit, grants per request, replay order, 401s, random callers, a planted refusal that writes, rule mutation)");

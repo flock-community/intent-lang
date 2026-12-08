@@ -1,6 +1,6 @@
 app(SupportDesk) {
     purpose("Our support desk: the standard helpdesk, tuned to how we triage.")
-    language(2)
+    language(3)
     extends(support.helpdesk)
 
     override {

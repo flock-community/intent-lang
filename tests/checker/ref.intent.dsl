@@ -1,6 +1,6 @@
 app(RefKeys) {
     purpose("A `ref X` field holds the key of X: the field marked `key`, or the field named `id`, never a field's position.")
-    language(2)
+    language(3)
 
     record(Author) {
         has(name, Text)

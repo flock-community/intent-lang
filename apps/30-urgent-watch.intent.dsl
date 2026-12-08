@@ -1,6 +1,6 @@
 app(UrgentWatch) {
     purpose("A headless job: it watches alerts and, for every urgent one, tells the on-call person by raising an info alert.")
-    language(2)
+    language(3)
     profile(job)
     import(notify.alerts)
 

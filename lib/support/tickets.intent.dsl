@@ -1,6 +1,6 @@
 bundle(support.tickets) {
     purpose("Support tickets: what customers ask, how urgent it is, where it stands.")
-    language(2)
+    language(3)
 
     choice(Priority, Urgent, High, Normal, Low)
     choice(Status, Open, Pending, Solved)

@@ -178,14 +178,15 @@ export const restore = (_saved: unknown, m: Model): Model => m;
 
   // ---------------------------------------------------------------- the registry: a block moved into a contract of its own
   // std.list 2.2.0 held the contract as a block. Its surface now is the same lines and one more; nothing is removed.
-  const index = JSON.parse(readFileSync("registry/index.json", "utf8")) as { bundles: Record<string, { versions: Record<string, { api: string[]; examples: string[]; requires: Record<string, string> }> }> };
+  const index = JSON.parse(readFileSync("registry/index.json", "utf8")) as { bundles: Record<string, { versions: Record<string, { api: string[]; examples: string[]; requires: Record<string, string>; language: number }> }> };
   const before = index.bundles["std.list"].versions["2.2.0"];
   const now = load("lib/std/list.intent.dsl", { ignoreLock: true }).app!;
   const own = { ...now, components: now.components.filter((c) => !c.from) };
   const api = apiOf(own);
   assert.deepEqual(api.filter((a) => !before.api.includes(a)), ["implements Pager: std.pager"], "one line more: which contract it implements");
   assert.deepEqual(before.api.filter((a) => !api.includes(a)), [], "no line less: every port is where the block had it");
-  assert.deepEqual(nextVersion(before as never, "2.2.0", api, before.examples), { version: "2.3.0", why: ["added: implements Pager: std.pager"] }, "moving a block into a contract of its own is not breaking");
+  // (compared within the language 2.2.0 was published in: the surface is what is compared here, and another language is a major version by itself)
+  assert.deepEqual(nextVersion(before as never, "2.2.0", api, before.examples, before.language), { version: "2.3.0", why: ["added: implements Pager: std.pager"] }, "moving a block into a contract of its own is not breaking");
   // The contract is a bundle of its own in the registry, and both libraries require it.
   const contract = parseSyntax(readFileSync("lib/std/pager.intent.dsl", "utf8")).app;
   assert.deepEqual(apiOf(contract), ["always see visible has at most size rows", "element next: button", "element pageInfo: text", "element previous: button", "of T", "operation goTo(page: Int)", "param items", "param size?", "provides current: Int", "provides visible: List T", "takes items: List T", "takes size: Int"]);
@@ -193,6 +194,9 @@ export const restore = (_saved: unknown, m: Model): Model => m;
   for (const lib of ["std.list", "ui.paging"]) {
     const latest = Object.keys(index.bundles[lib]?.versions ?? {}).pop();
     assert.ok(latest && index.bundles[lib].versions[latest].requires["std.pager"], `${lib} is published and requires std.pager`);
+    // In language 3 too: the newest version of each requires the contract's version in language 3.
+    assert.equal(index.bundles[lib].versions[latest].language, 3, `${lib} ${latest} is written in language 3`);
+    assert.equal(index.bundles["std.pager"].versions[index.bundles[lib].versions[latest].requires["std.pager"]].language, 3);
   }
   assert.ok(index.bundles["std.pager"]?.versions["1.0.0"], "std.pager is published as a bundle of its own");
 } finally {

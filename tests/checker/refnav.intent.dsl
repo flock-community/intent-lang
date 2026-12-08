@@ -1,6 +1,6 @@
 app(RefNav) {
     purpose("Following a reference: `its @ticket's @subject` reads the row the key points at, in the record's home list.")
-    language(2)
+    language(3)
 
     choice(Status, Open, Closed)
     choice(Level, Low, High)

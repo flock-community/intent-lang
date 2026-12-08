@@ -1,6 +1,6 @@
 app(FrozenApprovals) {
     purpose("An approver approves or rejects expenses. A decided expense never changes and is never removed: only a pending one can be edited.")
-    language(2)
+    language(3)
 
     choice(Status, Pending, Approved, Rejected)
 

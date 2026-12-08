@@ -1,6 +1,6 @@
 app(NoRowChecks) {
     purpose("`that ticket` and `its` need a row introduced before them: the clicked row, a loop row, a lookup, a new record.")
-    language(2)
+    language(3)
 
     record(Ticket) {
         has(id, Int)

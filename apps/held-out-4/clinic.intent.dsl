@@ -1,6 +1,6 @@
 app(ClinicBooking) {
     purpose("The clinic's booking page for patients: sign in with your key, book an open slot, see your own bookings with their codes, and cancel one up to 24 hours before the appointment.")
-    language(2)
+    language(3)
 
     uses(clinic.bookingsApi, as = clinic, only = listOf(openSlots, book, myBookings, cancelBooking)) {
         through(std.http.sendKey) {

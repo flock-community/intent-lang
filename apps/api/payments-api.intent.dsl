@@ -1,7 +1,7 @@
 app(PaymentsApi) {
     purpose("A payment service for tests and demos: it keeps charges, refunds them once, and sends receipts.")
     purpose("A customer pays from the shop's page without a key; giving money back, looking a charge up and sending a receipt need the shop's key.")
-    language(2)
+    language(3)
 
     import(pay.payments)
 

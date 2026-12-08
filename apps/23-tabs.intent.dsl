@@ -1,6 +1,6 @@
 app(Tabs) {
     purpose("Two screens that share an element name: each has a Back button, and one handler belongs to the name.")
-    language(2)
+    language(3)
 
     state {
         has(visits, Int, 0)

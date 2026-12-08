@@ -1,6 +1,6 @@
 app(References) {
     purpose("A comment thread: each comment refers to a ticket by key, and the reference is checked against the ticket's key. The open ticket is a reference too: it is followed to show the ticket, and says so when the ticket was removed.")
-    language(2)
+    language(3)
     design {
         look("A calm, modern admin. White surfaces on a light neutral background, one brand color, muted secondary text.")
         color(brand, indigo)

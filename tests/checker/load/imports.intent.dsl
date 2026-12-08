@@ -1,6 +1,6 @@
 app(ImportChecks) {
     purpose("A name that only arrives through another spec must be imported directly.")
-    language(2)
+    language(3)
 
     uses(support.ticketsApi, as = tickets)
 

@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { LINE_BASE, type App, type Check, type Component, type Diagnostic, type Element, type Example, type Literal, type Param, type RowRef, type Step } from "./ast.ts";
 import { localNames } from "./expand.ts";
 import { stepText } from "./print.ts";
-import { isDsl, lower } from "./dsl/lower.ts";
+import { isDsl, LANGUAGE, lower } from "./dsl/lower.ts";
 import { fromBraces } from "./braces.ts";
 import { parseArgValue } from "./parse.ts";
 import { lineType } from "./words.ts";
@@ -530,7 +530,7 @@ function stepSpec(s: Step): string {
 
 function host(bundleText: string, comp: Component, bundle: App): Host {
   const name = `${comp.name}Examples`;
-  // The bundle as an app: its header line becomes the host's, its language line 1.1; nothing moves.
+  // The bundle as an app: its header line becomes the host's, its language line stays; nothing moves.
   const lines = bundleText.split("\n");
   const head = lines.findIndex((l) => /^(bundle|app)\s+/.test(l));
   const ofApp = head >= 0 && lines[head].startsWith("app");
@@ -544,9 +544,7 @@ function host(bundleText: string, comp: Component, bundle: App): Host {
       if (!keep) lines[i] = "";
     });
   }
-  const lang = lines.findIndex((l) => /^language\s+\S+\s*$/.test(l));
-  if (lang >= 0) lines[lang] = "language 1.1";
-  else lines.splice(head + 1, 0, "language 1.1");
+  if (!lines.some((l) => /^language\s+\S+\s*$/.test(l))) lines.splice(head + 1, 0, `language ${LANGUAGE}`);
   const { tail } = plan(comp, bundle);
   // The host's own lines, each remembering the line of the bundle it stands for. They are written with
   // braces (as `examplesWith` is kept) and read as their indented form, line for line.

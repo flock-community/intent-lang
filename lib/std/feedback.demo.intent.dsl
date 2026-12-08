@@ -1,6 +1,6 @@
 app(ToastDemo) {
     purpose("Proves std.feedback.Toast: a message appears, is replaced, and is dismissed.")
-    language(2)
+    language(3)
 
     import(std.feedback)
 

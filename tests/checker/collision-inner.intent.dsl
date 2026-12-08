@@ -1,6 +1,6 @@
 app(Inner) {
     purpose("v73: a key unique within its row is drawn not among that row's keys.")
-    language(2)
+    language(3)
 
     refined(Code, Text, count = 4, alphabet = "digits")
 

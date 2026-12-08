@@ -1,7 +1,7 @@
 // A service's contract is what its reader meets first (tests/dsl.test.ts).
 app(Alerts) {
     purpose("Where a service's contract stands.")
-    language(2)
+    language(3)
     profile(api)
     import(notify.alerts)
 

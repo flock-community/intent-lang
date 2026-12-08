@@ -1,6 +1,6 @@
 app(ApiStart) {
     purpose("An api that would do something when it starts.")
-    language(2)
+    language(3)
     profile(api)
 
     contract {

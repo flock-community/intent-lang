@@ -1,6 +1,6 @@
 app(JobChecks) {
     purpose("A job has no screen: the harness shows its state, and examples see it by name.")
-    language(2)
+    language(3)
     profile(job)
 
     record(Task) {

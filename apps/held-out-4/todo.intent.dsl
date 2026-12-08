@@ -1,6 +1,6 @@
 app(Todo) {
     purpose("A small to-do list: add items, tick them off when done, delete them.")
-    language(2)
+    language(3)
 
     examplesStartAt("2026-09-24 09:00")
 

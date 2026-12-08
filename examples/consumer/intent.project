@@ -1,5 +1,5 @@
 project consumer
 registry ../../registry
 requires {
-  support.helpdesk 1.0
+  support.helpdesk 2.0
 }

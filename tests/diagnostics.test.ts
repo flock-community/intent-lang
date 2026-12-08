@@ -35,7 +35,7 @@ mkdirSync(join(dir, "lib/shop"), { recursive: true });
 writeFileSync(join(dir, "intent.project"), "project shop\n");
 writeFileSync(join(dir, "lib/shop/items.intent.dsl"), `bundle(shop.items) {
     purpose("Items for sale.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(name, Text)
@@ -45,7 +45,7 @@ writeFileSync(join(dir, "lib/shop/items.intent.dsl"), `bundle(shop.items) {
 `);
 const base = (title: string, footer: string) => `app(Base) {
     purpose("A shop page.")
-    language(2)
+    language(3)
 
     state {
         has(count, Int, 0)
@@ -72,7 +72,7 @@ const base = (title: string, footer: string) => `app(Base) {
 writeFileSync(join(dir, "lib/shop/base.intent.dsl"), base("Shop", "Open daily"));
 writeFileSync(join(dir, "lib/shop/mid.intent.dsl"), `app(Mid) {
     purpose("A refinement that is published itself.")
-    language(2)
+    language(3)
     extends(shop.base)
 
     override {
@@ -82,7 +82,7 @@ writeFileSync(join(dir, "lib/shop/mid.intent.dsl"), `app(Mid) {
 `);
 writeFileSync(join(dir, "child.intent.dsl"), `app(Child) {
     purpose("Our shop.")
-    language(2)
+    language(3)
     extends(shop.base)
 
     override {
@@ -98,7 +98,7 @@ writeFileSync(join(dir, "child.intent.dsl"), `app(Child) {
 `);
 writeFileSync(join(dir, "grandchild.intent.dsl"), `app(Grandchild) {
     purpose("Two levels deep.")
-    language(2)
+    language(3)
     extends(shop.mid)
 
     override {
@@ -108,7 +108,7 @@ writeFileSync(join(dir, "grandchild.intent.dsl"), `app(Grandchild) {
 `);
 writeFileSync(join(dir, "lib/shop/loopa.intent.dsl"), `app(LoopA) {
     purpose("A cycle.")
-    language(2)
+    language(3)
     extends(shop.loopb)
 
     override {
@@ -118,7 +118,7 @@ writeFileSync(join(dir, "lib/shop/loopa.intent.dsl"), `app(LoopA) {
 `);
 writeFileSync(join(dir, "lib/shop/loopb.intent.dsl"), `app(LoopB) {
     purpose("A cycle.")
-    language(2)
+    language(3)
     extends(shop.loopa)
 
     override {
@@ -128,7 +128,7 @@ writeFileSync(join(dir, "lib/shop/loopb.intent.dsl"), `app(LoopB) {
 `);
 writeFileSync(join(dir, "loop.intent.dsl"), `app(Loop) {
     purpose("Extends a cycle.")
-    language(2)
+    language(3)
     extends(shop.loopa)
 
     override {
@@ -138,7 +138,7 @@ writeFileSync(join(dir, "loop.intent.dsl"), `app(Loop) {
 `);
 writeFileSync(join(dir, "uses.intent.dsl"), `app(UsesItems) {
     purpose("An app that imports a bundle.")
-    language(2)
+    language(3)
     import(shop.items)
 
     state {
@@ -160,7 +160,7 @@ writeFileSync(join(dir, "uses.intent.dsl"), `app(UsesItems) {
 // A base that imports a component, and a refinement that overrides that component.
 writeFileSync(join(dir, "lib/shop/page.intent.dsl"), `app(Page) {
     purpose("A paged list of numbers.")
-    language(2)
+    language(3)
     import(std.list)
 
     record(Number) {
@@ -198,7 +198,7 @@ writeFileSync(join(dir, "lib/shop/page.intent.dsl"), `app(Page) {
 `);
 writeFileSync(join(dir, "paged.intent.dsl"), `app(Child) {
     purpose("The paged list, with the page info said shorter.")
-    language(2)
+    language(3)
     extends(shop.page)
 
     override {
@@ -250,7 +250,7 @@ writeFileSync(join(dir, "paged.intent.dsl"), `app(Child) {
 // A refinement that reaches into a component of its base.
 writeFileSync(join(dir, "reach.intent.dsl"), `app(Child) {
     purpose("The paged list, with the pager's own text changed from outside.")
-    language(2)
+    language(3)
     extends(shop.page)
 
     override {
@@ -266,12 +266,17 @@ try {
   let ds = check(dir, "uses.intent.dsl");
   assert.ok(has(ds, "LOCK", 4), `an unlocked bundle is a LOCK error at its import (got ${codes(ds)})`);
   assert.ok(ds.some((d) => d.code === "LOCK" && d.level === "error"), "LOCK on a bundle is an error");
-  // A spec says `language(2)` and nothing else: any other version is refused on that line.
+  // A spec says `language(3)` and nothing else: a spec of another language is not read. It gets one error, on
+  // that line, and no other (not even the LOCK of its import): language 2 with the forms it most likely still has.
   const withLanguage = (version: string) => readFileSync(join(dir, "uses.intent.dsl"), "utf8").replace(/language\([^)]*\)/, `language(${version})`);
-  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("v1"));
-  ds = check(dir, "uses.intent.dsl");
-  assert.ok(ds.some((d) => d.code === "SYNTAX" && d.level === "error" && d.line === 3 && /`language\(2\)`, not `language\(v1\)`/.test(d.message)), `a pre-1 \`language\` line is refused on that line (got ${codes(ds)})`);
-  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("2"));
+  for (const [version, says] of [["2", /Language 2 is no longer read.*`contract \{ … \}` block.*`examplesWith \{ wire\(alias, "file"\) \}`.*Then write `language\(3\)`/], ["1", /Language 1 is no longer read/], ["1.2", /Language 1\.2 is no longer read/], ["v1", /`language\(v1\)` is no language it knows/], ["4", /`language\(4\)` is no language it knows/]] as const) {
+    writeFileSync(join(dir, "uses.intent.dsl"), withLanguage(version));
+    ds = check(dir, "uses.intent.dsl");
+    assert.deepEqual(ds.map((d) => [d.code, d.level, d.line]), [["LANGUAGE", "error", 3]], `\`language(${version})\` is one error on that line, and nothing else (got ${codes(ds)})`);
+    assert.match(ds[0].message, /^this compiler reads language 3: `language\(3\)`/);
+    assert.match(ds[0].message, says, `language(${version})`);
+  }
+  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("3"));
 
   // Locked: no LOCK. Then the bundle changes: LOCK again, with both digests.
   lock(dir, "uses.intent.dsl");
@@ -287,15 +292,11 @@ try {
   ds = check(dir, "uses.intent.dsl");
   assert.ok(ds.some((d) => d.code === "LOCK" && d.level === "warning" && d.line === 1 && /language reference changed/.test(d.message)), `a changed language reference is a LOCK warning (got ${codes(ds)})`);
   lock(dir, "uses.intent.dsl");
-  // LANGUAGE is silent for the current version.
+  // LANGUAGE is silent for the language the compiler reads, which is the one its reference says.
   const current = readFileSync(join(ROOT, "docs/LANGUAGE.md"), "utf8").match(/language reference \((\d+(?:\.\d+)?)\)/)![1];
-  assert.equal(current, "2", "the reference is language 2");
+  assert.equal(current, "3", "the reference is language 3");
   ds = check(dir, "uses.intent.dsl");
   assert.ok(!has(ds, "LANGUAGE") && !has(ds, "LOCK"), `the current language and a fresh lock: neither LANGUAGE nor LOCK (got ${codes(ds)})`);
-  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("1.2"));
-  ds = check(dir, "uses.intent.dsl");
-  assert.ok(ds.some((d) => d.code === "SYNTAX" && d.level === "error" && d.line === 3 && /`language\(2\)`, not `language\(1\.2\)`/.test(d.message)), `a spec that says another version is refused on that line (got ${codes(ds)})`);
-  writeFileSync(join(dir, "uses.intent.dsl"), withLanguage("2"));
 
   // BASE_CHANGED: the refinement is locked with a fingerprint of each part it overrides.
   ds = check(dir, "child.intent.dsl");
@@ -348,7 +349,7 @@ try {
   const file = join(tmp, "partial.intent.dsl");
   writeFileSync(file, `app(Partial) {
     purpose("Only half of the alerts api.")
-    language(2)
+    language(3)
 
     import(notify.alerts)
 

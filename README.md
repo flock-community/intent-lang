@@ -1,13 +1,13 @@
 # Intent: a spec language plus a harness that makes an LLM a stable compiler
 
 You write **what an app must be** in a small, readable language. The harness turns an LLM
-(`claude -p`, Opus 5.5) into a compiler that emits a working app in **TypeScript**. A
+(`claude -p`, Sonnet 5.5) into a compiler that emits a working app in **TypeScript**. A
 pipeline builds the same spec many times and checks that every build is *the same app*.
 
 ```
 app(Board) {
     purpose("A tiny kanban board with three columns and at most three cards in progress.")
-    language(2)
+    language(3)
 
     choice(Column, Todo, Doing, Done)
 
@@ -75,9 +75,12 @@ What the language covers:
 | Screens + APIs | `uses(<contract>)`, calls and answers, events from other clients, client layers (`through(std.http.sendKey)`), agreement (`through(std.actions)`) |
 | Hosts | jobs without a screen (`profile(job)`), `sizes`, a manifest of what an app uses |
 
-**The language is language 2**: a spec is a file `<name>.intent.dsl`, written in dsl-lang, that
-says `language(2)` after its `purpose`. It is the only version. A spec that checks and passes its
-examples keeps doing so, with the same meaning: [`docs/STABILITY.md`](docs/STABILITY.md) is the
+**The language is language 3**: a spec is a file `<name>.intent.dsl`, written in dsl-lang, that
+says `language(3)` after its `purpose`. It is the one language the compiler reads: every module
+that others use (a component, a layer, a platform, a service) is known by its contract, and
+everything behind the contract is its own. Language 2 was replaced, not extended: a spec that says
+`language(2)` gets one error, with the forms to change. From here on a spec that checks and passes
+its examples keeps doing so, with the same meaning: [`docs/STABILITY.md`](docs/STABILITY.md) is the
 promise. How the language got here is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md); the phases below
 tell it, and quote sentences and names in the spelling of their time.
 
@@ -85,7 +88,7 @@ tell it, and quote sentences and names in the spelling of their time.
   keyword) and what it means (the defaults, the checks, what a sentence may say). It is also the
   compiler's prompt.
 - The commands, locking, the registry and the checker's codes: [`docs/TOOLS.md`](docs/TOOLS.md).
-- Example specs of increasing difficulty: [`apps/`](apps) (37 screens and jobs) and [`apps/api/`](apps/api) (12 APIs).
+- Example specs of increasing difficulty: [`apps/`](apps) (46 screens and jobs) and [`apps/api/`](apps/api) (18 APIs).
 - `language.md` is the earlier, broader v0.1 design (in Dutch). This project is its app profile.
 
 ## For LLMs: the spec-writing skill
@@ -132,7 +135,7 @@ project our-desk
 
 compiler {
   llm claude-cli             # the provider (compiler/providers/); INTENT_LLM, --llm
-  model claude-opus-5-5      # pinned in intent.lock; INTENT_MODEL, --model
+  model claude-sonnet-5-5    # pinned in intent.lock; INTENT_MODEL, --model
   probeLlm ""                # the twin's probe provider (empty: the same as `llm`); INTENT_PROBE_LLM
   probeModel ""              # the twin's probe model (empty: the same as `model`); INTENT_PROBE_MODEL
   targets ts                 # what `build` makes; services use the targets that can build them
@@ -146,7 +149,7 @@ compiler {
 }
 ```
 
-`intent.lock` pins the language (`@language 2 sha256:…`, the reference's hash) and the model. A
+`intent.lock` pins the language (`@language 3 sha256:…`, the reference's hash) and the model. A
 changed model is a `LOCK` warning for `intent check`, and `intent build` and `intent converge`
 refuse until `intent lock` has pinned it again.
 
@@ -519,9 +522,14 @@ again. `docs/design/incremental.md`.
 them with minimal version selection, downloads into `.intent/deps/` and pins versions and
 hashes in `intent.lock`. `intent publish` computes the version from the bundle's names, its
 record field types, a contract's endpoints, events and choice wire names, its `always` and change
-rules, and its demo's examples: removing or changing any of them is a major version.
-`examples/consumer/` depends only on the published helpdesk (which pulls in
-four more bundles) and refines it, with no local `lib/`. `registry/` is a sample registry.
+rules, and its demo's examples: removing or changing any of them is a major version. For a
+component the names are its contract's: what is behind the contract may change in a patch. Every
+published version says the language it is written in, and a version in another language than the
+compiler reads is never picked: the versions published in language 2 stay in the registry, and a
+requirement that only they satisfy is one error that names the newest version in language 3.
+`examples/consumer/` depends only on the published helpdesk (`support.helpdesk 2.0`, which pulls in
+five more bundles) and refines it, with no local `lib/`; `tests/registry.test.ts` installs and checks
+it. `registry/` is a sample registry.
 
 ## Phase 6: APIs, contracts, layers, and screens that call them
 
@@ -679,21 +687,16 @@ screen's event stream, in tests as in the browser. The contract declares
 `every endpoint answers 401 Problem`, so a wrong key shows the service's message. Each api
 has its own address in the browser (the page's `<meta name="intent-api" content="desk=…">`, never the page's URL), because hosting is deployment, not intent.
 
-**Layers** (v21) are the parts of an HTTP service nobody wants to think through again:
+**Layers** are the parts of an HTTP service nobody wants to think through again:
 `std.http.secure` (safe headers), `std.http.cors` (which web pages may call) and
 `std.http.apiKey` (who calls; provides `caller` to every endpoint). Each is a spec of its own
-with examples, compiled once, twin-verified and cached. An api uses one with
-`layer cors = std.http.cors` and binds its params, and the verified module is copied in, not
-recompiled. `apps/api/desk-api.intent.dsl` runs behind all three, and what an agent may do depends
-on the caller. All three layers and the desk API built on the first attempt and were
-twin-verified. Random sessions reached every status the spec names (401, 403, 404, 409 and the
-successes). Eight planted bugs (any origin allowed, keys matched ignoring case or spaces, a
-forgotten public path, a missing header) were each caught by a layer's own examples. On a
-rebuild, the twin probe found a real gap in the CORS spec: does a header sent with an empty value
-count? One compiler treated `access-control-request-method: ""` as a preflight and the other did
-not. The spec now says a blank header counts as absent, with an example. The same run exposed an
-off-by-one in the ambiguity report for api and layer sessions (it stopped one request before the
-request that differed), which is fixed.
+with a `contract` block (its params and what it provides, each with a sentence) and examples,
+compiled once, twin-verified and cached. An api runs behind one with
+`behind(cors, std.http.cors) { set(origins, "https://desk.example") }`, which binds its params, and
+the verified module is copied in, not recompiled. `apps/api/desk-api.intent.dsl` runs behind all
+three, and what an agent may do is its `access` block's to say, by the caller the key layer
+provides. How the layers were first built and measured is in
+[`docs/CHANGELOG.md`](docs/CHANGELOG.md), at v21.
 
 ## Phase 7: toward language 1 (v59–v73)
 
@@ -729,9 +732,9 @@ What came in:
 - **Tools apart** (v73): the reference says only what the language is (106 KB as a prompt); the
   commands, locking and the checker's codes moved to [`docs/TOOLS.md`](docs/TOOLS.md).
 
-**Language 1** stamped v73 as the first stable version; language 2 is that language, written in
-dsl-lang (see the top of this file and [`docs/STABILITY.md`](docs/STABILITY.md)). The final
-measurements on language 1:
+**Language 1** stamped v73 as the first stable version; language 2 was that language, written in
+dsl-lang; language 3 replaced it (see the top of this file and
+[`docs/STABILITY.md`](docs/STABILITY.md)). The final measurements on language 1:
 
 | Round | Result |
 |---|---|
@@ -759,7 +762,7 @@ docs/LANGUAGE.md      the reference: how a spec is written (dsl-lang, `*.intent.
 .dsl/intent.json      the schema of the language (dsl-lang's; made by `intent schema --write`)
 docs/TOOLS.md         commands, locking, the registry, the checker's codes
 docs/STABILITY.md     what the language promises
-docs/CHANGELOG.md     v1–v73 and the next candidates
+docs/CHANGELOG.md     how the language got here (v1–v73, languages 1, 2 and 3) and the next candidates
 apps/*.intent.dsl     example specs, easy → hard
 compiler/
   parse.ts            parser + checker (syntax checker, lints)
@@ -825,6 +828,6 @@ runs/                 build outputs and reports (history.jsonl is kept)
 - Incremental builds (rebuild only what changed) are off by default. Measured on four apps, 10 of 10
   recorded edits kept a verified build (`runs/incremental-edits.md`), but on a larger app the model
   did not mark every handler and the build fell back to a full one. Every result above is from scratch.
-- What may come next, as an addition to language 2 or in a next edition, is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md),
+- What may come next, as an addition to language 3 or in a next edition, is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md),
   "Next candidates": a terminal renderer of the same screens, trees and a third level of rows, access
   beyond v1 (field-level access, tenants, bearer tokens) and weighted draws.

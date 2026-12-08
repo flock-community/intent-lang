@@ -6,7 +6,7 @@ import { fromBraces, splitComment } from "../braces.ts";
 import { COLOR_ROLES, PRESENTATIONS } from "../parse.ts";
 import { parseString } from "../words.ts";
 import { FAULTS, STATES } from "./schema.ts";
-import { q, sentenceToCore } from "./lower.ts";
+import { LANGUAGE, q, sentenceToCore } from "./lower.ts";
 
 interface Line {
   text: string;
@@ -666,7 +666,7 @@ export function raise(source: string): string {
     if (!re(STR).test(c.text)) fail(c, "the purpose is one or more texts");
     say(c, 1, `purpose(${text(c.text)})`);
   }
-  out.push(`${pad(1)}language(2)`);
+  out.push(`${pad(1)}language(${LANGUAGE})`);
   for (const n of restNodes) top(n);
   for (const c of trailing) out.push(pad(1) + (c ? `// ${c}` : "//"));
   out.push("}");

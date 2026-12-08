@@ -108,7 +108,7 @@ try {
   console.log(`ok provider draws: the raffle screen's ${res.length} examples pass against a provider that draws codes and reads the clock (steered from the screen; wait 1d moves the provider's day)`);
 
   // Unsteered, a provider's draw is the same in every run (the example's name and the alias are its seed).
-  const plain = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("just enter") {\n        type("Fay", into = draft)\n        click(enter)\n    }\n}\n`).app!.examples[0];
+  const plain = parseSyntax(`app(X) {\n    purpose("x")\n    language(3)\n\n    example("just enter") {\n        type("Fay", into = draft)\n        click(enter)\n    }\n}\n`).app!.examples[0];
   const codes = await Promise.all([1, 2].map(async () => {
     const [t] = (await runJobs(sdir, "ts", [{ kind: "trace", actions: [{ on: "input", target: "draft", text: "Fay" }, { on: "click", target: "enter" }] }])) as TraceResult[];
     assert.ok(!t.error, t.error ?? "");
@@ -120,7 +120,7 @@ try {
   assert.ok(ok.pass, ok.failure?.message ?? "");
 
   // A steered value the provider never draws fails the example at the steer step.
-  const never = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("steered, never drawn") {\n        steerRandom(TicketCode, "M8TX3Q")\n        see(entries, rows = 1)\n    }\n}\n`).app!.examples[0];
+  const never = parseSyntax(`app(X) {\n    purpose("x")\n    language(3)\n\n    example("steered, never drawn") {\n        steerRandom(TicketCode, "M8TX3Q")\n        see(entries, rows = 1)\n    }\n}\n`).app!.examples[0];
   const [bad] = (await runJobs(sdir, "ts", [{ kind: "example", example: never }])) as ExampleResult[];
   assert.ok(!bad.pass && bad.failure!.line === 6, "the example fails at its steer step");
   assert.match(bad.failure!.message, /steered TicketCode "M8TX3Q" was never drawn/);
@@ -159,7 +159,7 @@ export function start() {
   };
 }
 `);
-  const waits = parseSyntax(`app(X) {\n    purpose("x")\n    language(2)\n\n    example("three minutes pass") {\n        wait(3m)\n        see(heard, "1@09:01, 2@09:02, 3@09:03")\n    }\n}\n`).app!.examples[0];
+  const waits = parseSyntax(`app(X) {\n    purpose("x")\n    language(3)\n\n    example("three minutes pass") {\n        wait(3m)\n        see(heard, "1@09:01, 2@09:02, 3@09:03")\n    }\n}\n`).app!.examples[0];
   const [w3] = (await runJobs(scr, "ts", [{ kind: "example", example: waits }])) as ExampleResult[];
   assert.ok(w3.pass, w3.failure?.message ?? "");
   console.log("ok provider draws: a screen's wait runs its provider's recurring work, at the provider's times, and the screen hears what it publishes");

@@ -11,7 +11,7 @@ import { route, toWire } from "../runtime/ts/api.ts";
 
 const src = `app(Notes) {
     purpose("Notes with tags that may be absent.")
-    language(2)
+    language(3)
 
     profile(api)
 

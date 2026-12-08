@@ -1,6 +1,6 @@
 app(PagerDemo) {
     purpose("Proves std.list.Pager: twelve numbers, five per page.")
-    language(2)
+    language(3)
 
     import(std.list)
 

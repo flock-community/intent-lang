@@ -1,6 +1,6 @@
 app(SealedBody) {
     purpose("What a component's contract asks of its body, and the steps that call and publish.")
-    language(2)
+    language(3)
 
     // Behaviour without a contract.
     component(Open, "A counter anyone could reach into.") {  // expect: NO_CONTRACT

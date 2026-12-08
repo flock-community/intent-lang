@@ -1,6 +1,6 @@
 app(Sealed) {
     purpose("Sealed components: a component is known by its contract, and nothing outside it reaches past that.")
-    language(2)
+    language(3)
 
     component(Pager, "Pages through a list.", of = T, as = footer) {
         contract {

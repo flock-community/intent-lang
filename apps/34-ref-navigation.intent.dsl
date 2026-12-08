@@ -1,6 +1,6 @@
 app(RefNavigation) {
     purpose("A comment feed: each comment follows its reference to the ticket it is about, and still reads well when that ticket is removed.")
-    language(2)
+    language(3)
     design {
         look("A calm, modern admin. White surfaces on a light neutral background, one brand color, muted secondary text.")
         color(brand, indigo)

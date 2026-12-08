@@ -1,6 +1,6 @@
 app(Slots) {
     purpose("1.1: typed params bind a component's type parameter; slots must be filled, and only the slots it has.")
-    language(2)
+    language(3)
 
     record(Person) {
         has(name, Text)

@@ -1,6 +1,6 @@
 app(JobWithScreen) {
     purpose("A job that declares a screen is a mistake: the harness shows its state.")
-    language(2)
+    language(3)
     profile(job)
 
     state {

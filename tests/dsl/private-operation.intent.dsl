@@ -2,7 +2,7 @@
 // Each mistake on its line (tests/dsl.test.ts).
 app(Counter) {
     purpose("The private operations of an app, each mistake on its line.")
-    language(2)
+    language(3)
 
     state {
         has(count, Int, 0)

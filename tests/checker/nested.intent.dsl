@@ -1,6 +1,6 @@
 app(Nested) {
     purpose("Lists inside list rows: a task's checklist items. The good forms raise nothing; each mistake is named.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(id, Int)

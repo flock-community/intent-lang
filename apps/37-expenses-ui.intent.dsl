@@ -1,7 +1,7 @@
 app(ExpensesUi) {
     purpose("Team expenses after signing in with an API key: submit an expense, follow your own, and, as a manager, decide on the pending ones.")
     purpose("Who may decide is the expense service's to say: this screen shows what the service answers. It leaves out the pending list for someone who is not a manager, as a convenience: the service is what protects.")
-    language(2)
+    language(3)
 
     import(expenses.expenses)
 

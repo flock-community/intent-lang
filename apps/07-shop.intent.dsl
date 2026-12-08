@@ -1,6 +1,6 @@
 app(Shop) {
     purpose("A small shop: put products in the cart and see deals, discount and total.")
-    language(2)
+    language(3)
     record(Product) {
         has(name, Text)
         has(price, Decimal)

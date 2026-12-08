@@ -1,6 +1,6 @@
 bundle(kitchen.recipes) {
     purpose("Recipes and their ingredients. A recipe owns its ingredients: they are a list inside each recipe, and an ingredient's id is unique within its recipe.")
-    language(2)
+    language(3)
 
     record(Ingredient) {
         has(id, Int)

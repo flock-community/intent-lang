@@ -13,7 +13,7 @@ import { targetModule } from "../compiler/targets/index.ts";
 
 const SPEC = (access: boolean) => `app(Pings) {
     purpose("Key holders hear pings; a key can be revoked.")
-    language(2)
+    language(3)
 
     profile(api)
 
@@ -102,7 +102,7 @@ try {
   for (const access of [true, false]) {
     const dir = join(root, access ? "access" : "plain");
     mkdirSync(dir, { recursive: true });
-    // Without an access block a spec behind keys is a NO_ACCESS error in language 1, so the harness's
+    // Without an access block a spec behind keys is a NO_ACCESS error, so the harness's
     // path without one is tested on the checked spec with its block taken out after the check.
     writeFileSync(join(dir, "Pings.intent.dsl"), SPEC(true));
     const loaded = load(join(dir, "Pings.intent.dsl"), { ignoreLock: true });

@@ -1,7 +1,7 @@
 app(Checklists) {
     purpose("Tasks, each with its own checklist: add, tick off and remove items inside a task.")
     purpose("Each task says how many of its items are left, and when all are done.")
-    language(2)
+    language(3)
     record(Item) {
         has(id, Int)
         has(label, Text)

@@ -1,6 +1,6 @@
 app(Errors) {
     purpose("Each line marked `expect` must produce that diagnostic.")
-    language(2)
+    language(3)
 
     record(Item) {
         has(title, Txt)  // expect: UNKNOWN_NAME

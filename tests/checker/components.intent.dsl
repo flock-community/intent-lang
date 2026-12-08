@@ -1,6 +1,6 @@
 app(Components) {
     purpose("A same-file behaviour component, `use` with modifiers, `as` on its own line, and names that used to be reserved.")
-    language(2)
+    language(3)
 
     component(Counter, "A small counter.", as = card) {
         contract {

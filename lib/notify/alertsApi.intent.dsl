@@ -1,6 +1,6 @@
 contract(notify.alertsApi) {
     purpose("Raising alerts and listing them, over HTTP. The levels travel as the service already names them: info and urgent.")
-    language(2)
+    language(3)
 
     import(notify.alerts)
 

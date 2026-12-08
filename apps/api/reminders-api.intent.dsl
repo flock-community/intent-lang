@@ -1,6 +1,6 @@
 app(RemindersApi) {
     purpose("Keeps reminders at moments on the world's clock, earliest first.")
-    language(2)
+    language(3)
 
     implements(notes.remindersApi)
 

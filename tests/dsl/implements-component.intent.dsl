@@ -1,7 +1,7 @@
 // A component whose contract stands in a file of its own: `implements(area.name)` as its first line (tests/dsl.test.ts).
 bundle(test.paging) {
     purpose("Components that name the contract std.pager, each wrong in one way.")
-    language(2)
+    language(3)
 
     component(Short, "Leaves out a provided value, an operation and a listed element.", of = T) {
         implements(std.pager)  // expect: CONTRACT

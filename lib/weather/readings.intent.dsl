@@ -1,6 +1,6 @@
 bundle(weather.readings) {
     purpose("Weather readings as a station sends them, and a ping that says only that the station is alive.")
-    language(2)
+    language(3)
 
     choice(Station, Main)  // one station so far; more may come
 

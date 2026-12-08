@@ -1,5 +1,5 @@
 contract(clinic.bookingsApi) {
-    language(2)
+    language(3)
 
     choice(Role, Patient, Receptionist)
 

@@ -53,23 +53,33 @@ thread, toast), a design system, an API resource.
 
 ## Direction
 
-**The language is language 2**, written in dsl-lang (`language(2)`, the only version). It covers
-screens (several, with lists inside rows, typed references, `Maybe(T)`, time, stored state,
+**The language is language 3**, written in dsl-lang (`language(3)`, the one language the compiler
+reads). Every module that others use is known by its contract: a component, a layer, a platform and
+a service each have ports with sentences, and what is behind the contract is the module's own. It
+covers screens (several, with lists inside rows, typed references, `Maybe(T)`, time, stored state,
 random values), rules (examples, `always`, rules over the data and over changes), reuse (bundles,
-components, refinement, a registry with computed versions), APIs (contracts, events, layers,
-effects that happen once, `access`), screens that call them, and jobs. The promise is
-`docs/STABILITY.md`; the history (v1–v73, reviews, converge rounds) is `docs/CHANGELOG.md`,
-`docs/reviews/` and `runs/history.jsonl`.
+sealed components with contracts that prove themselves in a generated host, contracts that several
+libraries implement, refinement, a registry with versions computed from the contract), APIs
+(contracts, events, layers, effects that happen once, `access`), screens that call them
+(`examplesWith { wire(…) }`), private operations, and jobs. Language 2 is no longer read: a spec
+that says `language(2)` gets one error with the forms to change. The promise is
+`docs/STABILITY.md`; the history (v1–v73, languages 1 and 2, reviews, converge rounds) is
+`docs/CHANGELOG.md`, `docs/reviews/` and `runs/history.jsonl`. The model pin is
+`claude-sonnet-5-5` (`intent.lock`).
 
-The final measurements of the stamped language are done (README, "Phase 7"; `runs/r1-*`).
+The final measurements of language 1 are done (README, "Phase 7"; `runs/r1-*`); the slices of
+language 3 were measured as they landed (`runs/m3*`).
 
 Next:
 
-0. **The plan in `docs/design/modules.md`:** a new language in which every module is known by its
-   contract (`docs/design/language-3.md` is its draft chapter), a code repository with one file per unit,
-   libraries that are built once, and domain knowledge in plugins. It replaces language 2 when its step 3
-   lands. Until then the compiler reads language 2 and everything below holds.
-1. **The candidates in `docs/CHANGELOG.md`, "Next candidates"**, as additions to language 2 or
+0. **The plan in `docs/design/modules.md`:** its step 3, the new language in the compiler, has
+   landed: this is language 3 (`docs/design/language-3.md` is the chapter it came from). The plan's
+   next step is step 4, **systems**: the `system` spec, its wiring, and examples that run across
+   modules (the notices API, the screen on it and the job on it as one system). After it: the code
+   repository with one file per unit, libraries that are built once, and domain knowledge in
+   plugins. A `contract { param }` block on a screen app or a job and `provides` on a service's
+   contract come with systems; they are not in the language yet.
+1. **The candidates in `docs/CHANGELOG.md`, "Next candidates"**, as additions to language 3 or
    for a next edition. The main ones: a terminal renderer of the same screens (explicit
    sizes first), trees and a third level of rows, access beyond v1 (field-level, tenants, bearer
    tokens), type parameters and slots for components, weighted draws, liveness over changes, and,
@@ -104,7 +114,7 @@ goes there first.
 
 `README.md` covers usage, architecture and results. `docs/LANGUAGE.md` is the reference;
 it is also the compiler's prompt, so keep it accurate. **A spec is written in dsl-lang**
-(`*.intent.dsl`, `language(2)`; §10 of the reference lists every keyword): every statement is a
+(`*.intent.dsl`, `language(3)`; §10 of the reference lists every keyword): every statement is a
 keyword called with values. The parser is the package `@flock/dsl-lang`; `compiler/dsl/lower.ts`
 turns each statement, line for line, into the compiler's internal representation (an implementation
 detail, never shown), and `raise.ts` is the printer's step back: `intent expand`, the canonical
