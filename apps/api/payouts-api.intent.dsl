@@ -187,7 +187,7 @@ app(PayoutsApi) {
         call(approvePayout, as("Lu"), id = 2)
         see(approvePayout.status, 200)
         see(approvePayout.body.approver, "Lu")
-        see(`audit[2]`.rules, "[\"apps/api/payouts-api.intent.dsl:59\"]")
+        see(`audit[2]`.rules, "[\"apps/api/payouts-api.intent.dsl:98\"]")
     }
 
     example("above the limit a payout is not requested here") {

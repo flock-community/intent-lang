@@ -63,6 +63,18 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, fixes after measuring the slice below (`runs/m3d-contracts-sonnet`, then
+  `runs/m3d-contracts-sonnet-fixed`) — **a platform's own code answers in a build's tests.** The
+  platform `intent.tools` runs the compiler's parser, and that parser needs `Math.random` to load and
+  to work; a build's tests refuse an app's own randomness (`runtime/ts/norandom.ts`), so every build of
+  `apps/api/specs-api.intent.dsl` crashed. The guard now keeps the host's function, and a platform takes
+  it for its own code only (`runtime/ts/hostrandom.ts`: while its modules load, and inside its calls);
+  the app still gets the refusal. `tests/platforms.test.ts` makes every platform call again under the
+  guard: the same answers, and the guard is on afterwards (22 checks). **An example that pinned a spec
+  line:** `apps/api/payouts-api.intent.dsl` sees which access rule decided by its line, and the
+  `contract` block had moved that rule from line 59 to 98; the example says 98. Measured on Sonnet,
+  three builds each: Pomodoro 3 of 3, NoticesApi 3 of 3, and after the fixes PayoutsApi 3 of 3 and
+  SpecsApi 3 of 3 (0 of 3 each before), all at the first try and the same app in every build.
 - 2, contracts of services and layers, private operations — **every module that others call is known
   by a contract, and every port has a sentence** (step 3 of docs/design/modules.md, its fifth slice;
   `docs/design/language-3.md`, "Modules and contracts"). The spec line stays `language(2)`. What specs
