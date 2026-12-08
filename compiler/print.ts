@@ -1,6 +1,6 @@
 // Canonical printer: an (expanded) app back to Intent text. The LLM always reads this form, so
 // the same spec — whatever its formatting or imports — gives the same bytes. `intent expand`.
-import type { App, Binding, Element, Literal, Step, Stmt } from "./ast.ts";
+import type { App, Binding, Contract, Element, Literal, Param, Step, Stmt } from "./ast.ts";
 import { LINE_BASE } from "./ast.ts";
 import { EXPANDED_LINE } from "./parse.ts";
 import { lineType as typeToString } from "./words.ts";
@@ -167,6 +167,22 @@ function binding(b: Binding, ind: string): string[] {
   return (`${ind}${b.name} = ${text}`).split("\n");
 }
 
+/**
+ * The lines of a component's contract, as the parser reads them: its ports (each with its type and its sentence),
+ * the elements it lists, its `always` checks and its examples. What a `contract` block holds, and a contract of its own.
+ */
+export function contractLines(params: Param[], contract: Contract, ind = ""): string[] {
+  return [
+    ...params.map((p) => `${ind}param ${p.name}: ${p.type ?? "Text"} ${q(p.doc ?? "")}${p.default !== undefined ? ` = ${p.default}` : ""}`),
+    ...contract.provides.map((p) => `${ind}provides ${p.name}: ${p.type} ${q(p.doc)}`),
+    ...contract.operations.flatMap((o) => [`${ind}operation ${o.name} ${q(o.doc)}`, ...o.params.map((p) => `${ind}  param ${p.name}: ${p.type}`)]),
+    ...contract.events.map((e) => `${ind}event ${e.name}: ${e.type} ${q(e.doc)}`),
+    ...(contract.elements.length ? [`${ind}screen`, ...contract.elements.map((e) => `${ind}  ${e.kind} ${e.name}`)] : []),
+    ...(contract.always.length ? [`${ind}always`, ...contract.always.map((s) => `${ind}  ${stepText(s)}`)] : []),
+    ...contract.examples.flatMap((ex) => [`${ind}example ${q(ex.name)}`, ...ex.steps.map((s) => `${ind}  ${stepText(s)}`)]),
+  ];
+}
+
 /** The canonical spec: what `intent expand` prints, the model reads and a build is keyed by. */
 export function printApp(app: App): string {
   return raise(printCore(app));
@@ -179,7 +195,7 @@ export function printCore(app: App): string {
   // Qualified names (a component's, `pager.next`) read back only in a spec that says it is expanded.
   const els = (xs: Element[]): boolean => xs.some((e) => e.name.includes(".") || els(e.children));
   if (app.state.some((f) => f.name.includes(".")) || app.derive.some((d) => d.name.includes(".")) || els(app.screen)) out.push(EXPANDED_LINE);
-  block([`${app.kind ?? "app"} ${app.name}`, ...app.purpose.map((p) => `  ${q(p)}`)]);
+  block([`${app.kind ?? "app"} ${app.name}${app.componentContract?.typeParams?.length ? ` of ${app.componentContract.typeParams.join(", ")}` : ""}`, ...app.purpose.map((p) => `  ${q(p)}`)]);
   // Some forms (from this spec or a bundle it imports) need their version on the line.
   const seen = new Set<object>();
   const hasMap = (v: unknown): boolean => {
@@ -315,6 +331,8 @@ export function printCore(app: App): string {
   }
   block(app.always.length || app.invariants?.length ? ["always", ...app.always.map((s) => `  ${stepText(s)}${origin(app, s.line)}`), ...(app.invariants ?? []).map((i) => `  - ${i.text}${origin(app, i.line)}`)] : []);
   for (const ex of app.examples) block([`example ${q(ex.name)}`, ...ex.steps.map((s) => `  ${stepText(s)}`)]);
+  // The contract of a component: its ports, the elements it lists, and its proof.
+  if (app.componentContract) block(contractLines(app.componentContract.params, app.componentContract.contract));
   // The canonical form has braces for blocks: what the compiler reads, and what `intent expand` shows.
   return toBraces(out.join("\n"));
 }

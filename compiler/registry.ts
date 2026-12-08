@@ -197,6 +197,8 @@ export function apiOf(b: App): string[] {
   for (const c of b.components) {
     out.push(`component ${c.name}`);
     for (const p of c.params ?? []) out.push(`param ${c.name}.${p.name}${p.default !== undefined ? "?" : ""}`);
+    // A contract of another file: the surface is the contract's, as a block's is, and which contract it is.
+    if (c.implements) out.push(`implements ${c.name}: ${c.implements.name}`);
     if (c.contract) {
       // A sealed component: its surface is its contract (its ports, the elements and slots it lists), never what its body holds.
       // (`takes`, not `param`: whether a param must be given is the entry above, its type is this one.)
@@ -218,6 +220,17 @@ export function apiOf(b: App): string[] {
   if (b.design) out.push("design");
   for (const r of b.refined ?? []) out.push(`type ${r.name} = ${r.base} ${r.pattern ?? ""}${r.min ?? ""}..${r.max ?? ""}${r.minLength !== undefined || r.maxLength !== undefined ? ` length ${r.minLength ?? ""}..${r.maxLength ?? ""}` : ""}`);
   for (const e of b.events ?? []) out.push(`event ${e.name}: ${ty(e.type)}`);
+  // The contract of a component: its ports, the elements and slots it lists, and what it promises after every step.
+  if (b.componentContract) {
+    const k = b.componentContract;
+    if (k.typeParams?.length) out.push(`of ${k.typeParams.join(", ")}`);
+    for (const p of k.params) out.push(`param ${p.name}${p.default !== undefined ? "?" : ""}`, `takes ${p.name}: ${words(p.type ?? "")}`);
+    for (const p of k.contract.provides) out.push(`provides ${p.name}: ${words(p.type)}`);
+    for (const o of k.contract.operations) out.push(`operation ${o.name}(${o.params.map((p) => `${p.name}: ${words(p.type)}`).join(", ")})`);
+    for (const e of k.contract.events) out.push(`event ${e.name}: ${words(e.type)}`);
+    for (const e of k.contract.elements) out.push(`${e.kind === "slot" ? "slot" : "element"} ${e.name}${e.kind === "slot" ? "" : `: ${e.kind}`}`);
+    for (const st of k.contract.always) out.push(`always ${words(stepText(st))}`);
+  }
   // A contract's surface is the wire: endpoint signatures, param and answer types.
   if (b.kind === "contract") {
     for (const e of b.endpoints ?? []) {
@@ -236,6 +249,10 @@ export function apiOf(b: App): string[] {
 export function docsOf(b: App): Record<string, string> {
   const out: Record<string, string> = {};
   if (b.kind !== "contract") return out;
+  for (const p of b.componentContract?.params ?? []) if (p.doc !== undefined) out[`param ${p.name}`] = p.doc;
+  for (const p of b.componentContract?.contract.provides ?? []) out[`provides ${p.name}`] = p.doc;
+  for (const o of b.componentContract?.contract.operations ?? []) out[`operation ${o.name}`] = o.doc;
+  for (const e of b.componentContract?.contract.events ?? []) out[`event ${e.name}`] = e.doc;
   for (const e of b.endpoints ?? []) if (e.doc !== undefined) out[`endpoint ${e.name}`] = e.doc;
   for (const e of b.events ?? []) if (e.doc !== undefined) out[`event ${e.name}`] = e.doc;
   return out;
@@ -272,6 +289,16 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   const versions = Object.keys(index.bundles[name]?.versions ?? {}).sort(cmpVersion);
   const prevVersion = versions[versions.length - 1];
   const prev = prevVersion ? index.bundles[name].versions[prevVersion] : undefined;
+  // A component that names a contract of another file (`implements`): its surface is that contract's.
+  const { readLockVersions, bundlePath } = await import("./load.ts");
+  for (const c of app.components) {
+    if (!c.implements) continue;
+    const path = bundlePath(c.implements.name);
+    const k = existsSync(path) ? parseSyntax(readFileSync(path, "utf8")).app.componentContract : undefined;
+    if (!k) throw new Error(`component ${c.name} implements \`${c.implements.name}\`, which is not the contract of a component (looked for ${relative(process.cwd(), path)})`);
+    c.contract = k.contract;
+    c.params = k.params;
+  }
   const api = apiOf(app);
   const next = nextVersion(prev, prevVersion, api, demoExamples);
   const digest = sha(text);
@@ -280,13 +307,14 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   mkdirSync(dirname(join(registry, file)), { recursive: true });
   writeFileSync(join(registry, file), text);
   // What this version requires: the versions its imports resolve to right now (the publisher's lock).
-  const { readLockVersions } = await import("./load.ts");
   const pinned = readLockVersions();
   const requires: Record<string, string> = {};
   // An import that is not pinned is the publisher's own source: the registry's latest version of it.
   const latest = (b: string) => Object.keys(index.bundles[b]?.versions ?? {}).sort(cmpVersion).pop();
   for (const imp of app.imports ?? []) requires[imp.bundle] = pinned.get(imp.bundle) ?? latest(imp.bundle) ?? "1.0.0";
   if (app.extends) requires[app.extends.name] = pinned.get(app.extends.name) ?? latest(app.extends.name) ?? "1.0.0";
+  // The contract a component implements: this version holds what that version of the contract says.
+  for (const c of app.components) if (c.implements) requires[c.implements.name] = pinned.get(c.implements.name) ?? latest(c.implements.name) ?? "1.0.0";
   index.bundles[name] ??= { versions: {} };
   const docs = docsOf(app);
   index.bundles[name].versions[next.version] = { sha: digest, file, requires, published: new Date().toISOString(), api, examples: demoExamples, ...(Object.keys(docs).length ? { docs } : {}) };

@@ -620,32 +620,39 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     const d = !dv ? undefined : dv.kind === "call" && dv.name === "listOf" && dv.arguments.length ? dv.arguments.map((x) => lit(x.value, a)).join(", ") : lit(dv, a, true);
     if (n !== undefined && t !== undefined && doc !== undefined && a.done()) emit(c, indent, `${c.name} ${n}: ${t} ${q(doc)}${d !== undefined ? ` = ${d}` : ""}`);
   };
+  /**
+   * One statement of a component's contract (its `contract` block, or a contract of its own): a port, the `screen`
+   * list of the elements examples may drive, or its proof (`always` checks and examples). False for anything else.
+   */
+  const contractPort = (c: DslCall, indent: number): boolean => {
+    if (c.name === "param" || c.name === "provides" || c.name === "event") port(c, indent);
+    else if (c.name === "operation") {
+      const a = new Args(c);
+      const n = name(a.need("a name"), a);
+      const doc = str(a.need("a sentence that says what it does"), a, "a sentence");
+      if (n !== undefined && doc !== undefined && a.done()) emit(c, indent, `operation ${n} ${q(doc)}`);
+      for (const x of kids(c)) {
+        if (x.name === "param") typed(x, indent + 1, "param ");
+        else if (x.name === "returns" || x.name === "answers") err(x, `an operation of a component is done at once and gives nothing back, so far: \`${x.name}\` is not there yet`, "NOT_YET");
+        else err(x, `in the contract an operation holds its params (\`param(page, Int)\`); what it does stands in the body: \`operation(${n ?? "name"}) { … }\``);
+      }
+    } else if (c.name === "screen") {
+      if (new Args(c).done()) emit(c, indent, "screen");
+      for (const x of kids(c)) {
+        const a = new Args(x);
+        const n = x.name === "heading" || x.name === "use" ? a.fail(x, `the contract's \`screen\` lists elements by kind and name (\`button(next)\`), and slots (\`slot(body)\`)`) : name(a.need("the element's name"), a);
+        if (x.block || a.pos_().length || a.others().length) a.fail(x, `the contract's \`screen\` gives an element only its kind and its name: \`${x.name}(${n ?? "name"})\`; what it shows stands in the body`);
+        if (n !== undefined && a.done()) emit(x, indent + 1, `${x.name} ${n}`);
+      }
+    } else if (c.name === "always" || c.name === "example") block(c, indent); // its proof: they name ports and listed elements only
+    else return false;
+    return true;
+  };
   /** The `contract` block of a component: its ports, the elements examples may drive, and the `always` checks and examples that prove it. */
   const contractBlock = (s: DslCall, indent: number) => {
     if (new Args(s).done()) emit(s, indent, "contract");
-    for (const c of kids(s)) {
-      if (c.name === "param" || c.name === "provides" || c.name === "event") port(c, indent + 1);
-      else if (c.name === "operation") {
-        const a = new Args(c);
-        const n = name(a.need("a name"), a);
-        const doc = str(a.need("a sentence that says what it does"), a, "a sentence");
-        if (n !== undefined && doc !== undefined && a.done()) emit(c, indent + 1, `operation ${n} ${q(doc)}`);
-        for (const x of kids(c)) {
-          if (x.name === "param") typed(x, indent + 2, "param ");
-          else if (x.name === "returns" || x.name === "answers") err(x, `an operation of a component is done at once and gives nothing back, so far: \`${x.name}\` is not there yet`, "NOT_YET");
-          else err(x, `in the contract an operation holds its params (\`param(page, Int)\`); what it does stands in the body: \`operation(${n ?? "name"}) { … }\``);
-        }
-      } else if (c.name === "screen") {
-        if (new Args(c).done()) emit(c, indent + 1, "screen");
-        for (const x of kids(c)) {
-          const a = new Args(x);
-          const n = x.name === "heading" || x.name === "use" ? a.fail(x, `the contract's \`screen\` lists elements by kind and name (\`button(next)\`), and slots (\`slot(body)\`)`) : name(a.need("the element's name"), a);
-          if (x.block || a.pos_().length || a.others().length) a.fail(x, `the contract's \`screen\` gives an element only its kind and its name: \`${x.name}(${n ?? "name"})\`; what it shows stands in the body`);
-          if (n !== undefined && a.done()) emit(x, indent + 2, `${x.name} ${n}`);
-        }
-      } else if (c.name === "always" || c.name === "example") block(c, indent + 1); // its proof: they name ports and listed elements only
-      else err(c, `\`${c.name}\` is not a port: the \`contract\` of a component holds \`param\`, \`provides\`, \`operation\`, \`event\` and \`screen\`, then its \`always\` checks and its examples`);
-    }
+    for (const c of kids(s))
+      if (!contractPort(c, indent + 1)) err(c, `\`${c.name}\` is not a port: the \`contract\` of a component holds \`param\`, \`provides\`, \`operation\`, \`event\` and \`screen\`, then its \`always\` checks and its examples`);
   };
   const component = (s: DslCall, indent: number, prefix = "") => {
     const a = new Args(s);
@@ -663,7 +670,16 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         const text = str(la.need("the look, in words"), la);
         if (text !== undefined && la.done()) emit(c, indent + 1, q(text));
       } else if (c.name === "contract") contractBlock(c, indent + 1);
-      else if (c.name === "param") param(c, indent + 1); // outside the contract: the checker says where it goes
+      else if (c.name === "implements") {
+        // The contract stands in a file of its own: this line takes the place of the `contract` block.
+        const ia = new Args(c);
+        const first = c.arguments[0]?.value;
+        if (first?.kind === "string") ia.fail(c, "`implements` takes a contract's name, not a file: `implements(area.name)`. A contract lives in `lib/<area>/<name>.intent.dsl` and starts with `contract(area.name)`");
+        else {
+          const cn = name(ia.need("a contract"), ia);
+          if (cn !== undefined && ia.done()) emit(c, indent + 1, `implements ${cn}`);
+        }
+      } else if (c.name === "param") param(c, indent + 1); // outside the contract: the checker says where it goes
       else if (c.name === "operation") {
         // What an operation does: the statements of a handler. Its sentence and its params stand in the contract.
         const oa = new Args(c);
@@ -1041,13 +1057,28 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     implemented = kids(root).find((c) => c.name === "implements")?.arguments[0]?.value.source;
     const a = new Args(root);
     const n = name(a.need("its name"), a);
-    if (n !== undefined && a.done()) emit(root, 0, `${root.name} ${n}`);
+    // A contract of a component may have type parameters, as the component has: `contract(std.pager, of = T)`.
+    const ov = root.name === "contract" ? a.opt("of") : undefined;
+    const of = !ov ? undefined : ov.kind === "call" && ov.name === "listOf" ? ov.arguments.map((x) => name(x.value, a)).join(", ") : name(ov, a);
+    // A contract of its own is of one kind: the ports of a component, or the ports of a service. Its first port says which.
+    const COMPONENT_PORTS = ["param", "provides", "operation", "screen"];
+    const SERVICE_PORTS = ["endpoint", "everyEndpoint", "profile", "examplesStartAt"];
+    const firstPort = root.name === "contract" ? kids(root).find((c) => COMPONENT_PORTS.includes(c.name) || c.name === "endpoint" || c.name === "everyEndpoint") : undefined;
+    const ofComponent = !!firstPort && COMPONENT_PORTS.includes(firstPort.name);
+    if (n !== undefined && a.done()) emit(root, 0, `${root.name} ${n}${of !== undefined && ofComponent ? ` of ${of}` : ""}`);
     let header = true;
     // A contract of its own says its language (in a component the `contract` block takes it from its file).
     if (root.name === "contract" && !kids(root).some((c) => c.name === "language")) err(root, "`contract` requires `language` in its block");
+    if (of !== undefined && !ofComponent) err(root, "`of =` gives the type parameters of a component's contract (`param`, `provides`, `operation`, `screen`): the contract of a service has none");
     for (const c of kids(root)) {
-      if (root.name === "contract" && ["param", "provides", "operation", "screen"].includes(c.name)) {
-        err(c, `\`${c.name}\` stands in the \`contract\` block of a component (\`component(Name) { contract { … } }\`); a contract of its own holds types, endpoints, events and examples`);
+      if (root.name === "contract" && firstPort && (ofComponent ? SERVICE_PORTS : COMPONENT_PORTS).includes(c.name)) {
+        err(c, ofComponent
+          ? `a contract is of one kind: this one holds the ports of a component (\`${firstPort.name}\`, line ${firstPort.range.start.line}), so \`${c.name}\`, which belongs to the contract of a service, does not stand in it: write the service's contract in a file of its own`
+          : `a contract is of one kind: this one holds the ports of a service (\`${firstPort.name}\`, line ${firstPort.range.start.line}), so \`${c.name}\`, which belongs to the contract of a component, does not stand in it: write the component's contract in a file of its own (\`contract(area.name) { param(…) provides(…) operation(…) screen { … } }\`)`);
+        continue;
+      }
+      if (ofComponent && contractPort(c, 0)) {
+        header = false;
         continue;
       }
       if (c.name === "purpose") {

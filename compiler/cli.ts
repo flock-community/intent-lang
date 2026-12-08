@@ -190,6 +190,8 @@ switch (cmd) {
     }
     const fingerprints = [
       ...(d?.app?.examples ?? []).map((ex) => sha(ex.name + "\n" + ex.steps.map(stepText).join("\n"))),
+      // The contract of a component is its own proof: its examples, which every implementation has to pass.
+      ...(d?.app?.componentContract?.contract.examples ?? []).map((ex) => sha(ex.name + "\n" + ex.steps.map(stepText).join("\n"))),
       ...proven.flatMap((c) => c.contract!.examples.map((ex) => sha(`${c.name}: ${ex.name}\n` + ex.steps.map(stepText).join("\n")))),
     ];
     const registry = resolve(flags.registry ?? readProject()?.registry ?? "registry");
@@ -273,6 +275,19 @@ switch (cmd) {
     for (const h of hosts) console.error(`${args[0]}: the examples of ${h.component} run in the host app ${h.name} (intent expand ${args[0]} --host ${h.component})`);
     // Exit once the text is written: exiting at once cuts a long spec short when piped.
     process.stdout.write(src + "\n", () => process.exit(0));
+    break;
+  }
+  case "show": {
+    // What a module is to the one who uses it: its contract, never its body. A bundle's name, or a file.
+    if (args.length !== 1) (console.error("usage: intent show <bundle name or file.intent.dsl>   (intent show std.list, intent show apps/api/tickets-api.intent.dsl)"), process.exit(2));
+    const { show } = await import("./show.ts");
+    const r = show(args[0]);
+    if (r.text === undefined) {
+      if (r.diagnostics && r.sources && r.file) console.error(formatDiagnostics(r.file, r.sources[0].text, r.diagnostics, r.sources));
+      console.error(r.problem);
+      process.exit(r.diagnostics ? 1 : 2);
+    }
+    process.stdout.write(r.text, () => process.exit(0));
     break;
   }
   case "review": {
@@ -470,6 +485,7 @@ switch (cmd) {
   intent publish <lib/x/y.intent.dsl> [--registry dir]   publish with a computed version (needs its demo app)
   intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
   intent schema [--write]                  the schema of the language (.dsl/intent.json, for the dsl-lang language server)
+  intent show <bundle name or file>            what a module is to its user: its contract, never its body (intent show std.list)
   intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
   intent expand <bundle.intent.dsl> --host <Component>   print the host app that runs the examples of that component's contract
   intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)

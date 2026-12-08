@@ -459,6 +459,7 @@ export function raise(source: string): string {
         let om: RegExpMatchArray | null;
         if (re(STR).test(c.text)) say(c, depth + 1, `look(${text(c.text)})`);
         else if (c.text === "contract") open(c, depth + 1, "contract", () => c.children.forEach((x) => port(x, depth + 2)));
+        else if ((om = c.text.match(re(`implements\\s+(${BUNDLE})`)))) say(c, depth + 1, `implements(${om[1]})`);
         else if ((om = c.text.match(re(`operation\\s+(${LOWER})`)))) open(c, depth + 1, `operation(${om[1]})`, () => body(c.children, depth + 2));
         else if (c.text.startsWith("param")) param(c, depth + 1, true);
         else if (/^examples\s+with$/.test(c.text))
@@ -521,10 +522,13 @@ export function raise(source: string): string {
 
   /** What the file is: an app's `contract` block holds a service's ports, a layer's its params and what it provides. */
   const kind = roots[0]?.text.match(/^([a-z]+)\s/)?.[1];
+  // A contract of its own that holds the ports of a component: its lines are those of a component's `contract` block.
+  const ofComponent = kind === "contract" && roots.some((r, i) => i > 0 && /^(param|provides|operation)\s|^screen$/.test(r.text));
   const top = (n: Line, d = 1) => {
     const t = n.text;
     let m: RegExpMatchArray | null;
-    if ((m = t.match(re(`import\\s+(${BUNDLE}(?:\\.${UPPER})?)(?:\\s+as\\s+(${UPPER}))?`)))) say(n, d, `import(${m[1]}${m[2] ? `, as = ${m[2]}` : ""})`);
+    if (ofComponent && /^(param|provides|event|operation|example)\s|^(screen|always)$/.test(t)) port(n, d);
+    else if ((m = t.match(re(`import\\s+(${BUNDLE}(?:\\.${UPPER})?)(?:\\s+as\\s+(${UPPER}))?`)))) say(n, d, `import(${m[1]}${m[2] ? `, as = ${m[2]}` : ""})`);
     else if ((m = t.match(re(`uses\\s+(${BUNDLE})\\s+as\\s+(${LOWER})(?:\\s+only\\s+(.+))?`)))) {
       const only = m[3]?.split(/\s*,\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
       const head = `uses(${m[1]}, as = ${m[2]}${only ? `, only = ${only.length > 1 ? `listOf(${only.join(", ")})` : only[0]}` : ""})`;
@@ -653,10 +657,11 @@ export function raise(source: string): string {
   // ---------------------------------------------------------------- the file
 
   const [head, ...restNodes] = roots;
-  const hm = head?.text.match(/^(app|bundle|contract|layer|platform)\s+(\S+)$/);
+  const hm = head?.text.match(new RegExp(`^(app|bundle|contract|layer|platform)\\s+(\\S+?)(?:\\s+of\\s+(${UPPER}(?:\\s*,\\s*${UPPER})*))?$`));
   if (!head || !hm) throw new CannotPrint(head?.line ?? 1, "a spec starts with `app(Name)` (or `bundle`, `contract`, `layer`, `platform`)");
   lead(head, 0, true);
-  out.push(`${hm[1]}(${hm[2]}) {${head.note ? `  // ${head.note}` : ""}`);
+  const of = hm[3]?.split(",").map((x) => x.trim());
+  out.push(`${hm[1]}(${hm[2]}${of ? `, of = ${of.length > 1 ? `listOf(${of.join(", ")})` : of[0]}` : ""}) {${head.note ? `  // ${head.note}` : ""}`);
   for (const c of head.children) {
     if (!re(STR).test(c.text)) fail(c, "the purpose is one or more texts");
     say(c, 1, `purpose(${text(c.text)})`);

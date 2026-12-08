@@ -1,0 +1,7 @@
+// platform std.crypto (lib/std/crypto.intent.dsl): operations the installation implements, done at once
+// Hashes that need exact, reviewed code: never written per app.
+
+operation(sha256, "the SHA-256 of the text's UTF-8 bytes, as 64 lower-case hex digits") {
+    param(text, Text)
+    returns(Text)
+}

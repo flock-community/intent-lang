@@ -10,8 +10,8 @@ apps/01-counter.intent.dsl ts spec.ts 609214256baa
 apps/01-counter.intent.dsl ts test-entry.ts 3d26263447aa
 apps/01-counter.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/01-counter.intent.dsl ts ui.ts 59e714dfd6c6
-apps/01-counter.intent.dsl ts prompt c000538d0b4e repair 3d4d8d50a2e1
-apps/01-counter.intent.dsl ts prompt-probe 6381e854dffc repair f2a864fbd410
+apps/01-counter.intent.dsl ts prompt 515960cc8740 repair e73fff90a543
+apps/01-counter.intent.dsl ts prompt-probe c180c59ea9ef repair 8fc0b1046353
 apps/02-todo.intent.dsl ts fmt.ts 26653b67bf0f
 apps/02-todo.intent.dsl ts focus-entry.ts 34a837645903
 apps/02-todo.intent.dsl ts focus.ts cac2ffc06fb6
@@ -24,8 +24,8 @@ apps/02-todo.intent.dsl ts spec.ts 39cb96499f5b
 apps/02-todo.intent.dsl ts test-entry.ts 3d26263447aa
 apps/02-todo.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/02-todo.intent.dsl ts ui.ts 59e714dfd6c6
-apps/02-todo.intent.dsl ts prompt 1e6200a3a3a5 repair c122f5c9a2b4
-apps/02-todo.intent.dsl ts prompt-probe d26290f31371 repair 365be3d0d3c7
+apps/02-todo.intent.dsl ts prompt 6c7f5a218015 repair 58f7cb7c4cf2
+apps/02-todo.intent.dsl ts prompt-probe 63b369ca5aaf repair 31ac743473b4
 apps/03-tipsplit.intent.dsl ts fmt.ts 26653b67bf0f
 apps/03-tipsplit.intent.dsl ts focus-entry.ts 34a837645903
 apps/03-tipsplit.intent.dsl ts focus.ts cac2ffc06fb6
@@ -38,8 +38,8 @@ apps/03-tipsplit.intent.dsl ts spec.ts 0fd23a62ac8b
 apps/03-tipsplit.intent.dsl ts test-entry.ts 3d26263447aa
 apps/03-tipsplit.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/03-tipsplit.intent.dsl ts ui.ts 59e714dfd6c6
-apps/03-tipsplit.intent.dsl ts prompt 97d542be3eb0 repair 0418e0f629c1
-apps/03-tipsplit.intent.dsl ts prompt-probe 68f285dc9649 repair eac365767914
+apps/03-tipsplit.intent.dsl ts prompt 7e1dee2ebf64 repair 82f5e9849c3d
+apps/03-tipsplit.intent.dsl ts prompt-probe 549102d3de8c repair a407c1f91b15
 apps/04-pomodoro.intent.dsl ts fmt.ts 26653b67bf0f
 apps/04-pomodoro.intent.dsl ts focus-entry.ts 34a837645903
 apps/04-pomodoro.intent.dsl ts focus.ts cac2ffc06fb6
@@ -52,8 +52,8 @@ apps/04-pomodoro.intent.dsl ts spec.ts 62d455821649
 apps/04-pomodoro.intent.dsl ts test-entry.ts 3d26263447aa
 apps/04-pomodoro.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/04-pomodoro.intent.dsl ts ui.ts 59e714dfd6c6
-apps/04-pomodoro.intent.dsl ts prompt b76e6c41cea3 repair 5281375f8cc5
-apps/04-pomodoro.intent.dsl ts prompt-probe 7f7250ef4df2 repair 92cc1a4ead4c
+apps/04-pomodoro.intent.dsl ts prompt 9161ccfa3f4b repair 4caa015882d2
+apps/04-pomodoro.intent.dsl ts prompt-probe 30120e844bbc repair f1aa54fcb79b
 apps/05-wordle.intent.dsl ts fmt.ts 26653b67bf0f
 apps/05-wordle.intent.dsl ts focus-entry.ts 34a837645903
 apps/05-wordle.intent.dsl ts focus.ts cac2ffc06fb6
@@ -66,8 +66,8 @@ apps/05-wordle.intent.dsl ts spec.ts 565d99679ba3
 apps/05-wordle.intent.dsl ts test-entry.ts 3d26263447aa
 apps/05-wordle.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/05-wordle.intent.dsl ts ui.ts 59e714dfd6c6
-apps/05-wordle.intent.dsl ts prompt 18f496400766 repair f0b8044b334f
-apps/05-wordle.intent.dsl ts prompt-probe cfac7e02ddae repair 27272771b89f
+apps/05-wordle.intent.dsl ts prompt 3f50562b8886 repair 30ac8ad18a8a
+apps/05-wordle.intent.dsl ts prompt-probe 2ae14c21b4cb repair dda8bb0a04e2
 apps/06-expenses.intent.dsl ts fmt.ts 26653b67bf0f
 apps/06-expenses.intent.dsl ts focus-entry.ts 34a837645903
 apps/06-expenses.intent.dsl ts focus.ts cac2ffc06fb6
@@ -80,8 +80,8 @@ apps/06-expenses.intent.dsl ts spec.ts 67d310b7cffd
 apps/06-expenses.intent.dsl ts test-entry.ts 3d26263447aa
 apps/06-expenses.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/06-expenses.intent.dsl ts ui.ts 59e714dfd6c6
-apps/06-expenses.intent.dsl ts prompt b29f1ad3f9dc repair 6b2adf1f04a8
-apps/06-expenses.intent.dsl ts prompt-probe 35462b59acc1 repair 66b6d3bf0cb9
+apps/06-expenses.intent.dsl ts prompt c7ebbf2ff44f repair a6f22e239177
+apps/06-expenses.intent.dsl ts prompt-probe 85f264902b07 repair 62cd32b353f8
 apps/07-shop.intent.dsl ts fmt.ts 26653b67bf0f
 apps/07-shop.intent.dsl ts focus-entry.ts 34a837645903
 apps/07-shop.intent.dsl ts focus.ts cac2ffc06fb6
@@ -94,8 +94,8 @@ apps/07-shop.intent.dsl ts spec.ts 58554648743d
 apps/07-shop.intent.dsl ts test-entry.ts 3d26263447aa
 apps/07-shop.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/07-shop.intent.dsl ts ui.ts 59e714dfd6c6
-apps/07-shop.intent.dsl ts prompt 22a980ebedc3 repair df734c009952
-apps/07-shop.intent.dsl ts prompt-probe 5ae34cdf9c8d repair dc842749620e
+apps/07-shop.intent.dsl ts prompt 55a4f87c7b95 repair a83089f475ff
+apps/07-shop.intent.dsl ts prompt-probe b2042322c2c0 repair 5f6b09158fc7
 apps/08-calculator.intent.dsl ts fmt.ts 26653b67bf0f
 apps/08-calculator.intent.dsl ts focus-entry.ts 34a837645903
 apps/08-calculator.intent.dsl ts focus.ts cac2ffc06fb6
@@ -108,8 +108,8 @@ apps/08-calculator.intent.dsl ts spec.ts f8e81da2bf4f
 apps/08-calculator.intent.dsl ts test-entry.ts 3d26263447aa
 apps/08-calculator.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/08-calculator.intent.dsl ts ui.ts 59e714dfd6c6
-apps/08-calculator.intent.dsl ts prompt a7010505a93b repair cef24cc64a0a
-apps/08-calculator.intent.dsl ts prompt-probe f73c29c026aa repair 4095dfdbeb85
+apps/08-calculator.intent.dsl ts prompt 3a147cc84a41 repair 564c4469aadf
+apps/08-calculator.intent.dsl ts prompt-probe 6d4b73a97db7 repair 28bd14990269
 apps/09-board.intent.dsl ts fmt.ts 26653b67bf0f
 apps/09-board.intent.dsl ts focus-entry.ts 34a837645903
 apps/09-board.intent.dsl ts focus.ts cac2ffc06fb6
@@ -122,8 +122,8 @@ apps/09-board.intent.dsl ts spec.ts 55405862761d
 apps/09-board.intent.dsl ts test-entry.ts 3d26263447aa
 apps/09-board.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/09-board.intent.dsl ts ui.ts 59e714dfd6c6
-apps/09-board.intent.dsl ts prompt b28a6bc94008 repair 6f3d56b714ff
-apps/09-board.intent.dsl ts prompt-probe 8b7bd12d553a repair e3ea3725f3bb
+apps/09-board.intent.dsl ts prompt 34c226944f1f repair e0c114bf5c69
+apps/09-board.intent.dsl ts prompt-probe 6485024af121 repair 43575e0e0385
 apps/10-helpdesk.intent.dsl ts fmt.ts 26653b67bf0f
 apps/10-helpdesk.intent.dsl ts focus-entry.ts 34a837645903
 apps/10-helpdesk.intent.dsl ts focus.ts cac2ffc06fb6
@@ -136,8 +136,8 @@ apps/10-helpdesk.intent.dsl ts spec.ts 66a6feee6733
 apps/10-helpdesk.intent.dsl ts test-entry.ts 3d26263447aa
 apps/10-helpdesk.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/10-helpdesk.intent.dsl ts ui.ts 59e714dfd6c6
-apps/10-helpdesk.intent.dsl ts prompt 1ad470963814 repair 3180e2afe463
-apps/10-helpdesk.intent.dsl ts prompt-probe 0e5ab4e2a6a1 repair 1dffe2a5deaf
+apps/10-helpdesk.intent.dsl ts prompt 52b50e58c8c6 repair 711667044236
+apps/10-helpdesk.intent.dsl ts prompt-probe 3e33cc8627be repair 9a933bfd66d0
 apps/11-storefront.intent.dsl ts fmt.ts 26653b67bf0f
 apps/11-storefront.intent.dsl ts focus-entry.ts 34a837645903
 apps/11-storefront.intent.dsl ts focus.ts cac2ffc06fb6
@@ -150,8 +150,8 @@ apps/11-storefront.intent.dsl ts spec.ts b1eec5d64ecc
 apps/11-storefront.intent.dsl ts test-entry.ts 3d26263447aa
 apps/11-storefront.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/11-storefront.intent.dsl ts ui.ts 59e714dfd6c6
-apps/11-storefront.intent.dsl ts prompt a596c82aa70c repair 05641a9f7d8d
-apps/11-storefront.intent.dsl ts prompt-probe e8472a120d0e repair 490e93804d73
+apps/11-storefront.intent.dsl ts prompt 68c706503abb repair e00f38bb5bc7
+apps/11-storefront.intent.dsl ts prompt-probe a9a4f36a9d17 repair 95eef111ee8c
 apps/12-helpdesk-bundled.intent.dsl ts fmt.ts 26653b67bf0f
 apps/12-helpdesk-bundled.intent.dsl ts focus-entry.ts 34a837645903
 apps/12-helpdesk-bundled.intent.dsl ts focus.ts cac2ffc06fb6
@@ -164,8 +164,8 @@ apps/12-helpdesk-bundled.intent.dsl ts spec.ts 9bb49d946925
 apps/12-helpdesk-bundled.intent.dsl ts test-entry.ts 3d26263447aa
 apps/12-helpdesk-bundled.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/12-helpdesk-bundled.intent.dsl ts ui.ts 59e714dfd6c6
-apps/12-helpdesk-bundled.intent.dsl ts prompt dd99675f6fa6 repair 03a39a223d2e
-apps/12-helpdesk-bundled.intent.dsl ts prompt-probe ad858af70858 repair 615b3b7d4e0a
+apps/12-helpdesk-bundled.intent.dsl ts prompt e7902937864c repair aa33fbaabca7
+apps/12-helpdesk-bundled.intent.dsl ts prompt-probe cbc6c6ef1e54 repair 27b61e91ae2e
 apps/13-crm.intent.dsl ts fmt.ts 26653b67bf0f
 apps/13-crm.intent.dsl ts focus-entry.ts 34a837645903
 apps/13-crm.intent.dsl ts focus.ts cac2ffc06fb6
@@ -178,8 +178,8 @@ apps/13-crm.intent.dsl ts spec.ts 10971257c1ca
 apps/13-crm.intent.dsl ts test-entry.ts 3d26263447aa
 apps/13-crm.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/13-crm.intent.dsl ts ui.ts 59e714dfd6c6
-apps/13-crm.intent.dsl ts prompt 1417bc2077a0 repair b3e908785d72
-apps/13-crm.intent.dsl ts prompt-probe bbf187d8ce2a repair d9e44372f65b
+apps/13-crm.intent.dsl ts prompt 818f1457b63b repair 2c85672bbb25
+apps/13-crm.intent.dsl ts prompt-probe 07146e1d1f57 repair deef5fa27fa2
 apps/14-supportdesk.intent.dsl ts fmt.ts 26653b67bf0f
 apps/14-supportdesk.intent.dsl ts focus-entry.ts 34a837645903
 apps/14-supportdesk.intent.dsl ts focus.ts cac2ffc06fb6
@@ -192,8 +192,8 @@ apps/14-supportdesk.intent.dsl ts spec.ts ccae5ec915b1
 apps/14-supportdesk.intent.dsl ts test-entry.ts 3d26263447aa
 apps/14-supportdesk.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/14-supportdesk.intent.dsl ts ui.ts 59e714dfd6c6
-apps/14-supportdesk.intent.dsl ts prompt 4c4ba9f2c658 repair 68064d0de734
-apps/14-supportdesk.intent.dsl ts prompt-probe 1d5c2597a444 repair e5bd2bf2681d
+apps/14-supportdesk.intent.dsl ts prompt c635b183227d repair c6de714528cd
+apps/14-supportdesk.intent.dsl ts prompt-probe cc58c1dea52d repair 9d515fae96a8
 apps/15-tickets-ui.intent.dsl ts api.ts 1f60e51ff932
 apps/15-tickets-ui.intent.dsl ts calls.ts df611533061a
 apps/15-tickets-ui.intent.dsl ts fmt.ts 26653b67bf0f
@@ -211,8 +211,8 @@ apps/15-tickets-ui.intent.dsl ts test-entry.ts 3d26263447aa
 apps/15-tickets-ui.intent.dsl ts through.ts 675c867dcaf2
 apps/15-tickets-ui.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/15-tickets-ui.intent.dsl ts ui.ts 59e714dfd6c6
-apps/15-tickets-ui.intent.dsl ts prompt 5032ba3e27bc repair 7385cb405974
-apps/15-tickets-ui.intent.dsl ts prompt-probe 5841d9687e5e repair 49023c714553
+apps/15-tickets-ui.intent.dsl ts prompt dcabf13fce7f repair 4e8d91c6966a
+apps/15-tickets-ui.intent.dsl ts prompt-probe 245dc2c09199 repair 559bb33b431b
 apps/16-desk-ui.intent.dsl ts api.ts 1f60e51ff932
 apps/16-desk-ui.intent.dsl ts calls.ts df611533061a
 apps/16-desk-ui.intent.dsl ts fmt.ts 26653b67bf0f
@@ -234,8 +234,8 @@ apps/16-desk-ui.intent.dsl ts test-entry.ts 3d26263447aa
 apps/16-desk-ui.intent.dsl ts through.ts 6ae720ce40d4
 apps/16-desk-ui.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/16-desk-ui.intent.dsl ts ui.ts 59e714dfd6c6
-apps/16-desk-ui.intent.dsl ts prompt 389745317c25 repair cfc8e840aae8
-apps/16-desk-ui.intent.dsl ts prompt-probe 2b8b374f17c2 repair 8aae608c7782
+apps/16-desk-ui.intent.dsl ts prompt 061bd24939c5 repair f551fe3df77f
+apps/16-desk-ui.intent.dsl ts prompt-probe b0f8227b1a90 repair 38caa73e1826
 apps/17-habits.intent.dsl invariants-prompt 84e85a8af1d6
 apps/17-habits.intent.dsl ts api.ts 1f60e51ff932
 apps/17-habits.intent.dsl ts clock.ts 62f694ce400f
@@ -252,8 +252,8 @@ apps/17-habits.intent.dsl ts store.ts f6246daaff84
 apps/17-habits.intent.dsl ts test-entry.ts 3d26263447aa
 apps/17-habits.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/17-habits.intent.dsl ts ui.ts 59e714dfd6c6
-apps/17-habits.intent.dsl ts prompt eca7a387d350 repair 5a7f11b65cea
-apps/17-habits.intent.dsl ts prompt-probe 2c81028be265 repair b2c0594aac84
+apps/17-habits.intent.dsl ts prompt 6446d1e979f4 repair e0843bee8e02
+apps/17-habits.intent.dsl ts prompt-probe 9462860b0576 repair 80b1711a87a3
 apps/18-checkout.intent.dsl ts api.ts 1f60e51ff932
 apps/18-checkout.intent.dsl ts calls.ts df611533061a
 apps/18-checkout.intent.dsl ts fmt.ts 26653b67bf0f
@@ -275,8 +275,8 @@ apps/18-checkout.intent.dsl ts test-entry.ts 3d26263447aa
 apps/18-checkout.intent.dsl ts through.ts e53115f2652b
 apps/18-checkout.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/18-checkout.intent.dsl ts ui.ts 59e714dfd6c6
-apps/18-checkout.intent.dsl ts prompt 216e46b06cb1 repair bda58e6684d7
-apps/18-checkout.intent.dsl ts prompt-probe 08c994d6d8ef repair 31ba7a025d81
+apps/18-checkout.intent.dsl ts prompt ff87b5f8d1d5 repair 12922b17cdee
+apps/18-checkout.intent.dsl ts prompt-probe 85e57ca9d92e repair 8973ef5aa926
 apps/19-ticket-pages.intent.dsl ts app-nav.ts 48be8b0cfcd9
 apps/19-ticket-pages.intent.dsl ts fmt.ts 26653b67bf0f
 apps/19-ticket-pages.intent.dsl ts focus-entry.ts 34a837645903
@@ -290,8 +290,8 @@ apps/19-ticket-pages.intent.dsl ts spec.ts 632e66e6af5d
 apps/19-ticket-pages.intent.dsl ts test-entry.ts 3d26263447aa
 apps/19-ticket-pages.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/19-ticket-pages.intent.dsl ts ui.ts 59e714dfd6c6
-apps/19-ticket-pages.intent.dsl ts prompt 54555f23ab09 repair e3a4da03b024
-apps/19-ticket-pages.intent.dsl ts prompt-probe 9892430bc633 repair 455227f73f73
+apps/19-ticket-pages.intent.dsl ts prompt b440393f54da repair 3697426e709f
+apps/19-ticket-pages.intent.dsl ts prompt-probe f58c30f6ee81 repair 058fd55f9ef4
 apps/20-approval.intent.dsl ts api.ts 1f60e51ff932
 apps/20-approval.intent.dsl ts calls.ts df611533061a
 apps/20-approval.intent.dsl ts fmt.ts 26653b67bf0f
@@ -314,8 +314,8 @@ apps/20-approval.intent.dsl ts test-entry.ts 3d26263447aa
 apps/20-approval.intent.dsl ts through.ts 4ca55046674e
 apps/20-approval.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/20-approval.intent.dsl ts ui.ts 59e714dfd6c6
-apps/20-approval.intent.dsl ts prompt c90ae4edcb6f repair 83169f00fb8a
-apps/20-approval.intent.dsl ts prompt-probe 0ea93c305371 repair fc86354946a7
+apps/20-approval.intent.dsl ts prompt bb177c7936eb repair 9b9f32cdc164
+apps/20-approval.intent.dsl ts prompt-probe d8f882ffc2b9 repair 52e13a035df4
 apps/21-tags.intent.dsl ts fmt.ts 26653b67bf0f
 apps/21-tags.intent.dsl ts focus-entry.ts 34a837645903
 apps/21-tags.intent.dsl ts focus.ts cac2ffc06fb6
@@ -328,8 +328,8 @@ apps/21-tags.intent.dsl ts spec.ts ac93806ab51b
 apps/21-tags.intent.dsl ts test-entry.ts 3d26263447aa
 apps/21-tags.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/21-tags.intent.dsl ts ui.ts 59e714dfd6c6
-apps/21-tags.intent.dsl ts prompt 291d98bffc02 repair 86103333395b
-apps/21-tags.intent.dsl ts prompt-probe b70ce65cbffb repair 0b67f714c5ed
+apps/21-tags.intent.dsl ts prompt 6e38ccec86a6 repair 8a9c99eae3b1
+apps/21-tags.intent.dsl ts prompt-probe 6e92309fb7a8 repair 711ca11b9a5c
 apps/22-hash.intent.dsl ts fmt.ts 26653b67bf0f
 apps/22-hash.intent.dsl ts focus-entry.ts 34a837645903
 apps/22-hash.intent.dsl ts focus.ts cac2ffc06fb6
@@ -343,8 +343,8 @@ apps/22-hash.intent.dsl ts spec.ts ae8531fab2c6
 apps/22-hash.intent.dsl ts test-entry.ts 3d26263447aa
 apps/22-hash.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/22-hash.intent.dsl ts ui.ts 59e714dfd6c6
-apps/22-hash.intent.dsl ts prompt 46eefe97b678 repair 419cbbde2a85
-apps/22-hash.intent.dsl ts prompt-probe 2b8dd5caed0e repair 4ba9a509388d
+apps/22-hash.intent.dsl ts prompt 70bc8e259592 repair 28a110947d00
+apps/22-hash.intent.dsl ts prompt-probe ffbd24a87e7e repair 53c465855099
 apps/23-tabs.intent.dsl ts app-nav.ts f7f01744c926
 apps/23-tabs.intent.dsl ts fmt.ts 26653b67bf0f
 apps/23-tabs.intent.dsl ts focus-entry.ts 34a837645903
@@ -358,8 +358,8 @@ apps/23-tabs.intent.dsl ts spec.ts 85593aa34c5b
 apps/23-tabs.intent.dsl ts test-entry.ts 3d26263447aa
 apps/23-tabs.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/23-tabs.intent.dsl ts ui.ts 59e714dfd6c6
-apps/23-tabs.intent.dsl ts prompt a5ad4e98bbbd repair c6dc10607617
-apps/23-tabs.intent.dsl ts prompt-probe 6688c64f96f7 repair c6205e8c4928
+apps/23-tabs.intent.dsl ts prompt 64a3ec082dff repair 10ddadf60db2
+apps/23-tabs.intent.dsl ts prompt-probe 4389af4459eb repair cf0adbbb4f65
 apps/24-references.intent.dsl ts fmt.ts 26653b67bf0f
 apps/24-references.intent.dsl ts focus-entry.ts 34a837645903
 apps/24-references.intent.dsl ts focus.ts cac2ffc06fb6
@@ -372,8 +372,8 @@ apps/24-references.intent.dsl ts spec.ts b0b575ddba8b
 apps/24-references.intent.dsl ts test-entry.ts 3d26263447aa
 apps/24-references.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/24-references.intent.dsl ts ui.ts 59e714dfd6c6
-apps/24-references.intent.dsl ts prompt 9da7f2c94c5d repair 76a001e6d166
-apps/24-references.intent.dsl ts prompt-probe 35ed33c152b9 repair 1416d73a02cc
+apps/24-references.intent.dsl ts prompt c39b0e10a438 repair e8d5c13da361
+apps/24-references.intent.dsl ts prompt-probe 5edbe99543a8 repair 0516d6cc62b2
 apps/25-row-edit.intent.dsl ts fmt.ts 26653b67bf0f
 apps/25-row-edit.intent.dsl ts focus-entry.ts 34a837645903
 apps/25-row-edit.intent.dsl ts focus.ts cac2ffc06fb6
@@ -386,8 +386,8 @@ apps/25-row-edit.intent.dsl ts spec.ts 1f4fdbc46af7
 apps/25-row-edit.intent.dsl ts test-entry.ts 3d26263447aa
 apps/25-row-edit.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/25-row-edit.intent.dsl ts ui.ts 59e714dfd6c6
-apps/25-row-edit.intent.dsl ts prompt 9a71e0103ec2 repair a197b8df9ff8
-apps/25-row-edit.intent.dsl ts prompt-probe fe66070a0062 repair 33810fafe2b5
+apps/25-row-edit.intent.dsl ts prompt e4807131ec2d repair 476be6cf50ee
+apps/25-row-edit.intent.dsl ts prompt-probe d4a0b8acbe51 repair a545fa5b7e93
 apps/26-row-status.intent.dsl ts fmt.ts 26653b67bf0f
 apps/26-row-status.intent.dsl ts focus-entry.ts 34a837645903
 apps/26-row-status.intent.dsl ts focus.ts cac2ffc06fb6
@@ -400,8 +400,8 @@ apps/26-row-status.intent.dsl ts spec.ts db803e695e29
 apps/26-row-status.intent.dsl ts test-entry.ts 3d26263447aa
 apps/26-row-status.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/26-row-status.intent.dsl ts ui.ts 59e714dfd6c6
-apps/26-row-status.intent.dsl ts prompt fc075c5d7258 repair 93e8368ca2a6
-apps/26-row-status.intent.dsl ts prompt-probe 405123535dd0 repair 68024ce06c17
+apps/26-row-status.intent.dsl ts prompt 350043316d9d repair 5b7111911866
+apps/26-row-status.intent.dsl ts prompt-probe 47ebbb3462c7 repair c20ae22d5d02
 apps/27-row-assign.intent.dsl ts fmt.ts 26653b67bf0f
 apps/27-row-assign.intent.dsl ts focus-entry.ts 34a837645903
 apps/27-row-assign.intent.dsl ts focus.ts cac2ffc06fb6
@@ -414,8 +414,8 @@ apps/27-row-assign.intent.dsl ts spec.ts 05e6339b97d7
 apps/27-row-assign.intent.dsl ts test-entry.ts 3d26263447aa
 apps/27-row-assign.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/27-row-assign.intent.dsl ts ui.ts 59e714dfd6c6
-apps/27-row-assign.intent.dsl ts prompt 459f45a71b16 repair 98a1d0bdd6f5
-apps/27-row-assign.intent.dsl ts prompt-probe c4cb1454a0f0 repair e320b6a4e48a
+apps/27-row-assign.intent.dsl ts prompt 3d3cf7cb2f6b repair e74845c67473
+apps/27-row-assign.intent.dsl ts prompt-probe 14ade574cff3 repair fbb3713078ed
 apps/28-alerts.intent.dsl ts api.ts 1f60e51ff932
 apps/28-alerts.intent.dsl ts calls.ts df611533061a
 apps/28-alerts.intent.dsl ts fmt.ts 26653b67bf0f
@@ -433,8 +433,8 @@ apps/28-alerts.intent.dsl ts test-entry.ts 3d26263447aa
 apps/28-alerts.intent.dsl ts through.ts 675c867dcaf2
 apps/28-alerts.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/28-alerts.intent.dsl ts ui.ts 59e714dfd6c6
-apps/28-alerts.intent.dsl ts prompt 1dc08c90d1d8 repair 855fb9989d58
-apps/28-alerts.intent.dsl ts prompt-probe 9b2f7d141355 repair 2a8c3021a88f
+apps/28-alerts.intent.dsl ts prompt ad5ec7434c8b repair 7204f15a7d0c
+apps/28-alerts.intent.dsl ts prompt-probe eb6b1cf0ea1c repair dd9031ac3a8f
 apps/29-sized.intent.dsl ts clock.ts 62f694ce400f
 apps/29-sized.intent.dsl ts fmt.ts 26653b67bf0f
 apps/29-sized.intent.dsl ts focus-entry.ts 34a837645903
@@ -448,8 +448,8 @@ apps/29-sized.intent.dsl ts spec.ts 34182bef1144
 apps/29-sized.intent.dsl ts test-entry.ts 3d26263447aa
 apps/29-sized.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/29-sized.intent.dsl ts ui.ts 59e714dfd6c6
-apps/29-sized.intent.dsl ts prompt 5194ea9f5509 repair 5b132dec897e
-apps/29-sized.intent.dsl ts prompt-probe bb2dbffc9d59 repair 03d35fc9d504
+apps/29-sized.intent.dsl ts prompt 6b0b0054c116 repair 7a0b57a07178
+apps/29-sized.intent.dsl ts prompt-probe ed8979f42481 repair 970fbdf0741f
 apps/30-urgent-watch.intent.dsl ts api.ts 1f60e51ff932
 apps/30-urgent-watch.intent.dsl ts calls.ts df611533061a
 apps/30-urgent-watch.intent.dsl ts fmt.ts 26653b67bf0f
@@ -470,8 +470,8 @@ apps/30-urgent-watch.intent.dsl ts test-entry.ts 3d26263447aa
 apps/30-urgent-watch.intent.dsl ts through.ts 675c867dcaf2
 apps/30-urgent-watch.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/30-urgent-watch.intent.dsl ts ui.ts 59e714dfd6c6
-apps/30-urgent-watch.intent.dsl ts prompt 36e4d4ccbf33 repair 708b462d8d72
-apps/30-urgent-watch.intent.dsl ts prompt-probe 3e7496ae4489 repair 8b81527037e8
+apps/30-urgent-watch.intent.dsl ts prompt 72155f4b4c37 repair 468f751ab097
+apps/30-urgent-watch.intent.dsl ts prompt-probe e0a3c3bd17c5 repair d97ef94aca88
 apps/31-frozen-approvals.intent.dsl changes.json f585353043d7
 apps/31-frozen-approvals.intent.dsl invariants-prompt f8d54a5e98d4
 apps/31-frozen-approvals.intent.dsl ts fmt.ts 26653b67bf0f
@@ -486,8 +486,8 @@ apps/31-frozen-approvals.intent.dsl ts spec.ts df160dbf2afb
 apps/31-frozen-approvals.intent.dsl ts test-entry.ts 3d26263447aa
 apps/31-frozen-approvals.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/31-frozen-approvals.intent.dsl ts ui.ts 59e714dfd6c6
-apps/31-frozen-approvals.intent.dsl ts prompt 8baa244c2736 repair bc080a803069
-apps/31-frozen-approvals.intent.dsl ts prompt-probe df588d4445d8 repair e525290ed81b
+apps/31-frozen-approvals.intent.dsl ts prompt 06d688ec390b repair be73d9443156
+apps/31-frozen-approvals.intent.dsl ts prompt-probe 00ddd2a816b1 repair 7f4b3bbe14b1
 apps/32-checklists.intent.dsl invariants-prompt 112521c6b6cd
 apps/32-checklists.intent.dsl ts api.ts 1f60e51ff932
 apps/32-checklists.intent.dsl ts fmt.ts 26653b67bf0f
@@ -503,8 +503,8 @@ apps/32-checklists.intent.dsl ts store.ts f6246daaff84
 apps/32-checklists.intent.dsl ts test-entry.ts 3d26263447aa
 apps/32-checklists.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/32-checklists.intent.dsl ts ui.ts 59e714dfd6c6
-apps/32-checklists.intent.dsl ts prompt 455815866631 repair c57691028500
-apps/32-checklists.intent.dsl ts prompt-probe 9187609cc24d repair 23b1bfa098df
+apps/32-checklists.intent.dsl ts prompt 37bb7a0682ba repair 88da9a461cdf
+apps/32-checklists.intent.dsl ts prompt-probe db5a9c03dedc repair 54b11dfc176a
 apps/33-order-lines.intent.dsl changes.json c3d2822bb6c1
 apps/33-order-lines.intent.dsl ts api.ts 1f60e51ff932
 apps/33-order-lines.intent.dsl ts fmt.ts 26653b67bf0f
@@ -520,8 +520,8 @@ apps/33-order-lines.intent.dsl ts store.ts f6246daaff84
 apps/33-order-lines.intent.dsl ts test-entry.ts 3d26263447aa
 apps/33-order-lines.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/33-order-lines.intent.dsl ts ui.ts 59e714dfd6c6
-apps/33-order-lines.intent.dsl ts prompt 028e2fffd743 repair 098acd9f3f7b
-apps/33-order-lines.intent.dsl ts prompt-probe 6f6084fa1325 repair 21b71766129b
+apps/33-order-lines.intent.dsl ts prompt c854fcd805fa repair bb84603f2865
+apps/33-order-lines.intent.dsl ts prompt-probe b05aed122394 repair d34eed3ac401
 apps/34-ref-navigation.intent.dsl ts fmt.ts 26653b67bf0f
 apps/34-ref-navigation.intent.dsl ts focus-entry.ts 34a837645903
 apps/34-ref-navigation.intent.dsl ts focus.ts cac2ffc06fb6
@@ -534,8 +534,8 @@ apps/34-ref-navigation.intent.dsl ts spec.ts a5e364a126ce
 apps/34-ref-navigation.intent.dsl ts test-entry.ts 3d26263447aa
 apps/34-ref-navigation.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/34-ref-navigation.intent.dsl ts ui.ts 59e714dfd6c6
-apps/34-ref-navigation.intent.dsl ts prompt 1dc032af62a1 repair 2ac950380339
-apps/34-ref-navigation.intent.dsl ts prompt-probe 23ca88a0bc80 repair 1e5ec4799003
+apps/34-ref-navigation.intent.dsl ts prompt d65a8bee6c07 repair 49dd258c99d9
+apps/34-ref-navigation.intent.dsl ts prompt-probe 4b32769b26b3 repair 7c8480630ee3
 apps/35-recipes.intent.dsl ts api.ts 1f60e51ff932
 apps/35-recipes.intent.dsl ts calls.ts df611533061a
 apps/35-recipes.intent.dsl ts fmt.ts 26653b67bf0f
@@ -553,8 +553,8 @@ apps/35-recipes.intent.dsl ts test-entry.ts 3d26263447aa
 apps/35-recipes.intent.dsl ts through.ts 675c867dcaf2
 apps/35-recipes.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/35-recipes.intent.dsl ts ui.ts 59e714dfd6c6
-apps/35-recipes.intent.dsl ts prompt 0f86476302ad repair 6304dcac08b1
-apps/35-recipes.intent.dsl ts prompt-probe f913a32cb075 repair 5c8ff923291f
+apps/35-recipes.intent.dsl ts prompt 094964453201 repair 8024f1e50ca9
+apps/35-recipes.intent.dsl ts prompt-probe a26949457391 repair 4713c36f447a
 apps/36-table.intent.dsl invariants-prompt 2e4b4347d779
 apps/36-table.intent.dsl ts draw.ts 59e499001b9b
 apps/36-table.intent.dsl ts fmt.ts 26653b67bf0f
@@ -570,8 +570,8 @@ apps/36-table.intent.dsl ts spec.ts fbd05e4ae079
 apps/36-table.intent.dsl ts test-entry.ts 3d26263447aa
 apps/36-table.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/36-table.intent.dsl ts ui.ts 59e714dfd6c6
-apps/36-table.intent.dsl ts prompt 4f6bb6f2333b repair 6d146e53a488
-apps/36-table.intent.dsl ts prompt-probe b85c5cdbc058 repair fd4482be015f
+apps/36-table.intent.dsl ts prompt 132700dc6a7d repair 0de8b015d255
+apps/36-table.intent.dsl ts prompt-probe c55165241382 repair 4dfd19190e78
 apps/37-expenses-ui.intent.dsl ts api.ts 1f60e51ff932
 apps/37-expenses-ui.intent.dsl ts calls.ts df611533061a
 apps/37-expenses-ui.intent.dsl ts fmt.ts 26653b67bf0f
@@ -593,8 +593,8 @@ apps/37-expenses-ui.intent.dsl ts test-entry.ts 3d26263447aa
 apps/37-expenses-ui.intent.dsl ts through.ts 471df26372b2
 apps/37-expenses-ui.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/37-expenses-ui.intent.dsl ts ui.ts 59e714dfd6c6
-apps/37-expenses-ui.intent.dsl ts prompt daa7f96e0626 repair 6982af3ddc9a
-apps/37-expenses-ui.intent.dsl ts prompt-probe 983e624dbfc6 repair 1f8259b5be5a
+apps/37-expenses-ui.intent.dsl ts prompt 414631539fb9 repair 4491675b68c5
+apps/37-expenses-ui.intent.dsl ts prompt-probe ad02f52e173a repair b40b9e94b16c
 apps/38-raffle.intent.dsl ts api.ts 1f60e51ff932
 apps/38-raffle.intent.dsl ts calls.ts df611533061a
 apps/38-raffle.intent.dsl ts fmt.ts 26653b67bf0f
@@ -612,8 +612,8 @@ apps/38-raffle.intent.dsl ts test-entry.ts 3d26263447aa
 apps/38-raffle.intent.dsl ts through.ts 675c867dcaf2
 apps/38-raffle.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/38-raffle.intent.dsl ts ui.ts 59e714dfd6c6
-apps/38-raffle.intent.dsl ts prompt 6ac213935a3a repair 2eafdffde70a
-apps/38-raffle.intent.dsl ts prompt-probe 4e7d6e3b17bb repair 0b5b02ad9d7c
+apps/38-raffle.intent.dsl ts prompt cd30e3ed4399 repair a36fbc61cae3
+apps/38-raffle.intent.dsl ts prompt-probe edf0f5c93321 repair 4a078294a606
 apps/39-weather.intent.dsl ts api.ts 1f60e51ff932
 apps/39-weather.intent.dsl ts calls.ts df611533061a
 apps/39-weather.intent.dsl ts fmt.ts 26653b67bf0f
@@ -631,8 +631,8 @@ apps/39-weather.intent.dsl ts test-entry.ts 3d26263447aa
 apps/39-weather.intent.dsl ts through.ts 675c867dcaf2
 apps/39-weather.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/39-weather.intent.dsl ts ui.ts 59e714dfd6c6
-apps/39-weather.intent.dsl ts prompt 84c9a5d76335 repair 0606caa5a16e
-apps/39-weather.intent.dsl ts prompt-probe 3e2f8155d3d0 repair 8d0a86a0cc73
+apps/39-weather.intent.dsl ts prompt 92cd4c35784b repair 074ee1e0caa8
+apps/39-weather.intent.dsl ts prompt-probe ede917d251d0 repair b77dfdd1fd41
 apps/40-theme.intent.dsl ts api.ts 1f60e51ff932
 apps/40-theme.intent.dsl ts calls.ts df611533061a
 apps/40-theme.intent.dsl ts fmt.ts 26653b67bf0f
@@ -650,8 +650,8 @@ apps/40-theme.intent.dsl ts test-entry.ts 3d26263447aa
 apps/40-theme.intent.dsl ts through.ts 675c867dcaf2
 apps/40-theme.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/40-theme.intent.dsl ts ui.ts 59e714dfd6c6
-apps/40-theme.intent.dsl ts prompt ca5177ae2b8b repair 9260537cef98
-apps/40-theme.intent.dsl ts prompt-probe a4496979a363 repair efb92cd6da01
+apps/40-theme.intent.dsl ts prompt 018ece11eeb6 repair b178fc15667c
+apps/40-theme.intent.dsl ts prompt-probe f53d4869403b repair 45fa21bd4501
 apps/41-reminders.intent.dsl ts api.ts 1f60e51ff932
 apps/41-reminders.intent.dsl ts calls.ts df611533061a
 apps/41-reminders.intent.dsl ts fmt.ts 26653b67bf0f
@@ -669,8 +669,8 @@ apps/41-reminders.intent.dsl ts test-entry.ts 3d26263447aa
 apps/41-reminders.intent.dsl ts through.ts 675c867dcaf2
 apps/41-reminders.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/41-reminders.intent.dsl ts ui.ts 59e714dfd6c6
-apps/41-reminders.intent.dsl ts prompt 99ec62f860fe repair 9fb34583d2cf
-apps/41-reminders.intent.dsl ts prompt-probe f1d46f3ad028 repair cc30856d6ffa
+apps/41-reminders.intent.dsl ts prompt 3bd8126219cb repair 46075efc2ae8
+apps/41-reminders.intent.dsl ts prompt-probe 041f5f16599d repair 8c72dd4f3138
 apps/42-schedules.intent.dsl ts api.ts 1f60e51ff932
 apps/42-schedules.intent.dsl ts calls.ts df611533061a
 apps/42-schedules.intent.dsl ts fmt.ts 26653b67bf0f
@@ -688,8 +688,8 @@ apps/42-schedules.intent.dsl ts test-entry.ts 3d26263447aa
 apps/42-schedules.intent.dsl ts through.ts 675c867dcaf2
 apps/42-schedules.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/42-schedules.intent.dsl ts ui.ts 59e714dfd6c6
-apps/42-schedules.intent.dsl ts prompt 14ce91da896c repair c8e4732048f6
-apps/42-schedules.intent.dsl ts prompt-probe 350ccd304f90 repair 6c74eff5385e
+apps/42-schedules.intent.dsl ts prompt 1d76235ff595 repair e2300862fac1
+apps/42-schedules.intent.dsl ts prompt-probe 6d98758c818f repair 0048d437159f
 apps/43-stock.intent.dsl ts fmt.ts 26653b67bf0f
 apps/43-stock.intent.dsl ts focus-entry.ts 34a837645903
 apps/43-stock.intent.dsl ts focus.ts cac2ffc06fb6
@@ -702,8 +702,8 @@ apps/43-stock.intent.dsl ts spec.ts 8aa38d8ca5b3
 apps/43-stock.intent.dsl ts test-entry.ts 3d26263447aa
 apps/43-stock.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/43-stock.intent.dsl ts ui.ts 59e714dfd6c6
-apps/43-stock.intent.dsl ts prompt 792016b94dea repair bdefd5de3ed4
-apps/43-stock.intent.dsl ts prompt-probe d5f84c086a69 repair a58d755fdd01
+apps/43-stock.intent.dsl ts prompt 856c3aa7d4cf repair 86f70e2215ac
+apps/43-stock.intent.dsl ts prompt-probe bd9c0ceb7708 repair 9ccd4f5f05fe
 apps/44-team.intent.dsl ts fmt.ts 26653b67bf0f
 apps/44-team.intent.dsl ts focus-entry.ts 34a837645903
 apps/44-team.intent.dsl ts focus.ts cac2ffc06fb6
@@ -716,8 +716,8 @@ apps/44-team.intent.dsl ts spec.ts d8e07bbc2242
 apps/44-team.intent.dsl ts test-entry.ts 3d26263447aa
 apps/44-team.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/44-team.intent.dsl ts ui.ts 59e714dfd6c6
-apps/44-team.intent.dsl ts prompt fe28cda5ad16 repair 8e94ccfe2d5f
-apps/44-team.intent.dsl ts prompt-probe 2b0d393d6291 repair 354a32251306
+apps/44-team.intent.dsl ts prompt 08bd75533dc9 repair 9bd9a2e5361c
+apps/44-team.intent.dsl ts prompt-probe 8ca3df1d0a93 repair a2917cf2d32a
 apps/45-notices.intent.dsl ts api.ts 1f60e51ff932
 apps/45-notices.intent.dsl ts calls.ts df611533061a
 apps/45-notices.intent.dsl ts fmt.ts 26653b67bf0f
@@ -736,8 +736,8 @@ apps/45-notices.intent.dsl ts test-entry.ts 3d26263447aa
 apps/45-notices.intent.dsl ts through.ts 675c867dcaf2
 apps/45-notices.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/45-notices.intent.dsl ts ui.ts 59e714dfd6c6
-apps/45-notices.intent.dsl ts prompt 0caebcf06033 repair df0925e40fb0
-apps/45-notices.intent.dsl ts prompt-probe 382975c18228 repair 724f751da2d8
+apps/45-notices.intent.dsl ts prompt f5fa9cc090b7 repair abe7b7a0b08b
+apps/45-notices.intent.dsl ts prompt-probe 3f0b1d358472 repair 5ed00393a501
 apps/46-notices-watch.intent.dsl ts api.ts 1f60e51ff932
 apps/46-notices-watch.intent.dsl ts calls.ts df611533061a
 apps/46-notices-watch.intent.dsl ts fmt.ts 26653b67bf0f
@@ -758,8 +758,8 @@ apps/46-notices-watch.intent.dsl ts test-entry.ts 3d26263447aa
 apps/46-notices-watch.intent.dsl ts through.ts 675c867dcaf2
 apps/46-notices-watch.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/46-notices-watch.intent.dsl ts ui.ts 59e714dfd6c6
-apps/46-notices-watch.intent.dsl ts prompt ace23dff5db2 repair 8a06181e4c8a
-apps/46-notices-watch.intent.dsl ts prompt-probe 6d2855da358b repair 73f01d57bd1e
+apps/46-notices-watch.intent.dsl ts prompt 1ccc003cc7c8 repair 19c000db25dc
+apps/46-notices-watch.intent.dsl ts prompt-probe c3efeaaff81b repair 40316375cbfa
 apps/api/alerts-api.intent.dsl ts README.md 74704c7b5233
 apps/api/alerts-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/alerts-api.intent.dsl ts clock.ts 62f694ce400f
@@ -773,8 +773,8 @@ apps/api/alerts-api.intent.dsl ts server.ts 30433499a503
 apps/api/alerts-api.intent.dsl ts spec.ts cd8d68ca637a
 apps/api/alerts-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/alerts-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/alerts-api.intent.dsl ts prompt 8e99c75ff459 repair af3a117e5775
-apps/api/alerts-api.intent.dsl ts prompt-probe ed8fea871e4d repair b4b7916a3a8c
+apps/api/alerts-api.intent.dsl ts prompt 82d900940caf repair 288d21905880
+apps/api/alerts-api.intent.dsl ts prompt-probe d82c8a36a914 repair 498884f20bce
 apps/api/desk-api.intent.dsl ts README.md 9728f5034cb5
 apps/api/desk-api.intent.dsl ts access.ts 11b47e2d44f9
 apps/api/desk-api.intent.dsl ts accessPlan.ts 85cc886b4978
@@ -802,8 +802,8 @@ apps/api/desk-api.intent.dsl ts server.ts f0adfc81402a
 apps/api/desk-api.intent.dsl ts spec.ts 65ab62cd807c
 apps/api/desk-api.intent.dsl ts test-entry.ts a24d75b75ba3
 apps/api/desk-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/desk-api.intent.dsl ts prompt 7e537fa45de2 repair a3b2a315cabb
-apps/api/desk-api.intent.dsl ts prompt-probe e228e76f6726 repair dcc8d136efb2
+apps/api/desk-api.intent.dsl ts prompt 29e329a7ce90 repair 22349ae2a771
+apps/api/desk-api.intent.dsl ts prompt-probe 0dbc6529ebb1 repair 98098f353760
 apps/api/expenses-api.intent.dsl changes.json ac3ddb07d200
 apps/api/expenses-api.intent.dsl invariants-prompt 90f987af7ecd
 apps/api/expenses-api.intent.dsl ts README.md 98dcc890a045
@@ -829,8 +829,8 @@ apps/api/expenses-api.intent.dsl ts server.ts f0adfc81402a
 apps/api/expenses-api.intent.dsl ts spec.ts abc1a77059cd
 apps/api/expenses-api.intent.dsl ts test-entry.ts a24d75b75ba3
 apps/api/expenses-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/expenses-api.intent.dsl ts prompt 16ca76e71de5 repair 5993efc80014
-apps/api/expenses-api.intent.dsl ts prompt-probe e5cf25e3922b repair 285d3981507a
+apps/api/expenses-api.intent.dsl ts prompt 2e97ea91066a repair df6cfdeb656a
+apps/api/expenses-api.intent.dsl ts prompt-probe c1535d09f665 repair 942be346083f
 apps/api/invites-api.intent.dsl changes.json 750788eca590
 apps/api/invites-api.intent.dsl invariants-prompt 9de324c5b2ac
 apps/api/invites-api.intent.dsl ts README.md 350ff290e997
@@ -848,8 +848,8 @@ apps/api/invites-api.intent.dsl ts server.ts 78f3b02a6d80
 apps/api/invites-api.intent.dsl ts spec.ts ca337bd6dc5c
 apps/api/invites-api.intent.dsl ts test-entry.ts 63e3556d6df6
 apps/api/invites-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/invites-api.intent.dsl ts prompt b31502ab57dc repair 114c7cd3d7ff
-apps/api/invites-api.intent.dsl ts prompt-probe 844018395b18 repair be29fb6ff573
+apps/api/invites-api.intent.dsl ts prompt be392e8b8630 repair 83ab13869b5d
+apps/api/invites-api.intent.dsl ts prompt-probe e0e98048b507 repair adf02b49d5bd
 apps/api/ledger-api.intent.dsl changes.json 2b8211aeb82e
 apps/api/ledger-api.intent.dsl invariants-prompt b0d054b0e143
 apps/api/ledger-api.intent.dsl ts README.md 729c93796a8b
@@ -865,8 +865,8 @@ apps/api/ledger-api.intent.dsl ts server.ts 30433499a503
 apps/api/ledger-api.intent.dsl ts spec.ts d94e2c97e8f7
 apps/api/ledger-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/ledger-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/ledger-api.intent.dsl ts prompt bed6020e7136 repair c6cfed6cdeb7
-apps/api/ledger-api.intent.dsl ts prompt-probe a9948b6e53a7 repair 946dd95de6da
+apps/api/ledger-api.intent.dsl ts prompt fc28c53f56db repair b26d8f173451
+apps/api/ledger-api.intent.dsl ts prompt-probe 724da95ef1e9 repair 5f5fa0086e1e
 apps/api/members-api.intent.dsl ts README.md 9228268b4e44
 apps/api/members-api.intent.dsl ts access.ts 11b47e2d44f9
 apps/api/members-api.intent.dsl ts accessPlan.ts 67b234cb7707
@@ -888,8 +888,8 @@ apps/api/members-api.intent.dsl ts server.ts cc8fb549cd76
 apps/api/members-api.intent.dsl ts spec.ts fb317cd8e356
 apps/api/members-api.intent.dsl ts test-entry.ts 2ed73803c8ae
 apps/api/members-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/members-api.intent.dsl ts prompt b0d52e8633da repair 5ba42b7031a9
-apps/api/members-api.intent.dsl ts prompt-probe c2988ead3b7a repair e7882f6441bf
+apps/api/members-api.intent.dsl ts prompt b55a4d6b7a58 repair 28070bb192af
+apps/api/members-api.intent.dsl ts prompt-probe 9a6520ff2110 repair 74050553c093
 apps/api/notice-actions-api.intent.dsl ts README.md 1a8473ed8738
 apps/api/notice-actions-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/notice-actions-api.intent.dsl ts clock.ts 62f694ce400f
@@ -903,8 +903,8 @@ apps/api/notice-actions-api.intent.dsl ts server.ts 30433499a503
 apps/api/notice-actions-api.intent.dsl ts spec.ts 2c67be851f54
 apps/api/notice-actions-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/notice-actions-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/notice-actions-api.intent.dsl ts prompt 67580addcb02 repair d9b6a8d5cf5d
-apps/api/notice-actions-api.intent.dsl ts prompt-probe 3814f4e6d7bb repair 2e6fde8d130e
+apps/api/notice-actions-api.intent.dsl ts prompt 18264088cd0c repair 49a363ad011a
+apps/api/notice-actions-api.intent.dsl ts prompt-probe 28823ac249f2 repair 2e95e492b4aa
 apps/api/notices-api.intent.dsl ts README.md ed1e4a8b5d18
 apps/api/notices-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/notices-api.intent.dsl ts clock.ts 62f694ce400f
@@ -918,8 +918,8 @@ apps/api/notices-api.intent.dsl ts server.ts 30433499a503
 apps/api/notices-api.intent.dsl ts spec.ts 7a5678184db5
 apps/api/notices-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/notices-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/notices-api.intent.dsl ts prompt bb670003940c repair 5ade48e9bd11
-apps/api/notices-api.intent.dsl ts prompt-probe 7a8ad67891f1 repair 1c19919360ce
+apps/api/notices-api.intent.dsl ts prompt 10d04bb7419d repair 21e66281926e
+apps/api/notices-api.intent.dsl ts prompt-probe 674bc1637546 repair 71d99ce0a8e1
 apps/api/payments-api.intent.dsl ts README.md af781b344d10
 apps/api/payments-api.intent.dsl ts access.ts 11b47e2d44f9
 apps/api/payments-api.intent.dsl ts accessPlan.ts 3fd8d5562c1d
@@ -939,8 +939,8 @@ apps/api/payments-api.intent.dsl ts server.ts f0adfc81402a
 apps/api/payments-api.intent.dsl ts spec.ts cdfaa144e64e
 apps/api/payments-api.intent.dsl ts test-entry.ts a24d75b75ba3
 apps/api/payments-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/payments-api.intent.dsl ts prompt 5f017683982f repair 5697923e0a2c
-apps/api/payments-api.intent.dsl ts prompt-probe edb4333e59dc repair 9cccc3ae014e
+apps/api/payments-api.intent.dsl ts prompt 3a0b36cd63bb repair 86477d49fe08
+apps/api/payments-api.intent.dsl ts prompt-probe 59b345429264 repair 500fc2e5c6eb
 apps/api/payouts-api.intent.dsl invariants-prompt dba8d150f104
 apps/api/payouts-api.intent.dsl ts README.md e386b5fdef42
 apps/api/payouts-api.intent.dsl ts access.ts 11b47e2d44f9
@@ -965,8 +965,8 @@ apps/api/payouts-api.intent.dsl ts server.ts f0adfc81402a
 apps/api/payouts-api.intent.dsl ts spec.ts cadf9550a581
 apps/api/payouts-api.intent.dsl ts test-entry.ts a24d75b75ba3
 apps/api/payouts-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/payouts-api.intent.dsl ts prompt 0e5dae104cdf repair 11fabac7dafb
-apps/api/payouts-api.intent.dsl ts prompt-probe 4caec051696b repair dff88a964f0b
+apps/api/payouts-api.intent.dsl ts prompt 8989a892d0de repair 2a66eb090ca5
+apps/api/payouts-api.intent.dsl ts prompt-probe eeb830feb7ef repair ceae22f1a51d
 apps/api/raffle-api.intent.dsl changes.json 859f19e12c5a
 apps/api/raffle-api.intent.dsl invariants-prompt eb9cf9d1ebed
 apps/api/raffle-api.intent.dsl ts README.md 06f55752c03a
@@ -984,8 +984,8 @@ apps/api/raffle-api.intent.dsl ts server.ts 78f3b02a6d80
 apps/api/raffle-api.intent.dsl ts spec.ts 5180fdcc7c97
 apps/api/raffle-api.intent.dsl ts test-entry.ts 63e3556d6df6
 apps/api/raffle-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/raffle-api.intent.dsl ts prompt d0f76a79b208 repair d8d362f4eb0a
-apps/api/raffle-api.intent.dsl ts prompt-probe 67bb2ecf205a repair b8f28d4acb7f
+apps/api/raffle-api.intent.dsl ts prompt 4fde6a3d23e1 repair 2180ab50a068
+apps/api/raffle-api.intent.dsl ts prompt-probe 0e05379a4625 repair e0d01424e957
 apps/api/recipes-api.intent.dsl ts README.md e58715a9527e
 apps/api/recipes-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/recipes-api.intent.dsl ts clock.ts 62f694ce400f
@@ -999,8 +999,8 @@ apps/api/recipes-api.intent.dsl ts server.ts 30433499a503
 apps/api/recipes-api.intent.dsl ts spec.ts 91ff3fce0c62
 apps/api/recipes-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/recipes-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/recipes-api.intent.dsl ts prompt 439c06a2b1fc repair 725681b36b52
-apps/api/recipes-api.intent.dsl ts prompt-probe 28825ea102ad repair 43cf7468f644
+apps/api/recipes-api.intent.dsl ts prompt e24825d557d3 repair 2a1162d843f6
+apps/api/recipes-api.intent.dsl ts prompt-probe 11cbd1b153fd repair 8b3487e5a6c8
 apps/api/reminders-api.intent.dsl ts README.md 7f72c3e66ae1
 apps/api/reminders-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/reminders-api.intent.dsl ts clock.ts 62f694ce400f
@@ -1014,8 +1014,8 @@ apps/api/reminders-api.intent.dsl ts server.ts 30433499a503
 apps/api/reminders-api.intent.dsl ts spec.ts 9b37874c54e5
 apps/api/reminders-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/reminders-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/reminders-api.intent.dsl ts prompt 2f09b643831e repair 34855748944b
-apps/api/reminders-api.intent.dsl ts prompt-probe a048f1dba56d repair c9e1b28ee0db
+apps/api/reminders-api.intent.dsl ts prompt 69265577b969 repair 39e062e76040
+apps/api/reminders-api.intent.dsl ts prompt-probe c37a47d43a8a repair 238022594113
 apps/api/schedules-api.intent.dsl ts README.md 669f2aa0a999
 apps/api/schedules-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/schedules-api.intent.dsl ts clock.ts 62f694ce400f
@@ -1029,8 +1029,8 @@ apps/api/schedules-api.intent.dsl ts server.ts 30433499a503
 apps/api/schedules-api.intent.dsl ts spec.ts 58758a6a4bdc
 apps/api/schedules-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/schedules-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/schedules-api.intent.dsl ts prompt eccc061ac065 repair 2e875fc8ad63
-apps/api/schedules-api.intent.dsl ts prompt-probe 5989c6d901ad repair 87b901a9cc61
+apps/api/schedules-api.intent.dsl ts prompt bdaff9c32112 repair a21dc1e74e44
+apps/api/schedules-api.intent.dsl ts prompt-probe 7835bbbb197d repair a7e11d7f5c42
 apps/api/specs-api.intent.dsl ts README.md 7796374e4f3e
 apps/api/specs-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/specs-api.intent.dsl ts clock.ts 62f694ce400f
@@ -1046,8 +1046,8 @@ apps/api/specs-api.intent.dsl ts server.ts 30433499a503
 apps/api/specs-api.intent.dsl ts spec.ts 537efbadfad9
 apps/api/specs-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/specs-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/specs-api.intent.dsl ts prompt 8d3bb5b7ae9e repair 1b9f9e92c68f
-apps/api/specs-api.intent.dsl ts prompt-probe 8852785a90d9 repair dc9ee866b5c4
+apps/api/specs-api.intent.dsl ts prompt 8395cd0ac466 repair 73e888befcf3
+apps/api/specs-api.intent.dsl ts prompt-probe 0e6adeb0383c repair 0eea901617d8
 apps/api/theme-api.intent.dsl ts README.md d7e93504c6ed
 apps/api/theme-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/theme-api.intent.dsl ts clock.ts 62f694ce400f
@@ -1061,8 +1061,8 @@ apps/api/theme-api.intent.dsl ts server.ts 30433499a503
 apps/api/theme-api.intent.dsl ts spec.ts 1b6ea00523ac
 apps/api/theme-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/theme-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/theme-api.intent.dsl ts prompt f825e808d4fe repair c47a84502a05
-apps/api/theme-api.intent.dsl ts prompt-probe 977cab5661d8 repair 4c77f38477fb
+apps/api/theme-api.intent.dsl ts prompt 1d69073ac160 repair 2195c3b0e8cc
+apps/api/theme-api.intent.dsl ts prompt-probe 9c2ab1f3c9f8 repair 3c5327973429
 apps/api/tickets-api.intent.dsl ts README.md 27e278bd9539
 apps/api/tickets-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/tickets-api.intent.dsl ts clock.ts 62f694ce400f
@@ -1076,8 +1076,8 @@ apps/api/tickets-api.intent.dsl ts server.ts 30433499a503
 apps/api/tickets-api.intent.dsl ts spec.ts 341e3f8a50a7
 apps/api/tickets-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/tickets-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/tickets-api.intent.dsl ts prompt c29c4ec4197d repair 8d6e52ed3db1
-apps/api/tickets-api.intent.dsl ts prompt-probe 92fc59a5f5e2 repair 26253dc22d37
+apps/api/tickets-api.intent.dsl ts prompt b35b66a528a1 repair 0a449454c191
+apps/api/tickets-api.intent.dsl ts prompt-probe 40ed1d8e99b7 repair 6ff47b64e883
 apps/api/weather-api.intent.dsl ts README.md 7264012c45f0
 apps/api/weather-api.intent.dsl ts api.ts 1f60e51ff932
 apps/api/weather-api.intent.dsl ts clock.ts 62f694ce400f
@@ -1091,8 +1091,8 @@ apps/api/weather-api.intent.dsl ts server.ts 30433499a503
 apps/api/weather-api.intent.dsl ts spec.ts 20525031ee36
 apps/api/weather-api.intent.dsl ts test-entry.ts 1700abd216a2
 apps/api/weather-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/api/weather-api.intent.dsl ts prompt ce2c1c0f82fb repair 838b7025ea05
-apps/api/weather-api.intent.dsl ts prompt-probe e632f97c739c repair ad66b78c1bdb
+apps/api/weather-api.intent.dsl ts prompt cd56f8e7e469 repair b54ebb0455ef
+apps/api/weather-api.intent.dsl ts prompt-probe 3764741ac1ac repair 68247e36e842
 apps/held-out-2/library.intent.dsl ts clock.ts 62f694ce400f
 apps/held-out-2/library.intent.dsl ts fmt.ts 26653b67bf0f
 apps/held-out-2/library.intent.dsl ts focus-entry.ts 34a837645903
@@ -1106,8 +1106,8 @@ apps/held-out-2/library.intent.dsl ts spec.ts 1bab794cad44
 apps/held-out-2/library.intent.dsl ts test-entry.ts 3d26263447aa
 apps/held-out-2/library.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/held-out-2/library.intent.dsl ts ui.ts 59e714dfd6c6
-apps/held-out-2/library.intent.dsl ts prompt 9dcafa29f03f repair d3a3cd165c85
-apps/held-out-2/library.intent.dsl ts prompt-probe 7fdc1abb6f51 repair b0f2173564e9
+apps/held-out-2/library.intent.dsl ts prompt ce603174cf69 repair 761817c86449
+apps/held-out-2/library.intent.dsl ts prompt-probe e2c9a982ec39 repair 9e663934cfc6
 apps/held-out-2/reservations.intent.dsl ts fmt.ts 26653b67bf0f
 apps/held-out-2/reservations.intent.dsl ts focus-entry.ts 34a837645903
 apps/held-out-2/reservations.intent.dsl ts focus.ts cac2ffc06fb6
@@ -1120,8 +1120,8 @@ apps/held-out-2/reservations.intent.dsl ts spec.ts 9e3f26379233
 apps/held-out-2/reservations.intent.dsl ts test-entry.ts 3d26263447aa
 apps/held-out-2/reservations.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/held-out-2/reservations.intent.dsl ts ui.ts 59e714dfd6c6
-apps/held-out-2/reservations.intent.dsl ts prompt 5e78e50ce33a repair 100277e51153
-apps/held-out-2/reservations.intent.dsl ts prompt-probe 51e922fe0f87 repair d9a74f107895
+apps/held-out-2/reservations.intent.dsl ts prompt 569a2d013d63 repair 7cbf8fd9efeb
+apps/held-out-2/reservations.intent.dsl ts prompt-probe 7b6de0a2239e repair 8525c3b95ce1
 apps/held-out-3/approvals.intent.dsl changes.json 89ddee9cfd1e
 apps/held-out-3/approvals.intent.dsl invariants-prompt 709e019a8f1a
 apps/held-out-3/approvals.intent.dsl ts api.ts 1f60e51ff932
@@ -1138,8 +1138,8 @@ apps/held-out-3/approvals.intent.dsl ts store.ts f6246daaff84
 apps/held-out-3/approvals.intent.dsl ts test-entry.ts 3d26263447aa
 apps/held-out-3/approvals.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/held-out-3/approvals.intent.dsl ts ui.ts 59e714dfd6c6
-apps/held-out-3/approvals.intent.dsl ts prompt 9d53fef1c37b repair cfe916c13eda
-apps/held-out-3/approvals.intent.dsl ts prompt-probe 4d356352ebbf repair defb02717489
+apps/held-out-3/approvals.intent.dsl ts prompt 53bc580564c9 repair 7d3702c5b415
+apps/held-out-3/approvals.intent.dsl ts prompt-probe 489e4b6c544f repair 7bf5f29df528
 apps/held-out-3/lockers-api.intent.dsl invariants-prompt 17f726c963d7
 apps/held-out-3/lockers-api.intent.dsl ts README.md 8d755f08f9b2
 apps/held-out-3/lockers-api.intent.dsl ts access.ts 11b47e2d44f9
@@ -1166,8 +1166,8 @@ apps/held-out-3/lockers-api.intent.dsl ts server.ts cc8fb549cd76
 apps/held-out-3/lockers-api.intent.dsl ts spec.ts 34d6471e183e
 apps/held-out-3/lockers-api.intent.dsl ts test-entry.ts 2ed73803c8ae
 apps/held-out-3/lockers-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/held-out-3/lockers-api.intent.dsl ts prompt dcb87913ac8b repair e571720ae132
-apps/held-out-3/lockers-api.intent.dsl ts prompt-probe 34537dae54bb repair ea3b753b2970
+apps/held-out-3/lockers-api.intent.dsl ts prompt 778ab2f6e959 repair 6466ff598233
+apps/held-out-3/lockers-api.intent.dsl ts prompt-probe 3dd78f951b5a repair ee95f58ce151
 apps/held-out-4/chores-api.intent.dsl changes.json ba0ada302166
 apps/held-out-4/chores-api.intent.dsl invariants-prompt 4bdb0df5f070
 apps/held-out-4/chores-api.intent.dsl ts README.md 8e48f4a2618e
@@ -1195,8 +1195,8 @@ apps/held-out-4/chores-api.intent.dsl ts server.ts cc8fb549cd76
 apps/held-out-4/chores-api.intent.dsl ts spec.ts ed3e61396019
 apps/held-out-4/chores-api.intent.dsl ts test-entry.ts 2ed73803c8ae
 apps/held-out-4/chores-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/held-out-4/chores-api.intent.dsl ts prompt d045fde85011 repair c9000786f1f5
-apps/held-out-4/chores-api.intent.dsl ts prompt-probe 0bd2425981ff repair b2ee1d0479bc
+apps/held-out-4/chores-api.intent.dsl ts prompt ed063f84a9ac repair 003af7fab681
+apps/held-out-4/chores-api.intent.dsl ts prompt-probe ff59af882bf9 repair d7e840e99178
 apps/held-out-4/chores.intent.dsl invariants-prompt cf7636f08a27
 apps/held-out-4/chores.intent.dsl ts api.ts 1f60e51ff932
 apps/held-out-4/chores.intent.dsl ts calls.ts df611533061a
@@ -1221,8 +1221,8 @@ apps/held-out-4/chores.intent.dsl ts test-entry.ts 3d26263447aa
 apps/held-out-4/chores.intent.dsl ts through.ts f946e8c04896
 apps/held-out-4/chores.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/held-out-4/chores.intent.dsl ts ui.ts 59e714dfd6c6
-apps/held-out-4/chores.intent.dsl ts prompt 4eb9085c7d87 repair ab57566e3ada
-apps/held-out-4/chores.intent.dsl ts prompt-probe 5fd9cb2950cd repair 775e97c9e165
+apps/held-out-4/chores.intent.dsl ts prompt ff38724a6d16 repair af48881cfada
+apps/held-out-4/chores.intent.dsl ts prompt-probe 56a7bff7823f repair eed44fb338d6
 apps/held-out-4/clinic-api.intent.dsl changes.json be4b7af0700a
 apps/held-out-4/clinic-api.intent.dsl invariants-prompt 572b083dd39a
 apps/held-out-4/clinic-api.intent.dsl ts README.md b8048e6ec6b8
@@ -1254,8 +1254,8 @@ apps/held-out-4/clinic-api.intent.dsl ts server.ts cc8fb549cd76
 apps/held-out-4/clinic-api.intent.dsl ts spec.ts af777177fc2d
 apps/held-out-4/clinic-api.intent.dsl ts test-entry.ts 2ed73803c8ae
 apps/held-out-4/clinic-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/held-out-4/clinic-api.intent.dsl ts prompt a907a36d1996 repair b794f1085065
-apps/held-out-4/clinic-api.intent.dsl ts prompt-probe c433ef2a8bec repair b88451a4d3b0
+apps/held-out-4/clinic-api.intent.dsl ts prompt bd62591cc39a repair e84ff92fdd79
+apps/held-out-4/clinic-api.intent.dsl ts prompt-probe e2e7e835ab12 repair 93b4726cfdda
 apps/held-out-4/clinic.intent.dsl ts api.ts 1f60e51ff932
 apps/held-out-4/clinic.intent.dsl ts calls.ts df611533061a
 apps/held-out-4/clinic.intent.dsl ts fmt.ts 26653b67bf0f
@@ -1277,8 +1277,8 @@ apps/held-out-4/clinic.intent.dsl ts test-entry.ts 3d26263447aa
 apps/held-out-4/clinic.intent.dsl ts through.ts 708e48532ddb
 apps/held-out-4/clinic.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/held-out-4/clinic.intent.dsl ts ui.ts 59e714dfd6c6
-apps/held-out-4/clinic.intent.dsl ts prompt 057f53ac5580 repair 6aec092c0bd0
-apps/held-out-4/clinic.intent.dsl ts prompt-probe 524e16759767 repair 5c85837690ed
+apps/held-out-4/clinic.intent.dsl ts prompt 582e3f27b109 repair 178888563c85
+apps/held-out-4/clinic.intent.dsl ts prompt-probe 7946531d654b repair 089ffae8782f
 apps/held-out-4/todo-api.intent.dsl changes.json 5ef84ca70270
 apps/held-out-4/todo-api.intent.dsl ts README.md cbbe54c95212
 apps/held-out-4/todo-api.intent.dsl ts access.ts 11b47e2d44f9
@@ -1299,8 +1299,8 @@ apps/held-out-4/todo-api.intent.dsl ts server.ts f0adfc81402a
 apps/held-out-4/todo-api.intent.dsl ts spec.ts 482417d1c2d1
 apps/held-out-4/todo-api.intent.dsl ts test-entry.ts a24d75b75ba3
 apps/held-out-4/todo-api.intent.dsl ts tsconfig.json 43e980e4e9ff
-apps/held-out-4/todo-api.intent.dsl ts prompt 7892753c33be repair 5fe4ae79865b
-apps/held-out-4/todo-api.intent.dsl ts prompt-probe 4302325f66e5 repair 4ef786b38dbe
+apps/held-out-4/todo-api.intent.dsl ts prompt c398c196e11b repair 1d282382363b
+apps/held-out-4/todo-api.intent.dsl ts prompt-probe 38a12c03dc9b repair 9dcf4142f64f
 apps/held-out-4/todo.intent.dsl changes.json 74953a30f05d
 apps/held-out-4/todo.intent.dsl ts api.ts 1f60e51ff932
 apps/held-out-4/todo.intent.dsl ts clock.ts 62f694ce400f
@@ -1319,8 +1319,8 @@ apps/held-out-4/todo.intent.dsl ts store.ts f6246daaff84
 apps/held-out-4/todo.intent.dsl ts test-entry.ts 3d26263447aa
 apps/held-out-4/todo.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/held-out-4/todo.intent.dsl ts ui.ts 59e714dfd6c6
-apps/held-out-4/todo.intent.dsl ts prompt 05a1919a9544 repair 2b581e42aad8
-apps/held-out-4/todo.intent.dsl ts prompt-probe 946056c3f5a8 repair 95d568d8e871
+apps/held-out-4/todo.intent.dsl ts prompt 822186c12886 repair 56afc2662edd
+apps/held-out-4/todo.intent.dsl ts prompt-probe 38ea5daf4228 repair 449ad64f2aa3
 apps/held-out/events.intent.dsl ts fmt.ts 26653b67bf0f
 apps/held-out/events.intent.dsl ts focus-entry.ts 34a837645903
 apps/held-out/events.intent.dsl ts focus.ts cac2ffc06fb6
@@ -1333,8 +1333,8 @@ apps/held-out/events.intent.dsl ts spec.ts 5613cf539bc4
 apps/held-out/events.intent.dsl ts test-entry.ts 3d26263447aa
 apps/held-out/events.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/held-out/events.intent.dsl ts ui.ts 59e714dfd6c6
-apps/held-out/events.intent.dsl ts prompt cfca99a6365a repair aee9723a881f
-apps/held-out/events.intent.dsl ts prompt-probe 6d6fda6e1cb5 repair 3d7d7ce4360c
+apps/held-out/events.intent.dsl ts prompt 58e1c539b1dd repair c768fc6aaa06
+apps/held-out/events.intent.dsl ts prompt-probe 2293fad7aabd repair a9573d92d0d2
 apps/held-out/inventory.intent.dsl ts fmt.ts 26653b67bf0f
 apps/held-out/inventory.intent.dsl ts focus-entry.ts 34a837645903
 apps/held-out/inventory.intent.dsl ts focus.ts cac2ffc06fb6
@@ -1347,8 +1347,8 @@ apps/held-out/inventory.intent.dsl ts spec.ts 19eecbfdd995
 apps/held-out/inventory.intent.dsl ts test-entry.ts 3d26263447aa
 apps/held-out/inventory.intent.dsl ts tsconfig.json 422c41f4ed20
 apps/held-out/inventory.intent.dsl ts ui.ts 59e714dfd6c6
-apps/held-out/inventory.intent.dsl ts prompt de9d36783a2a repair b447cc86efab
-apps/held-out/inventory.intent.dsl ts prompt-probe 8ca9c0840b9e repair f26b126ea8df
+apps/held-out/inventory.intent.dsl ts prompt 34bdb2a6b3d0 repair 5f180762ede7
+apps/held-out/inventory.intent.dsl ts prompt-probe c99e2b8de49e repair 80cf928e7490
 lib/pay/paymentsApi.intent.dsl client aca802ce6676
 lib/std/actions.intent.dsl ts config.json 0d1f6abb4cf9
 lib/std/actions.intent.dsl ts fmt.ts 26653b67bf0f
@@ -1356,40 +1356,40 @@ lib/std/actions.intent.dsl ts http.ts c99695adc499
 lib/std/actions.intent.dsl ts spec.ts 1d807a39b76d
 lib/std/actions.intent.dsl ts test-entry.ts bd9b1110e8fb
 lib/std/actions.intent.dsl ts tsconfig.json b49be70fddc3
-lib/std/actions.intent.dsl ts prompt 84c8468d008f repair d4589f9f32e7
-lib/std/actions.intent.dsl ts prompt-probe a47f8abe7b69 repair c41bda690212
+lib/std/actions.intent.dsl ts prompt 7ada9fd58432 repair 2aeb87ec692e
+lib/std/actions.intent.dsl ts prompt-probe d4c5a1343664 repair 0e43f01113e4
 lib/std/http/apiKey.intent.dsl ts config.json e320764da32d
 lib/std/http/apiKey.intent.dsl ts fmt.ts 26653b67bf0f
 lib/std/http/apiKey.intent.dsl ts http.ts c99695adc499
 lib/std/http/apiKey.intent.dsl ts spec.ts eb7944843aaa
 lib/std/http/apiKey.intent.dsl ts test-entry.ts 688fa29edf33
 lib/std/http/apiKey.intent.dsl ts tsconfig.json b49be70fddc3
-lib/std/http/apiKey.intent.dsl ts prompt cd22040df47d repair 0c0be1e53e09
-lib/std/http/apiKey.intent.dsl ts prompt-probe e2d73cef8035 repair 28bf577ab284
+lib/std/http/apiKey.intent.dsl ts prompt f76a8d468ed6 repair 20ecd231dd8d
+lib/std/http/apiKey.intent.dsl ts prompt-probe 15ae23d246d4 repair 2e1cb51d416d
 lib/std/http/cors.intent.dsl ts config.json de643966793b
 lib/std/http/cors.intent.dsl ts fmt.ts 26653b67bf0f
 lib/std/http/cors.intent.dsl ts http.ts c99695adc499
 lib/std/http/cors.intent.dsl ts spec.ts 563e041dd0ea
 lib/std/http/cors.intent.dsl ts test-entry.ts 688fa29edf33
 lib/std/http/cors.intent.dsl ts tsconfig.json b49be70fddc3
-lib/std/http/cors.intent.dsl ts prompt c714328c19d7 repair dec2a8f61c31
-lib/std/http/cors.intent.dsl ts prompt-probe dc10335e4b0d repair dd3aea0a7e66
+lib/std/http/cors.intent.dsl ts prompt 6a4e150b4c05 repair 6839e3a16d5c
+lib/std/http/cors.intent.dsl ts prompt-probe 3f87407e397c repair b200e3b20864
 lib/std/http/secure.intent.dsl ts config.json 44136fa355b3
 lib/std/http/secure.intent.dsl ts fmt.ts 26653b67bf0f
 lib/std/http/secure.intent.dsl ts http.ts c99695adc499
 lib/std/http/secure.intent.dsl ts spec.ts e1255772c936
 lib/std/http/secure.intent.dsl ts test-entry.ts 688fa29edf33
 lib/std/http/secure.intent.dsl ts tsconfig.json b49be70fddc3
-lib/std/http/secure.intent.dsl ts prompt 9525d7bba0d0 repair 4d27a34bd18c
-lib/std/http/secure.intent.dsl ts prompt-probe 73ab358ff3d6 repair 71dcbf959999
+lib/std/http/secure.intent.dsl ts prompt 5b34c423dd56 repair 4e35f7ab6717
+lib/std/http/secure.intent.dsl ts prompt-probe 2564b23acc28 repair 2852292b4b8d
 lib/std/http/sendKey.intent.dsl ts config.json f42425ce781e
 lib/std/http/sendKey.intent.dsl ts fmt.ts 26653b67bf0f
 lib/std/http/sendKey.intent.dsl ts http.ts c99695adc499
 lib/std/http/sendKey.intent.dsl ts spec.ts cbb9a594ec24
 lib/std/http/sendKey.intent.dsl ts test-entry.ts bd9b1110e8fb
 lib/std/http/sendKey.intent.dsl ts tsconfig.json b49be70fddc3
-lib/std/http/sendKey.intent.dsl ts prompt 5651e6d714fe repair fb3dd54c320b
-lib/std/http/sendKey.intent.dsl ts prompt-probe fa34bcc8a8d0 repair bc56ca670873
+lib/std/http/sendKey.intent.dsl ts prompt f51b177954f3 repair 1ebe73b718cb
+lib/std/http/sendKey.intent.dsl ts prompt-probe a54220b35fe6 repair 61e9834900ea
 lib/support/ticketsApi.intent.dsl client c56e4e03a930
 lib/std/feedback.intent.dsl#Toast host 2aac5972e829
 lib/std/feedback.intent.dsl#Toast ts fmt.ts 26653b67bf0f
@@ -1404,9 +1404,9 @@ lib/std/feedback.intent.dsl#Toast ts spec.ts 3b3c769c463f
 lib/std/feedback.intent.dsl#Toast ts test-entry.ts 3d26263447aa
 lib/std/feedback.intent.dsl#Toast ts tsconfig.json 422c41f4ed20
 lib/std/feedback.intent.dsl#Toast ts ui.ts 59e714dfd6c6
-lib/std/feedback.intent.dsl#Toast ts prompt 0400da048849 repair fc5bc27a24a9
-lib/std/feedback.intent.dsl#Toast ts prompt-probe 71c5cc756a52 repair 81a580ea04ab
-lib/std/list.intent.dsl#Pager host b41aa6922f25
+lib/std/feedback.intent.dsl#Toast ts prompt f8dbf85e6867 repair 42d5b365dac3
+lib/std/feedback.intent.dsl#Toast ts prompt-probe 27e86a035ed8 repair 3e715a47e412
+lib/std/list.intent.dsl#Pager host d677b8ce84eb
 lib/std/list.intent.dsl#Pager ts fmt.ts 26653b67bf0f
 lib/std/list.intent.dsl#Pager ts focus-entry.ts 34a837645903
 lib/std/list.intent.dsl#Pager ts focus.ts cac2ffc06fb6
@@ -1419,8 +1419,8 @@ lib/std/list.intent.dsl#Pager ts spec.ts 28a4ee6c1ec4
 lib/std/list.intent.dsl#Pager ts test-entry.ts 3d26263447aa
 lib/std/list.intent.dsl#Pager ts tsconfig.json 422c41f4ed20
 lib/std/list.intent.dsl#Pager ts ui.ts 59e714dfd6c6
-lib/std/list.intent.dsl#Pager ts prompt 90af10467188 repair 7a7e88d2d1f6
-lib/std/list.intent.dsl#Pager ts prompt-probe 3836bd729c54 repair 15aaf4885071
+lib/std/list.intent.dsl#Pager ts prompt 2c0b3d0c1a04 repair 682b8b74eb28
+lib/std/list.intent.dsl#Pager ts prompt-probe 087145c42785 repair af3d91a136f5
 lib/ui/controls.intent.dsl#Stepper host e0f67d49c995
 lib/ui/controls.intent.dsl#Stepper ts fmt.ts 26653b67bf0f
 lib/ui/controls.intent.dsl#Stepper ts focus-entry.ts 34a837645903
@@ -1434,5 +1434,20 @@ lib/ui/controls.intent.dsl#Stepper ts spec.ts 2c6bed886db0
 lib/ui/controls.intent.dsl#Stepper ts test-entry.ts 3d26263447aa
 lib/ui/controls.intent.dsl#Stepper ts tsconfig.json 422c41f4ed20
 lib/ui/controls.intent.dsl#Stepper ts ui.ts 59e714dfd6c6
-lib/ui/controls.intent.dsl#Stepper ts prompt 49761aae31fb repair 60919bbbbd69
-lib/ui/controls.intent.dsl#Stepper ts prompt-probe 38dcd31544d8 repair 6d428fcbbeda
+lib/ui/controls.intent.dsl#Stepper ts prompt 6904bbed23d3 repair ea55d5c9a9df
+lib/ui/controls.intent.dsl#Stepper ts prompt-probe 7e6435a67a8b repair 39b06022eb5b
+lib/ui/paging.intent.dsl#Pager host db66b531b3e0
+lib/ui/paging.intent.dsl#Pager ts fmt.ts 26653b67bf0f
+lib/ui/paging.intent.dsl#Pager ts focus-entry.ts 34a837645903
+lib/ui/paging.intent.dsl#Pager ts focus.ts cac2ffc06fb6
+lib/ui/paging.intent.dsl#Pager ts index.html 489ce3e66e06
+lib/ui/paging.intent.dsl#Pager ts main.ts 2cbe41f8e18c
+lib/ui/paging.intent.dsl#Pager ts norandom.ts d8ab44c619a8
+lib/ui/paging.intent.dsl#Pager ts screen-core.ts a75d0960c500
+lib/ui/paging.intent.dsl#Pager ts screen-entry.ts c8395f35680a
+lib/ui/paging.intent.dsl#Pager ts spec.ts c79c67dbebf4
+lib/ui/paging.intent.dsl#Pager ts test-entry.ts 3d26263447aa
+lib/ui/paging.intent.dsl#Pager ts tsconfig.json 422c41f4ed20
+lib/ui/paging.intent.dsl#Pager ts ui.ts 59e714dfd6c6
+lib/ui/paging.intent.dsl#Pager ts prompt 0bc35634e6d0 repair b80a22c02856
+lib/ui/paging.intent.dsl#Pager ts prompt-probe 9665a17f69e4 repair b4d6cf97d840

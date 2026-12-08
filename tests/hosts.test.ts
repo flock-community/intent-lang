@@ -1,6 +1,7 @@
 // A contract's own examples, and the host that runs them (without an LLM). The examples in a component's
 // `contract` block name its ports and listed elements; the compiler writes the app they run in. Here:
-// the host of std.list's Pager as text; its lines, which are the bundle's (source map, failures); the
+// the host of std.list's Pager as text (its contract stands in a file of its own, std.pager, which the component
+// `implements`); its lines, which are the bundle's and the contract's (source map, failures); the
 // examples on a stand-in build of the host (a real build's app module is the model's), a planted bug that
 // a contract example catches on its own line, the contract's `always` in random sessions; the hosts of
 // std.feedback's Toast and ui.controls' Stepper; a host with events; and CONTRACT_UNPROVEN.
@@ -166,7 +167,7 @@ const cli = (...args: string[]) => spawnSync(process.execPath, [join(root, "comp
 const shown = cli("expand", "lib/std/list.intent.dsl", "--host", "Pager");
 assert.equal(shown.status, 0, shown.stderr);
 assert.equal(shown.stdout, raise(pager.h.text) + "\n", "the host as a spec, on stdout");
-assert.ok(shown.stdout.startsWith("app(PagerExamples) {") && shown.stdout.includes('example("never past the last page") {\n                given(items, listOf(1, 2, 3))'), "the bundle's own lines are in it as they are");
+assert.ok(shown.stdout.startsWith("app(PagerExamples) {") && shown.stdout.includes('of = T, as = footer) {\n        implements(std.pager)\n        state {\n            has(page, Int, 1)'), "the bundle's own lines are in it as they are: the component names its contract, which stays in its file");
 assert.match(cli("expand", "lib/std/list.intent.dsl").stderr, /the examples of Pager run in the host app PagerExamples \(intent expand lib\/std\/list\.intent\.dsl --host Pager\)/);
 const none = cli("expand", "lib/std/list.intent.dsl", "--host", "Toast");
 assert.ok(none.status === 1 && /has no host for `Toast`: its components with examples are Pager/.test(none.stderr), none.stderr);
@@ -174,9 +175,13 @@ assert.ok(none.status === 1 && /has no host for `Toast`: its components with exa
 // ---------------------------------------------------------------- every line of the host is a line of the bundle
 const app = pager.app!;
 assert.equal(app.sources![0].file, list.file, "the host's source is the bundle");
-const at = (line: number) => `${where(app, line).line}: ${where(app, line).text}`;
+// The contract's lines are the lines of its own file (the component says `implements(std.pager)`): shown with the file.
+const PAGER = "lib/std/pager.intent.dsl";
+const contract = ((text) => ({ lineOf: (s: string) => `${PAGER}:${text.split("\n").findIndex((l) => l.includes(s)) + 1}` }))(readFileSync(join(root, PAGER), "utf8"));
+assert.equal(app.sources!.find((s) => s.file === PAGER)?.text, readFileSync(join(root, PAGER), "utf8"), "the contract's file is a source of the host");
+const at = (line: number) => `${where(app, line).file === PAGER ? `${PAGER}:` : ""}${where(app, line).line}: ${where(app, line).text}`;
 const never = app.examples.find((e) => e.name === "never past the last page")!;
-assert.equal(at(never.line), `${list.lineOf('example("never past the last page")')}: example("never past the last page") {`);
+assert.equal(at(never.line), `${contract.lineOf('example("never past the last page")')}: example("never past the last page") {`);
 // The leading givens are one step, at the first of them; a call is at its own line; a list is seen at its line.
 assert.deepEqual(
   never.steps.map((s) => where(app, s.line).text),
@@ -186,14 +191,14 @@ assert.deepEqual(
 assert.equal(where(app, app.always[0].line).text, "see(visible, rows = atMost(size))", "the host's `always` is the contract's");
 // The source map: the host's own elements and handlers lead to the port, the call or the given they stand for.
 const map = sourceMap(app);
-const mapped = (k: string) => `${map[k].file === list.file ? "" : map[k].file}${map[k].line}: ${map[k].text}`;
-assert.equal(mapped("visible"), `${list.lineOf("provides(visible")}: provides(visible, List(T), "the items on the page that is shown")`);
-assert.equal(mapped("current"), `${list.lineOf("provides(current")}: provides(current, Int, "the number of the page that is shown: never before the first page and never past the last")`);
-assert.equal(mapped("goTo2"), `${list.lineOf("call(goTo, page = 9)")}: call(goTo, page = 9)`);
-assert.equal(mapped("on click goTo1"), `${list.lineOf("call(goTo, page = 1)")}: call(goTo, page = 1)`);
-assert.equal(mapped("given3"), `${list.lineOf("given(items, listOf())")}: given(items, listOf())`);
+const mapped = (k: string) => `${map[k].file === list.file ? "" : `${map[k].file}:`}${map[k].line}: ${map[k].text}`;
+assert.equal(mapped("visible"), `${contract.lineOf("provides(visible")}: provides(visible, List(T), "the items on the page that is shown")`);
+assert.equal(mapped("current"), `${contract.lineOf("provides(current")}: provides(current, Int, "the number of the page that is shown: never before the first page and never past the last")`);
+assert.equal(mapped("goTo2"), `${contract.lineOf("call(goTo, page = 9)")}: call(goTo, page = 9)`);
+assert.equal(mapped("on click goTo1"), `${contract.lineOf("call(goTo, page = 1)")}: call(goTo, page = 1)`);
+assert.equal(mapped("given3"), `${contract.lineOf("given(items, listOf())")}: given(items, listOf())`);
 assert.equal(mapped("pager.next"), `${list.lineOf('button(next, "Next"')}: button(next, "Next", as = secondary) {`, "the component's own elements are where the bundle has them");
-assert.equal(mapped("state items"), `${list.lineOf("param(items")}: param(items, List(T), "the list to show one page at a time: a state or derived list")`);
+assert.equal(mapped("state items"), `${contract.lineOf("param(items")}: param(items, List(T), "the list to show one page at a time: a state or derived list")`);
 
 // ---------------------------------------------------------------- the examples run: a stand-in build of the host
 const APP = (bug: boolean) => `import type { Msg, PagerT, Screen } from "./spec.ts";
@@ -268,7 +273,7 @@ try {
   // A Pager that shows the page asked for, not the last one: the contract's example says so, on its own line.
   const failed = ((await runJobs(bad, "ts", jobs)) as ExampleResult[]).filter((r) => !r.pass);
   assert.deepEqual(failed.map((r) => r.name), ["goTo beyond the last page shows the last page", "goTo below the first page shows the first page"], "the contract's examples catch a page past the last and one before the first");
-  assert.equal(at(failed[0].failure!.line), `${list.lineOf("see(current, 2)")}: see(current, 2)`, "the failure leads to the step of the contract's example, in the bundle");
+  assert.equal(at(failed[0].failure!.line), `${contract.lineOf("see(current, 2)")}: see(current, 2)`, "the failure leads to the step of the contract's example, in the contract's file");
   // Random sessions on the host: its buttons (the cases, the calls) and the component's; the contract's `always` holds in each.
   const explored = (await runJobs(good, "ts", exploreJobs({ ...app, examples: [] }, 12, 20, 3))) as ExploreResult[];
   const acted = new Set(explored.flatMap((e) => e.actions.map((a) => a.target)));

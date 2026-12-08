@@ -247,14 +247,14 @@ always {
 
 ## 4. Reuse: bundles, components and a design
 
-Specs reuse specs. A **bundle** is a library under `lib/`. `lib/std/list.intent.dsl` offers a
-pager as a **behaviour component**. Its first block is its **contract**: what an app gives it
+Specs reuse specs. A **bundle** is a library under `lib/`. A bundle can offer a pager as a
+**behaviour component**. Its first block is its **contract**: what an app gives it
 (`param`), reads from it (`provides`), asks of it (`operation`), and which elements examples may
 drive (`screen`). What follows is its body: its own state, screen and handlers, which nothing outside
 it can reach.
 
 ```intent
-bundle(std.list) {
+bundle(my.list) {
     purpose("Showing long lists in pieces.")
     language(2)
 
@@ -322,12 +322,39 @@ The app reaches the pager through its contract: a list shows `@pager.visible`, a
 `see(pager.pageInfo, "Page 2 of 2")`. `@pager.page` is the pager's own: writing it is a `SEALED`
 error that names the operation to call instead.
 
-The pager proves itself in its own contract: `lib/std/list.intent.dsl` holds, after the ports,
+The pager proves itself in its own contract: after the ports it holds
 `always { see(visible, rows = atMost(size)) }` and examples such as "never past the last page", written
 with `given(items, listOf(1, 2, 3))`, `call(goTo, page = 1)` and `see(visible, listOf(1, 2))`. They
 name only what the contract has, so they hold for every way the pager could be built. Nobody writes
 the app they run in: `intent expand lib/std/list.intent.dsl --host Pager` shows the one the compiler
 wrote, and `intent build lib/std/list.intent.dsl` builds and verifies it.
+
+**A contract in a file of its own.** The standard library's pager goes one step further, so that a
+second library can take its place. Its contract is a file, `lib/std/pager.intent.dsl`: the same lines
+a `contract` block holds, at the top of `contract(std.pager, of = T) { … }`. The component in
+`lib/std/list.intent.dsl` names it as its first line and holds only its body:
+
+```
+component(Pager, "The page info on the left; the previous and next buttons on the right.", of = T, as = footer) {
+    implements(std.pager)
+    state {
+        has(page, Int, 1)
+    }
+    …
+}
+```
+
+`lib/ui/paging.intent.dsl` holds another `Pager` that implements the same contract: it keeps the
+position of the first row shown, not a page number, and lays out previous, the page info and next in
+one row. Both pass the contract's examples, each on its own host. An app changes one line,
+`import(std.list)` to `import(ui.paging)`, and nothing else: everything it says of its pager is in
+the contract. Write a contract in a file of its own when a second library should be able to take a
+component's place; otherwise the block is enough.
+
+**What a module offers** is one command away, without opening its file: `intent show std.list`
+prints each module of a library with its purpose and its contract (never its body), and
+`intent show apps/15-tickets-ui.intent.dsl` an app's contract, what it uses and the data it starts
+with.
 
 **Looks** are words too. A bundle can carry a `design` (`lib/ui/admin.intent.dsl`):
 

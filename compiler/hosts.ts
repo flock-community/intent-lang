@@ -30,8 +30,14 @@ export interface Host {
   component: string;
   name: string; // the host app's name: `PagerExamples`
   text: string;
-  /** A host line → the bundle line it came from (the bundle's own lines are the same lines). */
+  /**
+   * A host line → the bundle line it came from (the bundle's own lines are the same lines). A line of a contract
+   * that stands in a file of its own (`implements`) is that file's line, as the bundle holds it: encoded with the
+   * index of the file among the bundle's sources (`files`).
+   */
   origin: (line: number) => number;
+  /** The bundle's sources, by index: what an encoded origin line points into. */
+  files: string[];
 }
 
 /** What a contract's examples say that the host cannot hold, on the line that says it. */
@@ -82,12 +88,13 @@ export function componentHosts(bundleText: string, bundle: App): Host[] {
 }
 
 /** What the examples in a component's contract say wrong: checked with the component, on its own lines. */
-export function contractProblems(comp: Component, declared: Pick<App, "records" | "choices">): HostProblem[] {
-  return comp.contract && comp.body ? plan(comp, declared).problems : [];
+export function contractProblems(comp: Component, declared: Pick<App, "records" | "choices">, alone = false): HostProblem[] {
+  return comp.contract && comp.body ? plan(comp, declared, alone).problems : [];
 }
 
 /** The host's own lines for one component (after the bundle's), and what its contract's examples say wrong. */
-function plan(comp: Component, declared: Pick<App, "records" | "choices">): { problems: HostProblem[]; tail: Gen[] } {
+/** `alone`: a contract of its own, without a component: what only an implementation says (its `examplesWith`: the values of params no example gives, the names of the examples' surroundings) is not asked for. */
+function plan(comp: Component, declared: Pick<App, "records" | "choices">, alone = false): { problems: HostProblem[]; tail: Gen[] } {
   const contract = comp.contract!;
   const body = comp.body!;
   const inst = instanceOf(comp);
@@ -250,7 +257,7 @@ function plan(comp: Component, declared: Pick<App, "records" | "choices">): { pr
     const values = new Map<string, Literal>();
     // A param has a value in every example: what the example gives, what `examplesWith` sets, or its default.
     for (const p of params.values())
-      if (!givens.get(ex)!.has(p.name) && !ewSets.has(p.name) && p.default === undefined)
+      if (!alone && !givens.get(ex)!.has(p.name) && !ewSets.has(p.name) && p.default === undefined)
         say(ex.line, "BAD_BINDING", `example ${q(ex.name)} gives no \`${p.name}\`, and \`${p.name}\` has no default: \`given(${p.name}, …)\` before its first other step, \`default = …\` on the param, or \`set(${p.name}, …)\` in \`examplesWith\``);
     for (const p of given) {
       const v = givens.get(ex)!.get(p.name)?.value ?? defaultOf(p);
@@ -330,7 +337,7 @@ function plan(comp: Component, declared: Pick<App, "records" | "choices">): { pr
     if (params.has(name)) return { k: "param", name };
     if (ops.has(name)) return void say(line, "SEALED", `\`${what}\`: \`${name}\` is an operation of \`${comp.name}\`; an example asks for it: \`call(${name}${ops.get(name)!.params.length ? `, ${ops.get(name)!.params.map((p) => `${p.name} = …`).join(", ")}` : ""})\``);
     if (locals.has(head) || ownOps.has(head)) return void say(line, "SEALED", `\`${what}\`: \`${head}\` is not in the contract of \`${comp.name}\`: an example in a contract names its ports and the elements it lists, so that every implementation can pass it; ${offers()}`);
-    if (rowNames.has(name) || name === "screen" || name === "path") return { k: "own", name };
+    if (rowNames.has(name) || name === "screen" || name === "path" || alone) return { k: "own", name };
     return void say(line, "UNKNOWN_NAME", `\`${what}\`: \`${name}\` is not a port or a listed element of \`${comp.name}\`; ${offers()}`);
   };
   /** A list a row is in: a listed list, a provided list, or one of the examples' own. */
@@ -350,7 +357,7 @@ function plan(comp: Component, declared: Pick<App, "records" | "choices">): { pr
       const p = params.get(n.name)!;
       if (stateOf.has(p.name)) return (paramEls.add(p.name), { ref: stateOf.get(p.name)! });
       const v = defaultOf(p);
-      return v?.k === "number" ? { value: v.v } : void say(line, "BAD_BINDING", `\`${what}\`: \`${ref}\` must be a number here: give it (\`given(${ref}, …)\`), or set it in \`examplesWith\``);
+      return v?.k === "number" ? { value: v.v } : alone ? { value: 0 } : void say(line, "BAD_BINDING", `\`${what}\`: \`${ref}\` must be a number here: give it (\`given(${ref}, …)\`), or set it in \`examplesWith\``);
     }
     return void say(line, "STEP", `\`${what}\`: \`${ref}\` is an event; a check compares with a number, an element, a provided value or a param`);
   };
@@ -452,7 +459,7 @@ function plan(comp: Component, declared: Pick<App, "records" | "choices">): { pr
   // ---- the host's own lines, each with the line of the bundle it stands for
   const tail: Gen[] = [];
   const put = (from: number, ...lines: string[]) => lines.forEach((text) => tail.push({ text, from }));
-  const with_ = comp.examplesWith?.line ?? contract.line;
+  const with_ = comp.examplesWith?.line ?? comp.implements?.line ?? contract.line;
   put(with_, "");
   for (const d of ewDecls) put(with_, ...d, "");
   for (const w of wrappers.values()) put(w.line, `record ${w.name} {`, `  value: ${w.type}`, "}", "");
@@ -543,10 +550,15 @@ function host(bundleText: string, comp: Component, bundle: App): Host {
   const { tail } = plan(comp, bundle);
   // The host's own lines, each remembering the line of the bundle it stands for. They are written with
   // braces (as `examplesWith` is kept) and read as their indented form, line for line.
-  const from = new Map<number, number>(tail.map((g, i) => [lines.length + i + 1, g.from % LINE_BASE]));
+  // (A line of the bundle's own file is that line; a line of the contract's file stays as the bundle holds it.)
+  const own = Math.floor(comp.line / LINE_BASE);
+  const from = new Map<number, number>(tail.map((g, i) => [lines.length + i + 1, Math.floor(g.from / LINE_BASE) === own ? g.from % LINE_BASE : g.from]));
   const text = [...lines, fromBraces(tail.map((g) => g.text).join("\n")).text].join("\n");
-  return { component: comp.name, name, text, origin: (l) => from.get(l) ?? l };
+  return { component: comp.name, name, text, origin: (l) => from.get(l) ?? l, files: (bundle.sources ?? []).map((s) => s.file) };
 }
+
+/** Where a finding of a host is said: on the bundle's line, or on the line of the contract's own file. */
+const placed = (h: Host, bundleFile: string, origin: number): { file: string; line: number } => (origin < LINE_BASE ? { file: bundleFile, line: origin } : { file: h.files[Math.floor(origin / LINE_BASE)] ?? bundleFile, line: origin % LINE_BASE });
 
 /**
  * A host as the app the compiler builds, with every line of it the line of the bundle it came from: the
@@ -560,7 +572,13 @@ export function loadHost<L extends { app?: App; diagnostics: Diagnostic[]; sourc
   try {
     const loaded = load(f);
     const mine = (d: Diagnostic) => !d.file || d.file === f || d.file.endsWith(`${h.name}.intent.dsl`);
-    const diagnostics = loaded.diagnostics.map((d) => (mine(d) ? { ...d, file: bundleFile, line: h.origin(d.line), message: `(examples of ${h.component}) ${d.message}` } : d));
+    const diagnostics = loaded.diagnostics.map((d) => (mine(d) ? { ...d, ...placed(h, bundleFile, h.origin(d.line)), message: `(examples of ${h.component}) ${d.message}` } : d));
+    // A line of the contract's own file, as the host's sources hold that file.
+    const inHost = (o: number) => {
+      if (o < LINE_BASE) return o;
+      const idx = loaded.sources.findIndex((s) => s.file === h.files[Math.floor(o / LINE_BASE)]);
+      return idx > 0 ? idx * LINE_BASE + (o % LINE_BASE) : o % LINE_BASE;
+    };
     const text = loaded.app ? print(loaded.app) : "";
     // The host's own lines (file 0) become the bundle's; the lines of what the bundle imports stay.
     const seen = new Set<object>();
@@ -571,8 +589,8 @@ export function loadHost<L extends { app?: App; diagnostics: Diagnostic[]; sourc
       const o = v as Record<string, unknown>;
       for (const [k, x] of Object.entries(o)) {
         if (k === "sources") continue;
-        if (k === "line" && typeof x === "number") o[k] = x < LINE_BASE ? h.origin(x) : x;
-        else if ((k === "stepLines" || k === "ruleLines") && Array.isArray(x)) o[k] = x.map((n: number) => (n < LINE_BASE ? h.origin(n) : n));
+        if (k === "line" && typeof x === "number") o[k] = x < LINE_BASE ? inHost(h.origin(x)) : x;
+        else if ((k === "stepLines" || k === "ruleLines") && Array.isArray(x)) o[k] = x.map((n: number) => (n < LINE_BASE ? inHost(h.origin(n)) : n));
         else walk(x);
       }
     };
@@ -596,7 +614,7 @@ export function checkHosts(file: string, text: string, bundle: App, load: (f: st
     const f = join(dir, `${h.name}.intent.dsl`);
     writeFileSync(f, h.text);
     try {
-      for (const d of load(f).diagnostics) if ((!d.file || d.file === f || d.file.endsWith(`${h.name}.intent.dsl`)) && !said(d)) out.push({ ...d, file, line: h.origin(d.line), message: `(examples of ${h.component}) ${d.message}` });
+      for (const d of load(f).diagnostics) if ((!d.file || d.file === f || d.file.endsWith(`${h.name}.intent.dsl`)) && !said(d)) out.push({ ...d, ...placed(h, file, h.origin(d.line)), message: `(examples of ${h.component}) ${d.message}` });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

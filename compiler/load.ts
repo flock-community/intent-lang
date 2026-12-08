@@ -14,9 +14,9 @@ import { readProject } from "./registry.ts";
 import { LINE_BASE, type App, type ChoiceDecl, type Component, type Diagnostic, type Design, type Element, type RecordDecl, type RefinedDecl, type Type } from "./ast.ts";
 import { expandUses } from "./expand.ts";
 import { PROJECT_ROOT, ROOT } from "./gen.ts";
-import { callOf, needsLanguage, checkApp, jobScreen, parseSyntax, sigLineOf, typeToString } from "./parse.ts";
+import { callOf, needsLanguage, checkApp, checkContract, emptyApp, jobScreen, parseSyntax, sigLineOf, typeToString } from "./parse.ts";
 import { baseTarget, refine, targetOf } from "./refine.ts";
-import { checkHosts } from "./hosts.ts";
+import { checkHosts, contractProblems } from "./hosts.ts";
 import { model } from "./llm.ts";
 import { config } from "./config.ts";
 import { printApp } from "./print.ts";
@@ -138,8 +138,8 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   diagnostics.push(...main.diagnostics);
   let app = main.app;
   // What this file names itself (for the direct-imports rule): its own imports, before anything is merged in.
-  const ownImports = new Set([...(app.imports ?? []).map((i) => i.bundle), ...[app.extends?.name, app.implements?.name, ...(app.uses ?? []).map((u) => u.contract)].filter((x): x is string => !!x)]);
-  if (app.kind === "contract") app.profile = "api"; // a contract is checked with the api vocabulary
+  const ownImports = new Set([...(app.imports ?? []).map((i) => i.bundle), ...[app.extends?.name, app.implements?.name, ...(app.uses ?? []).map((u) => u.contract), ...app.components.map((c) => c.implements?.name)].filter((x): x is string => !!x)]);
+  if (app.kind === "contract" && !app.componentContract) app.profile = "api"; // the contract of a service is checked with the api vocabulary
   const lock = readLock();
   let baseApp: App | undefined;
   if (!opts.ignoreLock && app.kind !== "bundle") {
@@ -384,7 +384,8 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     const parsed = parseSyntax(text);
     offsetLines(parsed.app, idx * LINE_BASE);
     diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
-    if (parsed.app.kind === "contract") err(fromLine, "BAD_BINDING", `\`${name}\` is a contract, not a bundle: its records and choices come with it where you name it — \`uses(${name}, as = <alias>)\` in a screen or job that calls it, \`implements(${name})\` in the service; drop this \`import\` (import a domain bundle the contract imports, when you use its names)`);
+    if (parsed.app.kind === "contract" && parsed.app.componentContract) err(fromLine, "BAD_BINDING", `\`${name}\` is the contract of a component, not a bundle: a component names it as its first line (\`component(Name) { implements(${name}) … }\`), and an app imports the bundle that holds such a component; drop this \`import\``);
+    else if (parsed.app.kind === "contract") err(fromLine, "BAD_BINDING", `\`${name}\` is a contract, not a bundle: its records and choices come with it where you name it — \`uses(${name}, as = <alias>)\` in a screen or job that calls it, \`implements(${name})\` in the service; drop this \`import\` (import a domain bundle the contract imports, when you use its names)`);
     else if (parsed.app.kind !== "bundle" && parsed.app.kind !== "platform") err(fromLine, "BAD_BINDING", `${shown(path)} is not a bundle or a platform (it starts with \`${parsed.app.kind ?? "?"}\`)`);
     else if (parsed.app.name !== name) err(idx * LINE_BASE + 1, "BAD_BINDING", `this file must declare \`${parsed.app.kind}(${name})\` (it declares \`${parsed.app.kind}(${parsed.app.name})\`)`);
     const digest = sha(text);
@@ -403,6 +404,64 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   for (const imp of app.imports ?? []) {
     const p = loaded.get(imp.bundle);
     if (p?.kind === "platform" && !app.platforms?.some((x) => x.name === p.name)) (app.platforms ??= []).push({ name: p.name, functions: p.functions ?? [], records: p.records });
+  }
+
+  // Contracts of components: `implements(std.pager)` as the first line of a component names a contract that stands
+  // in a file of its own. It is read once, put where the `contract` block would stand, and the body is checked
+  // against it as the parser checks it against a block. Its records and choices come with it, as a bundle's do.
+  const contracts = new Map<string, { app: App; idx: number; file: string } | undefined>();
+  const readContract = (ref: { name: string; line: number }) => {
+    if (contracts.has(ref.name)) return contracts.get(ref.name);
+    contracts.set(ref.name, undefined);
+    const path = bundlePath(ref.name);
+    if (!existsSync(path)) return void err(ref.line, "UNKNOWN_NAME", `no contract \`${ref.name}\` (looked for ${shown(path)}): a contract lives in \`lib/<area>/<name>.intent.dsl\` and starts with \`contract(${ref.name})\`; run \`intent lock\` after writing it`);
+    const text = readFileSync(path, "utf8");
+    const idx = sources.push({ file: shown(path), text }) - 1;
+    const parsed = parseSyntax(text);
+    offsetLines(parsed.app, idx * LINE_BASE);
+    diagnostics.push(...parsed.diagnostics.map((d) => ({ ...d, line: d.line + idx * LINE_BASE })));
+    const digest = sha(text);
+    bundles.push({ name: ref.name, file: shown(path), sha: digest });
+    if (!opts.ignoreLock) {
+      const locked = lock.get(ref.name);
+      if (!locked) err(ref.line, "LOCK", `the contract \`${ref.name}\` is not locked; run \`intent lock ${sources[0].file}\``);
+      else if (locked !== digest) err(ref.line, "LOCK", `the contract \`${ref.name}\` changed since it was locked; review it, then run \`intent lock ${sources[0].file}\``);
+    }
+    if (parsed.app.kind !== "contract") return void err(ref.line, "BAD_BINDING", `${shown(path)} is not a contract (it starts with \`${parsed.app.kind ?? "?"}\`): \`implements\` names a file that starts with \`contract(${ref.name})\``);
+    if (parsed.app.name !== ref.name) return void err(ref.line, "BAD_BINDING", `${shown(path)} must declare \`contract(${ref.name})\` (it declares \`contract(${parsed.app.name})\`)`);
+    if (!parsed.app.componentContract) return void err(ref.line, "BAD_BINDING", `\`${ref.name}\` is the contract of a service (its ports are endpoints): a component implements the contract of a component, which holds \`param\`, \`provides\`, \`operation\` and \`screen\``);
+    const got = { app: parsed.app, idx, file: shown(path) };
+    contracts.set(ref.name, got);
+    loaded.set(ref.name, parsed.app); // its records and choices are merged below
+    for (const imp of parsed.app.imports ?? []) loadBundle(imp.bundle, imp.line);
+    return got;
+  };
+  const implementing: Component[] = [];
+  const unfit = new Set<Component>(); // a body that does not keep its contract: the contract's examples are not run on it
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const owner of [app, ...loaded.values()])
+      for (const comp of owner.components) {
+        const ref = comp.implements;
+        if (!ref || implementing.includes(comp)) continue;
+        implementing.push(comp);
+        grew = true;
+        const k = readContract(ref);
+        if (!k) continue;
+        const cc = structuredClone(k.app.componentContract!);
+        comp.contract = cc.contract;
+        comp.params = cc.params;
+        const said = (tps?: string[]) => (tps?.length ? `\`of = ${tps.length > 1 ? `listOf(${tps.join(", ")})` : tps[0]}\`` : "no type parameter");
+        if ((comp.typeParams ?? []).join(",") !== (cc.typeParams ?? []).join(",") && unfit.add(comp))
+          err(comp.line, "CONTRACT", `component ${comp.name} implements \`${ref.name}\`, which has ${said(cc.typeParams)} (${k.file}:${cc.contract.line % LINE_BASE}), but the component has ${said(comp.typeParams)}: a component has the type parameters of its contract, by the same names`);
+        if (!comp.body) continue;
+        // What the body does not keep is said at the component (its `implements` line), with the contract's line.
+        checkContract(comp.name, cc.contract, comp.body, (line, code, message, col) => {
+          unfit.add(comp);
+          return Math.floor(line / LINE_BASE) === k.idx ? err(ref.line, code, `${message} (\`${ref.name}\`, ${k.file}:${line % LINE_BASE})`) : err(line, code, message, col);
+        });
+        if (comp.examplesWith && !cc.contract.examples.length) err(comp.examplesWith.line, "SYNTAX", `component ${comp.name} has \`examplesWith\` but its contract \`${ref.name}\` has no \`example\``);
+      }
   }
 
   // Merge declarations of all loaded bundles. One flat namespace: a clash is an error.
@@ -491,14 +550,18 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
         if (key) t.key = key.type;
       }
   // `Problem` is the body of every refusal: { "error": "…" }. Built in for services and contracts.
-  if ((app.profile === "api" || app.kind === "contract" || app.clients?.length) && !app.records.some((r) => r.name === "Problem"))
+  if ((app.profile === "api" || (app.kind === "contract" && !app.componentContract) || app.clients?.length) && !app.records.some((r) => r.name === "Problem"))
     app.records.push({ name: "Problem", fields: [{ name: "error", type: { k: "Text" }, line: 0 }], line: 0 });
+  // The examples of a contract of another file, with the component that implements it: what they say wrong is said on
+  // the contract's own lines. The contract of a component, on its own: its examples name its ports and listed elements.
+  for (const c of implementing) if (c.contract && c.body && !unfit.has(c)) for (const p of contractProblems(c, app)) err(p.line, p.code, p.message);
+  if (app.componentContract) for (const p of contractProblems({ name: app.name, look: "", line: 1, params: app.componentContract.params, typeParams: app.componentContract.typeParams, contract: app.componentContract.contract, body: emptyApp() }, app, true)) err(p.line, p.code, p.message);
   for (const c of app.components) if (c.body) lintComponent(c, warn);
   const used = expandUses(app, err, warn);
   jobScreen(app, err);
   app.sources = sources;
-  if (app.name && app.kind !== "bundle") {
-    // (a contract is checked as an api without behaviour)
+  if (app.name && app.kind !== "bundle" && !app.componentContract) {
+    // (the contract of a service is checked as an api without behaviour; the contract of a component as a bundle is: by its form)
     diagnostics.push(...checkApp(app, main.clockLine, used, new Set(diagnostics.filter((d) => d.code === "SYNTAX").map((d) => d.line))));
     checkDirectImports(app, sources, bundles, ownImports, err);
   }
@@ -520,7 +583,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
   // The examples in the contracts of this file's components: each component runs them in a host app the
   // compiler writes, checked here on this file's lines.
   if ((app.kind === "bundle" || app.kind === "app") && opts.hosts !== false && app.components.some((c) => c.contract?.examples.length && !c.from))
-    out.push(...checkHosts(sources[0].file, sources[0].text, app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true }), out).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
+    out.push(...checkHosts(sources[0].file, sources[0].text, unfit.size ? { ...app, components: app.components.filter((c) => !unfit.has(c)) } : app, (f) => load(f, { ignoreLock: true, quality: false, hosts: false, core: true }), out).map((d) => ({ ...d, file: d.file ?? sources[0].file })));
   out.sort((a, b) => (a.file === b.file ? a.line - b.line || a.col - b.col : a.file === sources[0].file ? -1 : 1));
   needsLanguage(app);
   return { app: out.some((d) => d.level === "error") ? undefined : app, diagnostics: out, sources, bundles, base: baseApp, read: app };

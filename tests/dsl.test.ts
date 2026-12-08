@@ -125,6 +125,47 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   assert.equal(d.find((x) => x.line === 13)?.message, 'event `noteRemoved` needs its sentence: what happened, as the one who hears it reads it: `event(noteRemoved, Note, "what happened, in a sentence")`');
   assert.equal(d.find((x) => x.line === 20)?.message, 'endpoint `addNote` needs its sentence: what it does, as the one who calls it reads it: `endpoint(addNote, POST, "/notes", "what it does, in a sentence") { … }`');
 }
+// A contract of a component in a file of its own, and the component that names it (`implements`): each mistake
+// is told at the component, with the line of the contract it does not keep.
+{
+  const d = load("tests/dsl/implements-component.intent.dsl", { ignoreLock: true }).diagnostics;
+  const at = (line: number, code: string) => d.filter((x) => x.line === line && x.code === code && x.file === "tests/dsl/implements-component.intent.dsl").map((x) => x.message);
+  assert.deepEqual(at(7, "CONTRACT"), [
+    "the contract of Short provides `visible`, but the body has no state or derived value of that name: `let(visible, \"…\")` in `derive`, or `has(visible, …)` in `state` (`std.pager`, lib/std/pager.intent.dsl:7)",
+    "the contract of Short has the operation `goTo`, but the body does not say what it does: `operation(goTo) { … }` (`std.pager`, lib/std/pager.intent.dsl:9)",
+    "the contract of Short lists `button(next)`, but the body's screen has no `next` (`std.pager`, lib/std/pager.intent.dsl:15)",
+  ]);
+  assert.deepEqual(at(30, "DUPLICATE"), ["a module has one contract: the `contract` block of component Both, or `implements(std.pager)`, not both"]);
+  assert.deepEqual(at(43, "SYNTAX"), ["`implements` is the first line of component Late: what follows it is the body"]);
+  assert.match(at(49, "NO_CONTRACT")[0], /^component Bare has behaviour but no contract: its first block is `contract \{ … \}`, .* or its first line names a contract of another file \(`implements\(area\.name\)`\)/);
+  assert.match(at(59, "UNKNOWN_NAME")[0], /^no contract `std\.noPager` \(looked for lib\/std\/noPager\.intent\.dsl\)/);
+  assert.deepEqual(at(69, "BAD_BINDING"), ["`support.ticketsApi` is the contract of a service (its ports are endpoints): a component implements the contract of a component, which holds `param`, `provides`, `operation` and `screen`"]);
+  assert.deepEqual(at(79, "BAD_BINDING"), ["lib/std/feedback.intent.dsl is not a contract (it starts with `bundle`): `implements` names a file that starts with `contract(std.feedback)`"]);
+  assert.deepEqual(at(88, "CONTRACT"), ["component Untyped implements `std.pager`, which has `of = T` (lib/std/pager.intent.dsl:1), but the component has no type parameter: a component has the type parameters of its contract, by the same names"]);
+  assert.match(at(108, "SYNTAX")[0], /^`implements` takes a contract's name, not a file: `implements\(area\.name\)`/);
+  // Nothing is said in the contract's own file: a body that does not keep its contract does not run its examples.
+  assert.deepEqual(d.filter((x) => x.level === "error" && x.file !== "tests/dsl/implements-component.intent.dsl").map((x) => `${x.file}:${x.line} ${x.code}`), []);
+  const kinds = (f: string) => load(f, { ignoreLock: true }).diagnostics.filter((x) => x.level === "error").map((x) => `${x.line}: ${x.message}`);
+  assert.deepEqual(kinds("tests/dsl/component-contract-mixed.intent.dsl"), ["11: a contract is of one kind: this one holds the ports of a component (`param`, line 6), so `endpoint`, which belongs to the contract of a service, does not stand in it: write the service's contract in a file of its own"]);
+  assert.deepEqual(kinds("tests/dsl/service-contract-mixed.intent.dsl"), [
+    "2: `of =` gives the type parameters of a component's contract (`param`, `provides`, `operation`, `screen`): the contract of a service has none",
+    "9: a contract is of one kind: this one holds the ports of a service (`endpoint`, line 6), so `provides`, which belongs to the contract of a component, does not stand in it: write the component's contract in a file of its own (`contract(area.name) { param(…) provides(…) operation(…) screen { … } }`)",
+  ]);
+  assert.deepEqual(kinds("tests/dsl/import-component-contract.intent.dsl"), ["5: `std.pager` is the contract of a component, not a bundle: a component names it as its first line (`component(Name) { implements(std.pager) … }`), and an app imports the bundle that holds such a component; drop this `import`"]);
+  // A contract of its own reads back as it was written (its header with its type parameter, its ports at the top).
+  const pager = readFileSync("lib/std/pager.intent.dsl", "utf8");
+  const read = load("lib/std/pager.intent.dsl", { ignoreLock: true });
+  assert.deepEqual(read.diagnostics, [], "std.pager checks without a finding");
+  assert.deepEqual(read.app!.componentContract!.typeParams, ["T"]);
+  assert.deepEqual([read.app!.componentContract!.params.map((p) => p.name), read.app!.componentContract!.contract.provides.map((p) => p.name), read.app!.componentContract!.contract.operations.map((o) => o.name), read.app!.componentContract!.contract.elements.map((e) => e.name), read.app!.componentContract!.contract.examples.length], [["items", "size"], ["visible", "current"], ["goTo"], ["pageInfo", "previous", "next"], 6]);
+  assert.ok(raise(lower(pager).text).startsWith("contract(std.pager, of = T) {\n"), "the header keeps its type parameter");
+  // The component that implements it holds the same contract as a block would give it, and the body is its own.
+  const list = load("lib/std/list.intent.dsl", { ignoreLock: true });
+  assert.deepEqual(list.diagnostics, [], "std.list checks without a finding");
+  const comp = list.app!.components.find((c) => c.name === "Pager")!;
+  assert.deepEqual([comp.implements?.name, comp.params?.map((p) => p.name), comp.contract?.examples.length, comp.typeParams], ["std.pager", ["items", "size"], 6, ["T"]]);
+  assert.deepEqual(list.bundles.map((b) => b.name), ["std.pager"], "the contract is what the bundle depends on (locked with it)");
+}
 // A service's contract block: each mistake is told where the line goes, in the spec's own names.
 {
   const d = load("tests/dsl/service-contract.intent.dsl", { ignoreLock: true }).diagnostics;

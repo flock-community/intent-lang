@@ -116,11 +116,17 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
   let languageLine = 1;
   let layerContract = false;
   let ownContract: { line: number; endpoints: Endpoint[]; events: EventDecl[] } | undefined;
+  let typeParams: string[] | undefined;
+  // A contract of its own that holds the ports of a component (`param`, `provides`, `operation`, `screen`): its
+  // lines are those of a component's `contract` block, at the top of the file.
+  const ofComponent = /^contract\s/.test(roots[0]?.text ?? "") && roots.some((r, i) => i > 0 && /^(param|provides|operation)\s|^screen$/.test(r.text));
+  const ports: Line[] = [];
 
   roots.forEach((node, i) => {
     const t = node.text;
     let m: RegExpMatchArray | null;
-    if ((m = t.match(new RegExp(`^(app|bundle|contract|layer|platform)\\s+(\\S+)$`)))) {
+    if (ofComponent && i > 0 && /^(param|provides|event|operation|example)\s|^(screen|always)$/.test(t)) ports.push(node);
+    else if ((m = t.match(new RegExp(`^(app|bundle|contract|layer|platform)\\s+(\\S+?)(?:\\s+of\\s+(${UPPER}(?:\\s*,\\s*${UPPER})*))?$`)))) {
       if (i !== 0) err(node.line, "SYNTAX", `\`${m[1]}\` must be the first block`);
       if (app.name) err(node.line, "DUPLICATE", "only one `app` or `bundle` per file");
       const ok = m[1] === "app" ? new RegExp(`^${UPPER}$`).test(m[2]) : new RegExp(`^${BUNDLE_NAME}$`).test(m[2]);
@@ -128,6 +134,8 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       app.kind = m[1] as "app" | "bundle" | "contract" | "layer" | "platform";
       if (app.kind === "layer") app.profile = "api";
       app.name = m[2];
+      if (m[3] && !ofComponent) err(node.line, "SYNTAX", `\`of = ${m[3]}\` gives the type parameters of a component's contract (\`param\`, \`provides\`, \`operation\`, \`screen\`); a ${m[1] === "contract" ? "contract of a service" : m[1]} has none`);
+      else if (m[3]) typeParams = m[3].split(",").map((x) => x.trim());
       for (const c of node.children) {
         const str = parseString(c.text);
         if (str === undefined || c.children.length) err(c.line, "SYNTAX", `the purpose of an ${m[1]} is one or more strings`, c.indent + 1);
@@ -434,7 +442,15 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     if (app.beforeCall && (app.before || app.after)) err(app.beforeCall.line, "SYNTAX", "a layer wraps either a service (`beforeEveryRequest`, `afterEveryAnswer`) or a client (`beforeEveryCall`), not both");
     if (app.beforeCall && app.provides?.length) err(1, "SYNTAX", "a client's layer provides nothing; it changes the calls that go out");
   }
-  if (app.kind === "contract") {
+  if (app.kind === "contract" && ofComponent) {
+    // The contract of a component: its ports, the elements examples may drive, and its proof. No endpoint, no behaviour.
+    const params: Param[] = [];
+    const contract = parseContract({ ...roots[0], children: ports }, app.name, params, err);
+    app.componentContract = { params, ...(typeParams ? { typeParams } : {}), contract };
+    if (contract.examples.length) (app.since ??= []).push({ line: contract.examples[0].line, version: "1.1", what: `examples in a component's contract (\`${app.name}\`)` });
+    const other = app.endpoints?.[0]?.line ?? app.state[0]?.line ?? app.derive[0]?.line ?? app.screen[0]?.line ?? app.handlers[0]?.line ?? app.components[0]?.line ?? app.examples[0]?.line;
+    if (other !== undefined || app.rules.length) err(other ?? app.ruleLines?.[0] ?? 1, "SYNTAX", "the contract of a component holds its ports (`param`, `provides`, `operation`, `event`), `screen` with the elements examples may drive, its `always` checks and its examples, and the records and choices they name; what the component does stands in the body of a component that `implements` it");
+  } else if (app.kind === "contract") {
     // A contract says what goes over the wire, never how: types, endpoint signatures, answers, examples.
     const behaviour = app.state.length || app.derive.length || app.screen.length || app.handlers.length || app.components.length || app.rules.length;
     if (behaviour) err(1, "SYNTAX", "a contract holds records, choices, endpoint signatures (with `answers`) and examples; behaviour belongs in the app that `implements` it");
@@ -826,6 +842,7 @@ function parseComponent(node: Line, name: string, base: string | undefined, look
   let hasBody = false;
   let examplesWith: Component["examplesWith"];
   let contract: Contract | undefined;
+  let implemented: Component["implements"];
   const PARAM = new RegExp(`^param\\s+(${LOWER})(?:\\s*:\\s*([A-Za-z][\\w ]*?))?(?:\\s+(${STR}))?(?:\\s*=\\s*(.+))?$`);
   for (const c of node.children) {
     let m: RegExpMatchArray | null;
@@ -835,6 +852,11 @@ function parseComponent(node: Line, name: string, base: string | undefined, look
       if (contract) err(c.line, "DUPLICATE", `component ${name} has one \`contract\` block`, c.indent + 1);
       else if (hasBody || examplesWith) err(c.line, "SYNTAX", `\`contract\` is the first block of component ${name}: what follows it is the body`, c.indent + 1);
       contract = parseContract(c, name, params, err);
+    } else if ((m = c.text.match(new RegExp(`^implements\\s+(${BUNDLE_NAME})$`)))) {
+      // Its contract stands in a file of its own: the line takes the place of the `contract` block (the loader brings the contract).
+      if (implemented) err(c.line, "DUPLICATE", `component ${name} implements one contract`, c.indent + 1);
+      else if (hasBody || examplesWith) err(c.line, "SYNTAX", `\`implements\` is the first line of component ${name}: what follows it is the body`, c.indent + 1);
+      implemented ??= { name: m[1], line: c.line };
     } else if (PARAM.test(c.text)) {
       const pm = c.text.match(PARAM)!;
       err(c.line, "SYNTAX", `a param is a port: it stands in the \`contract\` block of component ${name}, with its type and a sentence that says what it means: \`contract { param(${pm[1]}, ${pm[2] ? portType(pm[2]) : "Type"}, "what it is") }\``, c.indent + 1);
@@ -854,18 +876,22 @@ function parseComponent(node: Line, name: string, base: string | undefined, look
     else err(c.line, "SYNTAX", 'inside a component: `look("…")`, `contract { … }`, `operation(name) { … }`, or a block (state, derive, screen, on, always, rules)', c.indent + 1);
   }
   const look = looks.filter(Boolean).join(" ");
-  if (!look && !hasBody && !contract) err(node.line, "SYNTAX", `component ${name} needs a look: \`component(${name}, "…")\`, or a \`contract\` and behaviour blocks`);
+  if (!look && !hasBody && !contract && !implemented) err(node.line, "SYNTAX", `component ${name} needs a look: \`component(${name}, "…")\`, or a \`contract\` and behaviour blocks`);
+  // One contract: the block, or the contract of another file.
+  if (contract && implemented) err(Math.max(contract.line, implemented.line), "DUPLICATE", `a module has one contract: the \`contract\` block of component ${name}, or \`implements(${implemented.name})\`, not both`);
   if (base && !Object.values(PRESENTATIONS).some((ps) => ps.includes(base))) err(node.line, "UNKNOWN_NAME", `\`${base}\` is not a built-in presentation`);
   if (hasBody && !body.screen.length) err(node.line, "SYNTAX", `component ${name} has behaviour but no \`screen\``);
   // A component's examples stand in its contract: they are the proof of every implementation of it.
   for (const ex of body.examples) err(ex.line, "SYNTAX", `an example of component ${name} stands in its \`contract\` block, after the ports and the \`screen\` list, and names only its ports and listed elements: \`contract { … example(${JSON.stringify(ex.name)}) { … } }\` (\`given(param, value)\` gives a param, \`call(operation, p = value)\` asks for an operation, \`see(provided, value)\` reads a provided value)`);
   body.examples = [];
-  if (examplesWith && !contract?.examples.length) err(examplesWith.line, "SYNTAX", `component ${name} has \`examplesWith\` but no \`example\` in its \`contract\` block`);
+  if (examplesWith && !contract?.examples.length && !implemented) err(examplesWith.line, "SYNTAX", `component ${name} has \`examplesWith\` but no \`example\` in its \`contract\` block`);
   // A behaviour component is known by its contract: there is no open form.
-  if (hasBody && !contract) err(node.line, "NO_CONTRACT", `component ${name} has behaviour but no \`contract\` block: its first block says what its user gives it (\`param\`), reads (\`provides\`), asks of it (\`operation\`), hears from it (\`event\`), and which elements examples may drive (\`screen\`); nothing outside the component reaches past it`);
+  if (hasBody && !contract && !implemented) err(node.line, "NO_CONTRACT", `component ${name} has behaviour but no contract: its first block is \`contract { … }\`, which says what its user gives it (\`param\`), reads (\`provides\`), asks of it (\`operation\`), hears from it (\`event\`), and which elements examples may drive (\`screen\`), or its first line names a contract of another file (\`implements(area.name)\`); nothing outside the component reaches past it`);
   if (contract && !hasBody) err(contract.line, "SYNTAX", `component ${name} has a \`contract\` but no body: a component that is only a look has no contract`);
+  if (implemented && !contract && !hasBody) err(implemented.line, "SYNTAX", `component ${name} implements \`${implemented.name}\` but has no body: what it does stands after the line (state, derive, screen, \`operation(name) { … }\`, on)`);
   if (contract && hasBody) checkContract(name, contract, body, err);
-  return { name, base, look, line: node.line, params: hasBody || contract ? params : undefined, body: hasBody ? body : undefined, ...(contract ? { contract } : {}), ...(examplesWith ? { examplesWith } : {}) };
+  // (with `implements` the body is checked against the contract where the contract is read: by the loader)
+  return { name, base, look, line: node.line, params: hasBody || contract ? params : undefined, body: hasBody ? body : undefined, ...(contract ? { contract } : {}), ...(implemented && !contract ? { implements: implemented } : {}), ...(examplesWith ? { examplesWith } : {}) };
 }
 
 /** A port's type as a spec writes it (`List(T)`), from the type as the contract's line holds it. */
@@ -977,7 +1003,7 @@ export function checkPublishLast(body: Stmt[], publishes: (step: string) => bool
  * The body keeps what the contract promises: a value for every `provides`, one block for every operation,
  * every listed element with its kind, and no event announced that the contract does not name.
  */
-function checkContract(comp: string, contract: Contract, body: App, err: Err) {
+export function checkContract(comp: string, contract: Contract, body: App, err: Err) {
   const norm = (t: string) => t.replace(/\s+/g, " ").trim();
   for (const p of contract.provides) {
     const f = body.state.find((x) => x.name === p.name);
@@ -1062,7 +1088,10 @@ export function parse(src: string): { app?: App; diagnostics: Diagnostic[] } {
   const { app, diagnostics, clockLine } = parseSyntax(src);
   const err: Err = (line, code, message, col = 1) => diagnostics.push({ level: "error", code, line, col, message });
   const warn: Err = (line, code, message, col = 1) => diagnostics.push({ level: "warning", code, line, col, message });
+  const elsewhere = app.components.find((c) => c.implements)?.implements;
   if (app.imports?.length) err(app.imports[0].line, "SYNTAX", "this file imports bundles; check it with `intent check` (which resolves imports), not `parse()`");
+  else if (elsewhere) err(elsewhere.line, "SYNTAX", `this file names a contract of another file (\`implements(${elsewhere.name})\`); check it with \`intent check\` (which reads the contract), not \`parse()\``);
+  else if (app.componentContract) void 0; // the contract of a component: its form is checked while parsing, its examples with each component that implements it
   // Semantic checks run even after syntax errors, so one pass reports as much as possible.
   else if (app.name && app.kind !== "bundle" && app.kind !== "platform") {
     // `Problem` is the body of every refusal (`{ "error": "…" }`), built in for services and contracts, as load() has it.

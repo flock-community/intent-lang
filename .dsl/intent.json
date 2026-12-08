@@ -93,7 +93,7 @@
       ]
     },
     "contract": {
-      "description": "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). As a block it says what the module's user gets to read, each port with its sentence. In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. At the top of a service: its events and the signatures of its endpoints (the steps stand in `endpoint(name) { … }` after it). In a layer: its params and what it provides. As in: contract(area.name) { … } or, as a block, contract { … }: in a component param(…) provides(…) operation(…) event(…) screen { … } always { … } example(\"…\") { … }, at the top of a service event(…) endpoint(name, METHOD, \"/path\", \"…\") { … }, in a layer param(…) provides(…)",
+      "description": "A spec of its own, of one kind. The contract of a service: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). The contract of a component: what a `contract` block of a component holds (its ports, the elements examples may drive, its `always` checks and its examples), with the records and choices they need, so that a component of any library can name it with `implements(area.name)`. As a block it says what the module's user gets to read, each port with its sentence. In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. At the top of a service: its events and the signatures of its endpoints (the steps stand in `endpoint(name) { … }` after it). In a layer: its params and what it provides. As in: contract(area.name) { … } or contract(area.name, of = T) { … } as a spec of its own, or, as a block, contract { … }: in a component param(…) provides(…) operation(…) event(…) screen { … } always { … } example(\"…\") { … }, at the top of a service event(…) endpoint(name, METHOD, \"/path\", \"…\") { … }, in a layer param(…) provides(…)",
       "arguments": [
         "any"
       ],
@@ -217,7 +217,7 @@
       ]
     },
     "implements": {
-      "description": "The contract this api implements. As in: implements(support.ticketsApi)",
+      "description": "The contract this module implements: a contract that stands in a file of its own. In an api, the contract of a service. In a behaviour component, the contract of a component: the line takes the place of the `contract` block. As in: implements(support.ticketsApi) in an app, or implements(std.pager) as the first line of a component",
       "arguments": [
         "any"
       ]
@@ -560,7 +560,7 @@
       ]
     },
     "component": {
-      "description": "A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses. As in: component(StatCard, \"A small label above a large number.\", as = card) or component(Pager) { contract { … } … }",
+      "description": "A look for elements (`as = StatCard`), or with a contract and blocks a piece of behaviour an app uses. Its contract is its `contract` block, or the contract of another file that `implements` names. As in: component(StatCard, \"A small label above a large number.\", as = card), component(Pager) { contract { … } … } or component(Pager) { implements(std.pager) … }",
       "arguments": [
         "any",
         "string"
@@ -568,6 +568,7 @@
       "block": [
         "look",
         "contract",
+        "implements",
         "param",
         "examplesWith",
         "operation",
@@ -581,6 +582,7 @@
       ],
       "single": [
         "contract",
+        "implements",
         "examplesWith"
       ]
     },

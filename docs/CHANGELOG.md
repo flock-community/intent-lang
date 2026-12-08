@@ -63,6 +63,59 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, a component's contract in a file of its own, a second implementation, `intent show` — **a
+  contract that several libraries can implement** (step 3 of docs/design/modules.md, its sixth slice).
+  The spec line stays `language(2)`; no existing spec changes its meaning.
+  **The contract.** `contract(std.pager, of = T) { purpose(…) language(2) param(…) provides(…)
+  operation(goTo, "…") { param(page, Int) } screen { … } always { … } example("…") { … } }` holds, at
+  the top of its file, exactly what a component's `contract` block holds, and the records and choices
+  its ports name. It lives where a service's contract lives, is found and locked like one, and is never
+  imported (`BAD_BINDING`). A contract of its own is of one kind: a component's ports (`param`,
+  `provides`, `operation`, `screen`) or a service's (`endpoint`); `event`, `always` and examples stand in
+  either; the line that does not belong is `SYNTAX`, and so is `of =` on a service's contract.
+  **`implements(area.name)`** as the first line of a behaviour component takes the place of its
+  `contract` block. One contract per component: both is `DUPLICATE`, neither is `NO_CONTRACT` (its
+  message now names both ways). The component has the contract's type parameters, by the same names
+  (`CONTRACT`). The loader reads the contract once, puts it where the block would stand, and checks the
+  body as the parser checks it against a block: what the body leaves out is the existing `CONTRACT`
+  error, at the `implements` line, with the contract's file and line; `SEALED`, the generated host
+  (`intent expand <bundle> --host Pager`), `CONTRACT_UNPROVEN` (now said in the contract's file) and the
+  source map hold unchanged, and a host's example leads to its own line in the contract's file. A body
+  that does not keep its contract does not run the contract's examples. On its own a contract is
+  checked for its form and for the params its examples give and the operations they call; `examplesWith`
+  stays in the component.
+  **Converted:** `Pager`. Its contract is `lib/std/pager.intent.dsl`, word for word; `lib/std/list.intent.dsl`
+  keeps the body under `implements(std.pager)`. No app that uses `Pager` changed; their expansions differ
+  only in the notes that say which line of `lib/std/list.intent.dsl` a line came from (the body moved
+  up), and no generated file changed. `Toast`, `Stepper`, `Table` and `Dialog` keep their blocks.
+  **A second implementation:** `lib/ui/paging.intent.dsl` (`ui.paging`) holds another `Pager` that
+  implements `std.pager`: it keeps the position of the first row shown, not a page number, and lays out
+  previous, the page info and next in one row. `tests/swap.test.ts`: `lib/std/list.demo.intent.dsl`
+  checks as it is and with `import(ui.paging)` in the place of `import(std.list)`; both hosts have the
+  same elements, handlers and examples; the six examples pass on a stand-in build of the second body;
+  a body without a provided value or an operation fails at its own line; importing both libraries is the
+  `DUPLICATE` it was, until one is renamed.
+  **The registry.** A component's contract publishes as a bundle of its own (its ports, listed elements,
+  type parameters and `always` checks are its surface, its examples its proof); a bundle that implements
+  it requires it and has the surface its block gave, plus `implements Pager: std.pager`. Published:
+  `std.pager` 1.0.0 (first release), `std.list` 2.3.0 (minor: that one line added, nothing removed, the
+  same example fingerprints), `ui.paging` 1.0.0 (first release, requires `std.pager` 1.0.0).
+  **`intent show <bundle name or file>`** (`compiler/show.ts`) prints a module's contract, never its
+  body: for a library each module (a sealed component with its `contract` block, or the contract it
+  implements with a line that says so; a look; a layer's block; a platform's operations; a contract
+  whole) and its types; for an app its contract (a service's block and the types it names, a screen's
+  elements by kind and name, a job's state), what it implements, imports, uses (with `only` and
+  `through`) and runs behind, and the data it starts with. The name is found as an import finds it.
+  `tests/show.test.ts` pins `std.list`, a service with rows, a layer and a platform (`tests/show/`).
+  There is no `intent seal` command, and no document mentioned one.
+  **Tests that pinned the old form, converted:** `tests/hosts.test.ts` (the lines of `Pager`'s contract
+  are now lines of `lib/std/pager.intent.dsl`; the host holds `implements(std.pager)`). New: the errors
+  on their lines in `tests/dsl/` (five files) and their messages in `tests/dsl.test.ts`. Harness
+  snapshot: 1438 → 1453 entries; 15 new (the host of `ui.paging`'s `Pager`: its text, 12 generated
+  files, 2 prompts), 169 different (all 168 prompts, which hold the reference, and the text of
+  `std.list`'s host of `Pager`); no generated file of an existing spec changed. Not measured with a
+  model: the two hosts build with `intent build lib/std/list.intent.dsl` and
+  `intent build lib/ui/paging.intent.dsl`.
 - 2, fixes after measuring the slice below (`runs/m3d-contracts-sonnet`, then
   `runs/m3d-contracts-sonnet-fixed`) — **a platform's own code answers in a build's tests.** The
   platform `intent.tools` runs the compiler's parser, and that parser needs `Math.random` to load and

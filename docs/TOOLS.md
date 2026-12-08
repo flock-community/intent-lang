@@ -14,6 +14,7 @@ intent install [<file.intent.dsl>...]        download intent.project's requireme
 intent publish <lib/x/y.intent.dsl> [--registry dir]   publish with a computed version (needs its demo app)
 intent client <contract.intent.dsl> [--out file.ts]    a typed client for a contract
 intent schema [--write]                  the schema of the language (.dsl/intent.json)
+intent show <bundle name or file>            what a module is to its user: its contract, never its body
 intent expand <file.intent.dsl>              print the canonical, expanded spec the compiler reads
 intent review <file.intent.dsl>              list what the spec leaves to defaults (one LLM call)
 intent build <file.intent.dsl> [--target ts] [--out dir] [--styled --kit] [--twin auto|always|off] [--skin skin.css] [--json]
@@ -29,6 +30,25 @@ intent config                            the compiler's options for this project
   a single error, `LANGUAGE`.
 - `intent schema` prints the schema of the language (section 4 below); `--write` puts it in `.dsl/intent.json`
   of the project.
+- `intent show <bundle name or file>` prints what a module is to the one who uses it: its contract,
+  never its body. A bundle's name is found as an `import` finds it (`intent show std.list`); a path
+  is that file (`intent show apps/15-tickets-ui.intent.dsl`). What is said about a module stands in
+  `//` lines; its contract is dsl-lang text, as a spec would hold it.
+  - **A library.** A bundle: its types (records, choices, refined types) as they are, and each
+    component: a look with its words, or a sealed component with its `contract { … }` block (ports,
+    listed elements, `always` checks, examples). A component that names a contract of another file
+    (`implements(std.pager)`) shows that contract, after a line that says which one and where it
+    is. A layer: its `contract` block (its params and what it provides) and the records they name. A
+    platform: its operations, with their params and what they return. A contract of its own (of a
+    service or of a component): the contract, whole.
+  - **An app.** What it is (a service, a screen app, a job), what it `implements`, imports and
+    `uses` (with `only`, and the client's layer it calls `through`), and the layers it runs `behind`.
+    Then its contract: a service's `contract` block (its own, or the one it implements) and the
+    types that block names; a screen app's elements, by kind and name (no label, no sentence); a
+    job's state. Then the data it starts with: every state value with its starting value or its
+    rows.
+  - It reads the spec as `intent check` does and calls no model; a spec that does not check is told
+    so (exit 1), a name that is nothing exits 2.
 - `intent expand <app>` prints the app as the compiler reads it: imports resolved, components
   expanded, and each line marked with where it came from (`// from lib/std/list.intent.dsl:5`). Its
   first line says the spec is expanded (`// expanded by intent expand: …`): only such a spec may
@@ -123,6 +143,14 @@ own `lib/` always wins, so bundles can be developed in place.
 
 A published spec requires the versions its imports are pinned to in `intent.lock`; an import that
 is not pinned (the publisher's own `lib/`) requires the registry's latest version of it.
+
+A component's contract in a file of its own (`contract(std.pager)`) is published as itself: its
+surface is its ports, its listed elements and slots, its type parameters and its `always` checks, and
+its examples are its proof (a changed example is a major version). A bundle whose component
+`implements` it requires it, at the version it is published at, and has the surface a `contract`
+block would give it, plus one line that says which contract the component implements. So moving a
+block into a contract of its own, without changing a port, adds one line: a minor version, not a
+breaking one. Publish the contract before the bundles that implement it.
 
 A bundle is published together with its demo app (`lib/x/y.demo.intent.dsl`), which must pass the
 checker. A published app is its own demo. The registry is static files (`index.json` plus one
@@ -257,8 +285,8 @@ project's levels; `intent check` also runs the project's own rule sets. It adds 
 | `NO_EXAMPLES` | warning | the app has no examples |
 | `LOCK` | error | a bundle is not locked, or changed since it was locked (§4d); a warning when the language reference or the model changed since `intent lock` (a changed model stops `intent build` and `intent converge`) |
 | `UNSCOPED` | warning | inside a component, one of its own names is not written with `@` |
-| `NO_CONTRACT` | error | a behaviour component (state, a screen, handlers) without a `contract` block: its first block says its ports and the elements examples may drive |
-| `CONTRACT` | error | (a component) the body does not keep its contract: a `provides` without a state or derived value of that name, or of another type; an operation without its `operation(name) { … }` block; a listed element that is not in the body's screen, or of another kind; a `publish` of an event the contract does not have |
+| `NO_CONTRACT` | error | a behaviour component (state, a screen, handlers) without a contract: its first block is `contract { … }` (its ports and the elements examples may drive), or its first line names a contract of another file (`implements(std.pager)`) |
+| `CONTRACT` | error | (a component) the body does not keep its contract: a `provides` without a state or derived value of that name, or of another type; an operation without its `operation(name) { … }` block; a listed element that is not in the body's screen, or of another kind; a `publish` of an event the contract does not have. With `implements(area.name)` (the contract of another file) what the body leaves out is said at that line, with the file and line of the contract's port; and a component whose type parameters are not its contract's |
 | `SEALED` | error | something outside a component reaches past its contract: `@pager.page` in a sentence, a template hole, `is =`, `visibleWhen`, `enabledWhen`, or as what a step sets; a provided value a step changes; a handler on one of its elements (`on(click, pager.next)`); an example on an element the contract does not list; a `fill` of a slot it does not list; a call of the component's own operation; a component's call of a private operation of the app; `override`, `addTo`, `dropElement` or `dropHandler` into a component. The message names what the contract offers instead |
 | `PUBLISH_LAST` | error | a step after a step that publishes an event (a `publish` step, or a call of an operation that publishes): an event is announced when the handler is done |
 | `CYCLE` | error | a call of an operation that leads back to itself, through operations (a component's, or the app's private ones) and the handlers of events |
@@ -299,11 +327,12 @@ project's levels; `intent check` also runs the project's own rule sets. It adds 
 ## 7. The standard library
 
 What the Intent installation brings (`std.*`, and the layers in `std.http`), so a spec can use it
-without reading its files. Each is proven by its own examples (a bundle by its demo app).
+without reading its files (`intent show std.list` prints any of them: its contract, never its body). Each is proven by its own examples (a bundle by its demo app).
 
 | Name | Kind | Gives | Params (default) |
 |---|---|---|---|
 | `std.list` | bundle | `Pager` (as a footer): shows a list one page at a time; provides `@pager.visible` (the page's rows) and `@pager.current` (the page shown); operation `call @pager.goTo with page = 1`; elements `pageInfo` ("Page 2 of 3"), `previous`, `next` | `items` (a state or derived list, required), `size` (`5`) |
+| `std.pager` | contract of a component | what a pager is, for every library that has one: the ports, elements, `always` check and examples that `std.list`'s `Pager` implements (`implements(std.pager)`). `ui.paging` (not in `std`) holds a second `Pager` that implements it, with previous, the page info and next in one row: `import(ui.paging)` in the place of `import(std.list)` | as `std.list`'s `Pager` |
 | `std.feedback` | bundle | `Toast`: a message at the bottom right until dismissed; operation `call @toast.show with message = 'Saved'`; elements `message`, `dismiss` (clears it) | none |
 | `std.text` | bundle | refined types: `Email` (something@domain.tld, no spaces), `Token` (32 hex digits: a secret of 128 bits) | none |
 | `std.crypto` | platform | `sha256` of a `text`: a Text of 64 lower-case hex digits, for screens and services | none |

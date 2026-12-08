@@ -253,6 +253,8 @@ export interface Component {
   // state fields (`samples: List Text = …`), the `use`'s bindings and slot fills. Its examples are in contract.examples.
   examplesWith?: { lines: string[]; line: number };
   contract?: Contract; // a behaviour component is known by its contract: nothing outside reaches past it
+  // `implements(std.pager)`: the contract stands in a file of its own; the loader puts it in `contract` (and its params in `params`)
+  implements?: { name: string; line: number };
   body?: App; // behaviour components: their state, derive, screen, handlers, rules and always
   from?: string; // the bundle it was imported from
 }
@@ -298,8 +300,17 @@ export interface PlatformFunction {
   note?: string;
 }
 
+/** A contract of a component that stands on its own (`contract(std.pager, of = T) { param(…) … screen { … } example(…) { … } }`). */
+export interface ComponentContract {
+  params: Param[];
+  typeParams?: string[];
+  contract: Contract;
+}
+
 export interface App {
   kind?: "app" | "bundle" | "contract" | "layer" | "platform";
+  /** A contract (kind "contract") that holds the ports of a component, not of a service: what several components can implement. */
+  componentContract?: ComponentContract;
   /** A platform (\`platform std.crypto\`): functions the installation implements in reviewed code, never the LLM. */
   functions?: PlatformFunction[];
   /** The platforms an app imports (their functions are available by name). */

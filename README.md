@@ -369,6 +369,23 @@ app they run in (`intent expand lib/std/list.intent.dsl --host Pager` prints it;
 lib/std/list.intent.dsl` builds and verifies it), and every failure leads back to the example's own
 line in the bundle.
 
+A contract can stand in a file of its own, so that a second library can take a component's place.
+`lib/std/pager.intent.dsl` is `contract(std.pager, of = T) { … }`: the lines above that a `contract`
+block holds, with its `always` check and its six examples. The `Pager` of `std.list` says
+`implements(std.pager)` as its first line and holds only its body; `lib/ui/paging.intent.dsl`
+(`ui.paging`) holds a second `Pager` that implements the same contract with another body (the
+position of the first row shown, and previous, the page info and next in one row). An app changes
+`import(std.list)` to `import(ui.paging)` and nothing else. `tests/swap.test.ts` proves it without a
+model; with one, both hosts build and verify:
+
+```
+node compiler/cli.ts build lib/std/list.intent.dsl --out /tmp/pager-std-list
+node compiler/cli.ts build lib/ui/paging.intent.dsl --out /tmp/pager-ui-paging
+```
+
+`intent show std.list` (a bundle's name, or a file) prints what a module is to its user: its contract,
+never its body. For an app it prints its contract, what it uses, and the data it starts with.
+
 - `intent.lock` pins every bundle by content hash. A bundle that changes without being re-locked
   fails the check.
 - `intent expand` prints the canonical, expanded spec. The LLM always reads this form, with the
@@ -771,6 +788,7 @@ compiler/
   load.ts             imports, bundles, intent.lock, source map
   expand.ts           instantiating behaviour components (`use(x, Component)`)
   print.ts            canonical printer (`intent expand`): what the LLM reads
+  show.ts             `intent show`: a module's contract, never its body
   twin.ts             `intent build`: twin compilation, the build cache, providers first
   api.ts              api profile: the test driver (examples, random requests, restarts)
   calls.ts            screens that call APIs: endpoints, events, client layers (targets write the types)

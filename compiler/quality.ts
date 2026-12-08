@@ -111,7 +111,8 @@ export function applyQuality(file: string, app: App | undefined, diagnostics: Di
   for (const set of sets) for (const r of set.rules) rules.set(r.id, r);
   for (const id of Object.keys(config.levels)) if (!rules.has(id)) throw new Error(`quality: no rule \`${id}\` in ${sets.map((s) => s.name).join(", ") || "the rule sets used"}`);
   // A bundle is judged by the rules that say they judge bundles; everything else of it stays as the checker said it.
-  if (app?.kind === "bundle") for (const [id, r] of [...rules]) if (!r.bundles) rules.delete(id);
+  // (The contract of a component is judged as a bundle is: it holds what a bundle's component says of itself.)
+  if (app?.kind === "bundle" || app?.componentContract) for (const [id, r] of [...rules]) if (!r.bundles) rules.delete(id);
   const levelOf = (id: string) => config.levels[id] ?? rules.get(id)!.level;
   const out: Diagnostic[] = [];
   for (const d of diagnostics) {

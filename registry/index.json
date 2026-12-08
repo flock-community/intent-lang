@@ -109,6 +109,40 @@
             "451fecfa2556aa77",
             "4daf29cc7a5277d6"
           ]
+        },
+        "2.3.0": {
+          "sha": "3386d65b572734fe",
+          "file": "std/list/2.3.0.intent.dsl",
+          "requires": {
+            "std.pager": "1.0.0"
+          },
+          "published": "2026-12-08T16:55:05.067Z",
+          "api": [
+            "always Pager: see visible has at most size rows",
+            "component Pager",
+            "element Pager.next: button",
+            "element Pager.pageInfo: text",
+            "element Pager.previous: button",
+            "implements Pager: std.pager",
+            "operation Pager.goTo(page: Int)",
+            "param Pager.items",
+            "param Pager.size?",
+            "provides Pager.current: Int",
+            "provides Pager.visible: List T",
+            "takes Pager.items: List T",
+            "takes Pager.size: Int"
+          ],
+          "examples": [
+            "2264b34352eaf794",
+            "1086915fb1507f96",
+            "78ca07d07eb02c78",
+            "4b7e97afd62204a8",
+            "ef5cee0dc3922b4a",
+            "818b6a131990ae4b",
+            "d67d0b904081cf17",
+            "451fecfa2556aa77",
+            "4daf29cc7a5277d6"
+          ]
         }
       }
     },
@@ -427,6 +461,80 @@
             "event ticketCreated": "a ticket was created, by anyone",
             "event ticketSolved": "a ticket was solved, by anyone"
           }
+        }
+      }
+    },
+    "std.pager": {
+      "versions": {
+        "1.0.0": {
+          "sha": "56f82deab9e308e2",
+          "file": "std/pager/1.0.0.intent.dsl",
+          "requires": {},
+          "published": "2026-12-08T16:55:03.972Z",
+          "api": [
+            "always see visible has at most size rows",
+            "element next: button",
+            "element pageInfo: text",
+            "element previous: button",
+            "of T",
+            "operation goTo(page: Int)",
+            "param items",
+            "param size?",
+            "provides current: Int",
+            "provides visible: List T",
+            "takes items: List T",
+            "takes size: Int"
+          ],
+          "examples": [
+            "bcbd305160c02e8d",
+            "8695823f978144fc",
+            "5037309d6854e469",
+            "0eac18d474ac6c2c",
+            "bd3756f5dbfc20f2",
+            "7ef8e3d3b9348e65"
+          ],
+          "docs": {
+            "param items": "the list to show one page at a time: a state or derived list",
+            "param size": "how many rows a page has",
+            "provides visible": "the items on the page that is shown",
+            "provides current": "the number of the page that is shown: never before the first page and never past the last",
+            "operation goTo": "shows that page: the first page for a number below 1, and the last page when there are fewer"
+          }
+        }
+      }
+    },
+    "ui.paging": {
+      "versions": {
+        "1.0.0": {
+          "sha": "c8d8a896ce4d2048",
+          "file": "ui/paging/1.0.0.intent.dsl",
+          "requires": {
+            "std.pager": "1.0.0"
+          },
+          "published": "2026-12-08T16:55:06.002Z",
+          "api": [
+            "always Pager: see visible has at most size rows",
+            "component Pager",
+            "element Pager.next: button",
+            "element Pager.pageInfo: text",
+            "element Pager.previous: button",
+            "implements Pager: std.pager",
+            "operation Pager.goTo(page: Int)",
+            "param Pager.items",
+            "param Pager.size?",
+            "provides Pager.current: Int",
+            "provides Pager.visible: List T",
+            "takes Pager.items: List T",
+            "takes Pager.size: Int"
+          ],
+          "examples": [
+            "4b7e97afd62204a8",
+            "ef5cee0dc3922b4a",
+            "818b6a131990ae4b",
+            "d67d0b904081cf17",
+            "451fecfa2556aa77",
+            "4daf29cc7a5277d6"
+          ]
         }
       }
     }

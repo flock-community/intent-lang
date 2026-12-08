@@ -157,14 +157,16 @@ export function unused(app: App, warn: Warn) {
  * its proof).
  */
 export function contractUnproven(app: App, warn: Warn) {
-  for (const c of app.components) {
+  // A contract of its own is judged in its own file; a component that implements one has nothing of its own to prove.
+  const own = app.componentContract ? [{ name: app.name, contract: app.componentContract.contract, body: true, from: undefined, line: 1, implements: undefined }] : [];
+  for (const c of [...own, ...app.components]) {
     const k = c.contract;
-    if (!k || !c.body || c.from || c.line >= LINE_BASE) continue;
-    if (app.kind !== "bundle" && !k.examples.length) continue;
+    if (!k || !c.body || c.from || c.line >= LINE_BASE || c.implements) continue;
+    if (app.kind !== "bundle" && !app.componentContract && !k.examples.length) continue;
     const elements = k.elements.filter((e) => e.kind !== "slot");
     if (!k.operations.length && !k.provides.length && !k.events.length && !elements.length) continue;
     if (!k.examples.length) {
-      warn(k.line, "CONTRACT_UNPROVEN", `the contract of \`${c.name}\` has no example: nothing proves its ports for every implementation of it (add \`example("…") { … }\` to the contract block, after the \`screen\` list)`);
+      warn(k.line, "CONTRACT_UNPROVEN", `the contract of \`${c.name}\` has no example: nothing proves its ports for every implementation of it (add \`example("…") { … }\` to the contract${app.componentContract ? "" : " block"}, after the \`screen\` list)`);
       continue;
     }
     const steps = [...k.always, ...k.examples.flatMap((e) => e.steps)];

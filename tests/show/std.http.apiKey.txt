@@ -1,0 +1,14 @@
+// layer std.http.apiKey (lib/std/http/apiKey.intent.dsl): wraps every request of a service (`behind`)
+// Every request carries an API key in a header; the caller is whoever the key belongs to.
+
+record(ApiKey) {
+    has(secret, Text)
+    has(owner, Text)
+}
+
+contract {
+    param(keys, List(ApiKey), "the keys that may call, and who each belongs to")
+    param(keyHeader, Text, "the header that carries the key", default = "x-api-key")
+    param(public, List(Text), "what anyone may call without a key: \"/health\" (that path), \"/bundles/*\" (every path under /bundles/), \"GET /bundles/*\" (only with that method); in an app with an `access` block the harness binds it from the `anyone, without a key, may call` rules", default = listOf())
+    provides(caller, Text, "the owner of the key; \"\" on a public path and for OPTIONS")
+}

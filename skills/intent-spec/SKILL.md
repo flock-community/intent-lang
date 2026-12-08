@@ -12,7 +12,7 @@ spec is written and what it means (every keyword in §10, the defaults in §9, t
 sentence may say); it is also exactly what the compiler reads. Read it before writing. This skill is about using the
 language *well*.
 
-This skill matches **language 2 with sealed components that prove themselves in their contracts, `wire` in `examplesWith`, platforms written as contracts, a `contract` block at the top of every service and layer with a sentence on every port, and private operations in an app** (dsl-lang, `docs/LANGUAGE.md`): every
+This skill matches **language 2 with sealed components that prove themselves in their contracts, `wire` in `examplesWith`, platforms written as contracts, a `contract` block at the top of every service and layer with a sentence on every port, private operations in an app, a component's contract in a file of its own (`implements`), and `intent show`** (dsl-lang, `docs/LANGUAGE.md`): every
 statement is `keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
 what stays the same; `docs/CHANGELOG.md` holds the history). Besides the core it has a record
 without fields, a choice with one value, a contract with only events and `Map(T)` (values by text
@@ -84,7 +84,13 @@ A spec is ready when you could compute every example's expected value by hand.
 ## 2. Reuse first
 
 Look at the project's bundles and the standard library before writing anything yourself (the
-tools' reference lists the standard library, with every param):
+tools' reference lists the standard library, with every param). **Read a module with `intent show`,
+not by opening its file:** `intent show std.list` (a bundle's name, as you would import it, or a
+file's path) prints each module of a library with its purpose and its contract — a component's ports,
+listed elements and examples, a layer's params, a platform's operations, a contract whole — and never
+its body. For an app, `intent show apps/x.intent.dsl` prints its contract (a service's endpoints and
+events, a screen's elements, a job's state), what it uses and through which layers, and the data it
+starts with. What it prints is all you may rely on; the contract's lines can be pasted into a spec.
 
 - Paging: `use(pager, Pager) { set(items, sorted) }` (from `std.list`): show `@pager.visible`;
   `size` is 5 unless you say. Go to a page with `step("call @pager.goTo with page = 1")`;
@@ -112,6 +118,12 @@ the component has no operation for what you need, that is a candidate change to 
 bundle's `design` becomes yours; your own `design` lines override it. If a bundle
 *almost* fits, do not copy it into the app: note what is missing (a param, a component) as a
 candidate change to the bundle, and tell the user.
+
+Two libraries can offer the same component: `std.list` and `ui.paging` both hold a `Pager` that
+implements the contract `std.pager` (`intent show` says so: "implements std.pager"). They differ in
+layout and in what they keep inside, never in what your spec names. To take the other one, change the
+`import` line and nothing else. Do not import both (`DUPLICATE`), unless you rename one:
+`import(ui.paging.Pager, as = RowPager)`.
 
 ## 3. Write the spec
 
@@ -401,8 +413,11 @@ usually mean:
 - `UNSCOPED`: inside a component, write its own names with `@` (`@page`).
 - `SEALED` (an error): the spec reaches into a component. Use what the message says the contract
   offers: a provided value, `call @name.operation`, an event, a listed element.
-- `NO_CONTRACT`, `CONTRACT` (errors): a component with behaviour has no `contract { … }`, or its
-  body does not keep it (a provided value, an operation or a listed element is missing).
+- `NO_CONTRACT`, `CONTRACT` (errors): a component with behaviour has no contract (neither a
+  `contract { … }` block nor `implements(area.name)` as its first line), or its body does not keep it
+  (a provided value, an operation or a listed element is missing). With `implements` the error stands
+  at that line and names the file and line of the contract's port: fix the body, not the contract,
+  unless every implementation should change.
 - `PUBLISH_LAST` (an error): steps follow a `publish`. Move the publish to the end.
 - `UNMARKED`: a sentence uses a declared name without `@`. Mark it, or reword if you meant the English word.
 - `IMPORT`: a name arrives through another spec. Add the `import` the message names.
@@ -792,6 +807,21 @@ should not update it again.
   `reset`) instead of a value to set, and let the component clamp and reset itself. Write every
   own name and param with `@` (`@page`, `@items`).
 - A component that only names a look (`component(StatCard, "…", as = card)`) has no contract.
+- **Put a contract in a file of its own when a second library should be able to take its place.**
+  The file is `lib/area/name.intent.dsl` and starts with `contract(area.name) {` (with the type
+  parameters, `contract(std.pager, of = T) {`): after `purpose` and `language(2)` it holds exactly
+  the lines of a `contract` block (`param`, `provides`, `operation`, `event`, `screen`, `always`, the
+  examples), and the records and choices they name (declared there, or imported). Each component that
+  keeps it says so as its first line, in the place of the block, and has the contract's type
+  parameters:
+  `component(Pager, "…", of = T) { implements(std.pager) state { … } … }`.
+  A component has one contract: the block or `implements`, never both. `examplesWith` stays in the
+  component. Write the examples from the contract's sentences only: every implementation has to pass
+  them, each on its own host, so an example that needs something of one body is wrong. A contract is
+  of one kind (a component's ports, or a service's endpoints), and it is never imported. Run
+  `intent lock` after writing it, and publish it before the bundles that implement it.
+  When no second library is planned, the block is enough: moving it to a file later changes nothing
+  for the apps (the registry counts it as a minor version).
 - **A component's examples go in its contract and use only its ports.** After the `screen` list,
   write `always { see(visible, rows = atMost(size)) }` for what holds after every step, and one
   small `example("…") { … }` per promise the contract's sentences make:
@@ -921,6 +951,13 @@ remembering when you write or review a spec:
   caller gives is what the steps name as "the given @name" (`call @charge with amount = 5`). It is
   private: nothing outside the app sees it, and it is no place for a rule that must always hold (that
   is `always`).
+- Authors opened a bundle's file to see what it offers, read the body, and then wrote specs that
+  leaned on it (`@pager.page`, a button the contract does not list). Run `intent show <name>` instead:
+  it prints the contract and nothing of the body, so there is nothing to lean on.
+- A second implementation of a contract is written from the contract, not from the first body. Read
+  every sentence and every example of the contract and check your body against each (the first page,
+  the last page, a value past the end, an empty list) before building: the checker finds a missing
+  port, the examples find a wrong one only at build time.
 - A port without a sentence is not finished. Authors left endpoints bare because the steps "said it
   already"; the caller never sees the steps. Write the sentence when you write the line.
 

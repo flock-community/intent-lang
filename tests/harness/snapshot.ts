@@ -78,7 +78,7 @@ for (const spec of specs.sort()) {
 }
 // The hosts of the components that prove themselves in their contracts: the host the compiler writes
 // (as its text), and everything the harness generates for it, as for any app.
-for (const bundle of ["lib/std/feedback.intent.dsl", "lib/std/list.intent.dsl", "lib/ui/controls.intent.dsl"]) {
+for (const bundle of ["lib/std/feedback.intent.dsl", "lib/std/list.intent.dsl", "lib/ui/controls.intent.dsl", "lib/ui/paging.intent.dsl"]) {
   const text = readFileSync(bundle, "utf8");
   const { app } = load(bundle, { ignoreLock: true });
   const hosts = app ? componentHosts(text, app) : [];

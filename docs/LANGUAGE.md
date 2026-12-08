@@ -1018,8 +1018,9 @@ means (the contract is all its user gets to read), and the elements examples may
 | `always { see(visible, rows = atMost(size)) }` | | what holds after every step, said of the provided values and the listed elements |
 | `example("never past the last page") { … }` | | a session every implementation of the contract has to pass (below) |
 
-A behaviour component without a `contract` block is an error (`NO_CONTRACT`); a `param` outside it is
-`SYNTAX`. A component that is only a look (§4c) has no contract. An operation that gives a value
+A behaviour component without a contract is an error (`NO_CONTRACT`): its contract is its `contract`
+block, or the contract of another file that its first line names (`implements(std.pager)`, below). A
+`param` outside the contract is `SYNTAX`. A component that is only a look (§4c) has no contract. An operation that gives a value
 (`returns`) or answers later (`answers`) is not there yet for a component (`NOT_YET`).
 
 **The body** is what follows the `contract` block. It is the component's own:
@@ -1211,6 +1212,106 @@ component(Stepper) {
     }
 }
 ```
+
+**A contract in a file of its own.** When a second library should be able to take a component's
+place, the contract does not stand in the component: it is a file of its own, and every component that
+keeps it names it.
+
+```
+contract(std.pager, of = T) {
+    purpose("One page of a long list at a time, with a way to ask for a page.")
+    language(2)
+
+    param(items, List(T), "the list to show one page at a time")
+    param(size, Int, "how many rows a page has", default = 5)
+    provides(visible, List(T), "the items on the page that is shown")
+    provides(current, Int, "the number of the page that is shown")
+    operation(goTo, "shows that page: the first page for a number below 1, the last when there are fewer") {
+        param(page, Int)
+    }
+    screen {
+        text(pageInfo)
+        button(previous)
+        button(next)
+    }
+    always {
+        see(visible, rows = atMost(size))
+    }
+    example("the first page") {
+        given(items, listOf(1, 2, 3, 4, 5))
+        given(size, 2)
+        see(pageInfo, "Page 1 of 3")
+        see(visible, listOf(1, 2))
+        see(previous, disabled)
+    }
+}
+```
+
+```
+bundle(std.list) {
+    purpose("Showing long lists in pieces.")
+    language(2)
+
+    component(Pager, "The page info on the left; the previous and next buttons on the right.", of = T, as = footer) {
+        implements(std.pager)
+        state {
+            has(page, Int, 1)
+        }
+        derive {
+            let(pageCount, "the number of @items divided by @size, rounded up, but at least 1")
+            let(current, "@page, but at least 1 and at most @pageCount")
+            let(visible, "the @items from position (@current - 1) × @size + 1 on, at most @size of them")
+        }
+        screen {
+            text(pageInfo, "Page {current} of {pageCount}")
+            button(previous, "Previous") {
+                enabledWhen("@current is above 1")
+            }
+            button(next, "Next") {
+                enabledWhen("@current is below @pageCount")
+            }
+        }
+        operation(goTo) {
+            step("set @page to the given @page")
+        }
+        on(click, previous) {
+            step("set @page to @current - 1")
+        }
+        on(click, next) {
+            step("set @page to @current + 1")
+        }
+    }
+}
+```
+
+- **What the file holds.** Exactly what a component's `contract` block holds, at the top of the
+  file's block: `param`, `provides`, `operation`, `event`, `screen`, `always` and its examples. Before
+  them its `purpose` and its `language`, and the records and choices its ports name: declared in the
+  file (`record`, `choice`), or imported. Its type parameters stand on its first line
+  (`contract(std.pager, of = T)`).
+- **Where it lives.** Where the contract of a service lives (§4h): `contract(std.pager)` is
+  `lib/std/pager.intent.dsl`, it is locked like a bundle, and it is always named, never given as a
+  path. It is never imported (`BAD_BINDING`): an app imports the bundle that holds a component.
+- **One kind.** A contract of its own holds the ports of a component (`param`, `provides`,
+  `operation`, `screen`) or the ports of a service (`endpoint`, §4h), never both: the line that does
+  not belong is `SYNTAX`. An `event` stands in either.
+- **`implements(area.name)`** is the first line of the component and takes the place of the
+  `contract` block. A component has exactly one contract: both is `DUPLICATE`, neither is
+  `NO_CONTRACT`. The component has the type parameters of its contract, by the same names
+  (`CONTRACT` otherwise). A name that is no contract, or the contract of a service, is `BAD_BINDING`.
+- **Everything else is as with a block.** The body keeps every port: what it leaves out is
+  `CONTRACT`, said at the component's `implements` line with the file and line of the contract's port;
+  a value of another type is said at the body's own line. Nothing outside reaches past the contract
+  (`SEALED`). The contract's examples run in a host built for each component that implements it, and a
+  failing step leads to its own line, in the contract's file. `examplesWith` stays in the component:
+  what the examples run with is the implementation's.
+- **Checked on its own,** a contract says what is wrong with its form, with the params its examples
+  give and with the operations they call. Whether a host can hold the examples is said when a
+  component implements it, on the contract's lines.
+- **Two libraries, one contract.** Each library holds a component of the same name that implements
+  it, with a body of its own. An app takes the other one by changing its `import` line; nothing else in
+  the app changes, because all it names is the contract. Importing both is `DUPLICATE`, as for any
+  name, until one is renamed: `import(ui.paging.Pager, as = RowPager)`.
 
 **Using a component.** An app places a component with `use`, by a name of its own, and what it can
 write about it is this, and nothing else:
@@ -1696,7 +1797,8 @@ wire names; the app, its examples, its stored data and its screen use the spec's
 with an unknown name is refused with the wire names (`level must be one of info, urgent`).
 
 A **contract** is a publishable file that says what a service accepts and answers, and nothing
-about how. It holds records, choices, endpoint signatures with every status they may answer,
+about how. (A contract of its own is of one kind: this section is about the contract of a service; the
+contract of a component, which holds `param`, `provides`, `operation` and `screen`, is in §4d.) It holds records, choices, endpoint signatures with every status they may answer,
 events, and examples. The app that provides the service `implements` it and writes only behaviour:
 one `endpoint(<name>) { … }` block per endpoint, with its steps. A service whose contract no other
 spec names writes the same signatures and events in its own `contract` block (§4f); either way an
@@ -2712,7 +2814,7 @@ Every keyword, with an example and the section that says what it means in full:
 |---|---|---|
 | `app` | `app(Name) { … }` | An app: its data, its screens or endpoints, what happens, and the examples that prove it. |
 | `bundle` | `bundle(area.name) { … }` | A library: records, choices, types, components and a design that other specs import. |
-| `contract` | `contract(area.name) { … } or, as a block, contract { … }: in a component param(…) provides(…) operation(…) event(…) screen { … } always { … } example("…") { … }, at the top of a service event(…) endpoint(name, METHOD, "/path", "…") { … }, in a layer param(…) provides(…)` | A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). As a block it says what the module's user gets to read, each port with its sentence. In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. At the top of a service: its events and the signatures of its endpoints (the steps stand in `endpoint(name) { … }` after it). In a layer: its params and what it provides. |
+| `contract` | `contract(area.name) { … } or contract(area.name, of = T) { … } as a spec of its own, or, as a block, contract { … }: in a component param(…) provides(…) operation(…) event(…) screen { … } always { … } example("…") { … }, at the top of a service event(…) endpoint(name, METHOD, "/path", "…") { … }, in a layer param(…) provides(…)` | A spec of its own, of one kind. The contract of a service: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). The contract of a component: what a `contract` block of a component holds (its ports, the elements examples may drive, its `always` checks and its examples), with the records and choices they need, so that a component of any library can name it with `implements(area.name)`. As a block it says what the module's user gets to read, each port with its sentence. In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. At the top of a service: its events and the signatures of its endpoints (the steps stand in `endpoint(name) { … }` after it). In a layer: its params and what it provides. |
 | `layer` | `layer(area.name) { … }` | What wraps every request of an api, or every call of a client. |
 | `platform` | `platform(area.name) { … }` | A contract the installation implements in reviewed code: its operations, the records they take and give, and examples. |
 | `purpose` | `purpose("What it is for.")` | What the spec is for, in a sentence. Comes first in the block. |
@@ -2720,7 +2822,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `profile` | `profile(api)` | The vocabulary of the app: `ui` (the default), `api` or `job`. |
 | `import` | `import(std.list) or import(std.list.Pager, as = TicketPager)` | A bundle, or one name of it. |
 | `extends` | `extends(support.helpdesk)` | The published app this spec refines. |
-| `implements` | `implements(support.ticketsApi)` | The contract this api implements. |
+| `implements` | `implements(support.ticketsApi) in an app, or implements(std.pager) as the first line of a component` | The contract this module implements: a contract that stands in a file of its own. In an api, the contract of a service. In a behaviour component, the contract of a component: the line takes the place of the `contract` block. |
 | `uses` | `uses(support.ticketsApi, as = tickets, only = listOf(listTickets, ticketCreated)) { … }` | A contract this app calls, and the name it calls it by. |
 | `through` | `through(std.http.key) { set(key, apiKey) }` | The client's layer every call goes through. |
 
@@ -2775,7 +2877,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `font` | `font(sans)` | sans, serif or mono. |
 | `radius` | `radius(large)` | none, small, medium, large, xl or full. |
 | `density` | `density(comfortable)` | compact, comfortable or spacious. |
-| `component` | `component(StatCard, "A small label above a large number.", as = card) or component(Pager) { contract { … } … }` | A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses. |
+| `component` | `component(StatCard, "A small label above a large number.", as = card), component(Pager) { contract { … } … } or component(Pager) { implements(std.pager) … }` | A look for elements (`as = StatCard`), or with a contract and blocks a piece of behaviour an app uses. Its contract is its `contract` block, or the contract of another file that `implements` names. |
 | `param` | `param(size, Int, "how many rows a page has", default = 5)` | A value the user gives: of a component or of a layer (in its `contract` block, with its type and its sentence), or of an operation (its name and its type). |
 | `operation` | `operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body, at the top of an app operation(nextPhase) { … }, or in a platform operation(sha256, "the hash of the text, as 64 hex digits") { param(text, Text) returns(Text) }` | Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. At the top of an app: a private operation, steps that its handlers, endpoints and other operations call and that nothing outside the app sees. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value. |
 | `examplesWith` | `examplesWith { set(size, 2) } or, in an app, examplesWith { wire(tickets, "services/tickets-api.intent.dsl") }` | What the examples run with besides what they give. In an app: the module that answers each `uses`. In a layer or a component: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots. |

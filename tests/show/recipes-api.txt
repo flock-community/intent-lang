@@ -1,0 +1,36 @@
+// app RecipesApi (apps/api/recipes-api.intent.dsl): a service
+// A small recipe service for tests and demos: recipes with their ingredients inside them, read-only.
+// implements kitchen.recipesApi (lib/kitchen/recipesApi.intent.dsl): its contract is that contract
+// imports kitchen.recipes (lib/kitchen/recipes.intent.dsl)
+
+// its contract: its events and its endpoints
+contract {
+    endpoint(listRecipes, GET, "/recipes", "the recipes, each with its ingredients inside it") {  // from lib/kitchen/recipesApi.intent.dsl:7
+        query(search, Maybe(Text))
+        answers(200, List(Recipe))
+    }
+}
+
+// the types its contract names
+record(Ingredient) {  // from lib/kitchen/recipes.intent.dsl:5
+    has(id, Int)
+    has(qty, Decimal)
+    has(unit, Text)
+    has(what, Text)
+}
+
+record(Recipe) {  // from lib/kitchen/recipes.intent.dsl:12
+    has(id, Int)
+    has(name, Text)
+    has(serves, Int)
+    has(ingredients, List(Ingredient), listOf())
+}
+
+// the data it starts with
+state {
+    has(recipes, List(Recipe)) {
+        columns(id, name, serves, ingredients)
+        row(1, "Pancakes", 4, listOf(recordOf(id = 1, qty = 250, unit = "g", what = "flour"), recordOf(id = 2, qty = 2, unit = "", what = "eggs"), recordOf(id = 3, qty = 0.5, unit = "l", what = "milk")))
+        row(2, "Tea", 1, listOf(recordOf(id = 1, qty = 1, unit = "bag", what = "black tea")))
+    }
+}
