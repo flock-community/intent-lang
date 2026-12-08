@@ -3,8 +3,10 @@ layer(std.http.sendKey) {
     purpose("The service side is std.http.apiKey.")
     language(2)
 
-    param(key, Text)  // the key; bind it to the screen's state (what the user signed in with)
-    param(keyHeader, Text, default = "x-api-key")  // the header the service reads the key from
+    contract {
+        param(key, Text, "the key; bind it to the screen's state (what the user signed in with)")
+        param(keyHeader, Text, "the header the service reads the key from", default = "x-api-key")
+    }
 
     beforeEveryCall {
         if("@key, trimmed, is not blank") {

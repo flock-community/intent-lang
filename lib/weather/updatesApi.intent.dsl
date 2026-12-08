@@ -4,6 +4,6 @@ contract(weather.updatesApi) {
 
     import(weather.readings)
 
-    event(updated, Reading)  // a new reading
-    event(pinged, Ping)  // the station is alive; nothing else to say
+    event(updated, Reading, "a new reading")
+    event(pinged, Ping, "the station is alive; nothing else to say")
 }

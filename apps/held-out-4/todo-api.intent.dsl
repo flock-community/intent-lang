@@ -4,6 +4,58 @@ app(TodoApi) {
 
     profile(api)
 
+    contract {
+        endpoint(listItems, GET, "/items", "the items, in the order they were added") {
+            answers(200, List(Item))
+        }
+
+        endpoint(addItem, POST, "/items", "adds an item that belongs to the caller") {
+            body(title, Text)
+            body(due, Maybe(Date))
+            answers(201, Item)
+            answers(400, Problem)
+        }
+
+        endpoint(finishItem, POST, "/items/{id}/done", "marks an item as done; done twice is done once") {
+            path(id, ref(Item))
+            answers(200, Item)
+            answers(404, Problem)
+        }
+
+        endpoint(deleteItem, DELETE, "/items/{id}", "removes an item that is not done; only its owner may") {
+            path(id, ref(Item))
+            answers(204)
+            answers(404, Problem)
+            answers(409, Problem)
+        }
+
+        endpoint(addSubtask, POST, "/items/{id}/subtasks", "adds a subtask to an item that is not done") {
+            path(id, ref(Item))
+            body(label, Text)
+            answers(201, Item)
+            answers(400, Problem)
+            answers(404, Problem)
+            answers(409, Problem)
+        }
+
+        endpoint(setSubtask, POST, "/items/{id}/subtasks/{subtaskId}", "says whether a subtask is finished") {
+            path(id, ref(Item))
+            path(subtaskId, Int)
+            body(finished, Bool)
+            answers(200, Item)
+            answers(404, Problem)
+            answers(409, Problem)
+        }
+
+        endpoint(removeSubtask, DELETE, "/items/{id}/subtasks/{subtaskId}", "removes a subtask from an item that is not done") {
+            path(id, ref(Item))
+            path(subtaskId, Int)
+            answers(200, Item)
+            answers(404, Problem)
+            answers(409, Problem)
+        }
+    }
+
     examplesStartAt("2026-09-24 09:00")
 
     behind(auth, std.http.apiKey) {
@@ -45,16 +97,11 @@ app(TodoApi) {
         rule("any caller may call @deleteItem when that item's @owner is the @caller: 'Only the owner may delete this item'")
     }
 
-    endpoint(listItems, GET, "/items") {
-        answers(200, List(Item))
+    endpoint(listItems) {
         answer("200 with @items")
     }
 
-    endpoint(addItem, POST, "/items") {
-        body(title, Text)
-        body(due, Maybe(Date))
-        answers(201, Item)
-        answers(400, Problem)
+    endpoint(addItem) {
         if("@body.title is blank") {
             answer("400 'Title is required'")
         }
@@ -62,10 +109,7 @@ app(TodoApi) {
         answer("201 with the new item")
     }
 
-    endpoint(finishItem, POST, "/items/{id}/done") {
-        path(id, ref(Item))
-        answers(200, Item)
-        answers(404, Problem)
+    endpoint(finishItem) {
         if("that item does not exist") {
             answer("404 'No such item'")
         }
@@ -76,11 +120,7 @@ app(TodoApi) {
         answer("200 with that item")
     }
 
-    endpoint(deleteItem, DELETE, "/items/{id}") {
-        path(id, ref(Item))
-        answers(204)
-        answers(404, Problem)
-        answers(409, Problem)
+    endpoint(deleteItem) {
         if("that item does not exist") {
             answer("404 'No such item'")
         }
@@ -91,13 +131,7 @@ app(TodoApi) {
         answer("204")
     }
 
-    endpoint(addSubtask, POST, "/items/{id}/subtasks") {
-        path(id, ref(Item))
-        body(label, Text)
-        answers(201, Item)
-        answers(400, Problem)
-        answers(404, Problem)
-        answers(409, Problem)
+    endpoint(addSubtask) {
         if("that item does not exist") {
             answer("404 'No such item'")
         }
@@ -111,13 +145,7 @@ app(TodoApi) {
         answer("201 with that item")
     }
 
-    endpoint(setSubtask, POST, "/items/{id}/subtasks/{subtaskId}") {
-        path(id, ref(Item))
-        path(subtaskId, Int)
-        body(finished, Bool)
-        answers(200, Item)
-        answers(404, Problem)
-        answers(409, Problem)
+    endpoint(setSubtask) {
         if("that item does not exist") {
             answer("404 'No such item'")
         }
@@ -131,12 +159,7 @@ app(TodoApi) {
         answer("200 with that item")
     }
 
-    endpoint(removeSubtask, DELETE, "/items/{id}/subtasks/{subtaskId}") {
-        path(id, ref(Item))
-        path(subtaskId, Int)
-        answers(200, Item)
-        answers(404, Problem)
-        answers(409, Problem)
+    endpoint(removeSubtask) {
         if("that item does not exist") {
             answer("404 'No such item'")
         }

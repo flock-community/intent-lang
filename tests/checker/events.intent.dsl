@@ -2,6 +2,16 @@ app(EventChecks) {
     language(2)
     profile(api)
 
+    contract {
+        event(counted, Int, "counted")
+        event(counted, Int, "counted again")  // expect: DUPLICATE
+        event(thing, Thing, "thing")
+
+        endpoint(bump, POST, "/bump", "bump") {
+            answers(200, Int)
+        }
+    }
+
     state {
         has(count, Int, 0)
     }
@@ -10,12 +20,7 @@ app(EventChecks) {
         has(id, Int)
     }
 
-    event(counted, Int)
-    event(counted, Int)  // expect: DUPLICATE
-    event(thing, Thing)
-
-    endpoint(bump, POST, "/bump") {
-        answers(200, Int)
+    endpoint(bump) {
         step("increase @count by 1")
         step("publish @bumped with @count")  // expect: UNKNOWN_NAME
         step("answer 200 with count")

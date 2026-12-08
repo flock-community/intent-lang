@@ -4,21 +4,21 @@ contract(support.ticketsApi) {
 
     import(support.tickets)
 
-    event(ticketCreated, Ticket)  // a ticket was created, by anyone
-    event(ticketSolved, Ticket)  // a ticket was solved, by anyone
+    event(ticketCreated, Ticket, "a ticket was created, by anyone")
+    event(ticketSolved, Ticket, "a ticket was solved, by anyone")
 
-    endpoint(listTickets, GET, "/tickets") {
+    endpoint(listTickets, GET, "/tickets", "the tickets, newest first") {
         query(status, Maybe(Status))  // only tickets with this status; all when absent
         answers(200, List(Ticket))
     }
 
-    endpoint(getTicket, GET, "/tickets/{id}") {
+    endpoint(getTicket, GET, "/tickets/{id}", "one ticket, by its id") {
         path(id, ref(Ticket))
         answers(200, Ticket)
         answers(404, Problem)
     }
 
-    endpoint(createTicket, POST, "/tickets") {
+    endpoint(createTicket, POST, "/tickets", "makes a ticket and announces it") {
         body(subject, Text)
         body(customer, Text)
         body(priority, Priority)
@@ -26,14 +26,14 @@ contract(support.ticketsApi) {
         answers(400, Problem)
     }
 
-    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
+    endpoint(solveTicket, POST, "/tickets/{id}/solve", "marks a ticket as solved and announces it") {
         path(id, ref(Ticket))
         answers(200, Ticket)
         answers(404, Problem)
         answers(409, Problem)  // already solved
     }
 
-    endpoint(addComment, POST, "/tickets/{id}/comments") {
+    endpoint(addComment, POST, "/tickets/{id}/comments", "adds a comment to a ticket; an open ticket becomes pending") {
         path(id, ref(Ticket))
         body(author, Text)
         body(text, Text)
@@ -42,7 +42,7 @@ contract(support.ticketsApi) {
         answers(404, Problem)
     }
 
-    endpoint(listComments, GET, "/tickets/{id}/comments") {
+    endpoint(listComments, GET, "/tickets/{id}/comments", "the comments of a ticket, in their order") {
         path(id, ref(Ticket))
         answers(200, List(Comment))
         answers(404, Problem)

@@ -12,7 +12,7 @@ spec is written and what it means (every keyword in §10, the defaults in §9, t
 sentence may say); it is also exactly what the compiler reads. Read it before writing. This skill is about using the
 language *well*.
 
-This skill matches **language 2 with sealed components that prove themselves in their contracts, `wire` in `examplesWith`, and platforms written as contracts** (dsl-lang, `docs/LANGUAGE.md`): every
+This skill matches **language 2 with sealed components that prove themselves in their contracts, `wire` in `examplesWith`, platforms written as contracts, a `contract` block at the top of every service and layer with a sentence on every port, and private operations in an app** (dsl-lang, `docs/LANGUAGE.md`): every
 statement is `keyword(values) { block }`, and a spec just says `language(2)` (`docs/STABILITY.md` says
 what stays the same; `docs/CHANGELOG.md` holds the history). Besides the core it has a record
 without fields, a choice with one value, a contract with only events and `Map(T)` (values by text
@@ -471,7 +471,13 @@ need: minimal version selection never upgrades behind your back.
 
 ## 5d. An API instead of a screen
 
-Write `profile(api)` and `endpoint` blocks (§4f of the reference). Reuse the same domain bundle
+Write `profile(api)`, then the service's `contract { … }` block, then one `endpoint(name) { … }` block
+per endpoint (§4f of the reference). The contract block is the app's first block, after `purpose`,
+`language`, `profile` and the imports: every endpoint with its method, its path, **a sentence that says
+what it does**, its params and its answers, and every event with its payload and its sentence. Write the
+sentence for the one who calls, in plain words ("cancels a booking, up to 24 hours before it starts"), not
+"This endpoint…": the contract is all a caller reads. The `endpoint(name)` blocks after it hold steps
+only; a method, a param or an answer there is an error that says where it goes. Reuse the same domain bundle
 as the screen. New ids come from a counter in state (`stored(nextId, Int, 9)`, `@id = @nextId`, then
 `increase @nextId by 1`): `the highest @id + 1` hands a deleted row's id out again (`REUSED_KEY`).
 `forEach` works in an endpoint too, also over a row's inner list. Every endpoint needs examples: the happy path, each refusal (`if("…") { answer("404 '…'") }`), and a missing or invalid input (the harness answers those itself). Check list order
@@ -488,8 +494,9 @@ headers, events and paths outside the declared type: `see(ticketCreated, absent)
 
 ## 5e. Contracts between services
 
-When a service is used by anyone else, write its **contract** first (§4h): records, endpoint
-signatures and every status each may answer, plus examples that work on any implementation
+When a service is used by anyone else, its contract is a file of its own, written first (§4h): records,
+endpoint signatures with a sentence each and every status each may answer, events with a sentence each,
+plus examples that work on any implementation
 (use an earlier answer, `call(addComment, id = createTicket.body.id, …)`, instead of ids from seed
 data). A contract is a file in the
 project's `lib/`, one area deep: `contract(shop.ordersApi)` is `lib/shop/ordersApi.intent.dsl`. Name
@@ -497,7 +504,9 @@ it, never give its path: `implements(shop.ordersApi)` in the service,
 `uses(shop.ordersApi, as = orders)` in the screen, and
 `examplesWith { wire(orders, "<the service's file, from the project's root>") }` below it. Run
 `intent lock` after writing or changing it. Publish it. The service
-`implements` it and writes only steps. Consumers generate a typed client with `intent client`.
+`implements` it and writes only steps: the same `endpoint(name) { … }` blocks as a service with its own
+`contract` block (a service has one or the other, never both). Moving a service's block into a file of
+its own when a second spec needs it changes no body. Consumers generate a typed client with `intent client`.
 A source that only announces (a station's readings, a ping) is a contract with events and no
 endpoints: its service publishes from `every(…)` blocks, and a screen `uses` it and handles
 `on(event, …)`. A payload with nothing to say is a record without fields (`record(Ping)`); one kind
@@ -518,7 +527,10 @@ components). Keys in the spec are test keys. The key layer answers `401
 "Missing API key"` or `401 "Unknown API key"`: an example can
 `see(me.body.error, "Unknown API key")`. If a
 concern repeats across APIs and no layer covers it, write a new layer (with its own examples
-against the stub app) instead of copying steps.
+against the stub app) instead of copying steps. A layer's ports stand in its `contract { … }` block,
+after its header lines and the records they need: `param(keys, List(ApiKey), "the keys that may call, and
+who each belongs to")`, `provides(caller, Text, "the owner of the key")`, each with its type and a sentence,
+because that block is all the app behind the layer reads.
 
 **Who may do what goes in `access`, never in endpoint steps** (§4f). The key layer says who calls;
 the `access` block says what they may do, and from then on everything else is refused (default
@@ -751,7 +763,7 @@ its seed data, so write them from that data (`see(rows, rows = 8)`, the provider
 first). After a change (add, solve), call the list endpoint again instead of editing the list
 locally: the screen then shows what the service holds, and two builds cannot drift apart.
 When other people change the same data (shared lists, dashboards, chat), declare events in the
-contract (`event(ticketCreated, Ticket)`), publish them in the service's steps, and handle them
+contract (`event(ticketCreated, Ticket, "a ticket was created, by anyone")`), publish them in the service's steps, and handle them
 with `on(event, <alias>.<event>)` in the screen. Prove it with an example in which another client
 calls (`call(tickets.createTicket, …)` in the screen's example) and the screen shows the change.
 Handle each change in one place: if the event updates the list, the answer to your own call
@@ -900,6 +912,17 @@ remembering when you write or review a spec:
     asked. Ask about policy; decide the mechanics.
 - OurOS wrote `record(Ping)` for a free-form payload and every field arrived as `{}` (it is a
   `Json`).
+- **What several handlers share is a private operation, written once.** The pomodoro said how a phase
+  ends as a sentence in `rules`, and both `on(tick)` and `on(click, skip)` pointed at it ("move to the
+  next @phase as the rules say"): two handlers, each trusting the model to read a rule the same way. It
+  is `operation(nextPhase) { … }` at the top of the app now, with `if`/`else` steps, and each handler
+  says `step("call @nextPhase")`. The steps are expanded where they are called, so a build sees them in
+  both handlers, word for word. Use it in a screen, a job or a service (endpoints call it too); what a
+  caller gives is what the steps name as "the given @name" (`call @charge with amount = 5`). It is
+  private: nothing outside the app sees it, and it is no place for a rule that must always hold (that
+  is `always`).
+- A port without a sentence is not finished. Authors left endpoints bare because the steps "said it
+  already"; the caller never sees the steps. Write the sentence when you write the line.
 
 ## Keep this skill current
 

@@ -1,6 +1,6 @@
-// Platform intent.tools (lib/intent/tools.intent): the Intent checker and the digests `intent publish`
+// Platform intent.tools (lib/intent/tools.intent.dsl): the Intent checker and the digests `intent publish`
 // computes, for services about specs. Reviewed code from the installation, bundled into builds.
-import { parse } from "../../../compiler/parse.ts";
+import { parse, parseSyntax } from "../../../compiler/parse.ts";
 
 import { stepText } from "../../../compiler/print.ts";
 import { apiOf } from "../../../compiler/registry.ts";
@@ -11,8 +11,10 @@ export type Checked = { ok: boolean; problems: string[]; kind: string; name: str
 /** Check a spec (without imports) and compute what publishing it would record. */
 export function check(source: string): Checked {
   const { app, diagnostics } = parse(source);
-  const kind = source.match(/^\s*(app|bundle|contract|layer|platform)\s/m)?.[1] ?? "";
-  const name = source.match(/^\s*(?:app|bundle|contract|layer|platform)\s+(\S+)/m)?.[1] ?? "";
+  // What the spec says it is, as the compiler's own parser reads its first statement (`app(Tiny) { … }`); "" when it does not say.
+  const said = parseSyntax(source).app;
+  const kind = said.name ? (said.kind ?? "") : "";
+  const name = said.name ?? "";
   const problems = diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}: ${d.message}`);
   const ok = !!app && problems.length === 0;
   return {

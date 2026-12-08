@@ -8,14 +8,14 @@ contract(notes.remindersApi) {
         has(at, Instant)
     }
 
-    endpoint(remind, POST, "/reminders") {
+    endpoint(remind, POST, "/reminders", "sets a reminder for a moment") {
         body(text, Text)
         body(at, Instant)
         answers(201, Reminder)
         answers(400, Problem)
     }
 
-    endpoint(due, GET, "/reminders") {
+    endpoint(due, GET, "/reminders", "the reminders, earliest first") {
         query(until, Maybe(Instant))  // only the reminders before this moment; all when absent
         answers(200, List(Reminder))
     }

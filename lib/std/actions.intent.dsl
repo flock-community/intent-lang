@@ -13,11 +13,13 @@ layer(std.actions) {
         has(approver, Maybe(Text))  // who granted it (for four eyes)
     }
 
-    param(agree, List(Permission), default = listOf())  // the standing permissions
-    param(rejected, List(Text), default = listOf())  // one entry per rejection: it drops the calls to that endpoint waiting when it is added
-    param(stop, Bool, default = false)  // the emergency stop: nothing external goes out while it is on
-    param(fourEyes, Bool, default = false)  // a permission the requester granted themselves does not count
-    param(requester, Maybe(Text), default = nothing)  // who is asking (for four eyes)
+    contract {
+        param(agree, List(Permission), "the standing permissions", default = listOf())
+        param(rejected, List(Text), "one entry per rejection: it drops the calls to that endpoint waiting when it is added", default = listOf())
+        param(stop, Bool, "the emergency stop: nothing external goes out while it is on", default = false)
+        param(fourEyes, Bool, "a permission the requester granted themselves does not count", default = false)
+        param(requester, Maybe(Text), "who is asking (for four eyes)", default = nothing)
+    }
 
     beforeEveryCall {
         step("the request goes as it is: the harness decides whether the call goes out at all, holds it for approval, or drops it")

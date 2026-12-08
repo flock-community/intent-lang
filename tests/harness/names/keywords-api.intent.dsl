@@ -3,6 +3,20 @@ app(KeywordsApi) {
     language(2)
     profile(api)
 
+    contract {
+        endpoint(add, POST, "/classes", "add") {
+            body(type, Text)
+            body(in, Int)
+            answers(201, Class)
+        }
+
+        endpoint(of, GET, "/classes/{new}", "of") {
+            path(new, Int)
+            answers(200, Class)
+            answers(404, Problem)
+        }
+    }
+
     record(Class) {
         has(id, Int)
         has(type, Text)
@@ -14,18 +28,12 @@ app(KeywordsApi) {
         stored(class, List(Class), listOf())
     }
 
-    endpoint(add, POST, "/classes") {
-        body(type, Text)
-        body(in, Int)
-        answers(201, Class)
+    endpoint(add) {
         step("add a @Class to the end of @class with @id = the highest @id in @class + 1, or 1 when there is none, @type = @body.type, @in = @body.in")
         answer("201 with the new class")
     }
 
-    endpoint(of, GET, "/classes/{new}") {
-        path(new, Int)
-        answers(200, Class)
-        answers(404, Problem)
+    endpoint(of) {
         if("there is no class in @class whose @id is @path.new") {
             answer("404 'No such class'")
         }

@@ -38,20 +38,20 @@ contract(home.choresApi) {
     everyEndpoint { answers(401, Problem) }
     everyEndpoint { answers(403, Problem) }
 
-    endpoint(me, GET, "/me") {
+    endpoint(me, GET, "/me", "the caller, as the household knows them") {
         answers(200, Person)
         answers(404, Problem)
     }
 
-    endpoint(listChores, GET, "/chores") {
+    endpoint(listChores, GET, "/chores", "every chore, the one that is due first at the top") {
         answers(200, List(Chore))
     }
 
-    endpoint(listHistory, GET, "/history") {
+    endpoint(listHistory, GET, "/history", "who did which chore and when, newest first") {
         answers(200, List(Completion))
     }
 
-    endpoint(addChore, POST, "/chores") {
+    endpoint(addChore, POST, "/chores", "adds a chore with its rotation, and announces it") {
         body(title, Title)
         body(rotation, List(Text))
         body(due, Date)
@@ -60,34 +60,34 @@ contract(home.choresApi) {
         answers(400, Problem)
     }
 
-    endpoint(addItem, POST, "/chores/{id}/items") {
+    endpoint(addItem, POST, "/chores/{id}/items", "adds an item to a chore's checklist") {
         path(id, ref(Chore))
         body(label, Title)
         answers(201, Chore)
         answers(404, Problem)
     }
 
-    endpoint(tickItem, POST, "/chores/{id}/items/{item}/tick") {
+    endpoint(tickItem, POST, "/chores/{id}/items/{item}/tick", "ticks an item of a chore's checklist, or unticks it") {
         path(id, ref(Chore))
         path(item, Int)
         answers(200, Chore)
         answers(404, Problem)
     }
 
-    endpoint(markDone, POST, "/chores/{id}/done") {
+    endpoint(markDone, POST, "/chores/{id}/done", "marks a chore as done: it goes into the history and passes to the next person in its rotation") {
         path(id, ref(Chore))
         answers(200, Completion)
         answers(404, Problem)
         answers(409, Problem)
     }
 
-    endpoint(pickSomeone, POST, "/chores/{id}/pick") {
+    endpoint(pickSomeone, POST, "/chores/{id}/pick", "assigns a chore that nobody has to a random person of its rotation") {
         path(id, ref(Chore))
         answers(200, Chore)
         answers(404, Problem)
         answers(409, Problem)
     }
 
-    event(choreDone, Completion)
-    event(choreChanged, Chore)
+    event(choreDone, Completion, "a chore was marked as done; it carries who did it and when")
+    event(choreChanged, Chore, "a chore was added, or its checklist, its assignee or its due day changed")
 }

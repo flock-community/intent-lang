@@ -4,6 +4,22 @@ app(InvitesApi) {
 
     profile(api)
 
+    contract {
+        endpoint(invite, POST, "/invites", "invites an email address, with a code that no other invitation has") {
+            body(email, Text)
+            answers(201, Invite)
+            answers(400, Problem)
+            answers(503, Problem)
+        }
+
+        endpoint(accept, POST, "/invites/{code}/accept", "accepts an invitation by its code, once") {
+            path(code, InviteCode)
+            answers(200, Invite)
+            answers(404, Problem)
+            answers(409, Problem)
+        }
+    }
+
     // 8 of Crockford's 32 (no I, L, O or U): 40 bits. People type it back forgivingly (lower case, o for 0).
     refined(InviteCode, Text, count = 8, alphabet = "unambiguous letters and digits")
 
@@ -21,11 +37,7 @@ app(InvitesApi) {
         let(freeCode, "a random @InviteCode not among the @code of @invites")
     }
 
-    endpoint(invite, POST, "/invites") {
-        body(email, Text)
-        answers(201, Invite)
-        answers(400, Problem)
-        answers(503, Problem)
+    endpoint(invite) {
         if("@email, trimmed, is blank") {
             answer("400 'An email is required'")
         }
@@ -36,11 +48,7 @@ app(InvitesApi) {
         answer("201 with the new invite")
     }
 
-    endpoint(accept, POST, "/invites/{code}/accept") {
-        path(code, InviteCode)
-        answers(200, Invite)
-        answers(404, Problem)
-        answers(409, Problem)
+    endpoint(accept) {
         if("there is no invite in @invites whose @code is @path.code") {
             answer("404 'No such invitation'")
         }

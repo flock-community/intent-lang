@@ -15,6 +15,14 @@ const src = `app(Notes) {
 
     profile(api)
 
+    contract {
+        endpoint(create, POST, "/notes", "makes a note") {
+            body(tags, Maybe(List(Text)))
+            body(loose, List(Maybe(Text)))
+            answers(201, Note)
+        }
+    }
+
     record(Note) {
         key(id, Int)
         has(tags, Maybe(List(Text)))
@@ -29,10 +37,7 @@ const src = `app(Notes) {
         has(one, Maybe(Text), nothing)
     }
 
-    endpoint(create, POST, "/notes") {
-        body(tags, Maybe(List(Text)))
-        body(loose, List(Maybe(Text)))
-        answers(201, Note)
+    endpoint(create) {
         step("add a @Note to the end of @notes with @id = the number of @notes plus 1 and @tags = @tags")
         answer("201 with the new note")
     }

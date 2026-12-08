@@ -31,14 +31,14 @@ contract(jobs.schedulesApi) {
         has(trigger, Trigger)
     }
 
-    endpoint(plan, POST, "/schedules") {
+    endpoint(plan, POST, "/schedules", "plans when a job runs: every day or every week, at a time") {
         body(job, Text)
         body(trigger, Trigger)
         answers(201, Schedule)
         answers(400, Problem)
     }
 
-    endpoint(schedules, GET, "/schedules") {
+    endpoint(schedules, GET, "/schedules", "every schedule, in the order they were planned") {
         answers(200, List(Schedule))
     }
 

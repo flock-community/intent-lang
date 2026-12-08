@@ -42,6 +42,7 @@ export interface Field {
   line: number;
   note?: string;
   stored?: boolean; // `stored name: T = …` in `state`: survives a restart
+  doc?: string; // a layer's `provides`: its sentence in the contract
 }
 
 /** `type Email = Text matching /re/`, `type Age = Int from 0 to 150`: a base type with a rule. */
@@ -279,6 +280,10 @@ export interface Endpoint {
   stepLines?: number[];
   line: number;
   note?: string;
+  /** Its sentence in the contract: what it does, as its user reads it. */
+  doc?: string;
+  /** The line of its signature in the contract (the app's own `contract` block, or the contract it implements); `line` is where its steps stand. */
+  sigLine?: number;
 }
 
 /** \`function sha256(text: Text): Text\` in a platform: a pure, exact function (docs/design/platform.md). */
@@ -396,6 +401,8 @@ export interface EventDecl {
   type: Type; // the payload: `its body` in handlers
   line: number;
   note?: string;
+  /** Its sentence in the contract: what happened, as its user reads it. */
+  doc?: string;
 }
 
 export interface LayerParam {
@@ -404,6 +411,8 @@ export interface LayerParam {
   default?: Literal | Literal[];
   line: number;
   note?: string;
+  /** Its sentence in the layer's contract: what it means. */
+  doc?: string;
 }
 
 export interface Binding {

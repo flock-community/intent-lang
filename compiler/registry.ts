@@ -35,6 +35,8 @@ export interface IndexEntry {
   published: string;
   api: string[]; // the exported surface, for computing the next version
   examples: string[]; // fingerprints of the demo's examples: behaviour is part of the contract
+  /** What each port of a contract means, in its own sentence: for the reader. A changed sentence is no change of the surface. */
+  docs?: Record<string, string>;
 }
 export type RegistryIndex = { bundles: Record<string, { versions: Record<string, IndexEntry> }> };
 
@@ -228,6 +230,18 @@ export function apiOf(b: App): string[] {
 }
 
 /**
+ * The sentences of a contract's ports, by their entry in the surface (`endpoint createTicket`, `event ticketCreated`).
+ * They are the surface's documentation, never part of it: a changed sentence is a patch, a new port a minor.
+ */
+export function docsOf(b: App): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (b.kind !== "contract") return out;
+  for (const e of b.endpoints ?? []) if (e.doc !== undefined) out[`endpoint ${e.name}`] = e.doc;
+  for (const e of b.events ?? []) if (e.doc !== undefined) out[`event ${e.name}`] = e.doc;
+  return out;
+}
+
+/**
  * The next version is computed, not chosen: a removed or changed name, a new required param, or a
  * changed or removed demo example is a breaking change (major); anything new is a minor; else patch.
  */
@@ -274,7 +288,8 @@ export async function publish(bundleFile: string, registry: string, sha: (t: str
   for (const imp of app.imports ?? []) requires[imp.bundle] = pinned.get(imp.bundle) ?? latest(imp.bundle) ?? "1.0.0";
   if (app.extends) requires[app.extends.name] = pinned.get(app.extends.name) ?? latest(app.extends.name) ?? "1.0.0";
   index.bundles[name] ??= { versions: {} };
-  index.bundles[name].versions[next.version] = { sha: digest, file, requires, published: new Date().toISOString(), api, examples: demoExamples };
+  const docs = docsOf(app);
+  index.bundles[name].versions[next.version] = { sha: digest, file, requires, published: new Date().toISOString(), api, examples: demoExamples, ...(Object.keys(docs).length ? { docs } : {}) };
   writeFileSync(join(registry, "index.json"), JSON.stringify(index, null, 2) + "\n");
   return { name, version: next.version, why: next.why };
 }

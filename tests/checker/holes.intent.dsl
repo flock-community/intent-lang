@@ -4,6 +4,22 @@ app(Holes) {
 
     profile(api)
 
+    contract {
+        endpoint(solve, POST, "/tickets/{id}/solve", "solve") {
+            path(id, ref(Ticket))
+            answers(200, Ticket)
+            answers(404, Problem)
+            answers(409, Problem)
+        }
+
+        endpoint(greet, POST, "/greet", "greet") {
+            body(who, Maybe(Text))
+            body(name, Text)
+            answers(200, Problem)
+            answers(400, Problem)
+        }
+    }
+
     choice(Status, Open, Solved)
 
     record(Ticket) {
@@ -22,11 +38,7 @@ app(Holes) {
         has(last, Text, "")
     }
 
-    endpoint(solve, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
-        answers(200, Ticket)
-        answers(404, Problem)
-        answers(409, Problem)
+    endpoint(solve) {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -46,11 +58,7 @@ app(Holes) {
         answer("200 with that ticket")
     }
 
-    endpoint(greet, POST, "/greet") {
-        body(who, Maybe(Text))
-        body(name, Text)
-        answers(200, Problem)
-        answers(400, Problem)
+    endpoint(greet) {
         if("@name is ''") {
             answer("400 'hello {@who}'")  // expect: NOTHING
         }

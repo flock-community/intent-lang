@@ -2,6 +2,12 @@ app(LayerChecks) {
     language(2)
     profile(api)
 
+    contract {
+        endpoint(hello, GET, "/hello", "hello") {
+            answers(200, Int)
+        }
+    }
+
     behind(cors, std.http.cors) {
         set(origin, "https://desk.example")  // expect: UNKNOWN_NAME
         set(maxAge, 1, 2)  // expect: BAD_BINDING
@@ -13,8 +19,7 @@ app(LayerChecks) {
         has(count, Int, 0)
     }
 
-    endpoint(hello, GET, "/hello") {
-        answers(200, Int)
+    endpoint(hello) {
         step("answer 200 with count")
     }
 

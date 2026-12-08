@@ -4,6 +4,28 @@ app(ApiChecks) {
 
     profile(api)
 
+    contract {
+        endpoint(addNote, POST, "/notes", "add note") {
+            body(text, Text)
+            answers(201, Note)
+            answers(400, Problem)
+        }
+
+        endpoint(getNote, GET, "/notes/{id}", "get note") {
+            path(id, Int)
+            answers(200, Note)
+            answers(404, Problem)
+        }
+
+        endpoint(count, GET, "/count", "count") {
+            answers(200, Int)
+        }
+
+        endpoint(clear, POST, "/clear", "clear") {
+            answers(200, Int)
+        }
+    }
+
     record(Note) {
         has(id, Int)
         has(text, Text)
@@ -13,10 +35,7 @@ app(ApiChecks) {
         has(notes, List(Note), listOf())
     }
 
-    endpoint(addNote, POST, "/notes") {  // expect-not: STATUS_UNPROVEN  # expect-not: UNPROVEN
-        body(text, Text)
-        answers(201, Note)
-        answers(400, Problem)
+    endpoint(addNote) {  // expect-not: STATUS_UNPROVEN  # expect-not: UNPROVEN
         if("@text is blank") {
             answer("400 'Text is required'")
         }
@@ -24,18 +43,14 @@ app(ApiChecks) {
         answer("201 with the new note")
     }
 
-    endpoint(getNote, GET, "/notes/{id}") {  // expect: STATUS_UNPROVEN
-        path(id, Int)
-        answers(200, Note)
-        answers(404, Problem)
+    endpoint(getNote) {  // expect: STATUS_UNPROVEN
         if("no note has that @id") {
             answer("410 'Gone'")  // expect: CONTRACT
         }
         answer("200 with that note")
     }
 
-    endpoint(count, GET, "/count") {  // expect: UNPROVEN  # expect: NO_ANSWER
-        answers(200, Int)
+    endpoint(count) {  // expect: UNPROVEN  # expect: NO_ANSWER
         if("@notes is empty") {
             answer("200 with 0")
         }
@@ -44,8 +59,7 @@ app(ApiChecks) {
         }
     }
 
-    endpoint(clear, POST, "/clear") {  // expect: UNPROVEN
-        answers(200, Int)
+    endpoint(clear) {  // expect: UNPROVEN
         if("@notes is empty") {
             answer("200 with 0")
             step("remove every note from @notes")  // expect: UNREACHABLE

@@ -5,6 +5,29 @@ app(LedgerApi) {
 
     profile(api)
 
+    contract {
+        endpoint(deposit, POST, "/deposits", "puts money into the account") {
+            body(amount, Decimal)
+            answers(201, Deposit)
+            answers(400, Problem)
+        }
+
+        endpoint(withdraw, POST, "/withdrawals", "takes money out of the account, never more than is there") {
+            body(amount, Decimal)
+            answers(201, Withdrawal)
+            answers(400, Problem)
+            answers(409, Problem)
+        }
+
+        endpoint(showBalance, GET, "/balance", "the money in the account now") {
+            answers(200, Balance)
+        }
+
+        endpoint(listWithdrawals, GET, "/withdrawals", "the withdrawals, oldest first, the daily fees among them") {
+            answers(200, List(Withdrawal))
+        }
+    }
+
     examplesStartAt("2026-09-24 09:00")
 
     refined(Amount, Decimal, min = 0.01, max = 10000)  // euros with cents
@@ -30,10 +53,7 @@ app(LedgerApi) {
         stored(withdrawals, List(Withdrawal), listOf())
     }
 
-    endpoint(deposit, POST, "/deposits") {
-        body(amount, Decimal)
-        answers(201, Deposit)
-        answers(400, Problem)
+    endpoint(deposit) {
         if("@amount is not a valid @Amount") {
             answer("400 'The amount must be between 0.01 and 10000.00'")
         }
@@ -42,11 +62,7 @@ app(LedgerApi) {
         answer("201 with the new deposit")
     }
 
-    endpoint(withdraw, POST, "/withdrawals") {
-        body(amount, Decimal)
-        answers(201, Withdrawal)
-        answers(400, Problem)
-        answers(409, Problem)
+    endpoint(withdraw) {
         if("@amount is not a valid @Amount") {
             answer("400 'The amount must be between 0.01 and 10000.00'")
         }
@@ -58,13 +74,11 @@ app(LedgerApi) {
         answer("201 with the new withdrawal")
     }
 
-    endpoint(showBalance, GET, "/balance") {
-        answers(200, Balance)
+    endpoint(showBalance) {
         answer("200 with a @Balance with @amount = @balance")
     }
 
-    endpoint(listWithdrawals, GET, "/withdrawals") {
-        answers(200, List(Withdrawal))
+    endpoint(listWithdrawals) {
         answer("200 with @withdrawals")
     }
 

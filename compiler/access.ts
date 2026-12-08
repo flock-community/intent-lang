@@ -438,7 +438,7 @@ export function checkAccess(app: App, err: Err, warn: Err) {
     if (!ep.answers?.length) continue;
     const has = (s: number) => ep.answers!.some((x) => x.status === s);
     const missing = refusalsOf(app, ep.name).filter((s) => !has(s));
-    if (missing.length) err(own(ep.line) ? ep.line : blockLine, "CONTRACT", `endpoint ${ep.name} can be refused (${missing.map((s) => (s === 403 ? "403: a caller the rules do not permit" : "401: without a key")).join("; ")}), but its contract does not declare ${missing.join(" and ")}: add \`answers(${missing[0]}, Problem)\` (or \`everyEndpoint { answers(${missing[0]}, Problem) }\`)`);
+    if (missing.length) err(own(ep.line) ? (ep.sigLine !== undefined && own(ep.sigLine) ? ep.sigLine : ep.line) : blockLine, "CONTRACT", `endpoint ${ep.name} can be refused (${missing.map((s) => (s === 403 ? "403: a caller the rules do not permit" : "401: without a key")).join("; ")}), but its contract does not declare ${missing.join(" and ")}: add \`answers(${missing[0]}, Problem)\` (or \`everyEndpoint { answers(${missing[0]}, Problem) }\`)`);
   }
 }
 

@@ -3,6 +3,14 @@ app(JsonApiChecks) {
     language(2)
     profile(api)
 
+    contract {
+        endpoint(notify, POST, "/notices", "notify") {
+            body(title, Text)
+            body(actions, Json)
+            answers(201, Notice)
+        }
+    }
+
     record(Notice) {
         has(id, Int)
         has(title, Text)
@@ -13,10 +21,7 @@ app(JsonApiChecks) {
         stored(notices, List(Notice), listOf())
     }
 
-    endpoint(notify, POST, "/notices") {
-        body(title, Text)
-        body(actions, Json)
-        answers(201, Notice)
+    endpoint(notify) {
         step("add a notice with the next @id, @title and @actions to @notices")
         step("answer 201 with that notice")
     }

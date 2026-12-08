@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load } from "../compiler/load.ts";
-import { parseSyntax } from "../compiler/parse.ts";
+import { parse, parseSyntax } from "../compiler/parse.ts";
 import { printApp } from "../compiler/print.ts";
 import { isDsl, lower, sentenceToCore } from "../compiler/dsl/lower.ts";
 import { raise, sentenceToDsl } from "../compiler/dsl/raise.ts";
@@ -23,7 +23,7 @@ import { apiTraces, callText } from "../compiler/api.ts";
 
 /** What a spec means: the app as it is read, without where each thing stands. */
 const meaning = (app: App): string => {
-  const skip = new Set(["line", "stepLines", "ruleLines", "language", "edition", "spelledUse", "since"]);
+  const skip = new Set(["line", "sigLine", "stepLines", "ruleLines", "language", "edition", "spelledUse", "since"]);
   const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).filter((k) => !skip.has(k)).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])])) : v);
   return JSON.stringify(sorted(app));
 };
@@ -119,6 +119,178 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   const got = load(join("tests/dsl", f), { ignoreLock: true }).diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}:${d.code}`);
   assert.deepEqual([...new Set(got)].sort(), [...new Set(expected)].sort(), `tests/dsl/${f}`);
 }
+// A contract's port without its sentence is told the line to write, in the spec's own names.
+{
+  const d = load("tests/dsl/contract-sentences.intent.dsl", { ignoreLock: true }).diagnostics;
+  assert.equal(d.find((x) => x.line === 13)?.message, 'event `noteRemoved` needs its sentence: what happened, as the one who hears it reads it: `event(noteRemoved, Note, "what happened, in a sentence")`');
+  assert.equal(d.find((x) => x.line === 20)?.message, 'endpoint `addNote` needs its sentence: what it does, as the one who calls it reads it: `endpoint(addNote, POST, "/notes", "what it does, in a sentence") { … }`');
+}
+// A service's contract block: each mistake is told where the line goes, in the spec's own names.
+{
+  const d = load("tests/dsl/service-contract.intent.dsl", { ignoreLock: true }).diagnostics;
+  const at = (line: number, code: string) => d.find((x) => x.line === line && x.code === code)?.message;
+  assert.equal(at(23, "SYNTAX"), "in the `contract` block an endpoint holds its params and its answers (`body(…)`, `answers(…)`); what happens stands in its body, after the block: `endpoint(clearNotes) { … }`");
+  assert.equal(at(26, "CONTRACT"), "endpoint `countNotes` of the contract has no body: add `endpoint(countNotes) { … }` after the block, with its steps: what happens and what is answered");
+  assert.equal(at(30, "SYNTAX"), 'in the `contract` block an endpoint has its method, its path and its sentence: `endpoint(firstNote, POST, "/path", "what it does, in a sentence") { … }`; its steps stand in `endpoint(firstNote) { … }`, after the block');
+  assert.match(at(34, "SYNTAX") ?? "", /^`everyEndpoint` is not a port: the `contract` block of a service holds its events and its endpoints' signatures/);
+  assert.equal(at(46, "SYNTAX"), 'an event stands in the app\'s `contract` block, with its sentence: `contract { event(noteChanged, Note, "what happened, in a sentence") }`');
+  assert.equal(at(53, "CONTRACT"), "endpoint `addNote`: its params and its answers stand in the `contract` block; `endpoint(addNote) { … }` holds its steps");
+  assert.equal(at(64, "CONTRACT"), 'endpoint `removeNote` is not in the app\'s `contract` block: the contract is the whole public surface. Add its line there first: `endpoint(removeNote, POST, "/path", "what it does, in a sentence") { … }`');
+  assert.equal(at(68, "SYNTAX"), 'the method, path, params and answers of endpoint `lastNote` stand in the app\'s `contract` block, with its sentence, and its steps stay here under its name: `contract { endpoint(lastNote, GET, "/notes/last", "what it does, in a sentence") { … } }`, then `endpoint(lastNote) { … }`');
+  const place = load("tests/dsl/service-contract-place.intent.dsl", { ignoreLock: true }).diagnostics;
+  assert.deepEqual(place.filter((x) => x.level === "error").map((x) => x.message), ["the `contract` block is the app's first block, after `purpose`, `language`, `profile` and the imports: it stands above `state`"]);
+  const two = load("tests/dsl/service-contract-two.intent.dsl", { ignoreLock: true }).diagnostics;
+  assert.equal(two.find((x) => x.code === "DUPLICATE")?.message, "a module has one contract: the `contract` block, or `implements(notify.alertsApi)`, not both");
+  // Without a contract an endpoint has no signature; a screen has no contract block.
+  const bare = parseSyntax('app(A) {\n    purpose("x")\n    language(2)\n    profile(api)\n    endpoint(ping) {\n        answer("204")\n    }\n}\n').diagnostics;
+  assert.equal(bare.find((x) => x.code === "CONTRACT")?.message, 'endpoint `ping` has no signature: the app has no contract. Start the app with `contract { endpoint(ping, POST, "/path", "what it does, in a sentence") { … } }`, or name the contract it implements: `implements(area.contract)`');
+  const screen = parseSyntax('app(A) {\n    purpose("x")\n    language(2)\n    contract {\n        endpoint(ping, GET, "/ping", "answers") {\n            answers(204)\n        }\n    }\n    endpoint(ping) {\n        answer("204")\n    }\n}\n').diagnostics;
+  assert.ok(screen.some((x) => x.line === 4 && x.code === "BAD_BINDING" && /^a `contract` block at the top of an app lists the endpoints and events of a service: add `profile\(api\)`/.test(x.message)));
+  // The block and the bodies are one endpoint each, in the contract's order: its signature from the block (with
+  // its line), its steps from the body; printed again it is the same service, block first.
+  const src = readFileSync("apps/api/notices-api.intent.dsl", "utf8");
+  const app = parseSyntax(src).app;
+  assert.deepEqual(app.endpoints?.map((e) => [e.name, e.method, e.path, e.doc, e.steps.length > 0, e.sigLine! < e.line]), [
+    ["post", "POST", "/notices", "posts a notice that stays for the given number of minutes; at most 3 an hour from one sender", true, true],
+    ["list", "GET", "/notices", "the notices, latest first", true, true],
+  ]);
+  assert.deepEqual(app.events?.map((e) => [e.name, e.doc]), [["noticeExpired", "a notice's time was up, and it was removed"]]);
+  const printed = printApp(app);
+  assert.ok(printed.indexOf("    contract {\n        event(noticeExpired, Notice, \"a notice's time was up, and it was removed\")") > 0 && printed.indexOf("    contract {") < printed.indexOf("    record(Notice)"), printed);
+  assert.ok(printed.includes("    endpoint(list) {\n        answer("), printed);
+  assert.deepEqual(parseSyntax(printed).diagnostics.filter((x) => x.level === "error"), []);
+  // An app that implements a contract of another file prints the same way: that contract, as its block.
+  const impl = load("apps/api/tickets-api.intent.dsl", { ignoreLock: true }).app!;
+  const implPrinted = printApp(impl);
+  assert.ok(implPrinted.includes('        endpoint(createTicket, POST, "/tickets", "makes a ticket and announces it") {') && implPrinted.includes("    endpoint(createTicket) {"), implPrinted.slice(0, 2000));
+}
+// A layer's ports stand in its contract block, each with its sentence.
+{
+  const d = load("tests/checker/layer-errors.intent.dsl", { ignoreLock: true }).diagnostics;
+  const at = (line: number) => d.find((x) => x.line === line)?.message;
+  assert.match(at(7) ?? "", /^`param` needs a sentence that says what it means/);
+  assert.match(at(9) ?? "", /^`provides` needs a sentence that says what it means/);
+  assert.equal(at(13), 'a param is a port: it stands in the `contract` block of the layer, with its type and a sentence that says what it means: `contract { param(late, Int, "what it is", default = …) }`');
+  assert.equal(at(14), 'what a layer provides is a port: it stands in the `contract` block of the layer, with its type and a sentence that says what it hands to every endpoint: `contract { provides(tenant, Text, "what it is") }`');
+  const late = parseSyntax('layer(my.layer) {\n    purpose("x")\n    language(2)\n    beforeEveryRequest {\n        step("every request passes on")\n    }\n    contract {\n        provides(caller, Text, "who calls")\n    }\n}\n').diagnostics;
+  assert.deepEqual(late.filter((x) => x.level === "error").map((x) => `${x.line}:${x.code} ${x.message}`), ["7:SYNTAX the `contract` block of a layer stands after `purpose`, `language`, the imports and the records its ports need: it stands above `beforeEveryRequest`"]);
+  const key = load("lib/std/http/apiKey.intent.dsl", { ignoreLock: true }).app!;
+  assert.deepEqual(key.params?.map((p) => [p.name, p.doc?.slice(0, 30)]), [["keys", "the keys that may call, and wh"], ["keyHeader", "the header that carries the ke"], ["public", "what anyone may call without a"]]);
+  assert.deepEqual(key.provides?.map((p) => [p.name, p.doc]), [["caller", 'the owner of the key; "" on a public path and for OPTIONS']]);
+  const printed = printApp(key);
+  assert.ok(printed.includes('    contract {\n        param(keys, List(ApiKey), "the keys that may call, and who each belongs to")') && printed.includes('        provides(caller, Text, "the owner of the key; \\"\\" on a public path and for OPTIONS")'), printed);
+  assert.deepEqual(parseSyntax(printed).diagnostics.filter((x) => x.level === "error"), []);
+}
+// A private operation of an app is expanded where it is called: in a handler, an endpoint, recurring work and
+// another operation, with what the call gives where the steps say "the given @name"; then it is gone.
+{
+  const pomodoro = load("apps/04-pomodoro.intent.dsl", { ignoreLock: true }).app!;
+  const steps = (verb: string, target: string) => pomodoro.handlers.find((h) => h.verb === verb && h.target === target)!.steps;
+  const next = ["if @phase is @Work", "increase @completed by 1", "if @completed is now a multiple of 4", "set @phase to @LongBreak", "set @remaining to 900", "set @phase to @ShortBreak", "set @remaining to 300", "set @phase to @Work", "set @remaining to 1500"];
+  assert.deepEqual(steps("click", "skip").filter((x) => next.includes(x)), next, steps("click", "skip").join(" | "));
+  assert.deepEqual(steps("tick", "").filter((x) => next.includes(x)), next, steps("tick", "").join(" | "));
+  assert.ok(!pomodoro.operations && !pomodoro.rules.length && !printApp(pomodoro).includes("nextPhase"));
+  assert.equal(pomodoro.examples.length, 5);
+  const api = parse(`app(Till) {
+    purpose("x")
+    language(2)
+    profile(api)
+
+    contract {
+        endpoint(pay, POST, "/pay", "takes a payment") {
+            body(amount, Int)
+            answers(200, Int)
+        }
+    }
+
+    state {
+        has(total, Int, 0)
+        has(days, Int, 0)
+    }
+
+    endpoint(pay) {
+        step("call @add with amount = @amount")
+        answer("200 with @total")
+    }
+
+    every(1d) {
+        step("increase @days by 1")
+        step("call @add with amount = 1")
+    }
+
+    operation(add) {
+        step("call @count with by = the given @amount")
+    }
+
+    operation(count) {
+        step("increase @total by the given @by")
+    }
+
+    operation(idle) {
+        step("set @days to 0")
+    }
+
+    example("paying") {
+        call(pay, amount = 5)
+        see(pay.body, 5)
+    }
+}
+`);
+  assert.deepEqual(api.diagnostics.filter((x) => x.level === "error"), []);
+  assert.deepEqual(api.app?.endpoints?.[0].steps, ["increase @total by @amount", "answer 200 with @total"]);
+  assert.deepEqual(api.app?.jobs?.[0].steps, ["increase @days by 1", "increase @total by 1"]);
+  assert.deepEqual(api.diagnostics.filter((x) => x.code === "UNUSED").map((x) => `${x.line} ${x.message}`), ['36 `operation(idle)` is never called: a handler, an endpoint or another operation asks for it with `step("call @idle")`']);
+  const d = load("tests/dsl/private-operation.intent.dsl", { ignoreLock: true }).diagnostics;
+  assert.equal(d.find((x) => x.code === "CYCLE")?.message, "`call @ping` calls itself again (@ping → @pong → @ping): an operation is done at once, so a cycle of calls never ends");
+  assert.match(d.find((x) => x.line === 63)?.message ?? "", /^a private operation of an app has only its name: `operation\(reset\) \{ … \}` \(a param is what its steps name as "the given @name"\)/);
+  // A component does not reach the app's operation.
+  const sealed = parse(`app(A) {
+    purpose("x")
+    language(2)
+
+    component(Box) {
+        contract {
+            provides(n, Int, "how often it was clicked")
+            screen {
+                button(more)
+            }
+            example("more") {
+                click(more)
+                see(n, 1)
+            }
+        }
+        state {
+            has(n, Int, 0)
+        }
+        screen {
+            button(more, "More")
+        }
+        on(click, more) {
+            step("increase @n by 1")
+            step("call @tidy")
+        }
+    }
+
+    state {
+        has(note, Text, "")
+    }
+
+    screen {
+        use(box, Box)
+        button(clear, "Clear")
+    }
+
+    on(click, clear) {
+        step("call @tidy")
+    }
+
+    operation(tidy) {
+        step("set @note to ''")
+    }
+}
+`).diagnostics.filter((x) => x.level === "error");
+  assert.deepEqual(sealed.map((x) => `${x.line}:${x.code} ${x.message}`), ["24:SEALED `call @tidy`: `tidy` is a private operation of the app: only the app's own handlers, endpoints and operations call it, never a component"]);
+}
 // A word the language had is told what stands in its place, with the spec's own names.
 {
   const head = 'app(A) {\n    purpose("x")\n    language(2)\n';
@@ -133,7 +305,7 @@ for (const f of readdirSync("tests/dsl").filter((x) => x.endsWith(".intent.dsl")
   assert.deepEqual(wires("        set(size, 2)\n"), ['6:NOT_YET at the top of an app `examplesWith` holds `wire(alias, "path/to/service.intent.dsl")` lines, so far: `set` is not there yet']);
   assert.match(parseSyntax(`${head}    examplesWith {\n        wire(tickets, "a.intent.dsl")\n    }\n}\n`).diagnostics.find((d) => d.code === "UNKNOWN_NAME")?.message ?? "", /this app has no `uses`; declare the contract it calls first: `uses\(<area>\.<contract>, as = tickets\)`/);
   // In a layer the block gives params, and a `wire` there is told where it stands.
-  assert.match(parseSyntax('layer(my.layer) {\n    purpose("x")\n    language(2)\n    param(key, Text)\n    beforeEveryCall {\n        step("add the header \'x-api-key\' with @key")\n    }\n    examplesWith {\n        wire(tickets, "a.intent.dsl")\n    }\n}\n').diagnostics.find((d) => d.line === 9)?.message ?? "", /`wire` names the module that answers a `uses` of an app/);
+  assert.match(parseSyntax('layer(my.layer) {\n    purpose("x")\n    language(2)\n    contract {\n        param(key, Text, "the key")\n    }\n    beforeEveryCall {\n        step("add the header \'x-api-key\' with @key")\n    }\n    examplesWith {\n        wire(tickets, "a.intent.dsl")\n    }\n}\n').diagnostics.find((d) => d.line === 11)?.message ?? "", /`wire` names the module that answers a `uses` of an app/);
 }
 // A platform's operation: its sentence, its params and the type it returns at once; `function` is told the new form.
 {

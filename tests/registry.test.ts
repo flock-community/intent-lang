@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseSyntax } from "../compiler/parse.ts";
-import { apiOf, nextVersion, publish } from "../compiler/registry.ts";
+import { apiOf, docsOf, nextVersion, publish } from "../compiler/registry.ts";
 
 const api = (src: string) => apiOf(parseSyntax(src).app);
 const entry = (src: string) => ({ sha: "x", file: "x", requires: {}, published: "", api: api(src), examples: [] as string[] });
@@ -130,16 +130,22 @@ r = bump(bundle(items), bundle(items.replace('            rule("an @Item is neve
 assert.equal(r.version, "1.1.0", `an added rule is minor (${r.why})`);
 
 // A contract's events: removing one, or changing its payload, is major; adding one is minor.
-const contract = (events: string) => `contract(shop.itemsApi) {\n    purpose("Items over HTTP.")\n    language(2)\n\n    record(Item) {\n        has(id, Int)\n        has(name, Text)\n    }\n\n${events}\n\n    endpoint(listItems, GET, "/items") {\n        answers(200, List(Item))\n    }\n}\n`;
-const two = "    event(itemAdded, Item)\n    event(itemGone, Item)";
+const contract = (events: string) => `contract(shop.itemsApi) {\n    purpose("Items over HTTP.")\n    language(2)\n\n    record(Item) {\n        has(id, Int)\n        has(name, Text)\n    }\n\n${events}\n\n    endpoint(listItems, GET, "/items", "the items") {\n        answers(200, List(Item))\n    }\n}\n`;
+const two = '    event(itemAdded, Item, "an item was added")\n    event(itemGone, Item, "an item was removed")';
 assert.ok(api(contract(two)).includes("event itemAdded: Item"));
-r = bump(contract(two), contract("    event(itemAdded, Item)"));
+r = bump(contract(two), contract('    event(itemAdded, Item, "an item was added")'));
 assert.equal(r.version, "2.0.0", `a removed event is major (${r.why})`);
 assert.ok(r.why.includes("removed: event itemGone: Item"));
-r = bump(contract(two), contract("    event(itemAdded, Item)\n    event(itemGone, Int)"));
+r = bump(contract(two), contract('    event(itemAdded, Item, "an item was added")\n    event(itemGone, Int, "an item was removed")'));
 assert.equal(r.version, "2.0.0", `a changed event payload is major (${r.why})`);
-r = bump(contract("    event(itemAdded, Item)"), contract(two));
+r = bump(contract('    event(itemAdded, Item, "an item was added")'), contract(two));
 assert.equal(r.version, "1.1.0", `an added event is minor (${r.why})`);
+// A port's sentence is what its reader is told, and no part of the surface: a changed sentence alone is a patch.
+assert.deepEqual(parseSyntax(contract(two)).diagnostics, []);
+assert.deepEqual(docsOf(parseSyntax(contract(two)).app), { "event itemAdded": "an item was added", "event itemGone": "an item was removed", "endpoint listItems": "the items" });
+assert.ok(!api(contract(two)).some((l) => /an item was|the items/.test(l)), "a sentence is no line of the surface");
+r = bump(contract(two), contract(two.replace("an item was removed", "an item is gone, for everyone")));
+assert.equal(r.version, "1.0.1", `a changed sentence is a patch (${r.why})`);
 
 // The bundles of lib/ compute a surface with every kind of entry they have.
 const alerts = api(readFileSync(new URL("../lib/notify/alerts.intent.dsl", import.meta.url), "utf8"));

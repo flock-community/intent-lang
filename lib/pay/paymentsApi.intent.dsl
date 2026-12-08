@@ -7,7 +7,7 @@ contract(pay.paymentsApi) {
     everyEndpoint { answers(401, Problem) }  // without a known key, where one is needed (std.http.apiKey)
     everyEndpoint { answers(403, Problem) }  // a caller the service's access rules do not permit
 
-    endpoint(charge, POST, "/charges") {
+    endpoint(charge, POST, "/charges", "takes a payment of that amount") {
         body(amount, Int)  // in cents
         body(description, Text)
         answers(201, Charge)
@@ -16,20 +16,20 @@ contract(pay.paymentsApi) {
         undoneBy(refund, id = "@charge.body.id")
     }
 
-    endpoint(refund, POST, "/charges/{id}/refund") {
+    endpoint(refund, POST, "/charges/{id}/refund", "gives a charge back, once") {
         path(id, ref(Charge))
         answers(200, Charge)
         answers(404, Problem)
         answers(409, Problem)  // already refunded
     }
 
-    endpoint(getCharge, GET, "/charges/{id}") {
+    endpoint(getCharge, GET, "/charges/{id}", "one charge, as it stands now") {
         path(id, ref(Charge))
         answers(200, Charge)
         answers(404, Problem)
     }
 
-    endpoint(sendReceipt, POST, "/charges/{id}/receipt") {
+    endpoint(sendReceipt, POST, "/charges/{id}/receipt", "sends the receipt of a charge to an email address") {
         path(id, ref(Charge))
         body(email, Text)
         answers(204)

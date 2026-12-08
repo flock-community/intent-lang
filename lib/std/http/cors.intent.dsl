@@ -3,9 +3,11 @@ layer(std.http.cors) {
     purpose("Pages served from the API's own origin need none of this.")
     language(2)
 
-    param(origins, List(Text), default = listOf())  // origins that may call, exactly as browsers send them ("https://desk.example"); empty: any origin
-    param(headers, List(Text), default = "content-type")  // request headers a page may send
-    param(maxAge, Int, default = 600)  // seconds a browser may remember a preflight's answer
+    contract {
+        param(origins, List(Text), "origins that may call, exactly as browsers send them (\"https://desk.example\"); empty: any origin", default = listOf())
+        param(headers, List(Text), "request headers a page may send", default = "content-type")
+        param(maxAge, Int, "seconds a browser may remember a preflight's answer", default = 600)
+    }
 
     beforeEveryRequest {
         step("a header whose value is blank counts as absent, here and in after every answer")

@@ -214,6 +214,13 @@ try {
 
     profile(api)
 
+    contract {
+        endpoint(deposit, POST, "/deposits", "puts money into the account") {
+            body(amount, Decimal)
+            answers(201)
+        }
+    }
+
     record(Deposit) {
         has(id, Int)
         has(amount, Decimal)
@@ -224,9 +231,7 @@ try {
         stored(deposits, List(Deposit), listOf())
     }
 
-    endpoint(deposit, POST, "/deposits") {
-        body(amount, Decimal)
-        answers(201)
+    endpoint(deposit) {
         step("add a @Deposit to @deposits with @id = the number of @deposits plus 1, @amount = the given @amount")
         step("increase @balance by the given @amount")
         answer("201")

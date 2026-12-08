@@ -3,6 +3,12 @@ app(ApiStart) {
     language(2)
     profile(api)
 
+    contract {
+        endpoint(count, GET, "/count", "the count") {
+            answers(200, Int)
+        }
+    }
+
     state {
         stored(n, Int, 0)
     }

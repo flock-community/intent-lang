@@ -15,7 +15,7 @@ let failures = 0;
 let checked = 0;
 for (const file of files) {
   const text = readFileSync(file, "utf8");
-  if (!/^platform\s/m.test(text)) continue;
+  if (!/^platform\(/m.test(text)) continue;
   const { app, diagnostics } = parse(text);
   if (!app) {
     console.log(`${file}: does not check: ${diagnostics.filter((d) => d.level === "error").map((d) => `${d.line}: ${d.message}`).join("; ")}`);

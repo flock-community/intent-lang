@@ -31,20 +31,35 @@ app(Pomodoro) {
         }
         step("decrease @remaining by 1")
         if("@remaining is now 0") {
-            step("move to the next @phase; @running stays true")
+            step("call @nextPhase")
         }
     }
 
     on(click, skip) {
-        step("move to the next @phase; @running does not change")
+        step("call @nextPhase")
+    }
+
+    // What ends a phase, for the clock and for Skip alike. It does not touch @running.
+    operation(nextPhase) {
+        if("@phase is @Work") {
+            step("increase @completed by 1")
+            if("@completed is now a multiple of 4") {
+                step("set @phase to @LongBreak")
+                step("set @remaining to 900")
+            }
+            else {
+                step("set @phase to @ShortBreak")
+                step("set @remaining to 300")
+            }
+        }
+        else {
+            step("set @phase to @Work")
+            step("set @remaining to 1500")
+        }
     }
 
     on(click, reset) {
         step("go back to the initial state: @Work, 1500, not @running, @completed 0")
-    }
-
-    rules {
-        rule("Moving to the next @phase: after @Work, @completed increases by 1, and the next @phase is @LongBreak (900 seconds) when @completed is now a multiple of 4, otherwise @ShortBreak (300 seconds). After @ShortBreak or @LongBreak the next @phase is @Work (1500 seconds).")
     }
 
     example("initial screen") {

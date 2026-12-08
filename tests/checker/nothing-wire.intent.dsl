@@ -4,6 +4,16 @@ app(NothingOnTheWire) {
 
     profile(api)
 
+    contract {
+        event(noteMade, Note, "note made")
+
+        endpoint(note, GET, "/notes/{id}", "note") {
+            path(id, Int)
+            answers(200, Note)
+            answers(404, Refusal)
+        }
+    }
+
     record(Note) {
         has(id, Int)
         has(text, Text)
@@ -14,8 +24,6 @@ app(NothingOnTheWire) {
         has(error, Text)
     }
 
-    event(noteMade, Note)
-
     state {
         has(notes, List(Note)) {
             columns(id, text)
@@ -23,10 +31,7 @@ app(NothingOnTheWire) {
         }
     }
 
-    endpoint(note, GET, "/notes/{id}") {
-        path(id, Int)
-        answers(200, Note)
-        answers(404, Refusal)
+    endpoint(note) {
         if("there is no note in @notes whose @id is @id") {
             answer("404 'No such note'")
         }

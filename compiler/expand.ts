@@ -35,8 +35,8 @@ export function localNames(body: App): Set<string> {
 /** An operation of one instance, with its names qualified and its params as places to fill. */
 interface OpInst {
   key: string; // `pager.goTo`
-  inst: string; // `pager`
-  comp: Component;
+  inst: string; // `pager`; "" for a private operation of the app itself
+  comp?: Component; // the component it belongs to; none for the app's own
   name: string;
   listed: boolean; // in the contract; otherwise the component's own
   params: string[];
@@ -289,7 +289,7 @@ export function expandUses(app: App, err: Err, warn: Err) {
       return el;
     });
   app.screen = expand(app.screen, 0);
-  link(app, links, err);
+  link(app, links, err, warn);
   return used;
 }
 
@@ -298,9 +298,22 @@ export function expandUses(app: App, err: Err, warn: Err) {
  * operation's steps with "the given @page" as the call gives it, and `publish @pageChanged with @current`
  * becomes the steps of the user's `on(event, pager.pageChanged)` with "its body" as the step gives it.
  */
-function link(app: App, links: Links, err: Err) {
+function link(app: App, links: Links, err: Err, warn: Err) {
   const { ops, events, owner, instances } = links;
-  if (!instances.size) return;
+  // The app's private operations: steps its handlers, endpoints, recurring work and other operations share. A
+  // param is what the steps name as "the given @name". They are expanded where they are called, and gone after.
+  const own = app.operations ?? [];
+  delete app.operations;
+  for (const o of own) {
+    if (ops.has(o.name) || instances.has(o.name)) {
+      err(o.line, "DUPLICATE", `\`operation(${o.name})\`: \`${o.name}\` is already the name of a component on this screen; give the operation a name of its own`);
+      continue;
+    }
+    const names = [...new Set(o.steps.flatMap((st) => [...st.matchAll(/\bthe given @([a-z][A-Za-z0-9]*)/g)].map((m) => m[1])))];
+    const place = (t: string) => t.replace(/\bthe given @([a-z][A-Za-z0-9]*)(?![\w.])/g, (all, p: string) => (names.includes(p) ? given(names.indexOf(p)) : all));
+    ops.set(o.name, { key: o.name, inst: "", name: o.name, listed: false, params: names, line: o.line, body: mapStmts(o.body ?? o.steps.map((text, i): Stmt => ({ k: "step", text, line: o.stepLines?.[i] ?? o.line })), place) });
+  }
+  if (!instances.size && !own.length) return;
   const parent = (inst: string) => inst.split(".").slice(0, -1).join(".");
   const ownerOf = (h: Handler) => owner.get(h) ?? "";
   // The user's handlers for events: inlined where the event is published, so they are no handlers of the app.
@@ -324,11 +337,12 @@ function link(app: App, links: Links, err: Err) {
     for (const o of ops.values()) if (!publishing.has(o.key) && flattenBody(o.body).steps.some((st) => publishes(st))) (publishing.add(o.key), (grew = true));
   }
   const cyclic = new Set<string>();
+  const called = new Set<string>();
   // Where a cycle closes: the operation (of a component of this spec) or the handler whose step leads back.
   const closes = (stack: string[], line: number) => {
     const top = stack[stack.length - 1] ?? "";
     const op = top.startsWith("call ") ? ops.get(top.slice(5)) : undefined;
-    return op && !op.comp.from ? op.line : top.startsWith("event ") ? (heard.get(top.slice(6))?.line ?? line) : line;
+    return op && !op.comp?.from ? op.line : top.startsWith("event ") ? (heard.get(top.slice(6))?.line ?? line) : line;
   };
   const inline = (stmts: Stmt[], user: string, stack: string[], what: string): Stmt[] =>
     stmts.flatMap((s): Stmt[] => {
@@ -345,8 +359,9 @@ function link(app: App, links: Links, err: Err) {
         return [];
       }
       if (call && op) {
+        called.add(op.key);
         if (op.inst !== user && !(op.listed && parent(op.inst) === user)) {
-          err(s.line, "SEALED", `\`call @${op.key}\`: \`${op.name}\` is ${op.listed ? `an operation of \`${op.comp.name}\`, which only what uses that component can call` : `not in the contract of \`${op.comp.name}\`: it is the component's own operation; ${offers(op.comp, "operations")}`}`);
+          err(s.line, "SEALED", !op.comp ? `\`call @${op.key}\`: \`${op.name}\` is a private operation of the app: only the app's own handlers, endpoints and operations call it, never a component` : `\`call @${op.key}\`: \`${op.name}\` is ${op.listed ? `an operation of \`${op.comp.name}\`, which only what uses that component can call` : `not in the contract of \`${op.comp.name}\`: it is the component's own operation; ${offers(op.comp, "operations")}`}`);
           return [];
         }
         if (stack.includes(`call ${op.key}`)) {
@@ -402,6 +417,21 @@ function link(app: App, links: Links, err: Err) {
     const body = inline(bodyOf(h), ownerOf(h), [], what);
     const { steps, lines } = flattenBody(body);
     Object.assign(h, { body, steps, stepLines: lines });
+  }
+  // Endpoints and recurring work call the app's private operations too.
+  if (own.length)
+    for (const b of [...(app.endpoints ?? []).map((e) => ({ at: e, what: `endpoint(${e.name})` })), ...(app.jobs ?? []).map((j) => ({ at: j, what: `every(${j.name.slice(5)})` }))]) {
+      if (!b.at.steps.some((st) => /\bcall\s+@/.test(st))) continue;
+      const body = inline(b.at.body ?? b.at.steps.map((text, i): Stmt => ({ k: "step", text, line: b.at.stepLines?.[i] ?? b.at.line })), "", [], b.what);
+      const { steps, lines } = flattenBody(body);
+      Object.assign(b.at, { body, steps, stepLines: lines });
+    }
+  // An operation nobody calls is in no build: said on its line (and its own calls are still read, for a cycle).
+  for (const o of own) {
+    const op = ops.get(o.name);
+    if (!op || op.inst !== "" || called.has(o.name)) continue;
+    inline(op.body, "", [`call ${o.name}`], `operation(${o.name})`);
+    if (!cyclic.has(o.name)) warn(o.line, "UNUSED", `\`operation(${o.name})\` is never called: a handler, an endpoint or another operation asks for it with \`step("call @${o.name}${op.params.length ? ` with ${op.params.map((p) => `${p} = …`).join(", ")}` : ""}")\``);
   }
 }
 

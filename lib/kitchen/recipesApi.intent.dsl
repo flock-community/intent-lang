@@ -4,7 +4,7 @@ contract(kitchen.recipesApi) {
 
     import(kitchen.recipes)
 
-    endpoint(listRecipes, GET, "/recipes") {
+    endpoint(listRecipes, GET, "/recipes", "the recipes, each with its ingredients inside it") {
         query(search, Maybe(Text))  // only recipes whose name contains it; every recipe when absent
         answers(200, List(Recipe))
     }

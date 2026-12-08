@@ -67,11 +67,11 @@ What the language covers:
 
 | | |
 |---|---|
-| Screens | state, derived values, lists of records and of plain values, lists inside list rows, records that refer to each other (`ref(T)`, followed with `'s`), `Maybe(T)` with checked handling, several screens, templates, handlers, a clock, random values drawn from a type |
+| Screens | state, derived values, lists of records and of plain values, lists inside list rows, records that refer to each other (`ref(T)`, followed with `'s`), `Maybe(T)` with checked handling, several screens, templates, handlers, private operations that handlers share (`operation(nextPhase) { … }`, `call @nextPhase`), a clock, random values drawn from a type |
 | Rules | examples, `always` rules on the screen, sentences over the data, rules over changes (`never goes down`, `only changes from @A to @B`) |
 | Looks | a `design`, presentations (`as = table`, `as = sidebar`), `look("…")` in words, styled builds checked in a browser |
 | Reuse | bundles, behaviour components (`use(pager, Pager)`), refinement (`extends`, `override`), a registry with computed versions |
-| APIs | `profile(api)`, endpoints, contracts with every answer and event, layers (`std.http.cors`, `std.http.apiKey`, `std.http.secure`), `access` rules the harness enforces and audits, effects that happen once |
+| APIs | `profile(api)`, a `contract` block (or a contract of its own file) with a sentence, every answer and every event of each endpoint, `endpoint(name) { … }` bodies with the steps, layers (`std.http.cors`, `std.http.apiKey`, `std.http.secure`), `access` rules the harness enforces and audits, effects that happen once |
 | Screens + APIs | `uses(<contract>)`, calls and answers, events from other clients, client layers (`through(std.http.sendKey)`), agreement (`through(std.actions)`) |
 | Hosts | jobs without a screen (`profile(job)`), `sizes`, a manifest of what an app uses |
 

@@ -63,6 +63,55 @@ Versions v1–v73 are the development history before the first stable version: s
 stable version, in a syntax of its own; language 2 is the same language written in dsl-lang, and the
 only one the compiler reads. docs/STABILITY.md is the promise. Entries below 2 show the syntax of their time.
 
+- 2, contracts of services and layers, private operations — **every module that others call is known
+  by a contract, and every port has a sentence** (step 3 of docs/design/modules.md, its fifth slice;
+  `docs/design/language-3.md`, "Modules and contracts"). The spec line stays `language(2)`. What specs
+  mean is as it was; the generated files are as they were except the spec lines they name (below).
+  **A sentence on every endpoint and event of a contract:** `endpoint(createTicket, POST, "/tickets",
+  "makes a ticket and announces it") { … }`, `event(ticketCreated, Ticket, "a ticket was created, by
+  anyone")`: the last positional value, required (`SYNTAX`, with the line to write). `path`, `query`,
+  `body` and `answers` keep their comments. The 15 contracts of `lib/` have them (57 endpoints, 11
+  events; a comment that said what an event means became its sentence, word for word). The sentence is
+  printed with the contract (`intent expand`, the prompt, the notes of a `uses`), kept in the registry
+  as `docs` beside the surface, and is no part of the surface: a changed sentence alone is a patch, a
+  new endpoint or event a minor version. No generated file carries it. **A service starts with its
+  contract:** an api app that declares its own endpoints writes them in a `contract { … }` block, its
+  first block after `purpose`, `language`, `profile` and the imports (events and endpoint signatures,
+  each with its sentence), and the steps in `endpoint(name) { … }` blocks after it: the form an app
+  with `implements(area.contract)` already had for its bodies. A module has one contract, the block or
+  `implements`, not both (`DUPLICATE`). New errors, each with the line to write: an endpoint with its
+  method and path outside the block, and an event outside it (`SYNTAX`); a step inside the block's
+  endpoint, an endpoint there without method and path, anything else in the block, and a block that
+  is not the first (`SYNTAX`); a body the block does not list, a block endpoint without a body, a
+  param or an answer in a body, and an `endpoint(name)` in an app without any contract (`CONTRACT`);
+  a block in an app that is no service (`BAD_BINDING`). In an app that implements a contract of
+  another file, a method and path written again is `CONTRACT` also when they match. `everyEndpoint`,
+  `access`, `behind` and `effect` stand where they stood. The canonical spec (`intent expand`, the
+  prompt) of every service, also one that implements a contract, now shows the contract block first
+  and the bodies by name. Converted: 7 apps (24 endpoints, 1 event), with the test specs. **A layer's
+  ports stand in a `contract` block,** after its header lines and the records they need:
+  `param(keys, List(ApiKey), "the keys that may call, and who each belongs to")`, `param(keyHeader,
+  Text, "the header that carries the key", default = "x-api-key")`, `provides(caller, Text, "the owner
+  of the key")`, each with its type and its sentence (the comment it had, word for word). Outside the
+  block, or without the sentence, they are `SYNTAX` with the line to write. Converted: the 4 layers
+  that have ports (`std.http.apiKey`, `std.http.cors`, `std.http.sendKey`, `std.actions`;
+  `std.http.secure` has none and no block). **Private operations in an app:** `operation(name) { … }`
+  at the top of an app (a screen, a job or a service) holds steps that its handlers, endpoints,
+  recurring work and other operations call with `step("call @name")` or `call @name with p = …`; a
+  param is what the steps name as "the given @p". The steps are expanded where they are called, so
+  the canonical spec and every build see them there, and the operation is in no build by itself.
+  `CYCLE` for operations that call each other in a circle, `SEALED` for a component that calls one,
+  `UNUSED` (a warning) for one that nothing calls, `DUPLICATE` for a name used twice, and the errors a
+  component's operation has for a call (`BAD_BINDING`, `UNKNOWN_NAME`, `STEP`). The pomodoro's rule
+  "Moving to the next @phase: …" is now `operation(nextPhase)`, called by `on(tick)` and
+  `on(click, skip)`: the one app whose expanded behaviour text changed on purpose (its examples are
+  as they were). **Generated files:** only the spec lines they name moved (`file:line` in `spec.ts`,
+  `layers.ts`, `accessPlan.ts`, and `"line"` in `changes.json`) in the 7 converted services; every
+  prompt changed (the reference is part of it). **A test that checked nothing:**
+  `tests/platforms.test.ts` looked for platforms with a pattern of the form before dsl-lang and ran 0
+  checks; it runs every platform's examples again (14 checks). The sample specs in the examples of
+  `intent.tools`, and of `apps/api/specs-api.intent.dsl` which sends the same ones, are dsl-lang now,
+  and the platform's implementation reads a spec's kind and name with the compiler's parser.
 - 2, `wire` and platforms — **what a module's examples run with stands in `examplesWith`, and a
   platform is a contract whose operations say that they are done at once** (step 3 of
   docs/design/modules.md, its fourth slice; `docs/design/language-3.md`, "At once, or later", the

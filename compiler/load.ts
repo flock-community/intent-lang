@@ -14,7 +14,7 @@ import { readProject } from "./registry.ts";
 import { LINE_BASE, type App, type ChoiceDecl, type Component, type Diagnostic, type Design, type Element, type RecordDecl, type RefinedDecl, type Type } from "./ast.ts";
 import { expandUses } from "./expand.ts";
 import { PROJECT_ROOT, ROOT } from "./gen.ts";
-import { callOf, needsLanguage, checkApp, jobScreen, parseSyntax, typeToString } from "./parse.ts";
+import { callOf, needsLanguage, checkApp, jobScreen, parseSyntax, sigLineOf, typeToString } from "./parse.ts";
 import { baseTarget, refine, targetOf } from "./refine.ts";
 import { checkHosts } from "./hosts.ts";
 import { model } from "./llm.ts";
@@ -274,7 +274,7 @@ export function load(file: string, opts: { ignoreLock?: boolean; quality?: false
     }
     for (const p of params.values()) if (p.default === undefined && !l.bindings.some((b) => b.name === p.name)) err(l.line, "BAD_BINDING", `layer ${l.layer} needs \`${p.name}\`: set it in the block of \`behind\` (\`set(${p.name}, …)\`)`);
     for (const pv of loaded.app.provides ?? [])
-      for (const ep of app.endpoints ?? []) if (ep.params.some((x) => x.name === pv.name)) err(ep.line, "DUPLICATE", `endpoint ${ep.name} has a param \`${pv.name}\`, which layer ${l.alias} also provides`);
+      for (const ep of app.endpoints ?? []) if (ep.params.some((x) => x.name === pv.name)) err(sigLineOf(ep), "DUPLICATE", `endpoint ${ep.name} has a param \`${pv.name}\`, which layer ${l.alias} also provides`);
   }
 
   // Clients: `uses <contract> as <alias>` brings the contract's types, and its endpoints as calls.
@@ -564,7 +564,7 @@ function checkDirectImports(app: App, sources: { file: string }[], bundles: { na
   for (const r of app.records) if (r.line < LINE_BASE && r.line > 0) for (const f of r.fields) for (const n of types(f.type)) check(n, r.line, `\`${n}\``);
   const walk = (els: Element[]) => els.forEach((el) => (el.line < LINE_BASE && el.of && check(el.of, el.line, `\`${el.of}\``), walk(el.children)));
   walk(app.screen);
-  if (!app.implements) for (const ep of app.endpoints ?? []) if (ep.line < LINE_BASE) for (const t of [...ep.params.map((p) => p.type), ...(ep.returns ? [ep.returns] : []), ...(ep.answers ?? []).flatMap((a) => (a.type ? [a.type] : []))]) for (const n of types(t)) check(n, ep.line, `\`${n}\``);
+  if (!app.implements) for (const ep of app.endpoints ?? []) if (ep.line < LINE_BASE) for (const t of [...ep.params.map((p) => p.type), ...(ep.returns ? [ep.returns] : []), ...(ep.answers ?? []).flatMap((a) => (a.type ? [a.type] : []))]) for (const n of types(t)) check(n, sigLineOf(ep), `\`${n}\``);
   for (const e of app.events ?? []) if (e.line < LINE_BASE) for (const n of types(e.type)) check(n, e.line, `\`${n}\``);
   for (const [bundle, m] of missing) {
     const shown = m.names.slice(0, 5).join(", ") + (m.names.length > 5 ? ` and ${m.names.length - 5} more` : "");
@@ -590,10 +590,10 @@ function implementContract(app: App, contract: App, err: (line: number, code: st
     own.delete(sig.name);
     if (!impl.signatureOnly) {
       const same = impl.method === sig.method && impl.path === sig.path && JSON.stringify(impl.params.map((p) => [p.in, p.name, p.type])) === JSON.stringify(sig.params.map((p) => [p.in, p.name, p.type]));
-      if (!same) err(impl.line, "CONTRACT", `endpoint \`${sig.name}\` differs from its contract (${sig.method} ${sig.path}); write only \`endpoint(${sig.name}) { … }\` with its steps`);
+      err(impl.line, "CONTRACT", same ? `the signature of endpoint \`${sig.name}\` comes from its contract (${sig.method} ${sig.path}): write only \`endpoint(${sig.name}) { … }\` with its steps` : `endpoint \`${sig.name}\` differs from its contract (${sig.method} ${sig.path}); write only \`endpoint(${sig.name}) { … }\` with its steps`);
     }
     if (impl.params.length && impl.signatureOnly) err(impl.line, "CONTRACT", `endpoint \`${sig.name}\`: its params come from the contract`);
-    merged.push({ ...sig, steps: impl.steps, stepLines: impl.stepLines, body: impl.body, line: impl.line, note: impl.note ?? sig.note, returns: sig.returns ?? sig.answers?.find((a) => a.status < 300 && a.type)?.type });
+    merged.push({ ...sig, steps: impl.steps, stepLines: impl.stepLines, body: impl.body, line: impl.line, sigLine: sig.line, note: impl.note ?? sig.note, returns: sig.returns ?? sig.answers?.find((a) => a.status < 300 && a.type)?.type });
   }
   for (const extra of own.values()) err(extra.line, "CONTRACT", `endpoint \`${extra.name}\` is not in the contract; a contract is the whole public surface. Add it to the contract first`);
   app.endpoints = merged;

@@ -27,8 +27,10 @@
         "clock",
         "every",
         "everyEndpoint",
+        "contract",
         "event",
         "endpoint",
+        "operation",
         "access",
         "refined",
         "record",
@@ -54,6 +56,7 @@
         "profile",
         "extends",
         "implements",
+        "contract",
         "sizes",
         "examplesWith",
         "examplesStartAt",
@@ -90,7 +93,7 @@
       ]
     },
     "contract": {
-      "description": "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. As in: contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } always { … } example(\"…\") { … } }",
+      "description": "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). As a block it says what the module's user gets to read, each port with its sentence. In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. At the top of a service: its events and the signatures of its endpoints (the steps stand in `endpoint(name) { … }` after it). In a layer: its params and what it provides. As in: contract(area.name) { … } or, as a block, contract { … }: in a component param(…) provides(…) operation(…) event(…) screen { … } always { … } example(\"…\") { … }, at the top of a service event(…) endpoint(name, METHOD, \"/path\", \"…\") { … }, in a layer param(…) provides(…)",
       "arguments": [
         "any"
       ],
@@ -134,6 +137,7 @@
         "record",
         "choice",
         "union",
+        "contract",
         "param",
         "provides",
         "beforeEveryRequest",
@@ -146,6 +150,7 @@
       ],
       "single": [
         "language",
+        "contract",
         "beforeEveryRequest",
         "afterEveryAnswer",
         "beforeEveryCall",
@@ -303,7 +308,7 @@
       ]
     },
     "event": {
-      "description": "Something an api or a component announces, and what it carries. In a component's contract it has its sentence. As in: event(ticketCreated, Ticket) or, in a component's contract, event(pageChanged, Int, \"the user went to another page\")",
+      "description": "Something an api or a component announces, what it carries, and its sentence: what happened, as the one who hears it reads it. As in: event(ticketCreated, Ticket, \"a ticket was created, by anyone\")",
       "arguments": [
         "any",
         "any",
@@ -311,10 +316,11 @@
       ]
     },
     "endpoint": {
-      "description": "An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract. As in: endpoint(createTicket, POST, \"/tickets\") { … }",
+      "description": "An endpoint. In a contract: its method, its path, its sentence (what it does, as the one who calls it reads it), its params and its answers. In the app, by its name alone: what happens. As in: endpoint(createTicket, POST, \"/tickets\", \"makes a ticket and announces it\") { … } in a contract, and endpoint(createTicket) { … } with its steps",
       "arguments": [
         "any",
         "any",
+        "string",
         "string"
       ],
       "block": [
@@ -579,7 +585,7 @@
       ]
     },
     "param": {
-      "description": "A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation (its name and its type), or of a layer. As in: param(size, Int, \"how many rows a page has\", default = 5)",
+      "description": "A value the user gives: of a component or of a layer (in its `contract` block, with its type and its sentence), or of an operation (its name and its type). As in: param(size, Int, \"how many rows a page has\", default = 5)",
       "arguments": [
         "any",
         "any",
@@ -587,7 +593,7 @@
       ]
     },
     "operation": {
-      "description": "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value. As in: operation(goTo, \"shows that page\") { param(page, Int) } in a contract, operation(goTo) { step(\"set @page to the given @page\") } in the body, or in a platform operation(sha256, \"the hash of the text, as 64 hex digits\") { param(text, Text) returns(Text) }",
+      "description": "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. At the top of an app: a private operation, steps that its handlers, endpoints and other operations call and that nothing outside the app sees. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value. As in: operation(goTo, \"shows that page\") { param(page, Int) } in a contract, operation(goTo) { step(\"set @page to the given @page\") } in the body, at the top of an app operation(nextPhase) { … }, or in a platform operation(sha256, \"the hash of the text, as 64 hex digits\") { param(text, Text) returns(Text) }",
       "arguments": [
         "any",
         "string"
@@ -990,7 +996,7 @@
       ]
     },
     "provides": {
-      "description": "A value a layer hands to the api behind it, or a value the user of a component can read at any time. As in: provides(caller, Text) or, in a component's contract, provides(visible, List(T), \"the items on the page that is shown\")",
+      "description": "A port in a `contract` block, with its type and its sentence: a value the user of a component can read at any time, or a value a layer hands to the api behind it. As in: provides(visible, List(T), \"the items on the page that is shown\") or, in a layer, provides(caller, Text, \"the owner of the key\")",
       "arguments": [
         "any",
         "any",

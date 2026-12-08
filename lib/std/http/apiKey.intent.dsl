@@ -7,11 +7,12 @@ layer(std.http.apiKey) {
         has(owner, Text)
     }
 
-    param(keys, List(ApiKey))  // the keys that may call, and who each belongs to
-    param(keyHeader, Text, default = "x-api-key")  // the header that carries the key
-    param(public, List(Text), default = listOf())  // what anyone may call without a key: "/health" (that path), "/bundles/*" (every path under /bundles/), "GET /bundles/*" (only with that method); in an app with an `access` block the harness binds it from the `anyone, without a key, may call` rules
-
-    provides(caller, Text)  // the owner of the key; "" on a public path and for OPTIONS
+    contract {
+        param(keys, List(ApiKey), "the keys that may call, and who each belongs to")
+        param(keyHeader, Text, "the header that carries the key", default = "x-api-key")
+        param(public, List(Text), "what anyone may call without a key: \"/health\" (that path), \"/bundles/*\" (every path under /bundles/), \"GET /bundles/*\" (only with that method); in an app with an `access` block the harness binds it from the `anyone, without a key, may call` rules", default = listOf())
+        provides(caller, Text, "the owner of the key; \"\" on a public path and for OPTIONS")
+    }
 
     // How a test acts as a caller (`call solveTicket as "Ann"`): the header, with the key that is theirs.
     actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)

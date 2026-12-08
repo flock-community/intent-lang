@@ -4,11 +4,11 @@ contract(prefs.themeApi) {
 
     refined(Color, Text, matching = "\x23[0-9a-f]{6}")  // a hash and six hex digits, in lower case
 
-    endpoint(theme, GET, "/theme") {
+    endpoint(theme, GET, "/theme", "the colour of every role that has one") {
         answers(200, Map(Color))
     }
 
-    endpoint(paint, PUT, "/theme/{role}") {
+    endpoint(paint, PUT, "/theme/{role}", "gives a role a colour, and answers the whole theme") {
         path(role, Text)
         body(color, Color)
         answers(200, Map(Color))

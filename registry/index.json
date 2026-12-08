@@ -371,6 +371,62 @@
             "42301b3ed19802ed",
             "e70a7006f546e41d"
           ]
+        },
+        "2.0.0": {
+          "sha": "61689139186f0dd8",
+          "file": "support/ticketsApi/2.0.0.intent.dsl",
+          "requires": {
+            "support.tickets": "1.0.0"
+          },
+          "published": "2026-12-08T10:39:26.500Z",
+          "api": [
+            "answers addComment 201: Comment",
+            "answers addComment 400: Problem",
+            "answers addComment 404: Problem",
+            "answers createTicket 201: Ticket",
+            "answers createTicket 400: Problem",
+            "answers getTicket 200: Ticket",
+            "answers getTicket 404: Problem",
+            "answers listComments 200: List Comment",
+            "answers listComments 404: Problem",
+            "answers listTickets 200: List Ticket",
+            "answers solveTicket 200: Ticket",
+            "answers solveTicket 404: Problem",
+            "answers solveTicket 409: Problem",
+            "endpoint addComment POST /tickets/{id}/comments",
+            "endpoint createTicket POST /tickets",
+            "endpoint getTicket GET /tickets/{id}",
+            "endpoint listComments GET /tickets/{id}/comments",
+            "endpoint listTickets GET /tickets",
+            "endpoint solveTicket POST /tickets/{id}/solve",
+            "event ticketCreated: Ticket",
+            "event ticketSolved: Ticket",
+            "param addComment.body.author: Text",
+            "param addComment.body.text: Text",
+            "param addComment.path.id: ref Ticket",
+            "param createTicket.body.customer: Text",
+            "param createTicket.body.priority: Priority",
+            "param createTicket.body.subject: Text",
+            "param getTicket.path.id: ref Ticket",
+            "param listComments.path.id: ref Ticket",
+            "param listTickets.query.status: Maybe Status?",
+            "param solveTicket.path.id: ref Ticket"
+          ],
+          "examples": [
+            "9f6f5270b09f62b1",
+            "42301b3ed19802ed",
+            "e70a7006f546e41d"
+          ],
+          "docs": {
+            "endpoint listTickets": "the tickets, newest first",
+            "endpoint getTicket": "one ticket, by its id",
+            "endpoint createTicket": "makes a ticket and announces it",
+            "endpoint solveTicket": "marks a ticket as solved and announces it",
+            "endpoint addComment": "adds a comment to a ticket; an open ticket becomes pending",
+            "endpoint listComments": "the comments of a ticket, in their order",
+            "event ticketCreated": "a ticket was created, by anyone",
+            "event ticketSolved": "a ticket was solved, by anyone"
+          }
         }
       }
     }

@@ -20,14 +20,14 @@ contract(lockers.lockersApi) {
         has(free, Int)  // lockers of this size holding no parcel
     }
 
-    endpoint(deposit, POST, "/parcels") {
+    endpoint(deposit, POST, "/parcels", "puts a parcel into a free locker of that size, and gives the locker's number and a pickup code") {
         body(size, Size)
         answers(201, Deposit)
         answers(401, Problem)  // no known courier key (std.http.apiKey)
         answers(409, Problem)  // no locker of that size is free
     }
 
-    endpoint(pickup, POST, "/lockers/{number}/pickup") {
+    endpoint(pickup, POST, "/lockers/{number}/pickup", "takes the parcel out of a locker, with its pickup code") {
         path(number, Int)
         body(code, PickupCode)
         answers(200, Pickup)
@@ -35,7 +35,7 @@ contract(lockers.lockersApi) {
         answers(404, Problem)  // no such locker, or no parcel in it
     }
 
-    endpoint(freeLockers, GET, "/lockers/free") {
+    endpoint(freeLockers, GET, "/lockers/free", "how many lockers of each size are free") {
         answers(200, List(FreeCount))  // one row per size: Small, Medium, Large
     }
 

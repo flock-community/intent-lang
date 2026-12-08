@@ -17,6 +17,19 @@ const SPEC = (access: boolean) => `app(Pings) {
 
     profile(api)
 
+    contract {
+        event(pinged, Ping, "somebody pinged")
+
+        endpoint(ping, POST, "/ping", "answers, and announces that it did") {
+            returns(Ping)
+        }
+
+        endpoint(revoke, POST, "/revoke", "takes a key away") {
+            body(owner, Text)
+            returns(Ping)
+        }
+    }
+
     behind(auth, std.http.apiKey) {
         set(keys, apiKeys)
     }
@@ -24,8 +37,6 @@ const SPEC = (access: boolean) => `app(Pings) {
     record(Ping) {
         has(n, Int)
     }
-
-    event(pinged, Ping)
 
     state {
         stored(apiKeys, List(ApiKey)) {
@@ -35,15 +46,12 @@ const SPEC = (access: boolean) => `app(Pings) {
         }
     }
 ${access ? '\n    access {\n        rule("any caller may call @ping and @revoke")\n        rule("any caller may hear every event")\n    }\n' : ""}
-    endpoint(ping, POST, "/ping") {
-        returns(Ping)
+    endpoint(ping) {
         step("publish @pinged with a @Ping with @n = 1")
         answer("200 with a @Ping with @n = 1")
     }
 
-    endpoint(revoke, POST, "/revoke") {
-        body(owner, Text)
-        returns(Ping)
+    endpoint(revoke) {
         step("remove from @apiKeys every api key whose @owner is @owner")
         answer("200 with a @Ping with @n = 0")
     }

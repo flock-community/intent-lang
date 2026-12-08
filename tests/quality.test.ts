@@ -182,6 +182,12 @@ assert.ok(load(specFile).diagnostics.some((d) => d.code === "SHADOWED"), "a load
 ${language}
     profile(api)
 
+    contract {
+        endpoint(solve, POST, "/tickets/{id}/solve", "marks a ticket as solved") {
+            path(id, ref(Ticket))
+        }
+    }
+
     behind(auth, std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
@@ -202,8 +208,7 @@ ${language}
         }
     }
 ${extra}
-    endpoint(solve, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
+    endpoint(solve) {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -227,11 +232,11 @@ ${hand}        answer("200 with the ticket")
   // Without the block the same api gets NO_ACCESS, the compiler's error (once, at the key layer): with
   // \`language(2)\`, and also in a spec the schema refuses for its language line (none, or another version).
   const bare = write("bare.intent.dsl", spec("", "", ""));
-  assert.deepEqual(at(bare, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 6]], "no language line: still an error (once)");
+  assert.deepEqual(at(bare, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 12]], "no language line: still an error (once)");
   const one = write("one.intent.dsl", spec(""));
-  assert.deepEqual(at(one, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 7]], "language(2): an error at the key layer");
+  assert.deepEqual(at(one, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 13]], "language(2): an error at the key layer");
   const old = write("old.intent.dsl", spec("", "", "    language(v60)\n"));
-  assert.deepEqual(at(old, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 7]], "a line of another version: an error, never a hint");
+  assert.deepEqual(at(old, "NO_ACCESS").map((d) => [d.level, d.line]), [["error", 13]], "a line of another version: an error, never a hint");
   // ACCESS_UNPROVEN: \`any caller may call @solve\` is proven the permitted way only (Ann's 403 is the hand check's).
   const unproven = at(byHand, "ACCESS_UNPROVEN");
   assert.equal(unproven.length, 1, `one rule, unproven one way (got ${unproven.map((d) => d.message).join("; ")})`);

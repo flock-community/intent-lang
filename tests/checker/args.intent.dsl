@@ -4,6 +4,27 @@ app(ArgChecks) {
 
     profile(api)
 
+    contract {
+        endpoint(want, POST, "/needs", "want") {
+            body(needs, List(Need))
+            answers(200, List(Need))
+        }
+
+        endpoint(note, POST, "/notes", "note") {
+            body(text, Text)
+            answers(200, Text)
+        }
+
+        endpoint(day, GET, "/day", "day") {
+            query(at, Date)
+            answers(200, Date)
+        }
+
+        endpoint(ping, GET, "/ping", "ping") {
+            answers(200, Text)
+        }
+    }
+
     record(Need) {
         has(bundle, Text)
         has(minimum, Text)
@@ -14,28 +35,21 @@ app(ArgChecks) {
         has(notes, Text, "")
     }
 
-    endpoint(want, POST, "/needs") {
-        body(needs, List(Need))
-        answers(200, List(Need))
+    endpoint(want) {
         step("add every one of the given @needs to the end of @needs")
         answer("200 with @needs")
     }
 
-    endpoint(note, POST, "/notes") {
-        body(text, Text)
-        answers(200, Text)
+    endpoint(note) {
         step("set @notes to the given @text")
         answer("200 with @notes")
     }
 
-    endpoint(day, GET, "/day") {
-        query(at, Date)
-        answers(200, Date)
+    endpoint(day) {
         answer("200 with @at")
     }
 
-    endpoint(ping, GET, "/ping") {
-        answers(200, Text)
+    endpoint(ping) {
         answer("200 with 'pong'")
     }
 

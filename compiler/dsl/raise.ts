@@ -478,7 +478,7 @@ export function raise(source: string): string {
   const COMPONENT = `component\\s+(${UPPER})(?:\\s+of\\s+(${UPPER}(?:\\s*,\\s*${UPPER})*))?(?:\\s+as\\s+([a-z]+))?(?:\\s+(${STR}))?`;
 
   const endpoint = (n: Line, depth: number, head: string) =>
-    open(n, depth, head, () => {
+    !n.children.length ? say(n, depth, head) : open(n, depth, head, () => {
       for (const c of n.children) {
         let m: RegExpMatchArray | null;
         if ((m = c.text.match(re(`(path|query|body)\\s+(${LOWER})\\s*:\\s*(.+)`)))) say(c, depth + 1, `${m[1]}(${m[2]}, ${type(m[3], c)})`);
@@ -519,6 +519,8 @@ export function raise(source: string): string {
 
   // ---------------------------------------------------------------- the top of a spec
 
+  /** What the file is: an app's `contract` block holds a service's ports, a layer's its params and what it provides. */
+  const kind = roots[0]?.text.match(/^([a-z]+)\s/)?.[1];
   const top = (n: Line, d = 1) => {
     const t = n.text;
     let m: RegExpMatchArray | null;
@@ -537,8 +539,22 @@ export function raise(source: string): string {
     } else if ((m = t.match(re(`(?:use|layer)\\s+(${LOWER})\\s*=\\s*(${LOWER}(?:\\.${LOWER})+)`)))) {
       const head = `behind(${m[1]}, ${m[2]})`;
       n.children.length ? open(n, d, head, () => n.children.forEach((c) => binding(c, d + 1))) : say(n, d, head);
-    } else if (t.startsWith("param ")) param(n, d, false);
+    } else if (t === "contract" && kind === "layer")
+      // A layer's ports: each with its type and its sentence.
+      open(n, d, "contract", () => n.children.forEach((c) => (/^(param|provides)\s/.test(c.text) ? port(c, d + 1) : fail(c, "not a port of a layer"))));
+    else if (t === "contract")
+      // A service's contract: its events and its endpoints' signatures.
+      open(n, d, "contract", () =>
+        n.children.forEach((c) => {
+          let cm: RegExpMatchArray | null;
+          if ((cm = c.text.match(re(`endpoint\\s+(${LOWER})\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(${STR})(?:\\s+(${STR}))?`)))) endpoint(c, d + 1, `endpoint(${cm[1]}, ${cm[2]}, ${text(cm[3])}${cm[4] !== undefined ? `, ${text(cm[4])}` : ""})`);
+          else if ((cm = c.text.match(re(`event\\s+(${LOWER})\\s*:\\s*([^"]+?)(?:\\s+(${STR}))?`)))) say(c, d + 1, `event(${cm[1]}, ${type(cm[2], c)}${cm[3] !== undefined ? `, ${text(cm[3])}` : ""})`);
+          else fail(c, "not a port of a service");
+        }),
+      );
+    else if (t.startsWith("param ")) param(n, d, false);
     else if ((m = t.match(/^provides\s+(.+)$/))) field(n, d, "provides", m[1]);
+    else if (kind === "app" && (m = t.match(re(`operation\\s+(${LOWER})`)))) open(n, d, `operation(${m[1]})`, () => body(n.children, d + 1));
     else if (/^before\s+every\s+request$/.test(t)) open(n, d, "beforeEveryRequest", () => body(n.children, d + 1));
     else if (/^after\s+every\s+answer$/.test(t)) open(n, d, "afterEveryAnswer", () => body(n.children, d + 1));
     else if (/^before\s+every\s+call$/.test(t)) open(n, d, "beforeEveryCall", () => body(n.children, d + 1));
@@ -575,9 +591,9 @@ export function raise(source: string): string {
     else if ((m = t.match(re(`(implements|extends)\\s+(${BUNDLE})`)))) say(n, d, `${m[1]}(${m[2]})`);
     else if (t.startsWith("override ") || t.startsWith("add to ") || t.startsWith("drop ")) refinement(n);
     else if ((m = t.match(/^profile\s+([a-z]+)$/))) say(n, d, `profile(${m[1]})`);
-    else if ((m = t.match(re(`endpoint\\s+(${LOWER})\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(${STR})`)))) endpoint(n, d, `endpoint(${m[1]}, ${m[2]}, ${text(m[3])})`);
+    else if ((m = t.match(re(`endpoint\\s+(${LOWER})\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(${STR})(?:\\s+(${STR}))?`)))) endpoint(n, d, `endpoint(${m[1]}, ${m[2]}, ${text(m[3])}${m[4] !== undefined ? `, ${text(m[4])}` : ""})`);
     else if ((m = t.match(re(`endpoint\\s+(${LOWER})`)))) endpoint(n, d, `endpoint(${m[1]})`);
-    else if ((m = t.match(re(`event\\s+(${LOWER})\\s*:\\s*(.+)`)))) say(n, d, `event(${m[1]}, ${type(m[2], n)})`);
+    else if ((m = t.match(re(`event\\s+(${LOWER})\\s*:\\s*([^"]+?)(?:\\s+(${STR}))?`)))) say(n, d, `event(${m[1]}, ${type(m[2], n)}${m[3] !== undefined ? `, ${text(m[3])}` : ""})`);
     else if ((m = t.match(/^sizes\s+(.+)$/))) say(n, d, `sizes(${m[1].split(/\s*\|\s*/).map((w) => w.trim()).join(", ")})`);
     else if ((m = t.match(/^examples\s+start\s+at\s+(\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)$/))) say(n, d, `examplesStartAt(${dq(m[1])})`);
     else if ((m = t.match(/^every\s+(\d+(?:ms|s|m|h|d))$/))) open(n, d, `every(${m[1]})`, () => body(n.children, d + 1));

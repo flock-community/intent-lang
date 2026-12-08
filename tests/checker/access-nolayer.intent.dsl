@@ -4,6 +4,10 @@ app(AccessWithoutACaller) {
 
     profile(api)
 
+    contract {
+        endpoint(health, GET, "/health", "health")
+    }
+
     access {  // expect: ACCESS
         rule("any caller may call @health")
         rule("any caller may call @health when that ticket is @Open")  // expect: NO_ROW
@@ -20,7 +24,7 @@ app(AccessWithoutACaller) {
         has(tickets, List(Ticket), listOf())
     }
 
-    endpoint(health, GET, "/health") {
+    endpoint(health) {
         answer("200 with 'ok'")
     }
 

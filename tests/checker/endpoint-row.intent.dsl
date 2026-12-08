@@ -4,6 +4,25 @@ app(EndpointRow) {
 
     profile(api)
 
+    contract {
+        endpoint(solve, POST, "/tickets/{id}/solve", "solve") {
+            path(id, ref(Ticket))
+            answers(200, Ticket)
+            answers(404, Problem)
+        }
+
+        endpoint(reopen, POST, "/tickets/{id}/reopen", "reopen") {
+            path(id, ref(Ticket))
+            answers(200, Ticket)
+        }
+
+        endpoint(show, GET, "/tickets/{id}", "show") {
+            path(id, ref(Ticket))
+            answers(200, Ticket)
+            answers(404, Problem)
+        }
+    }
+
     choice(Status, Open, Solved)
 
     record(Ticket) {
@@ -19,10 +38,7 @@ app(EndpointRow) {
         }
     }
 
-    endpoint(solve, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
-        answers(200, Ticket)
-        answers(404, Problem)
+    endpoint(solve) {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -30,17 +46,12 @@ app(EndpointRow) {
         answer("200 with that ticket")
     }
 
-    endpoint(reopen, POST, "/tickets/{id}/reopen") {
-        path(id, ref(Ticket))
-        answers(200, Ticket)
+    endpoint(reopen) {
         step("set that ticket's @status to @Open")  // expect: NOTHING
         answer("200 with that ticket")  // expect: NOTHING
     }
 
-    endpoint(show, GET, "/tickets/{id}") {
-        path(id, ref(Ticket))
-        answers(200, Ticket)
-        answers(404, Problem)
+    endpoint(show) {
         if("that ticket exists") {
             answer("200 with that ticket")
         }

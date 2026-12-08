@@ -191,6 +191,21 @@ export function printCore(app: App): string {
   const own = app.language && /^\d+\.\d+$/.test(app.language) ? app.language : undefined;
   if (own || since) block([`language ${own ?? "1.1"}`]);
   if (app.profile && app.profile !== "ui" && app.kind !== "layer") block([`profile ${app.profile}`]);
+  // A service's contract: its events and its endpoints' signatures, each with its sentence (its own block, or the
+  // contract it implements); what happens stands in the `endpoint name` blocks below.
+  const service = app.kind !== "contract" && app.kind !== "layer" && !!(app.endpoints?.length || app.events?.length);
+  if (service)
+    block([
+      "contract",
+      ...(app.events ?? []).map((e) => `  event ${e.name}: ${typeToString(e.type)}${e.doc !== undefined ? ` ${q(e.doc)}` : ""}${origin(app, e.line, e.note)}`),
+      ...(app.endpoints ?? []).flatMap((ep) => [
+        `  endpoint ${ep.name} ${ep.method} ${q(ep.path)}${ep.doc !== undefined ? ` ${q(ep.doc)}` : ""}${origin(app, ep.sigLine ?? ep.line)}`,
+        ...ep.params.map((p) => `    ${p.in} ${p.name}: ${typeToString(p.type)}`),
+        ...(ep.returns && !ep.answers?.length ? [`    returns ${typeToString(ep.returns)}`] : []),
+        ...(ep.answers ?? []).map((a) => `    answers ${a.status}${a.type ? ` ${typeToString(a.type)}` : ""}`),
+        ...effectLines(ep, "    "),
+      ]),
+    ]);
   if (app.startsAt) block([`examples start at ${app.startsAt.replace("T", " ")}`]);
   if (app.sizes) block([`sizes ${app.sizes.join(" | ")}`]);
   // Layers the api runs behind, in order, with their bound params.
@@ -198,7 +213,7 @@ export function printCore(app: App): string {
     block([
       `layer ${l.alias} = ${l.layer}${l.digest ? `  # layer ${l.digest}` : ""}`,
       ...(l.spec?.purpose ?? []).map((p) => `  # ${p}`),
-      ...(l.spec?.provides ?? []).map((p) => `  # provides ${p.name}: ${typeToString(p.type)} to every endpoint${p.note ? ` — ${p.note}` : ""}`),
+      ...(l.spec?.provides ?? []).map((p) => `  # provides ${p.name}: ${typeToString(p.type)} to every endpoint${(p.doc ?? p.note) ? ` — ${p.doc ?? p.note}` : ""}`),
       ...l.bindings.flatMap((b) => binding(b, "  ")),
     ]);
   // A client: the contract's endpoints, as the app may call them (\`call <alias>.<endpoint>\`). They
@@ -215,12 +230,12 @@ export function printCore(app: App): string {
           ]
         : []),
       ...(c.contract.endpoints ?? []).flatMap((ep) => [
-        `  # endpoint ${ep.name} ${ep.method} ${q(ep.path)}${ep.note ? ` — ${ep.note}` : ""}`,
+        `  # endpoint ${ep.name} ${ep.method} ${q(ep.path)}${(ep.doc ?? ep.note) ? ` — ${ep.doc ?? ep.note}` : ""}`,
         ...ep.params.map((p) => `  #   ${p.in} ${p.name}: ${typeToString(p.type)}`),
         ...(ep.answers ?? []).map((a) => `  #   answers ${a.status}${a.type ? ` ${typeToString(a.type)}` : ""}`),
         ...effectLines(ep, "  #   "),
       ]),
-      ...(c.contract.events ?? []).map((e) => `  # event ${e.name}: ${typeToString(e.type)}${e.note ? ` — ${e.note}` : ""}`),
+      ...(c.contract.events ?? []).map((e) => `  # event ${e.name}: ${typeToString(e.type)}${(e.doc ?? e.note) ? ` — ${e.doc ?? e.note}` : ""}`),
     ]);
   // What the examples run with: the module that answers each `uses`.
   const wired = (app.clients ?? []).filter((c) => c.testedWith);
@@ -244,8 +259,13 @@ export function printCore(app: App): string {
   for (const r of app.records.filter((x) => x.union)) block([`union ${r.name}${r.union!.tag === "kind" ? "" : ` by ${r.union!.tag}`}: ${r.union!.variants.map((v) => `${v}${r.union!.wire?.[v] !== undefined ? ` = ${q(r.union!.wire[v])}` : ""}`).join(" | ")}${origin(app, r.line)}`]);
   for (const r of app.records.filter((x) => !x.union)) block([`record ${r.name}${origin(app, r.line)}`, ...r.fields.map((f) => `  ${r.key === f.name ? "key " : ""}${f.name}: ${typeToString(f.type)}${f.default ? ` = ${lit(f.default, "  ")}` : ""}${origin(app, 0, f.note)}`)]);
   if (app.kind === "layer") {
-    block((app.params ?? []).map((f) => `param ${f.name}: ${typeToString(f.type)}${f.default ? ` = ${(Array.isArray(f.default) ? f.default : [f.default]).map((v) => lit(v, "")).join(", ")}` : ""}${origin(app, f.line, f.note)}`));
-    block((app.provides ?? []).map((f) => `provides ${f.name}: ${typeToString(f.type)}${origin(app, f.line, f.note)}`));
+    const sentence = (f: { doc?: string; note?: string }) => (f.doc !== undefined ? ` ${q(f.doc)}` : "");
+    if (app.params?.length || app.provides?.length)
+      block([
+        "contract",
+        ...(app.params ?? []).map((f) => `  param ${f.name}: ${typeToString(f.type)}${sentence(f)}${f.default ? ` = ${(Array.isArray(f.default) ? f.default : [f.default]).map((v) => lit(v, "")).join(", ")}` : ""}${origin(app, f.line, f.note)}`),
+        ...(app.provides ?? []).map((f) => `  provides ${f.name}: ${typeToString(f.type)}${sentence(f)}${origin(app, f.line, f.note)}`),
+      ]);
     if (app.before) block(["before every request", ...body(app.before, "  ")]);
     if (app.after) block(["after every answer", ...body(app.after, "  ")]);
     if (app.beforeCall) block(["before every call", ...body(app.beforeCall, "  ")]);
@@ -262,7 +282,7 @@ export function printCore(app: App): string {
   else if (app.profile === "job" && app.screen.length) block(["# The harness shows this job's state, as if it were this screen:", ...["screen", ...app.screen.flatMap((e) => element(app, e, "  "))].map((l) => `#   ${l}`)]);
   else if (app.screen.length) block(["screen", ...app.screen.flatMap((e) => element(app, e, "  "))]);
   block((app.everyAnswer ?? []).map((a) => `every endpoint answers ${a.status}${a.type ? ` ${typeToString(a.type)}` : ""}`));
-  block((app.events ?? []).map((e) => `event ${e.name}: ${typeToString(e.type)}${origin(app, e.line, e.note)}`));
+  if (!service) block((app.events ?? []).map((e) => `event ${e.name}: ${typeToString(e.type)}${e.doc !== undefined ? ` ${q(e.doc)}` : ""}${origin(app, e.line, e.note)}`));
   // Access (v70): enforced by the harness before any endpoint runs; the endpoints never check it themselves.
   if (app.access)
     block([
@@ -272,14 +292,18 @@ export function printCore(app: App): string {
     ]);
   // Every status an endpoint may answer (its contract's, or its own `answers`), with the body's type.
   for (const ep of app.endpoints ?? [])
-    block([
-      `endpoint ${ep.name} ${ep.method} ${q(ep.path)}${origin(app, ep.line, ep.note)}`,
-      ...ep.params.map((p) => `  ${p.in} ${p.name}: ${typeToString(p.type)}`),
-      ...(ep.returns && app.kind !== "contract" && !ep.answers?.length ? [`  returns ${typeToString(ep.returns)}`] : []),
-      ...(ep.answers ?? []).map((a) => `  answers ${a.status}${a.type ? ` ${typeToString(a.type)}` : ""}`),
-      ...effectLines(ep, "  "),
-      ...(app.kind === "contract" ? [] : body(ep, "  ", app)),
-    ]);
+    block(
+      service
+        ? [`endpoint ${ep.name}${origin(app, ep.line, ep.note)}`, ...body(ep, "  ", app)]
+        : [
+            `endpoint ${ep.name} ${ep.method} ${q(ep.path)}${ep.doc !== undefined ? ` ${q(ep.doc)}` : ""}${origin(app, ep.line, ep.note)}`,
+            ...ep.params.map((p) => `  ${p.in} ${p.name}: ${typeToString(p.type)}`),
+            ...(ep.answers ?? []).map((a) => `  answers ${a.status}${a.type ? ` ${typeToString(a.type)}` : ""}`),
+            ...effectLines(ep, "  "),
+          ],
+    );
+  // The app's private operations are expanded where they are called; one that is left was never linked (a spec read alone).
+  for (const o of app.operations ?? []) block([`operation ${o.name}${origin(app, o.line, o.note)}`, ...body(o, "  ", app)]);
   for (const j of app.jobs ?? []) block([`every ${j.name.slice(5)}`, ...body(j, "  ", app)]);
   for (const h of app.handlers) block([`on ${h.verb}${h.target ? ` ${h.target}` : ""}${origin(app, h.line, h.note)}`, ...body(h, "  ", app)]);
   // Rules in runs of one origin: `rules` (a person's) and `rules by ai`.

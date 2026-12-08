@@ -493,10 +493,10 @@ contract(support.ticketsApi) {
 
     import(support.tickets)
 
-    event(ticketCreated, Ticket)  // a ticket was created, by anyone
-    event(ticketSolved, Ticket)  // a ticket was solved, by anyone
+    event(ticketCreated, Ticket, "a ticket was created, by anyone")
+    event(ticketSolved, Ticket, "a ticket was solved, by anyone")
 
-    endpoint(createTicket, POST, "/tickets") {
+    endpoint(createTicket, POST, "/tickets", "makes a ticket and announces it") {
         body(subject, Text)
         body(customer, Text)
         body(priority, Priority)
@@ -504,11 +504,37 @@ contract(support.ticketsApi) {
         answers(400, Problem)
     }
 
-    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
+    endpoint(solveTicket, POST, "/tickets/{id}/solve", "marks a ticket as solved and announces it") {
         path(id, ref(Ticket))
         answers(200, Ticket)
         answers(404, Problem)
         answers(409, Problem)  // already solved
+    }
+}
+```
+
+Every endpoint and every event has a sentence, its last value: what it does, or what happened. The
+contract is all that someone who calls the service gets to read.
+
+A service that no other spec needs to name keeps its contract in its own file: a `contract { … }` block,
+the app's first block after `purpose`, `language`, `profile` and the imports, with the same events and
+endpoint signatures; the `endpoint(name) { … }` blocks after it hold the steps, exactly as above
+(`apps/api/ledger-api.intent.dsl`):
+
+```intent-excerpt
+app(LedgerApi) {
+    purpose("A ledger: only deposits and withdrawals change the balance.")
+    language(2)
+    profile(api)
+
+    contract {
+        endpoint(showBalance, GET, "/balance", "the money in the account now") {
+            answers(200, Balance)
+        }
+    }
+
+    endpoint(showBalance) {
+        answer("200 with a @Balance with @amount = @balance")
     }
 }
 ```
@@ -923,7 +949,7 @@ node compiler/cli.ts schema --write                    # .dsl/intent.json: which
 |---|---|
 | `apps/01-counter.intent.dsl` | state, a screen, handlers, examples |
 | `apps/02-todo.intent.dsl` | records, choices, `derive`, lists, templates, built-in behaviour |
-| `apps/04-pomodoro.intent.dsl` | a clock (`clock(1s)`, `on(tick)`, `wait(3s)` in examples) |
+| `apps/04-pomodoro.intent.dsl` | a clock (`clock(1s)`, `on(tick)`, `wait(3s)` in examples), and a private operation two handlers share (`operation(nextPhase)`, `call @nextPhase`) |
 | `apps/07-shop.intent.dsl` | a cart, numeric `always` rules on every row |
 | `apps/09-board.intent.dsl` | `always` rules |
 | `apps/10-helpdesk.intent.dsl` | a large styled app: sections, a drawer, a table, a chart |

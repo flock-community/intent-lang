@@ -16,7 +16,7 @@ import { withStdQuality } from "./quality.ts";
 import { isDsl, lower } from "./dsl/lower.ts";
 import { contractProblems } from "./hosts.ts";
 import { declaredNames, refsIn, resolves, sentences, usedByAlias, usesClock } from "./refs.ts";
-import type { ScreenDecl, Stmt, App, Binding, LayerUse, Check, ChoiceDecl, Component, Contract, Diagnostic, Element, ElementKind, Endpoint, Example, Field, Handler, Literal, Param, RecordDecl, RefinedDecl, RowRef, Step, Type, Verb } from "./ast.ts";
+import type { ScreenDecl, Stmt, App, Binding, LayerUse, Check, ChoiceDecl, Component, Contract, Diagnostic, Element, ElementKind, Endpoint, EventDecl, Example, Field, Handler, Literal, Param, RecordDecl, RefinedDecl, RowRef, Step, Type, Verb } from "./ast.ts";
 
 interface Line {
   text: string;
@@ -114,6 +114,8 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
   const ctx: Ctx = { err, warn, pendingWaits: [], clockLine: 0 };
   let language: string | undefined;
   let languageLine = 1;
+  let layerContract = false;
+  let ownContract: { line: number; endpoints: Endpoint[]; events: EventDecl[] } | undefined;
 
   roots.forEach((node, i) => {
     const t = node.text;
@@ -152,15 +154,50 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     } else if ((m = t.match(new RegExp(`^(use|layer)\\s+(${LOWER})\\s*=\\s*(${LOWER}(?:\\.${LOWER})+)$`)))) {
       // An api app runs behind a layer: \`layer cors = std.http.cors\` (\`use\` is the older word), params bound in its block.
       (app.layers ??= []).push({ alias: m[2], layer: m[3], bindings: node.children.map((c) => parseBinding(c, err, true)).filter((b): b is Binding => !!b), line: node.line, ...(m[1] === "use" ? { spelledUse: true } : {}) });
-    } else if (app.kind === "layer" && (m = t.match(new RegExp(`^param\\s+(${LOWER})\\s*:\\s*([^=]+?)\\s*(?:=\\s*(.+))?$`)))) {
-      const f = parseField({ ...node, text: `${m[1]}: ${m[2]}` }, err, false);
-      const def = m[3] !== undefined ? parseBinding({ ...node, text: `${m[1]} = ${m[3]}` }, err) : undefined;
-      if (f) (app.params ??= []).push({ name: f.name, type: f.type, default: def?.value, line: node.line, note: node.note });
-    } else if (app.kind === "layer" && t.startsWith("param")) {
-      err(node.line, "SYNTAX", 'expected `param(name, Type)` or `param(name, Type, default = value)` (a list: `default = listOf("a", "b")`)');
-    } else if (app.kind === "layer" && (m = t.match(/^provides\s+(.+)$/))) {
-      const f = parseField({ ...node, text: m[1] }, err, false);
-      if (f) (app.provides ??= []).push(f);
+    } else if (app.kind === "layer" && t === "contract") {
+      // A layer's ports: the params an app sets, and what the layer hands to every endpoint, each with its type and its sentence.
+      if (layerContract) err(node.line, "DUPLICATE", "a layer has one `contract` block");
+      layerContract = true;
+      for (const c of node.children) {
+        let pm: RegExpMatchArray | null;
+        if ((pm = c.text.match(new RegExp(`^param\\s+(${LOWER})\\s*:\\s*([^="]+?)\\s+(${STR})\\s*(?:=\\s*(.+))?$`)))) {
+          const f = parseField({ ...c, text: `${pm[1]}: ${pm[2]}` }, err, false);
+          const def = pm[4] !== undefined ? parseBinding({ ...c, text: `${pm[1]} = ${pm[4]}` }, err) : undefined;
+          if (f) (app.params ??= []).push({ name: f.name, type: f.type, default: def?.value, line: c.line, note: c.note, doc: parseString(pm[3])! });
+        } else if ((pm = c.text.match(new RegExp(`^provides\\s+(${LOWER})\\s*:\\s*([^"]+?)\\s+(${STR})$`)))) {
+          const f = parseField({ ...c, text: `${pm[1]}: ${pm[2]}` }, err, false);
+          if (f) (app.provides ??= []).push({ ...f, doc: parseString(pm[3])! });
+        } else err(c.line, "SYNTAX", 'in the `contract` block of a layer: `param(name, Type, "what it means")` (with `default = value`; a list: `default = listOf("a", "b")`) and `provides(name, Type, "what it hands to every endpoint")`', c.indent + 1);
+      }
+    } else if (app.kind === "layer" && (m = t.match(new RegExp(`^(param|provides)\\s+(${LOWER})\\s*:\\s*([^="]+?)\\s*(?:=\\s*(.+))?$`)))) {
+      // Outside the block: still a port, so that what uses it says nothing more about this mistake.
+      const type = portType(m[3]);
+      err(node.line, "SYNTAX", m[1] === "param"
+        ? `a param is a port: it stands in the \`contract\` block of the layer, with its type and a sentence that says what it means: \`contract { param(${m[2]}, ${type}, "what it is"${m[4] !== undefined ? ", default = …" : ""}) }\``
+        : `what a layer provides is a port: it stands in the \`contract\` block of the layer, with its type and a sentence that says what it hands to every endpoint: \`contract { provides(${m[2]}, ${type}, "what it is") }\``);
+      const f = parseField({ ...node, text: `${m[2]}: ${m[3]}` }, err, false);
+      const def = m[4] !== undefined ? parseBinding({ ...node, text: `${m[2]} = ${m[4]}` }, err) : undefined;
+      if (f && m[1] === "param") (app.params ??= []).push({ name: f.name, type: f.type, default: def?.value, line: node.line, note: node.note });
+      else if (f) (app.provides ??= []).push(f);
+    } else if (app.kind === "layer" && /^(param|provides)\b/.test(t)) {
+      err(node.line, "SYNTAX", 'a layer\'s ports stand in its `contract` block: `contract { param(name, Type, "what it means", default = value) provides(name, Type, "what it hands to every endpoint") }`');
+    } else if (app.kind === "app" && t === "contract") {
+      // A service's own contract: its events and the signatures of its endpoints, each with its sentence. The steps
+      // stand in `endpoint name` blocks after it, as in an app that implements a contract of its own file.
+      if (ownContract) err(node.line, "DUPLICATE", "an app has one `contract` block");
+      const block = (ownContract ??= { line: node.line, endpoints: [], events: [] });
+      for (const c of node.children) {
+        let cm: RegExpMatchArray | null;
+        if ((cm = c.text.match(new RegExp(`^endpoint\\s+(${LOWER})\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(${STR})(?:\\s+(${STR}))?$`)))) block.endpoints.push(parseEndpoint(c, cm[1], cm[2] as "GET", parseString(cm[3])!, ctx, cm[4] !== undefined ? parseString(cm[4]) : undefined));
+        else if ((cm = c.text.match(new RegExp(`^event\\s+(${LOWER})\\s*:\\s*([^"]+?)(?:\\s+(${STR}))?$`)))) {
+          const ev = parseEvent(c, cm[1], cm[2], cm[3], err);
+          if (ev) block.events.push(ev);
+        } else err(c.line, "SYNTAX", 'in the `contract` block of a service: `event(name, Type, "what happened")` and `endpoint(name, METHOD, "/path/{id}", "what it does") { … }` (the method one of GET, POST, PUT, PATCH, DELETE), with its params and its answers', c.indent + 1);
+      }
+    } else if (app.kind === "app" && (m = t.match(new RegExp(`^operation\\s+(${LOWER})$`)))) {
+      // A private operation of the app: steps its handlers, endpoints and other operations call; expanded where it is called.
+      if (app.operations?.some((o) => o.name === m![1])) err(node.line, "DUPLICATE", `the app says twice what \`${m[1]}\` does: an operation has one \`operation(${m[1]}) { … }\` block`);
+      else (app.operations ??= []).push({ name: m[1], ...parseBody(node, err), line: node.line, note: node.note });
     } else if (app.kind === "layer" && /^before\s+every\s+request$/.test(t)) {
       if (app.before) err(node.line, "DUPLICATE", "one `beforeEveryRequest` per layer");
       app.before = { ...parseBody(node, err), line: node.line };
@@ -244,20 +281,19 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     } else if ((m = t.match(/^profile\s+([a-z]+)$/))) {
       if (!["ui", "api", "job"].includes(m[1])) err(node.line, "UNKNOWN_NAME", `no profile \`${m[1]}\` (ui, api, job)`);
       app.profile = m[1];
-    } else if ((m = t.match(new RegExp(`^endpoint\\s+(${LOWER})\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(${STR})$`)))) {
+    } else if ((m = t.match(new RegExp(`^endpoint\\s+(${LOWER})\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(${STR})(?:\\s+(${STR}))?$`)))) {
       app.endpoints ??= [];
-      app.endpoints.push(parseEndpoint(node, m[1], m[2] as "GET", parseString(m[3])!, ctx));
+      app.endpoints.push(parseEndpoint(node, m[1], m[2] as "GET", parseString(m[3])!, ctx, m[4] !== undefined ? parseString(m[4]) : undefined));
     } else if ((m = t.match(new RegExp(`^endpoint\\s+(${LOWER})$`)))) {
       // In an app that implements a contract: the signature comes from the contract.
       app.endpoints ??= [];
       const ep = parseEndpoint(node, m[1], "GET", "", ctx);
       ep.signatureOnly = true;
       app.endpoints.push(ep);
-    } else if ((m = t.match(new RegExp(`^event\\s+(${LOWER})\\s*:\\s*(.+)$`)))) {
-      // An api announces something happened: \`event ticketCreated: Ticket\` (the payload type).
-      const type = parseType(m[2]);
-      if (!type) err(node.line, "SYNTAX", `\`${m[2]}\` is not a type`);
-      else (app.events ??= []).push({ name: m[1], type, line: node.line, note: node.note });
+    } else if ((m = t.match(new RegExp(`^event\\s+(${LOWER})\\s*:\\s*([^"]+?)(?:\\s+(${STR}))?$`)))) {
+      // An api announces something happened: \`event ticketCreated: Ticket "a ticket was created"\` (the payload type, and in a contract its sentence).
+      const ev = parseEvent(node, m[1], m[2], m[3], err);
+      if (ev) (app.events ??= []).push(ev);
     } else if ((m = t.match(/^sizes\s+(.+)$/))) {
       // The sizes a host shows the screen at, smallest first: \`sizes Compact | Standard\` (choice values; the older lower-case spelling still reads). The app
       // reads \`@size\` (a value of the choice \`Size\`: \`@Compact\`) like it reads \`@now\`.
@@ -286,9 +322,9 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
       const unit = t.match(/^every\s+(\d+)\s*(minutes?|hours?|days?|seconds?)$/);
       err(node.line, "SYNTAX", unit ? `write the interval as \`every(${unit[1]}${unit[2][0] === "s" ? "s" : unit[2][0]})\` (s, m, h or d)` : "expected `every(15m) { … }` (recurring work) or `everyEndpoint { answers(401, Problem) }`");
     } else if (t.startsWith("event ")) {
-      err(node.line, "SYNTAX", "expected `event(name, Type)` (the payload), for example `event(ticketCreated, Ticket)`");
+      err(node.line, "SYNTAX", 'expected `event(name, Type, "what happened")` (the payload and its sentence), for example `event(ticketCreated, Ticket, "a ticket was created, by anyone")`');
     } else if (t.startsWith("endpoint")) {
-      err(node.line, "SYNTAX", 'expected `endpoint(name, METHOD, "/path/{id}")` (the method one of GET, POST, PUT, PATCH, DELETE), or `endpoint(name)` when the app implements a contract');
+      err(node.line, "SYNTAX", 'expected `endpoint(name, METHOD, "/path/{id}", "what it does")` in a contract (the method one of GET, POST, PUT, PATCH, DELETE), or `endpoint(name) { … }` with its steps in the app');
     } else if ((m = t.match(/^language\s+(\d+(?:\.\d+)?|v\d+)$/))) {
       // The version line the lowering writes for `language(2)`.
       language = m[1];
@@ -332,6 +368,39 @@ function parseCore(src: string): { app: App; diagnostics: Diagnostic[]; clockLin
     for (const d of app.derive) qualified(d.name, d.line, "derived value");
     const els = (xs: Element[]) => xs.forEach((e) => (qualified(e.name, e.line, "element"), els(e.children)));
     els(app.screen);
+  }
+  // A service's own contract is merged as the contract of another file is (`implements`): signatures from the
+  // block, steps from the `endpoint name` blocks, in the contract's order; what does not match is an error.
+  if (ownContract && app.implements) {
+    // The contract of the other file stays the app's contract; the block is the mistake.
+    err(Math.max(ownContract.line, app.implements.line), "DUPLICATE", `a module has one contract: the \`contract\` block, or \`implements(${app.implements.name})\`, not both`);
+  } else if (ownContract) {
+    const own = ownContract;
+    if (app.profile !== "api") err(own.line, "BAD_BINDING", "a `contract` block at the top of an app lists the endpoints and events of a service: add `profile(api)` (a screen or a job has none)");
+    const bodies = new Map<string, Endpoint>();
+    const written: Endpoint[] = [];
+    for (const e of app.endpoints ?? []) {
+      if (!e.signatureOnly) written.push(e); // said on its line
+      else if (bodies.has(e.name)) err(e.line, "DUPLICATE", `endpoint \`${e.name}\` has two bodies: one \`endpoint(${e.name}) { … }\` block says what happens`);
+      else bodies.set(e.name, e);
+    }
+    const merged: Endpoint[] = [];
+    for (const sig of own.endpoints) {
+      const impl = bodies.get(sig.name);
+      // Without a body: said where the endpoints are checked, on the contract's line.
+      if (!impl) {
+        merged.push({ ...sig, sigLine: sig.line });
+        continue;
+      }
+      bodies.delete(sig.name);
+      if (impl.params.length || impl.answers?.length || impl.returns || impl.effect || impl.undoneBy) err(impl.params[0]?.line ?? impl.answers?.[0]?.line ?? impl.effect?.line ?? impl.undoneBy?.line ?? impl.line, "CONTRACT", `endpoint \`${sig.name}\`: its params and its answers stand in the \`contract\` block; \`endpoint(${sig.name}) { … }\` holds its steps`);
+      merged.push({ ...sig, steps: impl.steps, stepLines: impl.stepLines, body: impl.body, line: impl.line, sigLine: sig.line, note: impl.note ?? sig.note });
+    }
+    for (const extra of bodies.values()) err(extra.line, "CONTRACT", `endpoint \`${extra.name}\` is not in the app's \`contract\` block: the contract is the whole public surface. Add its line there first: \`endpoint(${extra.name}, POST, "/path", "what it does, in a sentence") { … }\``);
+    app.endpoints = [...merged, ...written];
+    app.events = [...own.events, ...(app.events ?? [])];
+  } else if (app.kind === "app" && !app.implements) {
+    for (const e of app.endpoints ?? []) if (e.signatureOnly) err(e.line, "CONTRACT", `endpoint \`${e.name}\` has no signature: the app has no contract. Start the app with \`contract { endpoint(${e.name}, POST, "/path", "what it does, in a sentence") { … } }\`, or name the contract it implements: \`implements(area.contract)\``);
   }
   for (const a of app.everyAnswer ?? [])
     for (const ep of app.endpoints ?? []) if (ep.answers?.length && !ep.answers.some((x) => x.status === a.status)) ep.answers.push({ ...a });
@@ -650,10 +719,20 @@ function parseBlock(node: Line, app: App, ctx: Ctx, where: "top" | "component"):
 /** What a path (an endpoint's or a screen's) may hold: it goes into generated code, comments and URLs as is. */
 const SAFE_PATH = /^\/[A-Za-z0-9._~{}\/-]*$/;
 
-/** `endpoint name METHOD "/path/{id}"` with `path|query|body x: Type`, `returns T` and `- steps`. */
-function parseEndpoint(node: Line, name: string, method: Endpoint["method"], path: string, ctx: Ctx): Endpoint {
+/** The line of an endpoint's signature: its line in the app's own `contract` block, else its own line (a contract of another file is checked there). */
+export const sigLineOf = (ep: Endpoint): number => (ep.sigLine !== undefined && ep.sigLine < LINE_BASE ? ep.sigLine : ep.line);
+
+/** `event name: Type "sentence"`: what a service announces, with its sentence where a contract declares it. */
+function parseEvent(node: Line, name: string, typeText: string, doc: string | undefined, err: Err): EventDecl | undefined {
+  const type = parseType(typeText);
+  if (!type) return void err(node.line, "SYNTAX", `\`${typeText}\` is not a type`);
+  return { name, type, line: node.line, note: node.note, ...(doc !== undefined ? { doc: parseString(doc) } : {}) };
+}
+
+/** `endpoint name METHOD "/path/{id}" "sentence"` with `path|query|body x: Type`, `returns T` and `- steps`. */
+function parseEndpoint(node: Line, name: string, method: Endpoint["method"], path: string, ctx: Ctx, doc?: string): Endpoint {
   const { err } = ctx;
-  const ep: Endpoint = { name, method, path, params: [], steps: [], line: node.line, note: node.note };
+  const ep: Endpoint = { name, method, path, params: [], steps: [], line: node.line, note: node.note, ...(doc !== undefined ? { doc } : {}) };
   if (path && !SAFE_PATH.test(path)) err(node.line, "SYNTAX", `\`${path}\`: a path is \`/\` and then letters, digits, \`. _ ~ - /\` and \`{param}\` holes (\`"/tickets/{id}/notes"\`); anything else is a query or body param`);
   const stmts: Line[] = [];
   for (const c of node.children) {
@@ -2671,22 +2750,26 @@ function checkApi(
   else if (!app.endpoints?.length) (app.since ??= []).push({ line: 1, version: "1.1", what: "an api with only events" });
   const routes = new Set<string>();
   for (const ep of app.endpoints ?? []) {
-    if (eps.has(ep.name)) err(ep.line, "DUPLICATE", `endpoint \`${ep.name}\` is declared twice`);
+    if (eps.has(ep.name)) err(sigLineOf(ep), "DUPLICATE", `endpoint \`${ep.name}\` is declared twice`);
     eps.set(ep.name, ep);
     ctx.checkReserved(ep.name, ep.line);
     const route = `${ep.method} ${ep.path.replace(/\{[^}]+\}/g, "{}")}`;
-    if (routes.has(route)) err(ep.line, "DUPLICATE", `another endpoint already answers ${ep.method} ${ep.path}`);
+    if (routes.has(route)) err(sigLineOf(ep), "DUPLICATE", `another endpoint already answers ${ep.method} ${ep.path}`);
     routes.add(route);
     const holes = [...ep.path.matchAll(/\{([a-z]\w*)\}/g)].map((m) => m[1]);
-    for (const h of holes) if (!ep.params.some((p) => p.in === "path" && p.name === h)) err(ep.line, "UNKNOWN_NAME", `the path has {${h}}: declare \`path(${h}, Int)\` (or Text)`);
+    for (const h of holes) if (!ep.params.some((p) => p.in === "path" && p.name === h)) err(sigLineOf(ep), "UNKNOWN_NAME", `the path has {${h}}: declare \`path(${h}, Int)\` (or Text)`);
     for (const p of ep.params) {
       ctx.checkType(p.type, p.line);
       if (p.in === "path" && !holes.includes(p.name)) err(p.line, "BAD_BINDING", `\`path(${p.name}, …)\` is not in "${ep.path}"`);
       if (p.in === "body" && ep.method === "GET") err(p.line, "BAD_BINDING", "a GET request has no body; use `query`");
     }
-    if (ep.returns) ctx.checkType(ep.returns, ep.line);
+    if (ep.returns) ctx.checkType(ep.returns, sigLineOf(ep));
     for (const a of ep.answers ?? []) if (a.type) ctx.checkType(a.type, a.line);
-    if (app.kind !== "contract" && !ep.steps.length) err(ep.line, "SYNTAX", `endpoint ${ep.name} needs steps: what happens and what is answered`);
+    if (app.kind !== "contract" && !ep.steps.length) {
+      // Listed in the app's `contract` block, and no `endpoint name` block after it.
+      if (ep.sigLine !== undefined && ep.sigLine === ep.line) err(ep.line, "CONTRACT", `endpoint \`${ep.name}\` of the contract has no body: add \`endpoint(${ep.name}) { … }\` after the block, with its steps: what happens and what is answered`);
+      else err(ep.line, "SYNTAX", `endpoint ${ep.name} needs steps: what happens and what is answered`);
+    }
     // Every status the steps answer must be in the endpoint's answers (the contract). The harness's own
     // answers (400 for bad input, 404 unknown route, 405 wrong method) are always allowed.
     if (ep.answers?.length) {

@@ -7,6 +7,20 @@ app(SpecsApi) {
     import(std.crypto)
     import(intent.tools)
 
+    contract {
+        endpoint(submit, POST, "/specs", "checks a spec and keeps its entry, in place of an earlier one of that name; a spec that does not pass is refused with its problems") {
+            body(source, Text)
+            answers(201, Entry)
+            answers(422, Refusal)
+        }
+
+        endpoint(get, GET, "/specs/{name}", "the entry of a spec, by its name") {
+            path(name, Text)
+            answers(200, Entry)
+            answers(404, Problem)
+        }
+    }
+
     record(Entry) {
         has(name, Text)
         has(kind, Text)
@@ -25,10 +39,7 @@ app(SpecsApi) {
         stored(entries, List(Entry), listOf())
     }
 
-    endpoint(submit, POST, "/specs") {
-        body(source, Text)
-        answers(201, Entry)
-        answers(422, Refusal)
+    endpoint(submit) {
         if("the @check of the given @source is not @ok") {
             answer("422 with a @Refusal with @error = 'The spec does not pass the checker' and @problems = the @problems of that result")
         }
@@ -39,10 +50,7 @@ app(SpecsApi) {
         answer("201 with the new entry")
     }
 
-    endpoint(get, GET, "/specs/{name}") {
-        path(name, Text)
-        answers(200, Entry)
-        answers(404, Problem)
+    endpoint(get) {
         if("no entry in @entries has that @name") {
             answer("404 'No such spec'")
         }
@@ -50,18 +58,18 @@ app(SpecsApi) {
     }
 
     example("a spec that checks is kept, with what was computed, never what was sent") {
-        call(submit, source = "app Tiny {\n  \"One button.\"\n}\n\nstate {\n  count: Int = 0\n}\n\nscreen {\n  text count\n  button up \"+\"\n}\n\non click up {\n  - increase @count by 1\n}\n\nexample \"up\" {\n  click up\n  see count = \"1\"\n}\n")
+        call(submit, source = "app(Tiny) {\n    purpose(\"One button.\")\n    language(2)\n\n    state {\n        has(count, Int, 0)\n    }\n\n    screen {\n        text(count)\n        button(up, \"+\")\n    }\n\n    on(click, up) {\n        step(\"increase @count by 1\")\n    }\n\n    example(\"up\") {\n        click(up)\n        see(count, 1)\n    }\n}\n")
         see(submit.status, 201)
         see(submit.body.name, "Tiny")
         see(submit.body.kind, "app")
         see(submit.body.examples, 1)
-        see(submit.body.digest, "eee7a55d0d5adcfa81bda669e991aceecb075a12845ecd1104eec0c034fb51e1")
+        see(submit.body.digest, "47c237011a69b11118cd70995118cb906bd1928d6d1cb4cbaee1939f8999b7e9")
         call(get, name = "Tiny")
         see(get.status, 200)
     }
 
     example("a spec that does not check is refused") {
-        call(submit, source = "app Broken {\n  \"No screen.\"\n}\n")
+        call(submit, source = "app(Broken) {\n    purpose(\"No screen.\")\n    language(2)\n}\n")
         see(submit.status, 422)
         see(submit.body.error, "The spec does not pass the checker")
         see(submit.body.problems, rows = 1)

@@ -6,6 +6,20 @@ app(MembersApi) {
     profile(api)
     import(std.text)
 
+    contract {
+        endpoint(signup, POST, "/signup", "signs a person up under a name nobody has, and gives them their API key") {
+            body(name, Text)
+            answers(201, Member)
+            answers(400, Problem)
+            answers(409, Problem)
+        }
+
+        endpoint(me, GET, "/me", "the name of the caller") {
+            answers(200, Text)
+            answers(401, Problem)
+        }
+    }
+
     behind(auth, std.http.apiKey) {
         set(keys, apiKeys)
     }
@@ -28,11 +42,7 @@ app(MembersApi) {
         }
     }
 
-    endpoint(signup, POST, "/signup") {
-        body(name, Text)
-        answers(201, Member)
-        answers(400, Problem)
-        answers(409, Problem)
+    endpoint(signup) {
         if("@name, trimmed, is blank") {
             answer("400 'Name is required'")
         }
@@ -43,9 +53,7 @@ app(MembersApi) {
         answer("201 with a @Member with @name = @name trimmed and @apiKey = the @secret of the new api key")
     }
 
-    endpoint(me, GET, "/me") {
-        answers(200, Text)
-        answers(401, Problem)
+    endpoint(me) {
         answer("200 with @caller")
     }
 

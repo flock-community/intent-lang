@@ -263,6 +263,8 @@ screen { … }                    // what the user sees, top to bottom (§4)
 screen(name, "/path") { … }     // or several screens, each with its address (§4a)
 behind(auth, std.http.apiKey) { … }   // an api runs behind a layer (§4j), its params bound in the block
 on(verb, element) { … }         // what happens (§5): `step("sentence")` lines
+operation(name) { … }           // steps several handlers or endpoints share: a private operation, called with `step("call @name")` (§5)
+contract { … }                  // in a service (`profile(api)`): its endpoints' signatures and its events, the first block (§4f)
 rules { … }                     // guidance in words: `rule("sentence")` lines; `rules(by = ai) { … }` for rules an LLM wrote
 always { … }                    // what must always hold, checked after every step: `see(…)` steps (the screen) and `rule("sentence")` lines (the data, also before and after a step)
 example("name") { … }           // proof (§6): steps
@@ -1445,12 +1447,17 @@ app(TicketsApi) {
     profile(api)
     import(support.tickets)
 
-    endpoint(createTicket, POST, "/tickets") {
-        body(subject, Text)
-        body(customer, Text)
-        body(priority, Priority)
-        answers(201, Ticket)
-        answers(400, Problem)
+    contract {
+        endpoint(createTicket, POST, "/tickets", "makes a ticket") {
+            body(subject, Text)
+            body(customer, Text)
+            body(priority, Priority)
+            answers(201, Ticket)
+            answers(400, Problem)
+        }
+    }
+
+    endpoint(createTicket) {
         if("@subject, trimmed, is blank") {
             answer("400 'Subject is required'")
         }
@@ -1468,6 +1475,16 @@ app(TicketsApi) {
 }
 ```
 
+- **A service starts with its contract.** The `contract` block is the app's first block, after `purpose`,
+  `language`, `profile` and the imports: it lists every endpoint with its method, its path, a sentence that
+  says what it does, its params and its answers, and every event with its payload and its sentence
+  (`event(ticketCreated, Ticket, "a ticket was created, by anyone")`). It is all a caller gets to read. What
+  happens stands after it, in one `endpoint(<name>) { … }` block per endpoint, with the steps only. An
+  endpoint's method and path outside the block, or an event outside it, is a `SYNTAX` error that shows where
+  it goes; a body the contract does not list, a contract endpoint without a body, and a param or an answer
+  in a body are `CONTRACT` errors. `everyEndpoint`, `access`, `behind` and the rest stand outside the block.
+  A service has one contract: this block, or the contract of another file that it names with `implements`
+  (§4h), never both (`DUPLICATE`).
 - A path is `/` and then letters, digits, `. _ ~ - /` and `{x}` holes (`"/tickets/{id}/solve"`);
   anything else is a query or body param (`SYNTAX`). The same holds for a screen's path.
 - `path(x, T)` (appears in the path as `{x}`), `query(x, T)` and `body(x, T)` are the input; a path
@@ -1680,7 +1697,17 @@ with an unknown name is refused with the wire names (`level must be one of info,
 
 A **contract** is a publishable file that says what a service accepts and answers, and nothing
 about how. It holds records, choices, endpoint signatures with every status they may answer,
-and examples. The app that provides the service `implements` it and writes only behaviour.
+events, and examples. The app that provides the service `implements` it and writes only behaviour:
+one `endpoint(<name>) { … }` block per endpoint, with its steps. A service whose contract no other
+spec names writes the same signatures and events in its own `contract` block (§4f); either way an
+endpoint's body looks the same.
+
+**Every endpoint and every event has a sentence.** It is the last value of its line, and it says what
+the endpoint does, or what happened, in plain words: `endpoint(createTicket, POST, "/tickets", "makes a
+ticket and announces it")`, `event(ticketCreated, Ticket, "a ticket was created, by anyone")`. The
+contract is all its user gets to read, so a port without its sentence is an error (`SYNTAX`, with the
+line to write). The sentence is for the reader: it changes nothing a build does. `path`, `query`,
+`body` and `answers` lines may end in a comment.
 
 **Where a contract lives.** Like a bundle, a contract is a file in the project's `lib/`, one area
 deep: `contract(support.ticketsApi)` is `lib/support/ticketsApi.intent.dsl`. It is locked like a bundle
@@ -1697,7 +1724,9 @@ contract(support.ticketsApi) {
     language(2)
     import(support.tickets)
 
-    endpoint(createTicket, POST, "/tickets") {
+    event(ticketCreated, Ticket, "a ticket was created, by anyone")
+
+    endpoint(createTicket, POST, "/tickets", "makes a ticket and announces it") {
         body(subject, Text)
         body(customer, Text)
         body(priority, Priority)
@@ -1738,8 +1767,8 @@ Contracts cannot fail silently:
 - **Every answer in every test** is checked against the contract at run time, including the
   shape of the body. The contract's examples run on every implementation.
 - **The consumer** uses a typed client generated from the same contract version.
-- **Events** are part of the contract: `event(ticketCreated, Ticket)` says the service announces
-  that something happened, with a payload. An endpoint's step says when:
+- **Events** are part of the contract: `event(ticketCreated, Ticket, "a ticket was created, by
+  anyone")` says the service announces that something happened, with a payload. An endpoint's step says when:
   `step("publish @ticketCreated with the new ticket")`. The implementation may publish only declared
   events, and every payload is checked against its type in every test. A contract may have only
   events and no endpoints: a source that announces and is never called (its implementation
@@ -1749,7 +1778,9 @@ Contracts cannot fail silently:
   events to every open `GET /events` stream (Server-Sent Events, `{ "event": …, "body": … }`),
   after the layers let the stream through.
 - **Versions are computed on publish:** a removed endpoint, param, answer or event, or a changed
-  type or wire name, makes a new major version.
+  type or wire name, makes a new major version; a new endpoint or event a minor one. A sentence is
+  kept with the published contract as what its reader is told, and is no part of that count: a
+  changed sentence alone is a patch.
 
 **Effects.** An endpoint that reaches outside the system (money, mail, another company's service)
 says so, and says what takes it back:
@@ -1759,7 +1790,7 @@ contract(pay.paymentsApi) {
     purpose("Taking payments and giving them back, over HTTP.")
     language(2)
 
-    endpoint(charge, POST, "/charges") {
+    endpoint(charge, POST, "/charges", "takes a payment of that amount") {
         body(amount, Int)
         body(description, Text)
         answers(201, Charge)
@@ -1768,7 +1799,7 @@ contract(pay.paymentsApi) {
         undoneBy(refund, id = "@charge.body.id")
     }
 
-    endpoint(sendReceipt, POST, "/charges/{id}/receipt") {
+    endpoint(sendReceipt, POST, "/charges/{id}/receipt", "sends the receipt of a charge to an email address") {
         path(id, ref(Charge))
         body(email, Text)
         answers(204)
@@ -1951,6 +1982,14 @@ app(DeskApi) {
 
     profile(api)
 
+    contract {
+        endpoint(solveTicket, POST, "/tickets/{id}/solve", "marks a ticket as solved") {
+            path(id, ref(Ticket))
+            answers(200, Ticket)
+            answers(404, Problem)
+        }
+    }
+
     behind(secure, std.http.secure)  // safe headers on every answer
     behind(cors, std.http.cors) {  // which web pages may call
         set(origins, "https://desk.example")
@@ -1968,10 +2007,7 @@ app(DeskApi) {
         rule("any caller may call @solveTicket when that ticket's @assignee is the @caller: 'Only the assignee can solve this ticket'")
     }
 
-    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
-        answers(200, Ticket)
-        answers(404, Problem)
+    endpoint(solveTicket) {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -2012,8 +2048,35 @@ how a test acts as a caller. A `public` entry is a path (`"/health"`), every pat
 (`"/bundles/*"`), or either for one method only (`"GET /bundles/*"`, `"POST /signup"`). A screen shows
 a refusal's message with `the error` (`"Unknown API key"`), so an example can check it.
 
-**Writing a layer** (`layer(std.http.cors) { … }`): `param(name, Type)` or `param(name, Type,
-default = …)`, `provides(name, Type)`, `beforeEveryRequest { … }` (steps that may `answer("…")`,
+**Writing a layer** (`layer(std.http.cors) { … }`). Its ports stand in a `contract` block, after
+`purpose`, `language`, the imports and the records the ports need: what an app sets, and what the layer
+hands to every endpoint, each with its type and a sentence that says what it means. It is all the app
+that runs behind the layer gets to read.
+
+```intent-excerpt
+layer(std.http.apiKey) {
+    purpose("Who is calling: every request carries a key, and the key says whose it is.")
+    language(2)
+
+    record(ApiKey) {
+        has(secret, Text)
+        has(owner, Text)
+    }
+
+    contract {
+        param(keys, List(ApiKey), "the keys that may call, and who each belongs to")
+        param(keyHeader, Text, "the header that carries the key", default = "x-api-key")
+        provides(caller, Text, "the owner of the key")
+    }
+
+    beforeEveryRequest {
+        step("…")
+    }
+}
+```
+
+A `param` or a `provides` outside the block, or one without its sentence, is a `SYNTAX` error that shows
+the line to write. After the block: `beforeEveryRequest { … }` (steps that may `answer("…")`,
 which stops the request, or pass it on) and
 `afterEveryAnswer { … }` (steps that change the answer on its way out, usually its headers; this
 runs for every answer, including the harness's 404 and 400). Examples send raw requests
@@ -2226,6 +2289,42 @@ Idioms the compiler reads the same way every time:
   @Ticket …`, "the new ticket" names the row just added; in the handler of an element in a row,
   "that ticket" is the clicked row; in an endpoint with a `ref(Ticket)` param, "that ticket" is the
   row the request names (§4f). A phrase with no such row before it is `NO_ROW`.
+- **What several handlers share is a private operation, written once.** `operation(name) { … }` at
+  the top of an app (a screen, a job or a service) holds the statements of a handler (`step`, `if`,
+  `elseIf`, `else`, `forEach`). The app's handlers, endpoints, recurring work and other operations ask
+  for it in a step of its own, `step("call @nextPhase")`, and its steps are put in the place of that
+  step: every build reads them there, word for word, so two handlers that call it do the same thing.
+
+  ```intent-excerpt
+  on(tick) {
+      step("decrease @remaining by 1")
+      if("@remaining is now 0") {
+          step("call @nextPhase")
+      }
+  }
+
+  on(click, skip) {
+      step("call @nextPhase")
+  }
+
+  operation(nextPhase) {
+      if("@phase is @Work") {
+          step("increase @completed by 1")
+          step("set @phase to @ShortBreak")
+      }
+      else {
+          step("set @phase to @Work")
+      }
+  }
+  ```
+
+  What a caller gives is what the steps name as "the given @name": with `step("increase @total by the
+  given @amount")` in `operation(add)`, a call reads `step("call @add with amount = 5")`, and gives every
+  such name a value (`BAD_BINDING` when one is missing, `UNKNOWN_NAME` for one the steps do not name).
+  The operation has only its name: no sentence, no `param` lines and nothing it gives back. It is
+  private to the app: no example calls it, nothing outside the app sees it, and a component of the app
+  cannot call it (`SEALED`). Operations that call each other in a circle are a `CYCLE` error; one that
+  nothing calls is in no build (`UNUSED`, a warning).
 - **Messages in handlers** refer to the clicked row's fields by name: `step("call @toast.show with
   message = 'Cancelled {guest} at {time}'")` inside `on(click, cancel)` of a row.
 - **Named intermediate values:** give a value a name in `derive` and use that name (for
@@ -2613,7 +2712,7 @@ Every keyword, with an example and the section that says what it means in full:
 |---|---|---|
 | `app` | `app(Name) { … }` | An app: its data, its screens or endpoints, what happens, and the examples that prove it. |
 | `bundle` | `bundle(area.name) { … }` | A library: records, choices, types, components and a design that other specs import. |
-| `contract` | `contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } always { … } example("…") { … } }` | A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. |
+| `contract` | `contract(area.name) { … } or, as a block, contract { … }: in a component param(…) provides(…) operation(…) event(…) screen { … } always { … } example("…") { … }, at the top of a service event(…) endpoint(name, METHOD, "/path", "…") { … }, in a layer param(…) provides(…)` | A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). As a block it says what the module's user gets to read, each port with its sentence. In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. At the top of a service: its events and the signatures of its endpoints (the steps stand in `endpoint(name) { … }` after it). In a layer: its params and what it provides. |
 | `layer` | `layer(area.name) { … }` | What wraps every request of an api, or every call of a client. |
 | `platform` | `platform(area.name) { … }` | A contract the installation implements in reviewed code: its operations, the records they take and give, and examples. |
 | `purpose` | `purpose("What it is for.")` | What the spec is for, in a sentence. Comes first in the block. |
@@ -2636,8 +2735,8 @@ Every keyword, with an example and the section that says what it means in full:
 | `clock` | `clock(1s)` | How often the app's clock ticks. |
 | `every` | `every(15m) { step("…") }` | Recurring work of an api. |
 | `everyEndpoint` | `everyEndpoint { answers(401, Problem) }` | What any endpoint may answer. |
-| `event` | `event(ticketCreated, Ticket) or, in a component's contract, event(pageChanged, Int, "the user went to another page")` | Something an api or a component announces, and what it carries. In a component's contract it has its sentence. |
-| `endpoint` | `endpoint(createTicket, POST, "/tickets") { … }` | An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract. |
+| `event` | `event(ticketCreated, Ticket, "a ticket was created, by anyone")` | Something an api or a component announces, what it carries, and its sentence: what happened, as the one who hears it reads it. |
+| `endpoint` | `endpoint(createTicket, POST, "/tickets", "makes a ticket and announces it") { … } in a contract, and endpoint(createTicket) { … } with its steps` | An endpoint. In a contract: its method, its path, its sentence (what it does, as the one who calls it reads it), its params and its answers. In the app, by its name alone: what happens. |
 | `path` | `path(id, Int)` | A param in the path of an endpoint or a screen. |
 | `query` | `query(status, Status)` | A param in the query of an endpoint. |
 | `body` | `body(subject, Text)` | A param in the body of an endpoint. |
@@ -2677,8 +2776,8 @@ Every keyword, with an example and the section that says what it means in full:
 | `radius` | `radius(large)` | none, small, medium, large, xl or full. |
 | `density` | `density(comfortable)` | compact, comfortable or spacious. |
 | `component` | `component(StatCard, "A small label above a large number.", as = card) or component(Pager) { contract { … } … }` | A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses. |
-| `param` | `param(size, Int, "how many rows a page has", default = 5)` | A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation (its name and its type), or of a layer. |
-| `operation` | `operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body, or in a platform operation(sha256, "the hash of the text, as 64 hex digits") { param(text, Text) returns(Text) }` | Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value. |
+| `param` | `param(size, Int, "how many rows a page has", default = 5)` | A value the user gives: of a component or of a layer (in its `contract` block, with its type and its sentence), or of an operation (its name and its type). |
+| `operation` | `operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body, at the top of an app operation(nextPhase) { … }, or in a platform operation(sha256, "the hash of the text, as 64 hex digits") { param(text, Text) returns(Text) }` | Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. At the top of an app: a private operation, steps that its handlers, endpoints and other operations call and that nothing outside the app sees. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value. |
 | `examplesWith` | `examplesWith { set(size, 2) } or, in an app, examplesWith { wire(tickets, "services/tickets-api.intent.dsl") }` | What the examples run with besides what they give. In an app: the module that answers each `uses`. In a layer or a component: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots. |
 | `wire` | `wire(tickets, "services/tickets-api.intent.dsl")` | In an app's `examplesWith`: the module that answers that `uses` in the app's own examples, by the name the `uses` gives it and the module's file. |
 
@@ -2730,7 +2829,7 @@ Every keyword, with an example and the section that says what it means in full:
 | `beforeEveryRequest` | `beforeEveryRequest { … }` | What a layer does before the api sees a request. |
 | `afterEveryAnswer` | `afterEveryAnswer { … }` | What a layer does to every answer. |
 | `beforeEveryCall` | `beforeEveryCall { … }` | What a client's layer does to every call that goes out. |
-| `provides` | `provides(caller, Text) or, in a component's contract, provides(visible, List(T), "the items on the page that is shown")` | A value a layer hands to the api behind it, or a value the user of a component can read at any time. |
+| `provides` | `provides(visible, List(T), "the items on the page that is shown") or, in a layer, provides(caller, Text, "the owner of the key")` | A port in a `contract` block, with its type and its sentence: a value the user of a component can read at any time, or a value a layer hands to the api behind it. |
 | `actsAs` | `actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)` | How a test acts as a caller: the header it sends, and the key that is theirs. |
 
 ### Refinement

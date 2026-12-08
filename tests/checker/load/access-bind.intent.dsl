@@ -4,6 +4,14 @@ app(AccessBindings) {
 
     profile(api)
 
+    contract {
+        endpoint(health, GET, "/health", "health")
+
+        endpoint(takeTicket, POST, "/tickets/{id}/take", "take ticket") {
+            path(id, ref(Ticket, in = tickets))
+        }
+    }
+
     behind(auth, std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
@@ -44,12 +52,11 @@ app(AccessBindings) {
         rule("an @Agent may call @takeTicket when the @caller is in that ticket's @team's @members")  // expect: HOME
     }
 
-    endpoint(health, GET, "/health") {
+    endpoint(health) {
         answer("200 with 'ok'")
     }
 
-    endpoint(takeTicket, POST, "/tickets/{id}/take") {
-        path(id, ref(Ticket, in = tickets))
+    endpoint(takeTicket) {
         answer("204")
     }
 

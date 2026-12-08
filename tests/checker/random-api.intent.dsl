@@ -4,6 +4,28 @@ app(RandomApiChecks) {
 
     profile(api)
 
+    contract {
+        endpoint(signup, POST, "/signup", "signup") {
+            body(owner, Text)
+            answers(201, Key)
+        }
+
+        endpoint(keep, POST, "/keep", "keep") {
+            body(owner, Text)
+            answers(201, Key)
+        }
+
+        endpoint(deposit, POST, "/parcels", "deposit") {
+            answers(201, Parcel)
+        }
+
+        endpoint(pickup, POST, "/parcels/{id}/pickup", "pickup") {
+            path(id, Int)
+            body(pin, Pin)  // expect: GUESSABLE
+            body(nonce, Nonce)  // expect-not: GUESSABLE
+        }
+    }
+
     refined(Pin, Text, count = 6, alphabet = "digits")
     refined(Token, Text, count = 32, alphabet = "hex digits")
     refined(Nonce, Text, count = 22, alphabet = "letters and digits")
@@ -23,30 +45,22 @@ app(RandomApiChecks) {
         has(parcels, List(Parcel), listOf())
     }
 
-    endpoint(signup, POST, "/signup") {
-        body(owner, Text)
-        answers(201, Key)
+    endpoint(signup) {
         step("add a @Key to the end of @keys with @secret = a random @Token and @owner = @owner")
         answer("201 with a @Key with @secret = a random @Token and @owner = @owner")  // expect: REDRAW
     }
 
-    endpoint(keep, POST, "/keep") {
-        body(owner, Text)
-        answers(201, Key)
+    endpoint(keep) {
         step("add a @Key to the end of @keys with @secret = a random @Token and @owner = @owner")
         answer("201 with the new key")  // expect-not: REDRAW
     }
 
-    endpoint(deposit, POST, "/parcels") {
-        answers(201, Parcel)
+    endpoint(deposit) {
         step("add a @Parcel to the end of @parcels with @id = the number of @parcels plus 1 and @pin = a random @Pin")
         answer("201 with the new parcel")
     }
 
-    endpoint(pickup, POST, "/parcels/{id}/pickup") {
-        path(id, Int)
-        body(pin, Pin)  // expect: GUESSABLE
-        body(nonce, Nonce)  // expect-not: GUESSABLE
+    endpoint(pickup) {
         answer("204")
     }
 

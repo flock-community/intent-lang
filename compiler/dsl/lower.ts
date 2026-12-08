@@ -692,6 +692,8 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
 
   /** What the file is: `app`, `bundle`, `contract`, `layer` or `platform`. */
   let rootKind = "";
+  /** The contract an app implements, when it says so: its endpoints' signatures and its events come from there. */
+  let implemented: string | undefined;
   const WIRE_HERE = "`wire` names the module that answers a `uses` of an app: it stands in the `examplesWith` block at the top of the app";
   const top = (s: DslCall, d = 0) => {
     if (block(s, d)) return;
@@ -772,16 +774,15 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         a.done();
         for (const c of kids(s)) answers(c, 0, "every endpoint ");
         return;
-      case "event": return typed(s, 0, "event ");
-      case "endpoint": {
-        const n = name(a.need("a name"), a);
-        const mv = a.next();
-        const method = mv ? name(mv, a, "a method") : undefined;
-        const path = mv ? str(a.need("a path"), a) : undefined;
-        say(n !== undefined && (!mv || (method !== undefined && path !== undefined)) ? `endpoint ${n}${mv ? ` ${method} ${q(path!)}` : ""}` : undefined);
-        for (const c of kids(s)) endpointLine(c);
-        return;
-      }
+      case "event":
+        // A service's events stand in its contract: the `contract` block, or the contract it implements.
+        if (rootKind === "app" && implemented === undefined) err(s, `an event stands in the app's \`contract\` block, with its sentence: \`contract { event(${s.arguments.slice(0, 2).map((x) => x.value.source).join(", ") || "name, Type"}, "what happened, in a sentence") }\``);
+        return event(s, 0, rootKind === "contract");
+      case "endpoint": return endpoint(s, 0, rootKind === "contract" ? "contract" : "app");
+      case "contract":
+        if (rootKind === "app") return serviceContract(s);
+        if (rootKind === "layer") return layerContract(s);
+        return void err(s, "a `contract` block stands in a component, at the top of a service (`profile(api)`) or in a layer");
       case "access":
         say("access");
         for (const c of kids(s)) {
@@ -834,7 +835,18 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         return;
       case "component": return component(s, 0);
       case "operation": {
-        if (rootKind !== "platform") return void err(s, "an `operation` belongs to a component: its line in the `contract` block, and `operation(name) { … }` in the body");
+        if (rootKind === "app") {
+          // A private operation of the app: steps its handlers and endpoints share, expanded where they are called.
+          const on = name(a.need("the operation's name"), a);
+          if (a.pos_().length) a.fail(a.pos_()[0].value, `a private operation of an app has only its name: \`operation(${on ?? "name"}) { … }\` (a param is what its steps name as "the given @name")`);
+          if (on !== undefined && a.done()) emit(s, d, `operation ${on}`);
+          for (const x of kids(s)) {
+            if (x.name === "param" || x.name === "returns" || x.name === "answers") err(x, `\`${x.name}\` is not there in a private operation: what a caller gives is what its steps name as "the given @name", and it gives nothing back`);
+            else body(x, d + 1);
+          }
+          return;
+        }
+        if (rootKind !== "platform") return void err(s, "an `operation` belongs to a component (its line in the `contract` block, and `operation(name) { … }` in the body) or to an app (`operation(name) { … }`, private to it)");
         // A platform's operation: its sentence, its params, and the type it gives at once. What it does is the installation's code.
         const n = name(a.need("a name"), a);
         const doc = str(a.need("a sentence that says what it gives"), a, "a sentence");
@@ -906,6 +918,64 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       }
     }
   };
+  /** `event(ticketCreated, Ticket, "a ticket was created, by anyone")`: what a service announces, and in its contract what that means. */
+  const event = (s: DslCall, indent: number, port: boolean) => {
+    const a = new Args(s);
+    const n = name(a.need("a name"), a);
+    const t = type(a.need("its type"), a);
+    const dv = a.next();
+    const doc = dv ? str(dv, a, "a sentence") : undefined;
+    // A port has a sentence: the contract is all its user gets to read.
+    if (port && !dv && n !== undefined && t !== undefined) err(s, `event \`${n}\` needs its sentence: what happened, as the one who hears it reads it: \`event(${n}, ${s.arguments[1].value.source}, "what happened, in a sentence")\``);
+    if (n !== undefined && t !== undefined && a.done()) emit(s, indent, `event ${n}: ${t}${doc !== undefined ? ` ${q(doc)}` : ""}`);
+  };
+  /**
+   * An endpoint. In a contract: its signature (`endpoint(createTicket, POST, "/tickets", "makes a ticket") { body(…) answers(…) }`),
+   * with its sentence. In the body of a service: `endpoint(createTicket) { … }`, what it does.
+   */
+  const endpoint = (s: DslCall, indent: number, where: "contract" | "block" | "app") => {
+    const a = new Args(s);
+    const n = name(a.need("a name"), a);
+    const mv = a.next();
+    const method = mv ? name(mv, a, "a method") : undefined;
+    const path = mv ? str(a.need("a path"), a) : undefined;
+    const dv = mv ? a.next() : undefined;
+    const doc = dv ? str(dv, a, "a sentence") : undefined;
+    const known = n !== undefined && method !== undefined && path !== undefined;
+    if (where !== "app" && mv && !dv && known)
+      err(s, `endpoint \`${n}\` needs its sentence: what it does, as the one who calls it reads it: \`endpoint(${n}, ${method}, ${q(path)}, "what it does, in a sentence") { … }\``);
+    // In an app the signature stands in its contract (the `contract` block, or the contract it implements); the body has the steps.
+    // (In an app that implements a contract of another file, the one that merges the two says so.)
+    if (where === "app" && rootKind === "app" && mv && known && implemented === undefined)
+      err(s, `the method, path, params and answers of endpoint \`${n}\` stand in the app's \`contract\` block, with its sentence, and its steps stay here under its name: \`contract { endpoint(${n}, ${method}, ${q(path)}, "what it does, in a sentence") { … } }\`, then \`endpoint(${n}) { … }\``);
+    if (where === "block" && !mv && n !== undefined) {
+      err(s, `in the \`contract\` block an endpoint has its method, its path and its sentence: \`endpoint(${n}, POST, "/path", "what it does, in a sentence") { … }\`; its steps stand in \`endpoint(${n}) { … }\`, after the block`);
+      return;
+    }
+    if (n !== undefined && (!mv || (method !== undefined && path !== undefined)) && a.done()) emit(s, indent, `endpoint ${n}${mv ? ` ${method} ${q(path!)}` : ""}${doc !== undefined ? ` ${q(doc)}` : ""}`);
+    for (const c of kids(s)) {
+      if (where === "block" && !["path", "query", "body", "answers", "returns", "effect", "undoneBy"].includes(c.name))
+        err(c, `in the \`contract\` block an endpoint holds its params and its answers (\`body(…)\`, \`answers(…)\`); what happens stands in its body, after the block: \`endpoint(${n ?? "name"}) { … }\``);
+      else endpointLine(c, indent + 1);
+    }
+  };
+  /** The `contract` block of a service: its events and the signatures of its endpoints, each with its sentence. */
+  const serviceContract = (s: DslCall) => {
+    if (new Args(s).done()) emit(s, 0, "contract");
+    for (const c of kids(s)) {
+      if (c.name === "event") event(c, 1, true);
+      else if (c.name === "endpoint") endpoint(c, 1, "block");
+      else err(c, `\`${c.name}\` is not a port: the \`contract\` block of a service holds its events and its endpoints' signatures, each with its sentence: \`event(name, Type, "…")\`, \`endpoint(name, METHOD, "/path", "…") { body(…) answers(…) }\``);
+    }
+  };
+  /** The `contract` block of a layer: the params an app sets and what the layer hands to every endpoint, each with its type and its sentence. */
+  const layerContract = (s: DslCall) => {
+    if (new Args(s).done()) emit(s, 0, "contract");
+    for (const c of kids(s)) {
+      if (c.name === "param" || c.name === "provides") port(c, 1);
+      else err(c, `\`${c.name}\` is not a port: the \`contract\` block of a layer holds \`param(name, Type, "what it means", default = value)\` and \`provides(name, Type, "what it hands to every endpoint")\``);
+    }
+  };
   const answers = (s: DslCall, indent: number, prefix = "") => {
     const a = new Args(s);
     const status = num(a.need("a status"), a, "a status");
@@ -913,30 +983,30 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
     const t = tv ? type(tv, a) : undefined;
     if (status !== undefined && a.done()) emit(s, indent, `${prefix}answers ${status}${t !== undefined ? ` ${t}` : ""}`);
   };
-  const endpointLine = (s: DslCall) => {
+  const endpointLine = (s: DslCall, indent = 1) => {
     const a = new Args(s);
     switch (s.name) {
-      case "path": case "query": case "body": return typed(s, 1, `${s.name} `);
-      case "answers": return answers(s, 1);
+      case "path": case "query": case "body": return typed(s, indent, `${s.name} `);
+      case "answers": return answers(s, indent);
       case "returns": {
         const t = type(a.need("a type"), a);
-        if (t !== undefined && a.done()) emit(s, 1, `returns ${t}`);
+        if (t !== undefined && a.done()) emit(s, indent, `returns ${t}`);
         return;
       }
       case "effect": {
         const kind = name(a.need("`external`"), a);
         const ov = a.opt("of");
         const of = ov ? name(ov, a) : undefined;
-        if (kind !== undefined && a.done()) emit(s, 1, `effect ${kind}${of !== undefined ? ` of @${of}` : ""}`);
+        if (kind !== undefined && a.done()) emit(s, indent, `effect ${kind}${of !== undefined ? ` of @${of}` : ""}`);
         return;
       }
       case "undoneBy": {
         const ep = name(a.need("an endpoint"), a);
         const args = a.others().map((p) => ({ name: p.name, value: str(p.value, a, "a reference (`\"@charge.body.id\"`)") }));
-        if (ep !== undefined && a.done() && args.every((x) => x.value !== undefined)) emit(s, 1, `undone by ${ep}${args.length ? ` with ${args.map((x) => `${x.name} = ${x.value}`).join(", ")}` : ""}`);
+        if (ep !== undefined && a.done() && args.every((x) => x.value !== undefined)) emit(s, indent, `undone by ${ep}${args.length ? ` with ${args.map((x) => `${x.name} = ${x.value}`).join(", ")}` : ""}`);
         return;
       }
-      default: return body(s, 1);
+      default: return body(s, indent);
     }
   };
   /** `refined(Email, Text, matching = "…")`: a base type with a rule. */
@@ -968,6 +1038,7 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
       continue;
     }
     rootKind = root.name;
+    implemented = kids(root).find((c) => c.name === "implements")?.arguments[0]?.value.source;
     const a = new Args(root);
     const n = name(a.need("its name"), a);
     if (n !== undefined && a.done()) emit(root, 0, `${root.name} ${n}`);
@@ -987,6 +1058,14 @@ export function lower(src: string): { text: string; diagnostics: Diagnostic[]; f
         continue;
       }
       header = false;
+      // A module's contract is what its reader meets first: after the header lines (and, in a layer, the records its ports need).
+      if (c.name === "contract" && (root.name === "app" || root.name === "layer")) {
+        const before = root.name === "app" ? ["purpose", "language", "profile", "import", "implements"] : ["purpose", "language", "import", "record", "choice", "refined", "union"];
+        const early = kids(root).slice(0, kids(root).indexOf(c)).find((x) => !before.includes(x.name));
+        if (early) err(c, root.name === "app"
+          ? `the \`contract\` block is the app's first block, after \`purpose\`, \`language\`, \`profile\` and the imports: it stands above \`${early.name}\``
+          : `the \`contract\` block of a layer stands after \`purpose\`, \`language\`, the imports and the records its ports need: it stands above \`${early.name}\``);
+      }
       top(c);
     }
   }

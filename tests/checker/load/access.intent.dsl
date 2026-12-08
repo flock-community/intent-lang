@@ -4,6 +4,34 @@ app(AccessChecks) {
 
     profile(api)
 
+    contract {
+        event(ticketMoved, Ticket, "ticket moved")
+
+        endpoint(health, GET, "/health", "health")
+
+        endpoint(listTickets, GET, "/tickets", "list tickets")
+
+        endpoint(solveTicket, POST, "/tickets/{id}/solve", "solve ticket") {
+            path(id, ref(Ticket))
+        }
+
+        endpoint(moveTicket, POST, "/tickets/{id}/move", "move ticket") {
+            path(id, ref(Ticket))
+            body(weight, Int)
+        }
+
+        endpoint(deleteTicket, DELETE, "/tickets/{id}", "delete ticket") {
+            path(id, ref(Ticket))
+        }
+
+        endpoint(archive, POST, "/archive", "archive")
+
+        endpoint(describe, GET, "/describe", "describe") {  // expect: CONTRACT
+            answers(200, Text)
+            answers(401, Problem)
+        }
+    }
+
     behind(auth, std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
@@ -47,8 +75,6 @@ app(AccessChecks) {
         has(limit, Int, 100)
     }
 
-    event(ticketMoved, Ticket)
-
     access {
         roles(grants)
         rule("anyone, without a key, may call @health")
@@ -78,16 +104,15 @@ app(AccessChecks) {
         rule("an @Agent may hear @ticketMoved when @weight is at most 3")  // expect: ACCESS
     }
 
-    endpoint(health, GET, "/health") {
+    endpoint(health) {
         answer("200 with 'ok'")
     }
 
-    endpoint(listTickets, GET, "/tickets") {
+    endpoint(listTickets) {
         answer("200 with the @tickets")
     }
 
-    endpoint(solveTicket, POST, "/tickets/{id}/solve") {
-        path(id, ref(Ticket))
+    endpoint(solveTicket) {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -95,9 +120,7 @@ app(AccessChecks) {
         answer("200 with the ticket")
     }
 
-    endpoint(moveTicket, POST, "/tickets/{id}/move") {
-        path(id, ref(Ticket))
-        body(weight, Int)
+    endpoint(moveTicket) {
         if("that ticket does not exist") {
             answer("404 'No such ticket'")
         }
@@ -105,18 +128,15 @@ app(AccessChecks) {
         answer("200 with the ticket")
     }
 
-    endpoint(deleteTicket, DELETE, "/tickets/{id}") {
-        path(id, ref(Ticket))
+    endpoint(deleteTicket) {
         answer("204")
     }
 
-    endpoint(archive, POST, "/archive") {  // expect: UNGRANTED
+    endpoint(archive) {  // expect: UNGRANTED
         answer("204")
     }
 
-    endpoint(describe, GET, "/describe") {  // expect: CONTRACT
-        answers(200, Text)
-        answers(401, Problem)
+    endpoint(describe) {
         answer("200 with 'tickets'")
     }
 

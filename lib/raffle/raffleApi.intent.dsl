@@ -12,18 +12,18 @@ contract(raffle.raffleApi) {
         has(enteredOn, Date)
     }
 
-    endpoint(listEntries, GET, "/entries") {
+    endpoint(listEntries, GET, "/entries", "every entry, oldest first") {
         answers(200, List(Entry))  // oldest first
     }
 
-    endpoint(enter, POST, "/entries") {
+    endpoint(enter, POST, "/entries", "enters a name into the draw and gives it a ticket code") {
         body(name, Text)
         answers(201, Entry)
         answers(400, Problem)  // a blank name
         answers(409, Problem)  // no ticket code is free
     }
 
-    endpoint(withdraw, DELETE, "/entries/{id}") {
+    endpoint(withdraw, DELETE, "/entries/{id}", "takes an entry out of the draw") {
         path(id, ref(Entry))
         answers(204)
         answers(404, Problem)

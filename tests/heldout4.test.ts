@@ -289,6 +289,18 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
   const src = `${head("G4")}
     profile(api)
 
+    contract {
+        endpoint(reset, POST, "/chores/{id}/reset", "makes a chore undone again") {
+            path(id, ref(Chore))
+            answers(200, Chore)
+            answers(404, Problem)
+        }
+
+        endpoint(finishAll, POST, "/finish", "finishes every chore") {
+            answers(200, List(Chore))
+        }
+    }
+
     record(Step) {
         has(id, Int)
         has(done, Bool, false)
@@ -303,10 +315,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
         stored(chores, List(Chore), listOf())
     }
 
-    endpoint(reset, POST, "/chores/{id}/reset") {
-        path(id, ref(Chore))
-        answers(200, Chore)
-        answers(404, Problem)
+    endpoint(reset) {
         if("that chore does not exist") {
             answer("404 'No such chore'")
         }
@@ -316,8 +325,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
         answer("200 with that chore")
     }
 
-    endpoint(finishAll, POST, "/finish") {
-        answers(200, List(Chore))
+    endpoint(finishAll) {
         forEach(chore, in = chores) {
             step("set the @done of every step in @chore's @steps to true")
         }
@@ -345,6 +353,18 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
   const src = `${head("K6")}
     profile(api)
 
+    contract {
+        endpoint(issue, POST, "/tickets", "makes a ticket, with a code no other ticket has") {
+            body(owner, Text)
+            answers(201, Ticket)
+            answers(409, Problem)
+        }
+
+        endpoint(list, GET, "/tickets", "the tickets") {
+            answers(200, List(Ticket))
+        }
+    }
+
     refined(Code, Text, count = 6, alphabet = "digits")
 
     record(Ticket) {
@@ -363,10 +383,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
         let(freeCode, "a random @Code not among the @code of @tickets")
     }
 
-    endpoint(issue, POST, "/tickets") {
-        body(owner, Text)
-        answers(201, Ticket)
-        answers(409, Problem)
+    endpoint(issue) {
         if("there is no @freeCode") {
             answer("409 'No code is free'")
         }
@@ -374,8 +391,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
         answer("201 with the new ticket")
     }
 
-    endpoint(list, GET, "/tickets") {
-        answers(200, List(Ticket))
+    endpoint(list) {
         answer("200 with @tickets")
     }
 
@@ -510,6 +526,14 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
     const spec = (rule: string, roles = true) => `${head("Desk")}
     profile(api)
 
+    contract {
+        endpoint(me, GET, "/me", "the name of the caller") {
+            answers(200, Text)
+            answers(401, Problem)
+            answers(403, Problem)
+        }
+    }
+
     behind(auth, std.http.apiKey) {
         set(keys) {
             columns(secret, owner)
@@ -536,10 +560,7 @@ const head = (name: string, purpose = "x") => `app(${name}) {\n    purpose("${pu
 ${roles ? "        roles(grants)\n" : ""}        rule("${rule}")
     }
 
-    endpoint(me, GET, "/me") {
-        answers(200, Text)
-        answers(401, Problem)
-        answers(403, Problem)
+    endpoint(me) {
         answer("200 with the @caller")
     }
 

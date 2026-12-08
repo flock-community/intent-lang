@@ -4,16 +4,16 @@ contract(notify.alertsApi) {
 
     import(notify.alerts)
 
-    event(alertRaised, Alert)  // an alert was raised, by anyone
+    event(alertRaised, Alert, "an alert was raised, by anyone")
 
-    endpoint(raise, POST, "/alerts") {
+    endpoint(raise, POST, "/alerts", "raises an alert and announces it") {
         body(text, Text)
         body(level, Level)
         answers(201, Alert)
         answers(400, Problem)
     }
 
-    endpoint(listAlerts, GET, "/alerts") {
+    endpoint(listAlerts, GET, "/alerts", "the alerts, in the order they were raised") {
         query(level, Maybe(Level))  // only alerts of this level; all when absent
         answers(200, List(Alert))
     }

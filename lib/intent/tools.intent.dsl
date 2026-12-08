@@ -18,7 +18,7 @@ platform(intent.tools) {
     }
 
     example("a spec that checks") {
-        call(check, source = "app Tiny {\n  \"One button.\"\n}\n\nstate {\n  count: Int = 0\n}\n\nscreen {\n  text count\n  button up \"+\"\n}\n\non click up {\n  - increase @count by 1\n}\n\nexample \"up\" {\n  click up\n  see count = \"1\"\n}\n")
+        call(check, source = "app(Tiny) {\n    purpose(\"One button.\")\n    language(2)\n\n    state {\n        has(count, Int, 0)\n    }\n\n    screen {\n        text(count)\n        button(up, \"+\")\n    }\n\n    on(click, up) {\n        step(\"increase @count by 1\")\n    }\n\n    example(\"up\") {\n        click(up)\n        see(count, 1)\n    }\n}\n")
         see(check.ok, true)
         see(check.kind, "app")
         see(check.name, "Tiny")
@@ -27,13 +27,13 @@ platform(intent.tools) {
     }
 
     example("a spec that does not") {
-        call(check, source = "app Broken {\n  \"No screen.\"\n}\n")
+        call(check, source = "app(Broken) {\n    purpose(\"No screen.\")\n    language(2)\n}\n")
         see(check.ok, false)
         see(check.problems, rows = 1)
     }
 
     example("a spec that imports") {
-        call(check, source = "bundle my.things {\n  \"Things.\"\n}\n\nimport std.list\n")
+        call(check, source = "bundle(my.things) {\n    purpose(\"Things.\")\n    language(2)\n    import(std.list)\n}\n")
         see(check.ok, false)
         see(check.kind, "bundle")
         see(check.problems, rows = 1)

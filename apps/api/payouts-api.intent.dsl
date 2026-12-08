@@ -5,6 +5,45 @@ app(PayoutsApi) {
 
     profile(api)
 
+    contract {
+        endpoint(requestPayout, POST, "/payouts", "asks for a payout; a small one is paid at once, a larger one waits for approval") {
+            body(payee, Text)
+            body(amount, Int)
+            answers(201, Payout)
+            answers(400, Problem)
+            answers(401, Problem)
+            answers(403, Problem)
+        }
+
+        endpoint(listPayouts, GET, "/payouts", "the payouts, newest first") {
+            answers(200, List(Payout))
+            answers(401, Problem)
+            answers(403, Problem)
+        }
+
+        endpoint(approvePayout, POST, "/payouts/{id}/approve", "approves a waiting payout, which pays it") {
+            path(id, ref(Payout))
+            answers(200, Payout)
+            answers(401, Problem)
+            answers(403, Problem)
+            answers(404, Problem)
+        }
+
+        endpoint(grantRole, POST, "/grants", "gives a person a role; a clerk is never also an approver") {
+            body(person, Text)
+            body(role, Role)
+            answers(201, Grant)
+            answers(401, Problem)
+            answers(403, Problem)
+            answers(409, Problem)
+        }
+
+        endpoint(revokeRole, POST, "/grants/revoke", "takes a role away from a person") {
+            body(person, Text)
+            body(role, Role)
+        }
+    }
+
     behind(secure, std.http.secure)
     behind(auth, std.http.apiKey) {
         set(keys) {
@@ -61,13 +100,7 @@ app(PayoutsApi) {
         rule("an @Admin may call @grantRole and @revokeRole")
     }
 
-    endpoint(requestPayout, POST, "/payouts") {
-        body(payee, Text)
-        body(amount, Int)
-        answers(201, Payout)
-        answers(400, Problem)
-        answers(401, Problem)
-        answers(403, Problem)
+    endpoint(requestPayout) {
         if("@payee, trimmed, is blank") {
             answer("400 'Payee is required'")
         }
@@ -81,19 +114,11 @@ app(PayoutsApi) {
         answer("201 with the new payout")
     }
 
-    endpoint(listPayouts, GET, "/payouts") {
-        answers(200, List(Payout))
-        answers(401, Problem)
-        answers(403, Problem)
+    endpoint(listPayouts) {
         answer("200 with the @payouts sorted by @id, highest first")
     }
 
-    endpoint(approvePayout, POST, "/payouts/{id}/approve") {
-        path(id, ref(Payout))
-        answers(200, Payout)
-        answers(401, Problem)
-        answers(403, Problem)
-        answers(404, Problem)
+    endpoint(approvePayout) {
         if("that payout does not exist") {
             answer("404 'No such payout'")
         }
@@ -102,13 +127,7 @@ app(PayoutsApi) {
         answer("200 with the payout")
     }
 
-    endpoint(grantRole, POST, "/grants") {
-        body(person, Text)
-        body(role, Role)
-        answers(201, Grant)
-        answers(401, Problem)
-        answers(403, Problem)
-        answers(409, Problem)
+    endpoint(grantRole) {
         if("there is a grant in @grants whose @who is @person and whose @role is @role") {
             answer("409 'Already granted'")
         }
@@ -122,9 +141,7 @@ app(PayoutsApi) {
         answer("201 with the new grant")
     }
 
-    endpoint(revokeRole, POST, "/grants/revoke") {
-        body(person, Text)
-        body(role, Role)
+    endpoint(revokeRole) {
         if("there is no grant in @grants whose @who is @person and whose @role is @role") {
             answer("404 'No such grant'")
         }

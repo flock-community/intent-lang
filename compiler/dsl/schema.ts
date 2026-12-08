@@ -30,9 +30,9 @@ const KEYWORDS: Record<string, Entry> = {
   // ---- what a spec is
   app: k("app(Name) { … }", "An app: its data, its screens or endpoints, what happens, and the examples that prove it.", {
     arguments: [A],
-    block: [...HEADER, "profile", "extends", "implements", "uses", "behind", "sizes", "examplesWith", "examplesStartAt", "clock", "every", "everyEndpoint", "event", "endpoint", "access", ...TYPES, "design", "component", ...BLOCKS, "override", "addTo", "dropElement", "dropExample", "dropHandler"],
+    block: [...HEADER, "profile", "extends", "implements", "uses", "behind", "sizes", "examplesWith", "examplesStartAt", "clock", "every", "everyEndpoint", "contract", "event", "endpoint", "operation", "access", ...TYPES, "design", "component", ...BLOCKS, "override", "addTo", "dropElement", "dropExample", "dropHandler"],
     required: ["language"],
-    single: ["language", "profile", "extends", "implements", "sizes", "examplesWith", "examplesStartAt", "clock", "design", "access"],
+    single: ["language", "profile", "extends", "implements", "contract", "sizes", "examplesWith", "examplesStartAt", "clock", "design", "access"],
   }),
   bundle: k("bundle(area.name) { … }", "A library: records, choices, types, components and a design that other specs import.", {
     arguments: [A], block: [...HEADER, ...TYPES, "design", "component"], required: ["language"], single: ["language", "design"],
@@ -40,14 +40,14 @@ const KEYWORDS: Record<string, Entry> = {
   // One keyword, two places: a spec of its own (what goes over the wire of an api), and the first block of a
   // behaviour component (its ports). A schema says of a keyword what its block holds, not where it stands, so the
   // block is both lists; lower.ts says what belongs where, and asks a contract of its own for its `language`.
-  contract: k("contract(area.name) { … } or, in a component, contract { param(…) provides(…) operation(…) event(…) screen { … } always { … } example(\"…\") { … } }", "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those.", {
+  contract: k("contract(area.name) { … } or, as a block, contract { … }: in a component param(…) provides(…) operation(…) event(…) screen { … } always { … } example(\"…\") { … }, at the top of a service event(…) endpoint(name, METHOD, \"/path\", \"…\") { … }, in a layer param(…) provides(…)", "A spec of its own: what goes over the wire of an api, never how (types, endpoint signatures with their answers, events and examples). As a block it says what the module's user gets to read, each port with its sentence. In a component: its ports and the elements examples may drive (nothing outside the component reaches past them), and the `always` checks and examples that prove it, which name only those. At the top of a service: its events and the signatures of its endpoints (the steps stand in `endpoint(name) { … }` after it). In a layer: its params and what it provides.", {
     arguments: [A], block: [...HEADER, "profile", ...TYPES, "endpoint", "event", "everyEndpoint", "examplesStartAt", "example", "param", "provides", "operation", "screen", "always"], single: ["language", "profile", "examplesStartAt", "screen"],
   }),
   layer: k("layer(area.name) { … }", "What wraps every request of an api, or every call of a client.", {
     arguments: [A],
-    block: [...HEADER, ...TYPES, "param", "provides", "beforeEveryRequest", "afterEveryAnswer", "beforeEveryCall", "actsAs", "examplesWith", "examplesStartAt", "example"],
+    block: [...HEADER, ...TYPES, "contract", "param", "provides", "beforeEveryRequest", "afterEveryAnswer", "beforeEveryCall", "actsAs", "examplesWith", "examplesStartAt", "example"],
     required: ["language"],
-    single: ["language", "beforeEveryRequest", "afterEveryAnswer", "beforeEveryCall", "actsAs", "examplesWith", "examplesStartAt"],
+    single: ["language", "contract", "beforeEveryRequest", "afterEveryAnswer", "beforeEveryCall", "actsAs", "examplesWith", "examplesStartAt"],
   }),
   platform: k("platform(area.name) { … }", "A contract the installation implements in reviewed code: its operations, the records they take and give, and examples.", {
     arguments: [A], block: [...HEADER, ...TYPES, "operation", "example"], required: ["language", "operation"], single: ["language"],
@@ -67,9 +67,9 @@ const KEYWORDS: Record<string, Entry> = {
   clock: k("clock(1s)", "How often the app's clock ticks.", { arguments: [A] }),
   every: k("every(15m) { step(\"…\") }", "Recurring work of an api.", { arguments: [A], block: BODY }),
   everyEndpoint: k("everyEndpoint { answers(401, Problem) }", "What any endpoint may answer.", { block: ["answers"], required: ["answers"] }),
-  event: k('event(ticketCreated, Ticket) or, in a component\'s contract, event(pageChanged, Int, "the user went to another page")', "Something an api or a component announces, and what it carries. In a component's contract it has its sentence.", { arguments: [A, A, S] }),
-  endpoint: k('endpoint(createTicket, POST, "/tickets") { … }', "An endpoint: its params, its answers and what happens. Without method and path, the signature comes from the contract.", {
-    arguments: [A, A, S], block: ["path", "query", "body", "answers", "returns", "effect", "undoneBy", ...BODY], single: ["returns", "effect", "undoneBy"],
+  event: k('event(ticketCreated, Ticket, "a ticket was created, by anyone")', "Something an api or a component announces, what it carries, and its sentence: what happened, as the one who hears it reads it.", { arguments: [A, A, S] }),
+  endpoint: k('endpoint(createTicket, POST, "/tickets", "makes a ticket and announces it") { … } in a contract, and endpoint(createTicket) { … } with its steps', "An endpoint. In a contract: its method, its path, its sentence (what it does, as the one who calls it reads it), its params and its answers. In the app, by its name alone: what happens.", {
+    arguments: [A, A, S, S], block: ["path", "query", "body", "answers", "returns", "effect", "undoneBy", ...BODY], single: ["returns", "effect", "undoneBy"],
   }),
   path: k("path(id, Int)", "A param in the path of an endpoint or a screen.", { arguments: [A, A] }),
   query: k("query(status, Status)", "A param in the query of an endpoint.", { arguments: [A, A] }),
@@ -106,8 +106,8 @@ const KEYWORDS: Record<string, Entry> = {
   component: k('component(StatCard, "A small label above a large number.", as = card) or component(Pager) { contract { … } … }', "A look for elements (`as = StatCard`), or with a `contract` and blocks a piece of behaviour an app uses.", {
     arguments: [A, S], block: ["look", "contract", "param", "examplesWith", "operation", ...BLOCKS], single: ["contract", "examplesWith"],
   }),
-  param: k('param(size, Int, "how many rows a page has", default = 5)', "A value the user gives: of a component (in its `contract`, with its type and its sentence), of an operation (its name and its type), or of a layer.", { arguments: [A, A, S] }),
-  operation: k('operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body, or in a platform operation(sha256, "the hash of the text, as 64 hex digits") { param(text, Text) returns(Text) }', "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value.", {
+  param: k('param(size, Int, "how many rows a page has", default = 5)', "A value the user gives: of a component or of a layer (in its `contract` block, with its type and its sentence), or of an operation (its name and its type).", { arguments: [A, A, S] }),
+  operation: k('operation(goTo, "shows that page") { param(page, Int) } in a contract, operation(goTo) { step("set @page to the given @page") } in the body, at the top of an app operation(nextPhase) { … }, or in a platform operation(sha256, "the hash of the text, as 64 hex digits") { param(text, Text) returns(Text) }', "Something the user asks a component to do, at a moment. The contract says its name, its sentence and its params; the body says what it does. One the contract does not list is the component's own. At the top of an app: a private operation, steps that its handlers, endpoints and other operations call and that nothing outside the app sees. In a platform: something it does at once, with its sentence, its params and the type it returns; a sentence names it to use the value.", {
     arguments: [A, S], block: ["param", "returns", "answers", ...BODY], single: ["returns"],
   }),
   examplesWith: k('examplesWith { set(size, 2) } or, in an app, examplesWith { wire(tickets, "services/tickets-api.intent.dsl") }', "What the examples run with besides what they give. In an app: the module that answers each `uses`. In a layer or a component: a param's value for the examples that give none, and for a component also sample records and choices, the state of its host and its slots.", { block: ["wire", "set", "has", "stored", "fill", "record", "choice", "union"] }),
@@ -145,7 +145,7 @@ const KEYWORDS: Record<string, Entry> = {
   beforeEveryRequest: k("beforeEveryRequest { … }", "What a layer does before the api sees a request.", { block: BODY }),
   afterEveryAnswer: k("afterEveryAnswer { … }", "What a layer does to every answer.", { block: BODY }),
   beforeEveryCall: k("beforeEveryCall { … }", "What a client's layer does to every call that goes out.", { block: BODY }),
-  provides: k('provides(caller, Text) or, in a component\'s contract, provides(visible, List(T), "the items on the page that is shown")', "A value a layer hands to the api behind it, or a value the user of a component can read at any time.", { arguments: [A, A, S] }),
+  provides: k('provides(visible, List(T), "the items on the page that is shown") or, in a layer, provides(caller, Text, "the owner of the key")', "A port in a `contract` block, with its type and its sentence: a value the user of a component can read at any time, or a value a layer hands to the api behind it.", { arguments: [A, A, S] }),
   actsAs: k("actsAs(header = keyHeader, secret = secret, in = keys, owner = owner)", "How a test acts as a caller: the header it sends, and the key that is theirs.", { arguments: [] }),
 
   // ---- refinement

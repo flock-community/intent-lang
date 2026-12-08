@@ -4,6 +4,23 @@ app(NoticesApi) {
 
     profile(api)
 
+    contract {
+        event(noticeExpired, Notice, "a notice's time was up, and it was removed")
+
+        endpoint(post, POST, "/notices", "posts a notice that stays for the given number of minutes; at most 3 an hour from one sender") {
+            body(text, Text)
+            body(sender, Text)
+            body(duration, Int)  // how many minutes the notice stays
+            answers(201, Notice)
+            answers(400, Problem)
+            answers(429, Problem)
+        }
+
+        endpoint(list, GET, "/notices", "the notices, latest first") {
+            answers(200, List(Notice))
+        }
+    }
+
     examplesStartAt("2026-09-24 09:00")
 
     record(Notice) {
@@ -18,15 +35,7 @@ app(NoticesApi) {
         has(notices, List(Notice), listOf())
     }
 
-    event(noticeExpired, Notice)  // a notice's time was up, and it was removed
-
-    endpoint(post, POST, "/notices") {
-        body(text, Text)
-        body(sender, Text)
-        body(duration, Int)  // how many minutes the notice stays
-        answers(201, Notice)
-        answers(400, Problem)
-        answers(429, Problem)
+    endpoint(post) {
         if("@text, trimmed, is blank") {
             answer("400 'Text is required'")
         }
@@ -40,8 +49,7 @@ app(NoticesApi) {
         answer("201 with the new notice")
     }
 
-    endpoint(list, GET, "/notices") {
-        answers(200, List(Notice))
+    endpoint(list) {
         answer("200 with the @notices, the latest @sentAt first, and on the same @sentAt the highest @id first")
     }
 
